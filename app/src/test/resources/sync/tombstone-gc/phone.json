@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "profiles": [
+    {
+      "id": "foyer", "name": "Foyer", "colorIndex": 2,
+      "createdAt": 1770000000000, "updatedAt": 1770000000000, "deletedAt": null,
+      "progress": [
+        {
+          "episodeId": "tf1:the-voice-s13e1", "positionSeconds": 1200, "durationSeconds": 7000, "updatedAt": 1779000000000,
+          "showId": "tf1:the-voice", "showTitle": "The Voice", "episodeTitle": "Auditions 1", "thumbnailUrl": null,
+          "deletedAt": null
+        }
+      ],
+      "favorites": [],
+      "dismissals": []
+    }
+  ]
+}

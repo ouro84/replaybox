@@ -26,6 +26,15 @@ object Profiles {
      */
     const val DEFAULT_NAME = "Foyer"
 
+    /**
+     * `updatedAt` of a « Foyer » nobody edited: the migration's, a fresh install's and the 1.0
+     * settings imported into it. The Sync's last write wins, so a pristine row loses to any real
+     * edit (a rename on another device, a deletion of « Foyer » by the household) and two pristine
+     * Foyers settle by the merge's tie-break. A device upgrading or installed late never undoes
+     * what the household did.
+     */
+    const val PRISTINE_AT = 0L
+
     /** Live Profiles a device creates at most (more may exist after a Sync merge: kept, creation refused). */
     const val MAX_LIVE = 5
 

@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "writtenBy": "Replaybox 1.4.0 (box)",
+  "devices": ["box-salon", "pixel"],
+  "profiles": [
+    {
+      "id": "foyer",
+      "name": "Foyer",
+      "colorIndex": 2,
+      "createdAt": 1797000000000,
+      "updatedAt": 1797000000000,
+      "deletedAt": null,
+      "avatarEmoji": "tv",
+      "settings": {
+        "subtitlesOn": true,
+        "subtitleKind": "FRENCH",
+        "subtitleSize": "LARGE",
+        "subtitleBackground": "SEMI",
+        "audio": null,
+        "updatedAt": 1797000000000,
+        "subtitleFont": "Atkinson"
+      },
+      "progress": [
+        {
+          "episodeId": "tf1:koh-lanta-s24e3",
+          "positionSeconds": 1834,
+          "durationSeconds": 6120,
+          "updatedAt": 1797100000000,
+          "showId": "tf1:koh-lanta",
+          "showTitle": "Koh-Lanta",
+          "episodeTitle": "Épisode 3",
+          "thumbnailUrl": "https://photos.tf1.fr/koh-lanta-s24e3.jpg",
+          "deletedAt": null,
+          "watchedOn": "box-salon"
+        }
+      ],
+      "favorites": [
+        { "showId": "tf1:koh-lanta", "addedAt": 1796900000000, "updatedAt": 1796900000000, "deletedAt": null, "rank": 1 }
+      ],
+      "dismissals": [
+        { "showId": "ftv:cesar-wagner", "episodeId": "ftv:cesar-wagner-s3e2", "updatedAt": 1797050000000, "deletedAt": null, "reason": "remote" }
+      ],
+      "downloads": [ { "episodeId": "tf1:koh-lanta-s24e3" } ]
+    }
+  ]
+}

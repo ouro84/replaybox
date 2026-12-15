@@ -33,7 +33,26 @@ class ProfileRepositoryTest {
         val row = dao.rows.getValue(Profiles.FOYER_ID)
         assertThat(row.colorIndex).isIn(0 until Profiles.COLOR_COUNT)
         assertThat(row.createdAt).isEqualTo(1_000L)
+        // Pristine: a fresh install never beats the household's Foyer, nor brings back a deleted one.
+        assertThat(row.updatedAt).isEqualTo(Profiles.PRISTINE_AT)
         assertThat(row.deletedAt).isNull()
+    }
+
+    @Test
+    fun `a Foyer recreated after a Sync deleted every profile beats the Foyer tombstone`() = blocking<Unit> {
+        val dao = FakeProfileDao().seed("foyer", 5, deletedAt = 60).seed("anna", 7)
+        val profiles = repository(dao, FakeProfileSelection("anna"))
+        profiles.load()
+        dao.rows["anna"] = dao.rows.getValue("anna").copy(updatedAt = 70, deletedAt = 70)
+        now = 9_000L
+
+        profiles.reload()
+
+        val foyer = dao.rows.getValue(Profiles.FOYER_ID)
+        assertThat(foyer.deletedAt).isNull()
+        assertThat(foyer.createdAt).isEqualTo(5L) // the tombstone's: never taken for a pristine Foyer
+        assertThat(foyer.updatedAt).isEqualTo(9_000L)
+        assertThat(profiles.currentProfile.value.id).isEqualTo(Profiles.FOYER_ID)
     }
 
     @Test
@@ -267,6 +286,46 @@ class ProfileRepositoryTest {
 
         assertThat(profiles.currentProfile.value.id).isEqualTo("foyer")
         assertThat(selection.id).isEqualTo("foyer")
+    }
+
+    @Test
+    fun `a sync reload shows a profile renamed elsewhere`() = blocking<Unit> {
+        val dao = FakeProfileDao().seed("foyer", 1).seed("anna", 2)
+        val profiles = repository(dao, FakeProfileSelection("anna"))
+        profiles.load()
+        dao.rows["anna"] = dao.rows.getValue("anna").copy(name = "Annabelle", updatedAt = 50)
+
+        profiles.reload()
+
+        assertThat(profiles.currentProfile.value.name).isEqualTo("Annabelle")
+        assertThat(profiles.profiles.value.map { it.name }).containsExactly("FOYER", "Annabelle").inOrder()
+    }
+
+    @Test
+    fun `a sync reload after the current profile was deleted elsewhere switches like a local delete`() = blocking<Unit> {
+        val dao = FakeProfileDao().seed("zoe", 1).seed("foyer", 2).seed("anna", 3)
+        val selection = FakeProfileSelection("anna")
+        val profiles = repository(dao, selection)
+        profiles.load()
+        dao.rows["anna"] = dao.rows.getValue("anna").copy(updatedAt = 60, deletedAt = 60)
+
+        profiles.reload()
+
+        assertThat(profiles.currentProfile.value.id).isEqualTo("foyer")
+        assertThat(selection.id).isEqualTo("foyer")
+        assertThat(profiles.isLive("anna")).isFalse()
+        assertThat(dao.rows.getValue("anna").deletedAt).isEqualTo(60) // the Sync's own date, not this clock
+    }
+
+    @Test
+    fun `a sync reload remembers nothing on a device that never chose`() = blocking<Unit> {
+        val selection = FakeProfileSelection(null)
+        val profiles = repository(FakeProfileDao().seed("foyer", 1), selection)
+
+        profiles.reload()
+
+        assertThat(profiles.currentProfile.value.id).isEqualTo("foyer")
+        assertThat(selection.id).isNull()
     }
 }
 

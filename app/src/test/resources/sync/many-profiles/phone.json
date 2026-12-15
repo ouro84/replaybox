@@ -1,0 +1,77 @@
+{
+  "format": 1,
+  "profiles": [
+    {
+      "id": "foyer",
+      "name": "Foyer",
+      "colorIndex": 2,
+      "createdAt": 1785000000000,
+      "updatedAt": 1785000000000,
+      "deletedAt": null,
+      "progress": [],
+      "favorites": [
+        {
+          "showId": "tf1:koh-lanta",
+          "addedAt": 1785000001000,
+          "updatedAt": 1785000001000,
+          "deletedAt": null
+        }
+      ],
+      "dismissals": []
+    },
+    {
+      "id": "9f8e7d6c-0001-4000-8000-000000000001",
+      "name": "Papa",
+      "colorIndex": 0,
+      "createdAt": 1791000000000,
+      "updatedAt": 1791000000000,
+      "deletedAt": null,
+      "progress": [],
+      "favorites": [
+        {
+          "showId": "tf1:koh-lanta",
+          "addedAt": 1791000001000,
+          "updatedAt": 1791000001000,
+          "deletedAt": null
+        }
+      ],
+      "dismissals": []
+    },
+    {
+      "id": "9f8e7d6c-0002-4000-8000-000000000002",
+      "name": "Invités",
+      "colorIndex": 1,
+      "createdAt": 1791100000000,
+      "updatedAt": 1791100000000,
+      "deletedAt": null,
+      "progress": [],
+      "favorites": [
+        {
+          "showId": "tf1:koh-lanta",
+          "addedAt": 1791100001000,
+          "updatedAt": 1791100001000,
+          "deletedAt": null
+        }
+      ],
+      "dismissals": []
+    },
+    {
+      "id": "9f8e7d6c-0003-4000-8000-000000000003",
+      "name": "Anna",
+      "colorIndex": 2,
+      "createdAt": 1791200000000,
+      "updatedAt": 1791200000000,
+      "deletedAt": null,
+      "progress": [],
+      "favorites": [
+        {
+          "showId": "tf1:koh-lanta",
+          "addedAt": 1791200001000,
+          "updatedAt": 1791200001000,
+          "deletedAt": null
+        }
+      ],
+      "dismissals": []
+    }
+  ]
+}

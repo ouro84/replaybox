@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "profiles": [
+    {
+      "id": "foyer", "name": "Maison", "colorIndex": 3,
+      "createdAt": 1790000000000, "updatedAt": 1797000000000, "deletedAt": null,
+      "settings": {
+        "subtitlesOn": false, "subtitleKind": "FRENCH", "subtitleSize": "LARGE", "subtitleBackground": "SEMI",
+        "audio": null, "updatedAt": 1797000000000
+      },
+      "progress": [
+        {
+          "episodeId": "tf1:koh-lanta-s24e3", "positionSeconds": 1500, "durationSeconds": 6120, "updatedAt": 1797100000000,
+          "showId": "tf1:koh-lanta", "showTitle": "Koh-Lanta", "episodeTitle": "Épisode 3", "thumbnailUrl": null,
+          "deletedAt": null
+        },
+        {
+          "episodeId": "ftv:cesar-wagner-s3e2", "positionSeconds": 900, "durationSeconds": 5400, "updatedAt": 1797100000000,
+          "showId": "ftv:cesar-wagner", "showTitle": "César Wagner", "episodeTitle": "Le Fantôme de Strasbourg",
+          "thumbnailUrl": null, "deletedAt": null
+        }
+      ],
+      "favorites": [
+        { "showId": "tf1:koh-lanta", "addedAt": 1795000000000, "updatedAt": 1797100000000, "deletedAt": 1797100000000 }
+      ],
+      "dismissals": []
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "profiles": [
+    {
+      "id": "foyer", "name": "Foyer", "colorIndex": 2,
+      "createdAt": 1790000000000, "updatedAt": 1790000000000, "deletedAt": null,
+      "progress": [], "favorites": [], "dismissals": []
+    },
+    {
+      "id": "0b8e6f1c-2d4a-4c3b-9f1e-7a5d3c2b1e90", "name": "Zoé", "colorIndex": 3,
+      "createdAt": 1793000000000, "updatedAt": 1793000000000, "deletedAt": null,
+      "settings": {
+        "subtitlesOn": true, "subtitleKind": "HEARING_IMPAIRED", "subtitleSize": "MEDIUM", "subtitleBackground": "OUTLINE",
+        "audio": null, "updatedAt": 1797250000000
+      },
+      "progress": [
+        {
+          "episodeId": "ftv:lupin-s1e1", "positionSeconds": 1200, "durationSeconds": 2900, "updatedAt": 1797300000000,
+          "showId": "ftv:lupin", "showTitle": "Lupin", "episodeTitle": "Chapitre 1", "thumbnailUrl": null, "deletedAt": null
+        }
+      ],
+      "favorites": [
+        { "showId": "ftv:lupin", "addedAt": 1797300000000, "updatedAt": 1797300000000, "deletedAt": null }
+      ],
+      "dismissals": [
+        { "showId": "tf1:koh-lanta", "episodeId": "tf1:koh-lanta-s24e3", "updatedAt": 1797260000000, "deletedAt": null }
+      ]
+    },
+    {
+      "id": "5e2d9a47-1f3c-4b8a-a6d2-8c1f0e9b7d35", "name": "Léo M.", "colorIndex": 1,
+      "createdAt": 1793500000000, "updatedAt": 1797250000000, "deletedAt": null,
+      "settings": null,
+      "progress": [
+        {
+          "episodeId": "m6:pekin-express-s18e4", "positionSeconds": 2500, "durationSeconds": 6000, "updatedAt": 1797240000000,
+          "showId": "m6:pekin-express", "showTitle": "Pékin Express", "episodeTitle": "Épisode 4", "thumbnailUrl": null,
+          "deletedAt": null
+        }
+      ],
+      "favorites": [], "dismissals": []
+    }
+  ]
+}

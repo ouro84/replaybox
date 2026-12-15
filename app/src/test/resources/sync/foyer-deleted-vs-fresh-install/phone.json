@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "profiles": [
+    {
+      "id": "foyer", "name": "Foyer", "colorIndex": 1,
+      "createdAt": 1797206400000, "updatedAt": 0, "deletedAt": null,
+      "progress": [
+        {
+          "episodeId": "tf1:star-academy-e12", "positionSeconds": 300, "durationSeconds": 7200, "updatedAt": 1797210000000,
+          "showId": "tf1:star-academy", "showTitle": "Star Academy", "episodeTitle": "Prime 12", "thumbnailUrl": null,
+          "deletedAt": null
+        }
+      ],
+      "favorites": [], "dismissals": []
+    }
+  ]
+}
