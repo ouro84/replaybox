@@ -15,6 +15,7 @@ import com.replaybox.core.model.ShowId
 import com.replaybox.core.model.SeasonId
 import com.replaybox.core.model.Titles
 import com.replaybox.core.model.UpNextItem
+import com.replaybox.core.profile.Profiles
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -214,7 +215,7 @@ class CatalogStore(
         coversMemo = null
     }
 
-    // ---- Progress (device-local, never synchronized — glossary) ----
+    // ---- Progress of the current Profile (leaves the device only through the Sync, ADR 0003) ----
 
     /**
      * Saves the playhead. A null [context] keeps the Programme context an
@@ -228,9 +229,11 @@ class CatalogStore(
         context: ProgressContext? = null,
     ) {
         if (positionSeconds <= 0) return
-        val previous = if (context == null) dao.progress(episodeId.value) else null
+        val profile = profile()
+        val previous = if (context == null) dao.progress(profile, episodeId.value) else null
         dao.putProgress(
             ProgressEntity(
+                profileId = profile,
                 episodeId = episodeId.value,
                 positionSeconds = positionSeconds,
                 durationSeconds = durationSeconds,
@@ -254,7 +257,7 @@ class CatalogStore(
      * Épisode missing from that cache carries no end and never expires here.
      */
     suspend fun continueWatching(channelIds: List<String>, limit: Int = RESUME_LIMIT): List<ResumeItem> {
-        val rows = dao.recentProgress(RESUME_SCAN)
+        val rows = dao.recentProgress(profile(), RESUME_SCAN)
         val listed = listedByIds(rows.mapNotNull { it.showId }, channelIds)
         val ends = availabilityEnds(rows.map { it.episodeId })
         val now = now()
@@ -303,8 +306,10 @@ class CatalogStore(
      * that same Épisode again (UpNextPolicy). A newer candidate Épisode shows again.
      */
     suspend fun removeFromUpNext(item: UpNextItem) {
-        if (item is UpNextItem.InProgress) dao.deleteProgress(item.episodeId.value)
-        dao.putDismissal(item.showId.value, item.episodeId.value)
+        val profile = profile()
+        val at = clock()
+        if (item is UpNextItem.InProgress) dao.deleteProgress(profile, item.episodeId.value, at)
+        dao.putDismissal(profile, item.showId.value, item.episodeId.value, at)
         tick()
     }
 
@@ -334,7 +339,7 @@ class CatalogStore(
                 sortAtEpochMs = UpNextPolicy.eventAt(offered.episode)?.toEpochMilli() ?: 0L,
             )
         }
-        return UpNextPolicy.merge(inProgress, fresh, dao.dismissals(), limit)
+        return UpNextPolicy.merge(inProgress, fresh, dao.dismissals(profile()), limit)
     }
 
     /**
@@ -426,7 +431,7 @@ class CatalogStore(
         channelIds: List<String>,
     ): ProgrammeView {
         val resume = resumeFor(showId, channelIds)
-        val history = dao.progressOfShow(showId.value).isNotEmpty()
+        val history = dao.progressOfShow(profile(), showId.value).isNotEmpty()
         val numbered = NextEpisodePolicy.numberedSeasons(seasons)
         val toLoad = when {
             numbered.isEmpty() -> seasons.take(1)
@@ -466,13 +471,15 @@ class CatalogStore(
      * keeps the Programme context an earlier save recorded.
      */
     suspend fun markWatched(episodeId: EpisodeId, durationSeconds: Int?, context: ProgressContext? = null) {
-        val previous = dao.progress(episodeId.value)
+        val profile = profile()
+        val previous = dao.progress(profile, episodeId.value)
         val duration = (durationSeconds ?: previous?.durationSeconds ?: cachedDuration(episodeId))
             ?.takeIf { it > 0 }
         val position = duration?.toLong()
             ?: maxOf(previous?.positionSeconds ?: 0L, ResumePolicy.MIN_POSITION_SECONDS)
         dao.putProgress(
             ProgressEntity(
+                profileId = profile,
                 episodeId = episodeId.value,
                 positionSeconds = position,
                 durationSeconds = duration ?: position.toInt(),
@@ -488,7 +495,7 @@ class CatalogStore(
 
     /** « Marquer comme non vu »: forgets the Progression of this Épisode. */
     suspend fun markUnwatched(episodeId: EpisodeId) {
-        dao.deleteProgress(episodeId.value)
+        dao.deleteProgress(profile(), episodeId.value, clock())
         tick()
     }
 
@@ -581,7 +588,7 @@ class CatalogStore(
 
     /** Favorites with the Chaîne they are listed on, most recently pinned first. */
     suspend fun favoriteChannelShows(channelIds: List<String>): List<ChannelShow> {
-        val ids = dao.favoriteIds()
+        val ids = dao.favoriteIds(profile())
         if (ids.isEmpty()) return emptyList()
         val byId = listedByIds(ids, channelIds)
         return ids.mapNotNull { byId[it] }
@@ -607,7 +614,7 @@ class CatalogStore(
      */
     suspend fun episodeProgress(ids: List<EpisodeId>): Map<EpisodeId, EpisodeProgress> {
         if (ids.isEmpty()) return emptyMap()
-        return dao.progressFor(ids.map { it.value })
+        return dao.progressFor(profile(), ids.map { it.value })
             .filter { it.positionSeconds >= ResumePolicy.MIN_POSITION_SECONDS }
             .associate { row ->
                 val duration = row.durationSeconds
@@ -649,7 +656,7 @@ class CatalogStore(
      */
     suspend fun resumeFor(showId: ShowId, channelIds: List<String>): ResumeItem? {
         // Queried per Programme: a long history of other Programmes never hides it.
-        val rows = dao.progressOfShow(showId.value)
+        val rows = dao.progressOfShow(profile(), showId.value)
         val ends = availabilityEnds(rows.map { it.episodeId })
         val now = now()
         val row = rows.firstOrNull {
@@ -673,13 +680,13 @@ class CatalogStore(
     }
 
     suspend fun progressFor(episodeId: EpisodeId): Progress? {
-        val saved = dao.progress(episodeId.value) ?: return null
+        val saved = dao.progress(profile(), episodeId.value) ?: return null
         return Progress(episodeId, saved.positionSeconds, saved.updatedAt)
     }
 
     /** Resume position for this Épisode, or null to start from zero (SPEC §Player). */
     suspend fun resumeAtFor(episodeId: EpisodeId): Long? {
-        val saved = dao.progress(episodeId.value) ?: return null
+        val saved = dao.progress(profile(), episodeId.value) ?: return null
         return ResumePolicy.resumeAt(
             Progress(episodeId, saved.positionSeconds, saved.updatedAt),
             saved.durationSeconds,
@@ -691,7 +698,7 @@ class CatalogStore(
      * still present in the cached listings are returned.
      */
     suspend fun favoriteShows(channelIds: List<String>): List<Show> {
-        val ids = dao.favoriteIds()
+        val ids = dao.favoriteIds(profile())
         if (ids.isEmpty()) return emptyList()
         val wanted = ids.toSet()
         val byId = HashMap<String, Show>()
@@ -704,15 +711,19 @@ class CatalogStore(
     }
 
     suspend fun isFavorite(showId: ShowId): Boolean =
-        dao.favoriteIds().contains(showId.value)
+        dao.favoriteIds(profile()).contains(showId.value)
 
     /** Returns the new state: true when the show is now pinned. */
     suspend fun toggleFavorite(showId: ShowId): Boolean {
         val pinned = !isFavorite(showId)
-        if (pinned) dao.putFavorite(showId.value, clock()) else dao.removeFavorite(showId.value)
+        val profile = profile()
+        if (pinned) dao.putFavorite(profile, showId.value, clock()) else dao.removeFavorite(profile, showId.value, clock())
         tick()
         return pinned
     }
+
+    /** The Profile whose Progress, pins and « À suivre » dismissals every call reads and writes. */
+    private suspend fun profile(): String = Profiles.FOYER_ID
 
     private fun filter(shows: List<Show>, genre: Genre?): List<Show> =
         if (genre == null) shows else shows.filter { genre in it.genres }

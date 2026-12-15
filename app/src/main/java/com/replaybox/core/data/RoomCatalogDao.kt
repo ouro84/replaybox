@@ -81,35 +81,41 @@ interface RoomRawDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertProgress(progress: ProgressEntity)
 
-    @Query("SELECT * FROM progress WHERE episodeId = :episodeId")
-    suspend fun progress(episodeId: String): ProgressEntity?
+    @Query("SELECT * FROM progress WHERE profileId = :profileId AND episodeId = :episodeId AND deletedAt IS NULL")
+    suspend fun progress(profileId: String, episodeId: String): ProgressEntity?
 
-    @Query("SELECT * FROM progress ORDER BY updatedAt DESC LIMIT :limit")
-    suspend fun recentProgress(limit: Int): List<ProgressEntity>
+    @Query(
+        "SELECT * FROM progress WHERE profileId = :profileId AND deletedAt IS NULL " +
+            "ORDER BY updatedAt DESC LIMIT :limit",
+    )
+    suspend fun recentProgress(profileId: String, limit: Int): List<ProgressEntity>
 
-    @Query("DELETE FROM progress WHERE episodeId = :episodeId")
-    suspend fun deleteProgress(episodeId: String)
+    @Query("DELETE FROM progress WHERE profileId = :profileId AND episodeId = :episodeId")
+    suspend fun deleteProgress(profileId: String, episodeId: String)
 
-    @Query("SELECT * FROM progress WHERE showId = :showId ORDER BY updatedAt DESC")
-    suspend fun progressOfShow(showId: String): List<ProgressEntity>
+    @Query(
+        "SELECT * FROM progress WHERE profileId = :profileId AND showId = :showId AND deletedAt IS NULL " +
+            "ORDER BY updatedAt DESC",
+    )
+    suspend fun progressOfShow(profileId: String, showId: String): List<ProgressEntity>
 
-    @Query("SELECT * FROM progress WHERE episodeId IN (:episodeIds)")
-    suspend fun progressFor(episodeIds: List<String>): List<ProgressEntity>
+    @Query("SELECT * FROM progress WHERE profileId = :profileId AND episodeId IN (:episodeIds) AND deletedAt IS NULL")
+    suspend fun progressFor(profileId: String, episodeIds: List<String>): List<ProgressEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFavorite(favorite: FavoriteEntity)
 
-    @Query("DELETE FROM favorites WHERE showId = :showId")
-    suspend fun deleteFavorite(showId: String)
+    @Query("DELETE FROM favorites WHERE profileId = :profileId AND showId = :showId")
+    suspend fun deleteFavorite(profileId: String, showId: String)
 
-    @Query("SELECT showId FROM favorites ORDER BY addedAt DESC")
-    suspend fun favoriteIds(): List<String>
+    @Query("SELECT showId FROM favorites WHERE profileId = :profileId AND deletedAt IS NULL ORDER BY addedAt DESC")
+    suspend fun favoriteIds(profileId: String): List<String>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertDismissal(dismissal: UpNextDismissalEntity)
 
-    @Query("SELECT * FROM up_next_dismissals")
-    suspend fun dismissals(): List<UpNextDismissalEntity>
+    @Query("SELECT * FROM up_next_dismissals WHERE profileId = :profileId AND deletedAt IS NULL")
+    suspend fun dismissals(profileId: String): List<UpNextDismissalEntity>
 }
 
 /** Room implementation of the [CatalogDao] seam. */
@@ -212,31 +218,36 @@ class RoomCatalogDao(
         // SQLite caps bound parameters (999 on old versions): query in chunks.
         episodeIds.chunked(500).flatMap { ids -> raw.episodesById(ids).map { it.toEpisode() } }
 
-    override suspend fun putProgress(progress: ProgressEntity) = raw.insertProgress(progress)
+    override suspend fun putProgress(progress: ProgressEntity) = raw.insertProgress(progress.copy(deletedAt = null))
 
-    override suspend fun progress(episodeId: String): ProgressEntity? = raw.progress(episodeId)
+    override suspend fun progress(profileId: String, episodeId: String): ProgressEntity? =
+        raw.progress(profileId, episodeId)
 
-    override suspend fun recentProgress(limit: Int): List<ProgressEntity> = raw.recentProgress(limit)
+    override suspend fun recentProgress(profileId: String, limit: Int): List<ProgressEntity> =
+        raw.recentProgress(profileId, limit)
 
-    override suspend fun deleteProgress(episodeId: String) = raw.deleteProgress(episodeId)
+    override suspend fun deleteProgress(profileId: String, episodeId: String, at: Long) =
+        raw.deleteProgress(profileId, episodeId)
 
-    override suspend fun progressOfShow(showId: String): List<ProgressEntity> = raw.progressOfShow(showId)
+    override suspend fun progressOfShow(profileId: String, showId: String): List<ProgressEntity> =
+        raw.progressOfShow(profileId, showId)
 
-    override suspend fun progressFor(episodeIds: List<String>): List<ProgressEntity> =
+    override suspend fun progressFor(profileId: String, episodeIds: List<String>): List<ProgressEntity> =
         // SQLite caps bound parameters (999 on old versions): query in chunks.
-        episodeIds.chunked(500).flatMap { raw.progressFor(it) }
+        episodeIds.chunked(500).flatMap { raw.progressFor(profileId, it) }
 
-    override suspend fun putFavorite(showId: String, at: Long) {
-        raw.insertFavorite(FavoriteEntity(showId, at))
+    override suspend fun putFavorite(profileId: String, showId: String, at: Long) {
+        raw.insertFavorite(FavoriteEntity(profileId, showId, addedAt = at, updatedAt = at))
     }
 
-    override suspend fun removeFavorite(showId: String) = raw.deleteFavorite(showId)
+    override suspend fun removeFavorite(profileId: String, showId: String, at: Long) =
+        raw.deleteFavorite(profileId, showId)
 
-    override suspend fun favoriteIds(): List<String> = raw.favoriteIds()
+    override suspend fun favoriteIds(profileId: String): List<String> = raw.favoriteIds(profileId)
 
-    override suspend fun putDismissal(showId: String, episodeId: String) =
-        raw.insertDismissal(UpNextDismissalEntity(showId, episodeId))
+    override suspend fun putDismissal(profileId: String, showId: String, episodeId: String, at: Long) =
+        raw.insertDismissal(UpNextDismissalEntity(profileId, showId, episodeId, updatedAt = at))
 
-    override suspend fun dismissals(): Map<String, String> =
-        raw.dismissals().associate { it.showId to it.episodeId }
+    override suspend fun dismissals(profileId: String): Map<String, String> =
+        raw.dismissals(profileId).associate { it.showId to it.episodeId }
 }

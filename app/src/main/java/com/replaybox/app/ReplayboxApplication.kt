@@ -68,14 +68,7 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
 
         private val database: ReplayboxDatabase by lazy {
             Room.databaseBuilder(instance, ReplayboxDatabase::class.java, "replaybox.db")
-                .addMigrations(
-                    ReplayboxDatabase.MIGRATION_1_2,
-                    ReplayboxDatabase.MIGRATION_2_3,
-                    ReplayboxDatabase.MIGRATION_3_4,
-                    ReplayboxDatabase.MIGRATION_4_5,
-                    ReplayboxDatabase.MIGRATION_5_6,
-                    ReplayboxDatabase.MIGRATION_6_7,
-                )
+                .addMigrations(*ReplayboxDatabase.MIGRATIONS)
                 .fallbackToDestructiveMigration()
                 // The Bbox reports ro.config.low_ram, so Room's AUTOMATIC mode picks a rollback
                 // journal there and every listing write blocked Home's reads for seconds at
