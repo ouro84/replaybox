@@ -21,8 +21,7 @@ import com.replaybox.core.account.CredentialStore
 import com.replaybox.core.google.DriveAppDataClient
 import com.replaybox.core.google.EncryptedGoogleTokenStore
 import com.replaybox.core.google.GoogleAccount
-import com.replaybox.core.google.GoogleOAuthConfig
-import com.replaybox.core.google.PlayServicesPhoneAuthorizer
+import com.replaybox.core.google.PlayServicesAccountPicker
 import com.replaybox.core.data.CatalogDao
 import com.replaybox.core.health.CiHealthSource
 import com.replaybox.core.health.LocalHealthStore
@@ -75,15 +74,11 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         val m6Auth: M6Auth by lazy { M6Auth(CredentialStore(instance, "m6"), deviceId = ::m6DeviceId) }
 
         /**
-         * The household's Google account of the Synchro (ADR 0003, SPEC « Google (Synchro) »): device
-         * code on the box, account picker on the phone. Its first use reads the encrypted token store.
+         * The household's Google account of the Synchro (ADR 0003, SPEC « Google (Synchro) »): the Play
+         * services account picker on the box and the phone. Its first use reads the encrypted token store.
          */
         val googleAccount: GoogleAccount by lazy {
-            GoogleAccount(
-                GoogleOAuthConfig.fromBuildConfig(),
-                EncryptedGoogleTokenStore(instance),
-                PlayServicesPhoneAuthorizer(instance),
-            )
+            GoogleAccount(EncryptedGoogleTokenStore(instance), PlayServicesAccountPicker(instance))
         }
 
         /** The Synchro's file in the user's Drive `appDataFolder`, with [googleAccount]'s tokens. */

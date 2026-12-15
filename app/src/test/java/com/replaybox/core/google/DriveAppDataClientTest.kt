@@ -12,19 +12,24 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class DriveAppDataClientTest {
 
-    /** Hands out `token-1`, then `token-2` after a forced refresh; can be told to fail. */
+    /** Hands out `token-1`, then `token-2` once `token-1` is refused; can be told to fail. */
     private class FakeTokens : AccessTokens {
         var issued = 1
-        var forcedRefreshes = 0
+        var renewals = 0
         var failure: GoogleResult.Err? = null
+        val needsSignIn = mutableListOf<String>()
 
-        override suspend fun accessToken(forceRefresh: Boolean): GoogleResult<String> {
+        override suspend fun accessToken(refusedToken: AccessToken?): GoogleResult<AccessToken> {
             failure?.let { return it }
-            if (forceRefresh) {
-                forcedRefreshes++
+            if (refusedToken != null && refusedToken.value == "token-$issued") {
+                renewals++
                 issued++
             }
-            return GoogleResult.Ok("token-$issued")
+            return GoogleResult.Ok(AccessToken("token-$issued"))
+        }
+
+        override suspend fun markNeedsSignIn(reason: String) {
+            needsSignIn += reason
         }
     }
 
@@ -47,7 +52,10 @@ class DriveAppDataClientTest {
         assertThat(sent.url.queryParameter("spaces")).isEqualTo("appDataFolder")
         assertThat(sent.url.queryParameter("q")).isEqualTo("name = 'replaybox-sync.json' and trashed = false")
         assertThat(sent.url.queryParameter("orderBy")).isEqualTo("createdTime")
-        assertThat(sent.url.queryParameter("fields")).isEqualTo("files(id,name,version,modifiedTime,createdTime)")
+        assertThat(sent.url.queryParameter("pageSize")).isEqualTo("100")
+        assertThat(sent.url.queryParameter("pageToken")).isNull()
+        assertThat(sent.url.queryParameter("fields"))
+            .isEqualTo("nextPageToken,files(id,name,version,modifiedTime,createdTime)")
         assertThat(result).isEqualTo(
             GoogleResult.Ok(DriveFile("FAKE-file-id-1", 7, "2026-12-15T18:04:11.532Z")),
         )
@@ -58,6 +66,20 @@ class DriveAppDataClientTest {
         http.enqueue(200, "google_drive_files_list_empty.json")
 
         assertThat(drive.find()).isEqualTo(GoogleResult.Ok(null))
+    }
+
+    @Test
+    fun `listing follows nextPageToken`() = runTest {
+        http.enqueue(200, "google_drive_files_list_page1.json")
+        http.enqueue(200, "google_drive_files_list_page2.json")
+        http.enqueueBody(204, "")
+        http.enqueueBody(204, "")
+
+        assertThat(drive.clear()).isEqualTo(GoogleResult.Ok(2))
+
+        assertThat(http.requests[1].url.queryParameter("pageToken")).isEqualTo("FAKE-page-token-2")
+        assertThat(http.requests.drop(2).map { it.url.encodedPath })
+            .containsExactly("/drive/v3/files/FAKE-file-id-1", "/drive/v3/files/FAKE-file-id-2").inOrder()
     }
 
     @Test
@@ -79,11 +101,12 @@ class DriveAppDataClientTest {
 
     @Test
     fun `create uploads metadata and content as multipart into appDataFolder`() = runTest {
-        http.enqueue(200, "google_drive_file.json")
+        http.enqueue(200, "google_drive_file.json") // created: FAKE-file-id-1
+        http.enqueue(200, "google_drive_files_list.json") // oldest: FAKE-file-id-1
 
         val result = drive.create("""{"format":1}""")
 
-        val sent = http.requests.single()
+        val sent = http.requests.first()
         assertThat(sent.method).isEqualTo("POST")
         assertThat(sent.url.host).isEqualTo("www.googleapis.com")
         assertThat(sent.url.encodedPath).isEqualTo("/upload/drive/v3/files")
@@ -93,6 +116,28 @@ class DriveAppDataClientTest {
         assertThat(sent.body).contains("""{"name":"replaybox-sync.json","parents":["appDataFolder"],"mimeType":"application/json"}""")
         assertThat(sent.body).contains("""{"format":1}""")
         assertThat(result).isEqualTo(GoogleResult.Ok(DriveFile("FAKE-file-id-1", 8, "2026-12-15T18:10:00.000Z")))
+    }
+
+    @Test
+    fun `create racing another device deletes its own copy and answers CONFLICT`() = runTest {
+        http.enqueue(200, "google_drive_file.json") // created: FAKE-file-id-1
+        http.enqueue(200, "google_drive_files_list_other_first.json") // oldest: FAKE-file-id-0
+        http.enqueueBody(204, "")
+
+        val result = drive.create("{}")
+
+        assertThat(failureOf(result)).isEqualTo(GoogleFailure.CONFLICT)
+        val delete = http.requests.last()
+        assertThat(delete.method).isEqualTo("DELETE")
+        assertThat(delete.url.encodedPath).isEqualTo("/drive/v3/files/FAKE-file-id-1")
+    }
+
+    @Test
+    fun `create keeps its copy when the check can't run`() = runTest {
+        http.enqueue(200, "google_drive_file.json")
+        http.enqueueOffline()
+
+        assertThat(drive.create("{}")).isInstanceOf(GoogleResult.Ok::class.java)
     }
 
     @Test
@@ -156,40 +201,51 @@ class DriveAppDataClientTest {
     }
 
     @Test
-    fun `a 401 refreshes the token once and retries`() = runTest {
+    fun `a 401 hands the refused token back once and retries`() = runTest {
         http.enqueue(401, "google_drive_error_auth.json")
         http.enqueue(200, "google_drive_files_list_empty.json")
 
         val result = drive.find()
 
         assertThat(result).isEqualTo(GoogleResult.Ok(null))
-        assertThat(tokens.forcedRefreshes).isEqualTo(1)
+        assertThat(tokens.renewals).isEqualTo(1)
         assertThat(http.requests.map { it.authorization }).containsExactly("Bearer token-1", "Bearer token-2").inOrder()
+        assertThat(tokens.needsSignIn).isEmpty()
     }
 
     @Test
-    fun `a second 401 needs a new sign-in`() = runTest {
+    fun `a second 401 needs a new sign-in and tells the account`() = runTest {
         http.enqueue(401, "google_drive_error_auth.json")
         http.enqueue(401, "google_drive_error_auth.json")
 
         assertThat(failureOf(drive.find())).isEqualTo(GoogleFailure.NEEDS_SIGN_IN)
+        assertThat(tokens.needsSignIn).hasSize(1)
     }
 
     @Test
-    fun `rate limit, storage quota, 429 and 5xx retry later`() = runTest {
+    fun `a missing scope needs a new sign-in and tells the account`() = runTest {
+        http.enqueue(403, "google_drive_error_insufficient_scopes.json")
+
+        assertThat(failureOf(drive.find())).isEqualTo(GoogleFailure.NEEDS_SIGN_IN)
+        assertThat(tokens.needsSignIn).hasSize(1)
+    }
+
+    @Test
+    fun `rate limit, 408, 429 and 5xx retry later without touching the account`() = runTest {
         http.enqueue(403, "google_drive_error_rate_limit.json")
-        http.enqueue(403, "google_drive_error_storage_quota.json")
+        http.enqueueBody(408, "")
         http.enqueueBody(429, "")
         http.enqueueBody(503, "")
 
         repeat(4) { assertThat(failureOf(drive.find())).isEqualTo(GoogleFailure.RETRY_LATER) }
+        assertThat(tokens.needsSignIn).isEmpty()
     }
 
     @Test
-    fun `a missing scope needs a new sign-in`() = runTest {
-        http.enqueue(403, "google_drive_error_insufficient_scopes.json")
+    fun `a full Drive is DRIVE_FULL`() = runTest {
+        http.enqueue(403, "google_drive_error_storage_quota.json")
 
-        assertThat(failureOf(drive.find())).isEqualTo(GoogleFailure.NEEDS_SIGN_IN)
+        assertThat(failureOf(drive.update("FAKE-file-id-1", "{}"))).isEqualTo(GoogleFailure.DRIVE_FULL)
     }
 
     @Test

@@ -34,6 +34,9 @@ class FakeHttp {
     }
 
     val requests = mutableListOf<Recorded>()
+
+    /** Runs as each request arrives, before its answer (to observe state mid-call). */
+    var onRequest: ((Recorded) -> Unit)? = null
     private val replies = ArrayDeque<Reply>()
 
     fun enqueue(code: Int, fixtureName: String? = null) {
@@ -54,13 +57,15 @@ class FakeHttp {
         .addInterceptor(Interceptor { chain ->
             val request = chain.request()
             val body = request.body?.let { b -> Buffer().also { b.writeTo(it) }.readUtf8() }.orEmpty()
-            requests += Recorded(
+            val recorded = Recorded(
                 request.method,
                 request.url,
                 request.header("Authorization"),
                 request.body?.contentType()?.toString(),
                 body,
             )
+            requests += recorded
+            onRequest?.invoke(recorded)
             when (val reply = replies.removeFirstOrNull() ?: error("No answer queued for ${request.method} ${request.url}")) {
                 Reply.Offline -> throw IOException("offline (fake)")
                 is Reply.Answer -> Response.Builder()

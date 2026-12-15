@@ -3,7 +3,6 @@ package com.replaybox.core.google
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.OkHttpClient
@@ -19,8 +18,14 @@ enum class GoogleFailure {
     /** Signed out, grant revoked (`invalid_grant`), scope withdrawn: the user must sign in again. */
     NEEDS_SIGN_IN,
 
-    /** Google is busy (rate limit, storage quota, 429, 5xx): try again later, nothing is lost. */
+    /** Google is busy (rate limit, 408, 429, 5xx): try again later, nothing is lost. */
     RETRY_LATER,
+
+    /** The user's Drive is full (`storageQuotaExceeded`): the user must free space, retrying alone won't do. */
+    DRIVE_FULL,
+
+    /** Google Play services is missing, disabled, too old or not connected: the account picker can't run. */
+    PLAY_SERVICES_UNAVAILABLE,
 
     /** The sync file is gone (deleted from another device). */
     NOT_FOUND,
@@ -28,16 +33,10 @@ enum class GoogleFailure {
     /** The sync file changed since it was read: download, merge again, then write. */
     CONFLICT,
 
-    /** Google refused the requested scope for this sign-in method (measured: drive.appdata in the device flow). */
-    SCOPE_REJECTED,
-
-    /** The user refused the access on the consent screen. */
+    /** The user backed out of the account picker, or refused (or unticked) the access on the consent screen. */
     DENIED,
 
-    /** The device code expired before the user approved it: start the sign-in again. */
-    EXPIRED,
-
-    /** Anything else (unexpected answer, OAuth client not configured or refused). */
+    /** Anything else (unexpected answer; no Android OAuth client matching the package and signing SHA-1). */
     SERVICE,
 }
 
@@ -60,6 +59,9 @@ inline fun <T, R> GoogleResult<T>.map(transform: (T) -> R): GoogleResult<R> = an
 /** A raw HTTP answer: status and body text. */
 internal data class HttpAnswer(val code: Int, val body: String) {
     val isSuccessful: Boolean get() = code in 200..299
+
+    /** The body can hold tokens or the user's sync data: never printed. */
+    override fun toString(): String = "HttpAnswer(code=$code, body=${body.length} chars)"
 }
 
 /** Runs [request] off the main thread; an IOException (no network, timeout) becomes [GoogleFailure.OFFLINE]. */
@@ -84,9 +86,10 @@ internal object GoogleJson {
         (obj?.get(name) as? JsonPrimitive)?.takeIf { it.isString || it.content != "null" }?.content
 
     fun long(obj: JsonObject?, name: String): Long? = str(obj, name)?.toLongOrNull()
-
-    fun element(obj: JsonObject?, name: String): JsonElement? = obj?.get(name)
 }
+
+/** Monotonic milliseconds (not wall time): token expiries. */
+internal fun monotonicMillis(): Long = System.nanoTime() / 1_000_000
 
 /** Default client of the Google calls. */
 internal fun defaultGoogleHttpClient(): OkHttpClient = OkHttpClient.Builder()
