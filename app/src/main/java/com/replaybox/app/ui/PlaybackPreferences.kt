@@ -73,6 +73,9 @@ data class PlaybackPreferences(
 interface PlaybackPreferenceStore {
     fun load(): PlaybackPreferences
     fun save(preferences: PlaybackPreferences)
+
+    /** Returns once [load] reads the stored values (the player waits for it before it starts). */
+    suspend fun awaitLoaded() {}
 }
 
 /** The max quality: device-wide, never per Profile (glossary « Profil »). */
@@ -115,6 +118,8 @@ class ProfilePlaybackPreferenceStore(
             subtitleKind = current.subtitleKind,
         )
     }
+
+    override suspend fun awaitLoaded() = settings.awaitLoaded()
 
     override fun save(preferences: PlaybackPreferences) {
         quality.save(preferences.maxHeight)

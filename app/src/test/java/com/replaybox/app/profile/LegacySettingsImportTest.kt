@@ -73,4 +73,15 @@ class LegacySettingsImportTest {
 
         assertThat(dao.settingsRows).isEmpty()
     }
+
+    @Test
+    fun `a Foyer row written before the import never makes the 1_0 settings vanish`() = runBlocking<Unit> {
+        dao.settingsRows[Profiles.FOYER_ID] = ProfileSettingsEntity(Profiles.FOYER_ID, true, "FRENCH", "LARGE", "SEMI", null, 1)
+        subtitles.edit().putString("size", "XLARGE").commit()
+
+        import.run()
+
+        assertThat(dao.settingsRows.getValue(Profiles.FOYER_ID).subtitleSize).isEqualTo("XLARGE")
+        assertThat(subtitles.all).isEmpty()
+    }
 }

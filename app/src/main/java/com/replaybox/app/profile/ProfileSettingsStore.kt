@@ -3,6 +3,8 @@ package com.replaybox.app.profile
 import com.replaybox.app.ui.SubtitleStyle
 import com.replaybox.core.profile.Profile
 import com.replaybox.core.profile.ProfileDao
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,7 +40,10 @@ class ProfileSettingsStore(
     val subtitleStyle: StateFlow<SubtitleStyle> = _subtitleStyle.asStateFlow()
 
     private val lock = Any()
+
+    /** The Profile whose settings [settings] holds; null until the first load. */
     private var loadedFor: String? = null
+    private val firstLoad = CompletableDeferred<Unit>()
     private var sequence = 0L
 
     private val writes = Mutex()
@@ -46,28 +51,58 @@ class ProfileSettingsStore(
 
     init {
         scope.launch {
-            ready()
+            // A failed startup step (the 1.0 import) must not keep the settings, and so the
+            // player waiting for them, from loading.
+            attempt { ready() }
             currentProfile.map { it.id }.distinctUntilChanged().collectLatest { id ->
-                val stored = ProfileSettings.of(dao.settings(id))
+                val stored = attempt { dao.settings(id) }
                 synchronized(lock) {
-                    loadedFor = id
-                    publish(stored)
+                    if (stored.isSuccess) {
+                        loadedFor = id
+                        publish(ProfileSettings.of(stored.getOrNull()))
+                    } else {
+                        // Unreadable: shown as the defaults, never overwritten with them
+                        // (update() only writes the Profile whose settings were loaded).
+                        loadedFor = null
+                        publish(ProfileSettings())
+                    }
                 }
+                firstLoad.complete(Unit)
             }
         }
     }
 
-    /** Applies [transform] to the current Profile's settings: shown at once, saved in the background. */
+    /**
+     * Returns once the first load is done: [settings] then holds the stored values (or the
+     * defaults when they cannot be read), not the defaults it starts with.
+     */
+    suspend fun awaitLoaded() = firstLoad.await()
+
+    /**
+     * Applies [transform] to the current Profile's settings: shown at once, saved in the
+     * background. Before the first load it waits for it, so the change applies to the stored
+     * values, never to the defaults. While a switch loads the next Profile it is dropped: it
+     * would be saved to the previous Profile and hidden at once.
+     */
     fun update(transform: (ProfileSettings) -> ProfileSettings) {
+        if (!firstLoad.isCompleted) {
+            scope.launch {
+                firstLoad.await()
+                update(transform)
+            }
+            return
+        }
         val profileId: String
         val next: ProfileSettings
         val order: Long
         synchronized(lock) {
+            val loaded = loadedFor ?: return
+            if (loaded != currentProfile.value.id) return
             val current = _settings.value
             next = transform(current)
             if (next == current) return
             publish(next)
-            profileId = loadedFor ?: currentProfile.value.id
+            profileId = loaded
             order = ++sequence
         }
         scope.launch {
@@ -78,6 +113,15 @@ class ProfileSettingsStore(
                 }
             }
         }
+    }
+
+    /** [block]'s result, or its failure; cancellation still propagates. */
+    private suspend fun <T> attempt(block: suspend () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        Result.failure(error)
     }
 
     private fun publish(settings: ProfileSettings) {

@@ -13,9 +13,11 @@ import com.replaybox.app.ui.SubtitleStyle
 import com.replaybox.core.data.ProfileSettingsEntity
 import com.replaybox.core.profile.FakeProfileDao
 import com.replaybox.core.profile.Profile
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
@@ -138,5 +140,76 @@ class ProfileSettingsStoreTest {
         assertThat(preferences.load()).isEqualTo(
             PlaybackPreferences(AudioKind.ORIGINAL, 720, subtitlesOn = false, subtitleKind = SubtitleKind.HEARING_IMPAIRED),
         )
+    }
+
+    @Test
+    fun `a change before the first load applies to the loaded settings`() {
+        stored("anna", "XLARGE")
+        val gate = CompletableDeferred<Unit>()
+        val settings = store(ready = { gate.await() })
+
+        settings.update { it.copy(subtitlesOn = false) }
+
+        assertThat(dao.settingsRows.getValue("anna").subtitlesOn).isTrue()
+        gate.complete(Unit)
+        assertThat(settings.settings.value.subtitlesOn).isFalse()
+        assertThat(settings.subtitleStyle.value.size).isEqualTo(SubtitleSize.XLARGE)
+        val row = dao.settingsRows.getValue("anna")
+        assertThat(row.subtitlesOn).isFalse()
+        assertThat(row.subtitleSize).isEqualTo("XLARGE")
+    }
+
+    @Test
+    fun `the player can wait for the loaded settings`() {
+        stored("anna", "XLARGE", on = false)
+        val gate = CompletableDeferred<Unit>()
+        val settings = store(ready = { gate.await() })
+        val preferences = ProfilePlaybackPreferenceStore(settings, InMemoryQualityCap())
+        val waiting = scope.async { preferences.awaitLoaded() }
+
+        assertThat(waiting.isCompleted).isFalse()
+        gate.complete(Unit)
+
+        assertThat(waiting.isCompleted).isTrue()
+        assertThat(preferences.load().subtitlesOn).isFalse()
+    }
+
+    @Test
+    fun `a change while a switch loads is dropped, never saved to the previous profile`() {
+        val settings = store()
+        val zoeRead = CompletableDeferred<Unit>()
+        dao.beforeSettingsRead = { id -> if (id == "zoe") zoeRead.await() }
+        current.value = zoe
+
+        settings.update { it.copy(subtitlesOn = false) }
+        zoeRead.complete(Unit)
+
+        assertThat(dao.settingsRows).isEmpty()
+        assertThat(settings.settings.value.subtitlesOn).isTrue()
+    }
+
+    @Test
+    fun `a failed startup step or settings read still loads, so the player never waits forever`() {
+        stored("anna", "XLARGE")
+        val afterFailedImport = store(ready = { error("import failed") })
+        assertThat(afterFailedImport.subtitleStyle.value.size).isEqualTo(SubtitleSize.XLARGE)
+
+        dao.beforeSettingsRead = { error("disk") }
+        val afterFailedRead = store()
+        val waiting = scope.async { afterFailedRead.awaitLoaded() }
+        assertThat(waiting.isCompleted).isTrue()
+        assertThat(afterFailedRead.settings.value).isEqualTo(ProfileSettings())
+        // Unreadable settings show as the defaults and are never overwritten with them.
+        afterFailedRead.update { it.copy(subtitlesOn = false) }
+        assertThat(dao.settingsRows.getValue("anna").subtitleSize).isEqualTo("XLARGE")
+        assertThat(dao.settingsRows.getValue("anna").subtitlesOn).isTrue()
+    }
+
+    private class InMemoryQualityCap : QualityCapStore {
+        var cap: Int? = null
+        override fun load(): Int? = cap
+        override fun save(maxHeight: Int?) {
+            cap = maxHeight
+        }
     }
 }

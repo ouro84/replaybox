@@ -25,7 +25,9 @@ class LegacySettingsImport(
         val playback = context.getSharedPreferences(PLAYBACK_FILE, Context.MODE_PRIVATE)
         val subtitles = context.getSharedPreferences(SUBTITLES_FILE, Context.MODE_PRIVATE)
         val found = PLAYBACK_KEYS.any(playback::contains) || SUBTITLE_KEYS.any(subtitles::contains)
-        if (found && dao.settings(Profiles.FOYER_ID) == null) {
+        // Imported whenever the 1.0 keys exist, over any Foyer row: the keys leave the files
+        // below only after their values are saved, so the household's settings never vanish.
+        if (found) {
             val legacy = PlaybackPreferences.decode(
                 audio = playback.getString(KEY_AUDIO, null),
                 maxHeight = -1,
