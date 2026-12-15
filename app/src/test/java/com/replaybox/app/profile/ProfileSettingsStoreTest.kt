@@ -11,6 +11,7 @@ import com.replaybox.app.ui.SubtitleKind
 import com.replaybox.app.ui.SubtitleSize
 import com.replaybox.app.ui.SubtitleStyle
 import com.replaybox.core.data.ProfileSettingsEntity
+import com.replaybox.core.data.blocking
 import com.replaybox.core.profile.FakeProfileDao
 import com.replaybox.core.profile.Profile
 import kotlinx.coroutines.CompletableDeferred
@@ -203,6 +204,42 @@ class ProfileSettingsStoreTest {
         afterFailedRead.update { it.copy(subtitlesOn = false) }
         assertThat(dao.settingsRows.getValue("anna").subtitleSize).isEqualTo("XLARGE")
         assertThat(dao.settingsRows.getValue("anna").subtitlesOn).isTrue()
+    }
+
+    @Test
+    fun `settings a sync wrote for the current profile show at once`() {
+        val settings = store()
+        stored("anna", "XLARGE", on = false)
+
+        blocking { settings.reload() }
+
+        assertThat(settings.settings.value.subtitlesOn).isFalse()
+        assertThat(settings.subtitleStyle.value.size).isEqualTo(SubtitleSize.XLARGE)
+        assertThat(dao.settingsRows.getValue("anna").updatedAt).isEqualTo(1) // shown, never written back
+    }
+
+    @Test
+    fun `a local change still being written wins over a sync reload`() {
+        val write = CompletableDeferred<Unit>()
+        val slowDao = dao
+        stored("anna", "XLARGE")
+        // Hold the write back: the change is shown but not stored yet.
+        val held = ProfileSettingsStore(
+            object : com.replaybox.core.profile.ProfileDao by slowDao {
+                override suspend fun putSettings(settings: ProfileSettingsEntity) {
+                    write.await()
+                    slowDao.putSettings(settings)
+                }
+            },
+            current, scope, clock = { now },
+        )
+        held.update { it.copy(subtitlesOn = false) }
+
+        blocking { held.reload() }
+
+        assertThat(held.settings.value.subtitlesOn).isFalse()
+        write.complete(Unit)
+        assertThat(dao.settingsRows.getValue("anna").subtitlesOn).isFalse()
     }
 
     private class InMemoryQualityCap : QualityCapStore {

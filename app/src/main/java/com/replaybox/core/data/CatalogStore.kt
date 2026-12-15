@@ -59,6 +59,12 @@ class CatalogStore(
      */
     fun profileSwitched() = tick()
 
+    /**
+     * A Sync wrote Progress, pins or « À suivre » dismissals: ticks [updates] so every screen
+     * reloads them. Nothing here caches them.
+     */
+    fun syncApplied() = tick()
+
     suspend fun shows(provider: Provider, genre: Genre?): List<Show> {
         val channel = provider.channel.id
         val fresh = dao.listingAt(channel)?.let { clock() - it < TTL_MS } == true

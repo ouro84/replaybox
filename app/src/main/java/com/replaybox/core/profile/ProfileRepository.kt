@@ -69,6 +69,21 @@ class ProfileRepository(
         mutex.withLock { ensureLoaded() }
     }
 
+    /**
+     * Reads the Profiles again after a Sync wrote them: a rename made elsewhere shows, and a
+     * Profile deleted elsewhere leaves the list. When it was this device's current Profile, the
+     * device falls back as after a local delete (« Foyer », else the oldest) and remembers it.
+     * No live Profile left gets « Foyer », as on a fresh install.
+     */
+    suspend fun reload() {
+        mutex.withLock {
+            refresh()
+            loaded = true
+            val stored = selection.currentId()
+            if (stored != null && stored != _current.value.id) selection.select(_current.value.id)
+        }
+    }
+
     /** The current Profile's id, after the first [load]. */
     suspend fun currentId(): String {
         load()

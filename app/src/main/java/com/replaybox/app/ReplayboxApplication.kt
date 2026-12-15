@@ -30,6 +30,8 @@ import com.replaybox.core.data.RoomProfileDao
 import com.replaybox.core.profile.ProfileDao
 import com.replaybox.core.profile.ProfileRepository
 import com.replaybox.core.profile.SharedPrefsProfileSelection
+import com.replaybox.core.sync.RoomSyncStore
+import com.replaybox.core.sync.Syncer
 import com.replaybox.app.profile.LegacySettingsImport
 import com.replaybox.app.profile.ProfileSettingsStore
 import com.replaybox.app.ui.SharedPrefsQualityCapStore
@@ -138,6 +140,21 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         }
 
         private fun catalogDao(): CatalogDao = RoomCatalogDao(database, database.rawDao())
+
+        /**
+         * The Sync (ADR 0003) without its transport: the Drive client hands it the remote file and
+         * uploads what it returns. After a merge wrote rows, the Profiles, the current Profile's
+         * settings and every screen keyed on the catalog reload.
+         */
+        val sync: Syncer by lazy {
+            Syncer(
+                RoomSyncStore(database, database.rawDao()) {
+                    profiles.reload()
+                    profileSettings.reload()
+                    catalog.syncApplied()
+                },
+            )
+        }
 
         private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 

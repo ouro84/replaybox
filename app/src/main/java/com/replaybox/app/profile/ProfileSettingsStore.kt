@@ -49,6 +49,9 @@ class ProfileSettingsStore(
     private val writes = Mutex()
     private val written = HashMap<String, Long>()
 
+    /** Changes shown but not stored yet (guarded by [lock]): a Sync reload leaves them be. */
+    private var pending = 0
+
     init {
         scope.launch {
             // A failed startup step (the 1.0 import) must not keep the settings, and so the
@@ -104,14 +107,41 @@ class ProfileSettingsStore(
             publish(next)
             profileId = loaded
             order = ++sequence
+            pending++
         }
         scope.launch {
-            writes.withLock {
-                if ((written[profileId] ?: -1L) < order) {
-                    dao.putSettings(next.toEntity(profileId, clock()))
-                    written[profileId] = order
+            try {
+                writes.withLock {
+                    if ((written[profileId] ?: -1L) < order) {
+                        dao.putSettings(next.toEntity(profileId, clock()))
+                        written[profileId] = order
+                    }
                 }
+            } finally {
+                synchronized(lock) { pending-- }
             }
+        }
+    }
+
+    /**
+     * Reads the current Profile's settings again after a Sync wrote them, so the player and
+     * Paramètres follow; nothing is written back (the row keeps the Sync's date). A local change
+     * made since, or not stored yet, wins: it is newer, and the next Sync sends it. Before the
+     * first load there is nothing to do: that load reads the Sync's row.
+     */
+    suspend fun reload() {
+        if (!firstLoad.isCompleted) return
+        val profileId: String
+        val order: Long
+        synchronized(lock) {
+            profileId = loadedFor ?: return
+            order = sequence
+        }
+        val stored = attempt { dao.settings(profileId) }.getOrElse { return }
+        synchronized(lock) {
+            // A switch under way loads the next Profile itself: never show the previous one's row.
+            val same = loadedFor == profileId && currentProfile.value.id == profileId
+            if (same && sequence == order && pending == 0) publish(ProfileSettings.of(stored))
         }
     }
 
