@@ -258,7 +258,45 @@ compte Android Developer Console (pas-à-pas dans `docs/setup/google-sync.md`).
 **Critère** : un Épisode commencé sur la box reprend à la bonne position sur le Pixel, et inversement,
 dans deux Profils distincts qui ne se mélangent pas.
 
-## Lecteur mobile (1.2.0)
+## Arte et Direct (1.2.0)
+
+Issue #89, grilling du 2026-12-15. Après la Synchro (1.1.1). Promesse : zéro pub ajoutée au replay ;
+le Direct est la Chaîne telle que diffusée, pubs comprises. Critères d'entrée d'un Provider : voir
+`PRD.md`.
+
+- **Direct** : rangée « En direct » sous « À suivre » sur l'accueil, et entrée « Direct » dans le menu
+  de gauche. Chaînes dans l'ordre de la TNT, avec le programme en cours et sa barre d'avancement ; pas
+  de grille de programmes. Une Chaîne n'apparaît que si elle est lisible : TF1, TMC, TFX, TF1 Séries
+  Films, M6, W9 et Gulli demandent un compte, France TV et LCI non.
+- **Lecteur du Direct** : Haut/Bas et CH+/CH− zappent dans l'ordre de la TNT (balayage vertical sur
+  téléphone), avec un bandeau Chaîne et programme en cours. Pause et retour arrière dans la fenêtre
+  que fournit le Provider, sans message quand elle est courte. Le start-over est l'issue #90.
+- **Profil** : le Direct n'enregistre rien (ni Progression, ni « vu », ni « À suivre », ni Synchro) ;
+  les sous-titres et la piste audio du Profil s'appliquent quand le flux en a.
+- **Santé** : une sonde CI de la nuit « le Direct se résout » par Provider ; en échec, la carte de la
+  Chaîne disparaît de la rangée.
+- **Modèle** : interface `LiveSource` (`liveChannels()`, `liveStream(channel)`) séparée de `Provider`,
+  qu'un Provider implémente en plus, ou seule s'il n'a que du direct.
+- **Arte** : édition FR complète, Arte Concert compris, Genres mappés sur les Genres canoniques.
+  Sous-titres forcés et sourds et malentendants sur les types déjà réglables. Index local si l'API
+  liste tout le catalogue, sinon appels directs comme France TV. Une page Arte dans Paramètres.
+- **Plus de Chaînes, ensuite** : L'Équipe, LCP, Public Sénat ; RMC BFM Play ; CNews, CStar, T18,
+  Novo19. Puis les Chaînes de bouquets payants qui publient un flux gratuit officiel (Canal J,
+  MTV…) ; Pluto TV et les Chaînes FAST se tranchent à ce moment-là. Chaque Provider commence par une
+  mesure au `SPEC.md`.
+
+- [ ] Spike Direct TF1 et M6 avec compte, consigné au `SPEC.md`
+- [ ] `LiveSource` et Direct France TV
+- [ ] Rangée « En direct », entrée « Direct » et lecteur du Direct
+- [ ] Provider Arte (replay)
+- [ ] Direct Arte et LCI
+- [ ] Direct TF1 et M6 avec compte (sort du jalon si le spike est mauvais)
+
+**Critère** : sur la box, on zappe France 2, Arte, LCI ; France 2 mise en pause 10 min reprend où elle
+s'était arrêtée ; un Épisode Arte se lit avec les sous-titres sourds et malentendants. Même chose sur le
+Chromecast avec Google TV des beaux-parents, sinon sur le Pixel.
+
+## Lecteur mobile (1.3.0)
 
 Issues #59 et #60, grilling du 2026-11-13. Téléphone et tablette seulement ; la box ne change pas.
 
@@ -279,12 +317,12 @@ Issues #59 et #60, grilling du 2026-11-13. Téléphone et tablette seulement ; l
 **Critère** : sur le Pixel, un Épisode passe en PiP au bouton Home, puis continue au son écran éteint ;
 la box est inchangée.
 
-## Hors-ligne (1.3.0)
+## Hors-ligne (1.4.0)
 
 Issue #62, grilling du 2026-11-13. Téléphone et tablette seulement.
 
-- **Trois niveaux par Provider**, fixés par le spike de 1.2.0 : hors-ligne complet (licence
-  persistante, ou flux en clair comme France TV) ; « Téléchargé, connexion requise au lancement »
+- **Trois niveaux par Provider**, fixés par le spike de 1.3.0 : hors-ligne complet (licence
+  persistante, ou flux en clair comme France TV et Arte, après mesure des droits affichés par Arte) ; « Téléchargé, connexion requise au lancement »
   (segments chiffrés, licence de streaming demandée à chaque lecture) ; aucun Téléchargement. Aucune
   licence n'est contournée.
 - `DownloadService` Media3, stockage privé de l'app, 720p, Wi-Fi et réseau mobile sans confirmation
@@ -294,6 +332,7 @@ Issue #62, grilling du 2026-11-13. Téléphone et tablette seulement.
   qui l'a téléchargé (en quittant le lecteur ou au passage à l'Épisode suivant).
 
 - [ ] Téléchargement France TV (`DownloadService`, sous-titres)
+- [ ] Téléchargement Arte (après mesure de ses droits)
 - [ ] TF1+ et M6+ selon leur niveau
 - [ ] Écran « Téléchargements » et suppression automatique
 
@@ -302,5 +341,4 @@ niveau ; un Épisode vu disparaît des Téléchargements.
 
 ## V2 (décisions prises, exécution repoussée)
 
-- Live TV (réévaluer la promesse zéro pub : le live des chaînes est SSAI)
 - Profils enfants, Fire TV
