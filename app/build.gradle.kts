@@ -62,6 +62,20 @@ android {
     if (healthCheck) {
         sourceSets.getByName("test").java.srcDir("src/healthCheck/java")
     }
+    // MigrationTestHelper reads the exported schemas from the assets. Robolectric unit tests only
+    // see the tested variant's merged assets (AGP 7.4 merges no test assets), so the schemas ride
+    // in the debug variant (a few kB of JSON); release stays without them.
+    sourceSets.getByName("debug").assets.srcDir("$projectDir/schemas")
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+}
+
+// Room schema history (app/schemas), committed: MigrationTestHelper checks each migration against it.
+kapt {
+    arguments {
+        arg("room.schemaLocation", "$projectDir/schemas")
+    }
 }
 
 // Release signing (SPEC "Releases"). The kit lives outside the repo, in
@@ -189,4 +203,9 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("com.google.truth:truth:1.1.3")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.6.4")
+    // Room migrations and SharedPreferences under Robolectric (SDK 33, robolectric.properties).
+    testImplementation("org.robolectric:robolectric:4.10.3")
+    testImplementation("androidx.room:room-testing:2.5.1")
+    testImplementation("androidx.test:core-ktx:1.5.0")
+    testImplementation("androidx.test.ext:junit-ktx:1.1.5")
 }

@@ -4,6 +4,8 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.replaybox.core.profile.Profiles
+import kotlin.random.Random
 
 @Database(
     entities = [
@@ -16,9 +18,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ProgressEntity::class,
         FavoriteEntity::class,
         UpNextDismissalEntity::class,
+        ProfileEntity::class,
+        ProfileSettingsEntity::class,
     ],
-    version = 7,
-    exportSchema = false,
+    version = 8,
+    exportSchema = true,
 )
 abstract class ReplayboxDatabase : RoomDatabase() {
     abstract fun rawDao(): RoomRawDao
@@ -109,5 +113,86 @@ abstract class ReplayboxDatabase : RoomDatabase() {
                 db.execSQL("DELETE FROM listings")
             }
         }
+
+        /**
+         * v7 → v8: Profiles (1.1.0). Today's data becomes the « Foyer » Profile, whose id is the
+         * same on every device ([Profiles.FOYER_ID]) so the Sync merges households without a
+         * duplicate; its avatar colour is drawn at random. Progress, pins and « À suivre »
+         * dismissals gain their Profile (composite keys), a modification date and a deletion
+         * trace, so the Sync (1.1.1) never migrates them again. Each table is rebuilt once
+         * (SQLite cannot change a primary key in place); every row moves to « Foyer »: a pin's
+         * date is its pin date, a dismissal's the migration instant. Nothing is lost.
+         */
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val now = System.currentTimeMillis()
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `profiles` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, " +
+                        "`colorIndex` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                        "`deletedAt` INTEGER, PRIMARY KEY(`id`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `profile_settings` (`profileId` TEXT NOT NULL, " +
+                        "`subtitlesOn` INTEGER NOT NULL, `subtitleKind` TEXT NOT NULL, `subtitleSize` TEXT NOT NULL, " +
+                        "`subtitleBackground` TEXT NOT NULL, `audio` TEXT, `updatedAt` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`profileId`))",
+                )
+                db.execSQL(
+                    "INSERT INTO profiles (id, name, colorIndex, createdAt, updatedAt, deletedAt) VALUES (?, ?, ?, ?, ?, NULL)",
+                    arrayOf<Any?>(Profiles.FOYER_ID, Profiles.DEFAULT_NAME, Random.nextInt(Profiles.COLOR_COUNT), now, now),
+                )
+
+                db.execSQL(
+                    "CREATE TABLE `progress_v8` (`profileId` TEXT NOT NULL, `episodeId` TEXT NOT NULL, " +
+                        "`positionSeconds` INTEGER NOT NULL, `durationSeconds` INTEGER, `updatedAt` INTEGER NOT NULL, " +
+                        "`showId` TEXT, `showTitle` TEXT, `episodeTitle` TEXT, `thumbnailUrl` TEXT, `deletedAt` INTEGER, " +
+                        "PRIMARY KEY(`profileId`, `episodeId`))",
+                )
+                db.execSQL(
+                    "INSERT INTO progress_v8 (profileId, episodeId, positionSeconds, durationSeconds, updatedAt, " +
+                        "showId, showTitle, episodeTitle, thumbnailUrl, deletedAt) " +
+                        "SELECT ?, episodeId, positionSeconds, durationSeconds, updatedAt, " +
+                        "showId, showTitle, episodeTitle, thumbnailUrl, NULL FROM progress",
+                    arrayOf<Any?>(Profiles.FOYER_ID),
+                )
+                db.execSQL("DROP TABLE progress")
+                db.execSQL("ALTER TABLE progress_v8 RENAME TO progress")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_progress_profileId_showId` ON `progress` (`profileId`, `showId`)")
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_progress_profileId_updatedAt` ON `progress` (`profileId`, `updatedAt`)",
+                )
+
+                db.execSQL(
+                    "CREATE TABLE `favorites_v8` (`profileId` TEXT NOT NULL, `showId` TEXT NOT NULL, " +
+                        "`addedAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, " +
+                        "PRIMARY KEY(`profileId`, `showId`))",
+                )
+                db.execSQL(
+                    "INSERT INTO favorites_v8 (profileId, showId, addedAt, updatedAt, deletedAt) " +
+                        "SELECT ?, showId, addedAt, addedAt, NULL FROM favorites",
+                    arrayOf<Any?>(Profiles.FOYER_ID),
+                )
+                db.execSQL("DROP TABLE favorites")
+                db.execSQL("ALTER TABLE favorites_v8 RENAME TO favorites")
+
+                db.execSQL(
+                    "CREATE TABLE `up_next_dismissals_v8` (`profileId` TEXT NOT NULL, `showId` TEXT NOT NULL, " +
+                        "`episodeId` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, " +
+                        "PRIMARY KEY(`profileId`, `showId`))",
+                )
+                db.execSQL(
+                    "INSERT INTO up_next_dismissals_v8 (profileId, showId, episodeId, updatedAt, deletedAt) " +
+                        "SELECT ?, showId, episodeId, ?, NULL FROM up_next_dismissals",
+                    arrayOf<Any?>(Profiles.FOYER_ID, now),
+                )
+                db.execSQL("DROP TABLE up_next_dismissals")
+                db.execSQL("ALTER TABLE up_next_dismissals_v8 RENAME TO up_next_dismissals")
+            }
+        }
+
+        /** Every migration, oldest first (ReplayboxApplication registers them all). */
+        val MIGRATIONS: Array<Migration> = arrayOf(
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
+        )
     }
 }

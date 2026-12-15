@@ -1,12 +1,10 @@
 package com.replaybox.app.ui
 
-import android.content.Context
 import android.graphics.Color
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.SubtitleView
-import kotlinx.coroutines.flow.MutableStateFlow
+import com.replaybox.app.profile.ProfileSettingsStore
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Caption text size, as a fraction of the video height (Media3 SubtitleView).
@@ -22,7 +20,7 @@ enum class SubtitleSize(val fraction: Float) {
 enum class SubtitleBackground { OUTLINE, SEMI, OPAQUE }
 
 /**
- * Subtitle legibility (ROADMAP M4): one app-wide setting that replaces the
+ * Subtitle legibility (ROADMAP M4), one per Profile since 1.1.0: replaces the
  * system caption style and the styles embedded in the cues. Default: large
  * text on a semi-opaque band, the household's sofa-distance pick.
  */
@@ -54,26 +52,14 @@ interface SubtitleStyleStore {
     fun set(style: SubtitleStyle)
 }
 
-/** Device-local, plain SharedPreferences, observed live by the player and the Paramètres preview. */
-class SharedPrefsSubtitleStyleStore(context: Context) : SubtitleStyleStore {
-    private val prefs = context.getSharedPreferences("subtitles", Context.MODE_PRIVATE)
-    private val _style = MutableStateFlow(
-        SubtitleStyle.decode(prefs.getString(KEY_SIZE, null), prefs.getString(KEY_BACKGROUND, null)),
-    )
-    override val style: StateFlow<SubtitleStyle> = _style.asStateFlow()
+/**
+ * The current Profile's subtitle legibility ([ProfileSettingsStore]), observed live by the player
+ * and the Paramètres preview; a Profile switch changes [style].
+ */
+class ProfileSubtitleStyleStore(private val settings: ProfileSettingsStore) : SubtitleStyleStore {
+    override val style: StateFlow<SubtitleStyle> = settings.subtitleStyle
 
-    override fun set(style: SubtitleStyle) {
-        _style.value = style
-        prefs.edit()
-            .putString(KEY_SIZE, style.size.name)
-            .putString(KEY_BACKGROUND, style.background.name)
-            .apply()
-    }
-
-    private companion object {
-        const val KEY_SIZE = "size"
-        const val KEY_BACKGROUND = "background"
-    }
+    override fun set(style: SubtitleStyle) = settings.update { it.copy(subtitleStyle = style) }
 }
 
 /**

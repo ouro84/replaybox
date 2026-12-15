@@ -39,35 +39,38 @@ interface CatalogDao {
     /** Cached Épisodes with these ids, whatever their Saison; unknown ids are simply absent. */
     suspend fun episodesById(episodeIds: List<String>): List<Episode>
 
-    // ---- Progress + Favorites (device-local) ----
+    // ---- Per-Profile rows: Progress, pins, « À suivre » dismissals ----
+    // Every read skips the rows that carry a deletion trace (deletedAt); see CatalogEntities.
 
-    /** Inserts or replaces the whole row, Programme context included. */
+    /** Inserts or replaces the whole row of its Profile, Programme context included; clears a deletion trace. */
     suspend fun putProgress(progress: ProgressEntity)
 
-    suspend fun progress(episodeId: String): ProgressEntity?
+    suspend fun progress(profileId: String, episodeId: String): ProgressEntity?
 
     /** Most recently updated first. */
-    suspend fun recentProgress(limit: Int): List<ProgressEntity>
+    suspend fun recentProgress(profileId: String, limit: Int): List<ProgressEntity>
 
-    suspend fun deleteProgress(episodeId: String)
+    /** Keeps the row as a deletion trace dated [at] (Sync), hidden from every read. */
+    suspend fun deleteProgress(profileId: String, episodeId: String, at: Long)
 
     /** This Programme's saved rows, most recently updated first. */
-    suspend fun progressOfShow(showId: String): List<ProgressEntity>
+    suspend fun progressOfShow(profileId: String, showId: String): List<ProgressEntity>
 
     /** Saved rows for these Épisodes; unknown ids are simply absent. */
-    suspend fun progressFor(episodeIds: List<String>): List<ProgressEntity>
+    suspend fun progressFor(profileId: String, episodeIds: List<String>): List<ProgressEntity>
 
-    suspend fun putFavorite(showId: String, at: Long)
+    /** Pins [showId] at [at]; clears an older deletion trace. */
+    suspend fun putFavorite(profileId: String, showId: String, at: Long)
 
-    suspend fun removeFavorite(showId: String)
+    /** Unpins [showId], keeping a deletion trace dated [at]. */
+    suspend fun removeFavorite(profileId: String, showId: String, at: Long)
 
-    suspend fun favoriteIds(): List<String>
+    /** Most recently pinned first. */
+    suspend fun favoriteIds(profileId: String): List<String>
 
-    // ---- « À suivre » dismissals (device-local) ----
-
-    /** Records that [episodeId] was taken off « À suivre » for [showId] (replaces an older one). */
-    suspend fun putDismissal(showId: String, episodeId: String)
+    /** Records that [episodeId] was taken off « À suivre » for [showId] at [at] (replaces an older one). */
+    suspend fun putDismissal(profileId: String, showId: String, episodeId: String, at: Long)
 
     /** Programme id → dismissed Épisode id. */
-    suspend fun dismissals(): Map<String, String>
+    suspend fun dismissals(profileId: String): Map<String, String>
 }

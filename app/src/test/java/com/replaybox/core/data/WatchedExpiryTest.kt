@@ -1,5 +1,6 @@
 package com.replaybox.core.data
 
+import com.replaybox.core.profile.Profiles
 import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.ProgressContext
@@ -58,7 +59,7 @@ class WatchedExpiryTest {
 
             assertThat(catalog.continueWatching(emptyList())).isEmpty()
             assertThat(catalog.resumeFor(ShowId("koh"), emptyList())).isNull()
-            assertThat(dao.progress("e1")).isNotNull()
+            assertThat(dao.progress(Profiles.FOYER_ID, "e1")).isNotNull()
         }
     }
 
@@ -116,7 +117,7 @@ class WatchedExpiryTest {
 
             catalog.markWatched(EpisodeId("e1"), 3600)
 
-            val row = dao.progress("e1")!!
+            val row = dao.progress(Profiles.FOYER_ID, "e1")!!
             assertThat(row.positionSeconds).isEqualTo(3600)
             assertThat(row.showId).isEqualTo("koh")
             assertThat(catalog.continueWatching(emptyList())).isEmpty()
@@ -132,7 +133,7 @@ class WatchedExpiryTest {
 
             catalog.markWatched(EpisodeId("e1"), 1800, context("koh", "e1"))
 
-            val row = dao.progress("e1")!!
+            val row = dao.progress(Profiles.FOYER_ID, "e1")!!
             assertThat(row.positionSeconds).isEqualTo(1800)
             assertThat(row.durationSeconds).isEqualTo(1800)
             assertThat(row.showId).isEqualTo("koh")
@@ -151,8 +152,8 @@ class WatchedExpiryTest {
             catalog.markWatched(EpisodeId("e1"), null)
             catalog.markWatched(EpisodeId("e2"), null, context("koh", "e2"))
 
-            assertThat(dao.progress("e1")!!.positionSeconds).isEqualTo(3000)
-            assertThat(dao.progress("e2")!!.positionSeconds).isEqualTo(2400)
+            assertThat(dao.progress(Profiles.FOYER_ID, "e1")!!.positionSeconds).isEqualTo(3000)
+            assertThat(dao.progress(Profiles.FOYER_ID, "e2")!!.positionSeconds).isEqualTo(2400)
         }
     }
 
@@ -183,7 +184,7 @@ class WatchedExpiryTest {
 
             catalog.markUnwatched(EpisodeId("e1"))
 
-            assertThat(dao.progress("e1")).isNull()
+            assertThat(dao.progress(Profiles.FOYER_ID, "e1")).isNull()
             assertThat(catalog.episodeProgress(listOf(EpisodeId("e1")))).isEmpty()
             assertThat(catalog.updates.value).isGreaterThan(before)
         }

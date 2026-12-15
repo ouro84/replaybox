@@ -1,0 +1,238 @@
+package com.replaybox.core.profile
+
+import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.data.ProfileEntity
+import com.replaybox.core.data.ProfileSettingsEntity
+import com.replaybox.core.data.blocking
+import org.junit.Test
+import kotlin.random.Random
+
+class ProfileRepositoryTest {
+
+    private var now = 1_000L
+    private var ids = 0
+
+    private fun repository(
+        dao: FakeProfileDao = FakeProfileDao(),
+        selection: FakeProfileSelection = FakeProfileSelection(),
+    ) = ProfileRepository(dao, selection, clock = { now }, random = Random(7), newId = { "p${++ids}" })
+
+    private fun FakeProfileDao.seed(id: String, createdAt: Long, deletedAt: Long? = null) =
+        apply { rows[id] = ProfileEntity(id, id.uppercase(), 1, createdAt, createdAt, deletedAt) }
+
+    @Test
+    fun `an empty database gets the Foyer profile`() = blocking<Unit> {
+        val dao = FakeProfileDao()
+        val profiles = repository(dao)
+
+        profiles.load()
+
+        assertThat(profiles.currentProfile.value.id).isEqualTo(Profiles.FOYER_ID)
+        assertThat(profiles.currentProfile.value.name).isEqualTo("Foyer")
+        assertThat(profiles.profiles.value.map { it.id }).containsExactly(Profiles.FOYER_ID)
+        val row = dao.rows.getValue(Profiles.FOYER_ID)
+        assertThat(row.colorIndex).isIn(0 until Profiles.COLOR_COUNT)
+        assertThat(row.createdAt).isEqualTo(1_000L)
+        assertThat(row.deletedAt).isNull()
+    }
+
+    @Test
+    fun `the current profile is the one this device remembers`() = blocking<Unit> {
+        val dao = FakeProfileDao().seed("foyer", 1).seed("anna", 2)
+        val profiles = repository(dao, FakeProfileSelection("anna"))
+
+        assertThat(profiles.currentId()).isEqualTo("anna")
+    }
+
+    @Test
+    fun `a forgotten or deleted profile falls back to Foyer, then to the oldest live one`() = blocking<Unit> {
+        val withFoyer = repository(FakeProfileDao().seed("anna", 1).seed("foyer", 2), FakeProfileSelection("gone"))
+        assertThat(withFoyer.currentId()).isEqualTo("foyer")
+
+        val withoutFoyer = FakeProfileDao().seed("foyer", 1, deletedAt = 5).seed("zoe", 3).seed("anna", 2)
+        assertThat(repository(withoutFoyer, FakeProfileSelection(null)).currentId()).isEqualTo("anna")
+    }
+
+    @Test
+    fun `profiles are listed oldest first, tombstones left out`() = blocking<Unit> {
+        val dao = FakeProfileDao().seed("zoe", 3).seed("foyer", 1).seed("old", 2, deletedAt = 9)
+        val profiles = repository(dao)
+        profiles.load()
+
+        assertThat(profiles.profiles.value.map { it.id }).containsExactly("foyer", "zoe").inOrder()
+    }
+
+    @Test
+    fun `create stores a trimmed name and a random colour`() = blocking<Unit> {
+        val dao = FakeProfileDao()
+        val profiles = repository(dao)
+        now = 2_000L
+
+        val result = profiles.create("  Anna  ")
+
+        val created = (result as ProfileResult.Done).profile
+        assertThat(created.name).isEqualTo("Anna")
+        assertThat(created.colorIndex).isIn(0 until Profiles.COLOR_COUNT)
+        assertThat(dao.rows.getValue(created.id).createdAt).isEqualTo(2_000L)
+        assertThat(profiles.profiles.value.map { it.name }).containsExactly("Foyer", "Anna").inOrder()
+        // Creating does not switch.
+        assertThat(profiles.currentProfile.value.id).isEqualTo(Profiles.FOYER_ID)
+    }
+
+    @Test
+    fun `names are 1 to 20 characters once trimmed`() = blocking<Unit> {
+        val profiles = repository()
+
+        assertThat(profiles.create("   ")).isEqualTo(ProfileResult.InvalidName)
+        assertThat(profiles.create("a".repeat(21))).isEqualTo(ProfileResult.InvalidName)
+        assertThat(profiles.create(" " + "é".repeat(20) + " ")).isInstanceOf(ProfileResult.Done::class.java)
+        assertThat(profiles.profiles.value).hasSize(2)
+    }
+
+    @Test
+    fun `a sixth live profile is refused, tombstones do not count`() = blocking<Unit> {
+        val dao = FakeProfileDao().seed("foyer", 1).seed("gone", 2, deletedAt = 3)
+        val profiles = repository(dao)
+        repeat(4) { assertThat(profiles.create("P$it")).isInstanceOf(ProfileResult.Done::class.java) }
+
+        assertThat(profiles.create("Sixth")).isEqualTo(ProfileResult.LimitReached)
+        assertThat(profiles.profiles.value).hasSize(5)
+    }
+
+    @Test
+    fun `more than five profiles after a merge are kept, creation refused`() = blocking<Unit> {
+        val dao = FakeProfileDao()
+        (1..6).forEach { dao.seed("p$it", it.toLong()) }
+        val profiles = repository(dao)
+
+        assertThat(profiles.create("Seventh")).isEqualTo(ProfileResult.LimitReached)
+        assertThat(profiles.profiles.value).hasSize(6)
+    }
+
+    @Test
+    fun `rename trims, dates the change and updates the current profile`() = blocking<Unit> {
+        val dao = FakeProfileDao()
+        val profiles = repository(dao)
+        profiles.load()
+        now = 3_000L
+
+        val result = profiles.rename(Profiles.FOYER_ID, " Maison ")
+
+        assertThat((result as ProfileResult.Done).profile.name).isEqualTo("Maison")
+        assertThat(dao.rows.getValue(Profiles.FOYER_ID).updatedAt).isEqualTo(3_000L)
+        assertThat(profiles.currentProfile.value.name).isEqualTo("Maison")
+        assertThat(profiles.rename(Profiles.FOYER_ID, "")).isEqualTo(ProfileResult.InvalidName)
+        assertThat(profiles.rename("nobody", "Anna")).isEqualTo(ProfileResult.Unknown)
+    }
+
+    @Test
+    fun `switching persists the choice on this device`() = blocking<Unit> {
+        val selection = FakeProfileSelection()
+        val profiles = repository(FakeProfileDao().seed("foyer", 1).seed("anna", 2), selection)
+
+        assertThat(profiles.switchTo("anna")).isInstanceOf(ProfileResult.Done::class.java)
+
+        assertThat(profiles.currentProfile.value.id).isEqualTo("anna")
+        assertThat(selection.id).isEqualTo("anna")
+        assertThat(profiles.switchTo("nobody")).isEqualTo(ProfileResult.Unknown)
+        assertThat(profiles.currentProfile.value.id).isEqualTo("anna")
+    }
+
+    @Test
+    fun `deleting leaves a dated tombstone and removes the profile's rows`() = blocking<Unit> {
+        val dao = FakeProfileDao().seed("foyer", 1).seed("anna", 2)
+        val profiles = repository(dao)
+        now = 4_000L
+
+        assertThat(profiles.delete("anna")).isInstanceOf(ProfileResult.Done::class.java)
+
+        val tombstone = dao.rows.getValue("anna")
+        assertThat(tombstone.deletedAt).isEqualTo(4_000L)
+        assertThat(tombstone.updatedAt).isEqualTo(4_000L)
+        assertThat(dao.deletedRowsOf).containsExactly("anna")
+        assertThat(profiles.profiles.value.map { it.id }).containsExactly("foyer")
+        assertThat(profiles.delete("anna")).isEqualTo(ProfileResult.Unknown)
+    }
+
+    @Test
+    fun `deleting the current profile remembers the new one even when none was stored`() = blocking<Unit> {
+        val selection = FakeProfileSelection(null)
+        val profiles = repository(FakeProfileDao().seed("foyer", 1).seed("anna", 2), selection)
+        assertThat(profiles.currentId()).isEqualTo("foyer")
+
+        profiles.delete("foyer")
+
+        assertThat(profiles.currentProfile.value.id).isEqualTo("anna")
+        assertThat(selection.id).isEqualTo("anna")
+    }
+
+    @Test
+    fun `only live profiles are live`() = blocking<Unit> {
+        val profiles = repository(FakeProfileDao().seed("foyer", 1).seed("gone", 2, deletedAt = 3))
+
+        assertThat(profiles.isLive("foyer")).isTrue()
+        assertThat(profiles.isLive("gone")).isFalse()
+        assertThat(profiles.isLive("nobody")).isFalse()
+    }
+
+    @Test
+    fun `the last live profile cannot be deleted`() = blocking<Unit> {
+        val dao = FakeProfileDao().seed("foyer", 1, deletedAt = 2).seed("anna", 3)
+        val profiles = repository(dao)
+
+        assertThat(profiles.delete("anna")).isEqualTo(ProfileResult.LastProfile)
+        assertThat(dao.rows.getValue("anna").deletedAt).isNull()
+    }
+
+    @Test
+    fun `deleting the current profile switches to another one`() = blocking<Unit> {
+        val selection = FakeProfileSelection("anna")
+        val profiles = repository(FakeProfileDao().seed("zoe", 1).seed("foyer", 2).seed("anna", 3), selection)
+        assertThat(profiles.currentId()).isEqualTo("anna")
+
+        profiles.delete("anna")
+
+        assertThat(profiles.currentProfile.value.id).isEqualTo("foyer")
+        assertThat(selection.id).isEqualTo("foyer")
+    }
+}
+
+/** In-memory ProfileDao mirroring RoomProfileDao. */
+class FakeProfileDao : ProfileDao {
+    val rows = LinkedHashMap<String, ProfileEntity>()
+    val settingsRows = HashMap<String, ProfileSettingsEntity>()
+
+    /** Profiles whose Progress, pins, dismissals and settings were removed. */
+    val deletedRowsOf = ArrayList<String>()
+
+    override suspend fun profiles(): List<ProfileEntity> = rows.values.toList()
+
+    override suspend fun putProfile(profile: ProfileEntity) {
+        rows[profile.id] = profile
+    }
+
+    override suspend fun deleteProfile(id: String, at: Long) {
+        rows[id]?.let { rows[id] = it.copy(updatedAt = at, deletedAt = at) }
+        settingsRows.remove(id)
+        deletedRowsOf += id
+    }
+
+    /** Runs before each settings read (tests hold a load back with it). */
+    var beforeSettingsRead: suspend (profileId: String) -> Unit = {}
+
+    override suspend fun settings(profileId: String): ProfileSettingsEntity? {
+        beforeSettingsRead(profileId)
+        return settingsRows[profileId]
+    }
+
+    override suspend fun putSettings(settings: ProfileSettingsEntity) {
+        settingsRows[settings.profileId] = settings
+    }
+}
+
+class FakeProfileSelection(var id: String? = null) : ProfileSelection {
+    override fun currentId(): String? = id
+    override fun select(id: String) {
+        this.id = id
+    }
+}

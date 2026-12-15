@@ -24,8 +24,14 @@ class FakeCatalogDao : CatalogDao {
     val programs = HashMap<String, Long>()
     val seasons = LinkedHashMap<String, MutableList<Season>>()
     val episodes = LinkedHashMap<String, MutableList<Episode>>()
-    val progress = HashMap<String, ProgressEntity>()
-    val favorites = LinkedHashMap<String, Long>()
+    /** Every row, deletion traces included, keyed by (profileId, episodeId) — as stored by Room. */
+    val progressRows = HashMap<Pair<String, String>, ProgressEntity>()
+
+    /** Every pin, deletion traces included, keyed by (profileId, showId). */
+    val favoriteRows = LinkedHashMap<Pair<String, String>, FavoriteEntity>()
+
+    /** Every dismissal, keyed by (profileId, showId). */
+    val dismissalRows = LinkedHashMap<Pair<String, String>, UpNextDismissalEntity>()
 
     override suspend fun listingAt(channelId: String): Long? = listings[channelId]
 
@@ -77,41 +83,49 @@ class FakeCatalogDao : CatalogDao {
     }
 
     override suspend fun putProgress(progress: ProgressEntity) {
-        this.progress[progress.episodeId] = progress
+        progressRows[progress.profileId to progress.episodeId] = progress.copy(deletedAt = null)
     }
 
-    override suspend fun progress(episodeId: String): ProgressEntity? = progress[episodeId]
+    private fun liveProgress(profileId: String) =
+        progressRows.values.filter { it.profileId == profileId && it.deletedAt == null }
 
-    override suspend fun recentProgress(limit: Int): List<ProgressEntity> =
-        progress.values.sortedByDescending { it.updatedAt }.take(limit)
+    override suspend fun progress(profileId: String, episodeId: String): ProgressEntity? =
+        progressRows[profileId to episodeId]?.takeIf { it.deletedAt == null }
 
-    override suspend fun deleteProgress(episodeId: String) {
-        progress.remove(episodeId)
+    override suspend fun recentProgress(profileId: String, limit: Int): List<ProgressEntity> =
+        liveProgress(profileId).sortedByDescending { it.updatedAt }.take(limit)
+
+    override suspend fun deleteProgress(profileId: String, episodeId: String, at: Long) {
+        val key = profileId to episodeId
+        progressRows[key]?.takeIf { it.deletedAt == null }?.let { progressRows[key] = it.copy(updatedAt = at, deletedAt = at) }
     }
 
-    override suspend fun progressOfShow(showId: String): List<ProgressEntity> =
-        progress.values.filter { it.showId == showId }.sortedByDescending { it.updatedAt }
+    override suspend fun progressOfShow(profileId: String, showId: String): List<ProgressEntity> =
+        liveProgress(profileId).filter { it.showId == showId }.sortedByDescending { it.updatedAt }
 
-    override suspend fun progressFor(episodeIds: List<String>): List<ProgressEntity> =
-        episodeIds.mapNotNull { progress[it] }
+    override suspend fun progressFor(profileId: String, episodeIds: List<String>): List<ProgressEntity> =
+        episodeIds.mapNotNull { progress(profileId, it) }
 
-    override suspend fun putFavorite(showId: String, at: Long) {
-        favorites[showId] = at
+    override suspend fun putFavorite(profileId: String, showId: String, at: Long) {
+        favoriteRows[profileId to showId] = FavoriteEntity(profileId, showId, addedAt = at, updatedAt = at)
     }
 
-    override suspend fun removeFavorite(showId: String) {
-        favorites.remove(showId)
+    override suspend fun removeFavorite(profileId: String, showId: String, at: Long) {
+        val key = profileId to showId
+        favoriteRows[key]?.takeIf { it.deletedAt == null }?.let { favoriteRows[key] = it.copy(updatedAt = at, deletedAt = at) }
     }
 
-    override suspend fun favoriteIds(): List<String> = favorites.keys.toList()
+    /** First pin first (insertion order, as this fake always did; Room sorts by addedAt). */
+    override suspend fun favoriteIds(profileId: String): List<String> =
+        favoriteRows.values.filter { it.profileId == profileId && it.deletedAt == null }.map { it.showId }
 
-    val dismissed = LinkedHashMap<String, String>()
-
-    override suspend fun putDismissal(showId: String, episodeId: String) {
-        dismissed[showId] = episodeId
+    override suspend fun putDismissal(profileId: String, showId: String, episodeId: String, at: Long) {
+        dismissalRows[profileId to showId] = UpNextDismissalEntity(profileId, showId, episodeId, updatedAt = at)
     }
 
-    override suspend fun dismissals(): Map<String, String> = HashMap(dismissed)
+    override suspend fun dismissals(profileId: String): Map<String, String> =
+        dismissalRows.values.filter { it.profileId == profileId && it.deletedAt == null }
+            .associate { it.showId to it.episodeId }
 }
 
 /** Deterministic Provider double recording its calls. */

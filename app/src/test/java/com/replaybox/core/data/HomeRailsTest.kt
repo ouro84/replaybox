@@ -1,5 +1,6 @@
 package com.replaybox.core.data
 
+import com.replaybox.core.profile.Profiles
 import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.Genre
@@ -30,7 +31,7 @@ class HomeRailsTest {
             // Finished: leaves the rail.
             catalog.saveProgress(EpisodeId("fin-e1"), 3500, 3600, context("finished", "f1"))
             // Saved before schema v2, no Programme context: stays out.
-            dao.putProgress(ProgressEntity("legacy", 600, 3600, now + 1))
+            dao.putProgress(ProgressEntity(Profiles.FOYER_ID, "legacy", 600, 3600, now + 1))
 
             val items = catalog.continueWatching(listOf("tf1"))
             assertThat(items.map { it.episodeId.value }).containsExactly("wag-e1", "koh-e2").inOrder()
@@ -49,7 +50,7 @@ class HomeRailsTest {
             val catalog = CatalogStore(dao)
             catalog.saveProgress(EpisodeId("e1"), 600, 3600, context("koh", "e1"))
             catalog.saveProgress(EpisodeId("e1"), 700, 3600)
-            val row = dao.progress("e1")!!
+            val row = dao.progress(Profiles.FOYER_ID, "e1")!!
             assertThat(row.positionSeconds).isEqualTo(700)
             assertThat(row.showId).isEqualTo("koh")
             assertThat(row.episodeTitle).isEqualTo("e1")

@@ -2,6 +2,7 @@ package com.replaybox.core.data
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.replaybox.core.model.Episode
 import com.replaybox.core.model.EpisodeId
@@ -10,8 +11,8 @@ import java.time.Instant
 
 /**
  * Room cache of the Chaînes' catalogues (ADR 0002, SPEC §Cache). TTL 12 h,
- * refreshed at startup with the Home rows first. Progress and Favorites are
- * device-local and never synchronized (glossary).
+ * refreshed at startup with the Home rows first. Progress, pins and « À suivre »
+ * dismissals belong to a Profile and leave the device only through the Sync (ADR 0003).
  */
 @Entity(tableName = "shows")
 data class ShowEntity(
@@ -116,13 +117,20 @@ data class ProgramMetaEntity(
 )
 
 /**
- * Progression (glossary): device-local playhead, never leaves the box. The
- * Programme context (schema v2) feeds the Home "Reprendre" rail; rows saved
- * before v2 have none and stay out of that rail.
+ * Progression (glossary) of one Profile (schema v8: composite key with [profileId]). Stays on
+ * the device unless the Sync is on (ADR 0003). The Programme context (schema v2) feeds the Home
+ * "Reprendre" rail; rows saved before v2 have none and stay out of that rail. « Marquer comme
+ * non vu » keeps the row as a dated deletion trace ([deletedAt], schema v8) for the Sync; an
+ * upsert clears it, and every read skips traced rows.
  */
-@Entity(tableName = "progress")
+@Entity(
+    tableName = "progress",
+    primaryKeys = ["profileId", "episodeId"],
+    indices = [Index(value = ["profileId", "showId"]), Index(value = ["profileId", "updatedAt"])],
+)
 data class ProgressEntity(
-    @PrimaryKey val episodeId: String,
+    val profileId: String,
+    val episodeId: String,
     val positionSeconds: Long,
     val durationSeconds: Int?,
     val updatedAt: Long,
@@ -130,20 +138,61 @@ data class ProgressEntity(
     val showTitle: String? = null,
     val episodeTitle: String? = null,
     val thumbnailUrl: String? = null,
+    val deletedAt: Long? = null,
 )
 
 /**
  * « Retirer d'À suivre » (schema v6): the Épisode the viewer took off the Home rail for this
  * Programme. The Programme comes back once its candidate Épisode is another one (UpNextPolicy).
+ * Per Profile since schema v8, dated ([updatedAt]) with a deletion trace ([deletedAt]) for the Sync.
  */
-@Entity(tableName = "up_next_dismissals")
+@Entity(tableName = "up_next_dismissals", primaryKeys = ["profileId", "showId"])
 data class UpNextDismissalEntity(
-    @PrimaryKey val showId: String,
+    val profileId: String,
+    val showId: String,
     val episodeId: String,
+    val updatedAt: Long,
+    val deletedAt: Long? = null,
 )
 
-@Entity(tableName = "favorites")
+/**
+ * A pinned Programme of one Profile (schema v8). Unpinning keeps the row as a dated deletion
+ * trace ([deletedAt]) for the Sync; pinning again clears it.
+ */
+@Entity(tableName = "favorites", primaryKeys = ["profileId", "showId"])
 data class FavoriteEntity(
-    @PrimaryKey val showId: String,
+    val profileId: String,
+    val showId: String,
     val addedAt: Long,
+    val updatedAt: Long,
+    val deletedAt: Long? = null,
+)
+
+/**
+ * Profil (glossary, schema v8). Deleting one keeps its row as a dated tombstone ([deletedAt]) so
+ * the Sync deletes it on the other devices too; its other rows are removed from this device.
+ */
+@Entity(tableName = "profiles")
+data class ProfileEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val colorIndex: Int,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val deletedAt: Long? = null,
+)
+
+/**
+ * Subtitles and audio track of one Profile (schema v8), stored as enum names. No row means
+ * today's defaults. The max quality stays device-wide (`playback` SharedPreferences).
+ */
+@Entity(tableName = "profile_settings")
+data class ProfileSettingsEntity(
+    @PrimaryKey val profileId: String,
+    val subtitlesOn: Boolean,
+    val subtitleKind: String,
+    val subtitleSize: String,
+    val subtitleBackground: String,
+    val audio: String?,
+    val updatedAt: Long,
 )

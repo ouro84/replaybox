@@ -1,5 +1,6 @@
 package com.replaybox.core.data
 
+import com.replaybox.core.profile.Profiles
 import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.model.Channel
 import com.replaybox.core.model.Episode
@@ -167,7 +168,7 @@ class UpNextStoreTest {
         val dao = FakeCatalogDao()
         blocking {
             dao.putListing("tf1", shows.map { show(it, it.replaceFirstChar(Char::uppercase)) }, 0)
-            shows.forEachIndexed { index, id -> dao.putFavorite(id, index.toLong()) }
+            shows.forEachIndexed { index, id -> dao.putFavorite(Profiles.FOYER_ID, id, index.toLong()) }
             dao.putSeasons("profilage", profilageSeasons, now.toEpochMilli())
             for ((seasonId, listed) in profilageEpisodes) dao.putEpisodes(seasonId.value, listed, now.toEpochMilli())
         }
@@ -262,7 +263,7 @@ class UpNextStoreTest {
         blocking {
             val dao = FakeCatalogDao()
             dao.putListing("tf1", listOf(show("profilage", "Profilage"), show("tracker", "Tracker"), show("soeurs", "Soeurs")), 0)
-            listOf("profilage", "tracker", "soeurs").forEach { dao.putFavorite(it, 0) }
+            listOf("profilage", "tracker", "soeurs").forEach { dao.putFavorite(Profiles.FOYER_ID, it, 0) }
             val fresh = now.toEpochMilli() - hour
             dao.putSeasons("tracker", listOf(season("tracker", 1)), fresh)
             val oldSoeurs = listOf(season("soeurs", 1))
@@ -289,7 +290,7 @@ class UpNextStoreTest {
             val dao = FakeCatalogDao()
             val ids = (1..7).map { "show$it" }
             dao.putListing("tf1", ids.map { show(it, it) }, 0)
-            ids.forEach { dao.putFavorite(it, 0) }
+            ids.forEach { dao.putFavorite(Profiles.FOYER_ID, it, 0) }
             val network = SeasonedProvider(delayMs = 20)
             store(dao).refreshPinned(listOf("tf1"), { network })
             assertThat(network.seasonsCalls).isEqualTo(7)
