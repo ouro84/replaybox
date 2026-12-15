@@ -5,6 +5,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,38 +53,39 @@ internal const val ABOUT_ROW = "about"
 /** Row key of « Sous-titres ». */
 internal const val SUBTITLES_ROW = "subtitles"
 
+/** Row key of « Profils ». */
+internal const val PROFILES_ROW = "profiles"
+
 /**
- * Paramètres: one row per Provider with its Santé badge and account summary
- * (ROADMAP M3 « Paramètres par Provider »). The CI file is fetched in the
+ * Paramètres: « Sous-titres », « Profils », one row per Provider with its Santé badge and account
+ * summary (ROADMAP M3 « Paramètres par Provider »), then « À propos ». Six rows overflow the 540 dp
+ * canvas, so the list scrolls (focus brings each row into view). The CI file is fetched in the
  * background; the list composes at once from what is in memory.
  */
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
     onOpenSubtitles: () -> Unit,
+    onOpenProfiles: () -> Unit,
     onOpenProvider: (String) -> Unit,
     onOpenAbout: () -> Unit,
 ) {
     val groups = ProviderGroups.all
     val ci = rememberCiHealth()
-    val requesters = remember { (listOf(SUBTITLES_ROW) + groups.map { it.id } + ABOUT_ROW).associateWith { FocusRequester() } }
+    val requesters = remember { (listOf(SUBTITLES_ROW, PROFILES_ROW) + groups.map { it.id } + ABOUT_ROW).associateWith { FocusRequester() } }
     val subtitles by ReplayboxApplication.subtitleStyle.style.collectAsState()
     val update by ReplayboxApplication.updater.state.collectAsState()
+    val profiles by ReplayboxApplication.profiles.profiles.collectAsState()
+    val currentProfile by ReplayboxApplication.profiles.currentProfile.collectAsState()
 
     LaunchedEffect(Unit) {
         val target = state.lastGroupId?.takeIf { it in requesters } ?: SUBTITLES_ROW
         runCatching { requesters.getValue(target).requestFocus() }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .mobileVerticalScroll()
-            .padding(start = Rb.contentStart, top = Rb.safeVertical + 8.dp, end = Rb.safeHorizontal),
-        verticalArrangement = Arrangement.spacedBy(ROW_GAP),
-    ) {
+    SettingsColumn {
         Text(stringResource(R.string.settings_title), style = RbType.displayCompact, color = Rb.text)
-        Spacer(Modifier.size(4.dp))
+        Spacer(Modifier.size(TITLE_GAP))
         SettingsRow(
             title = stringResource(R.string.settings_subtitles),
             summary = stringResource(
@@ -91,6 +97,19 @@ fun SettingsScreen(
             onClick = {
                 state.lastGroupId = SUBTITLES_ROW
                 onOpenSubtitles()
+            },
+        )
+        SettingsRow(
+            title = stringResource(R.string.settings_profiles),
+            summary = stringResource(
+                R.string.profile_summary,
+                currentProfile.name,
+                pluralStringResource(R.plurals.profile_count, profiles.size, profiles.size),
+            ),
+            requester = requesters.getValue(PROFILES_ROW),
+            onClick = {
+                state.lastGroupId = PROFILES_ROW
+                onOpenProfiles()
             },
         )
         for (group in groups) {
@@ -123,36 +142,73 @@ fun SettingsScreen(
     }
 }
 
-/** A Paramètres row: title, one summary line, optional trailing status (the Santé badge). */
+/**
+ * The scrolling column of a Paramètres list page (Paramètres, Profils): the title at 104 dp, rows
+ * 12 dp apart. It scrolls on the box too; each row carries half the gap above and below it inside
+ * its focus target, so a row brought into view keeps its ring clear of the edge.
+ */
 @Composable
-private fun SettingsRow(
+internal fun SettingsColumn(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(
+                start = Rb.contentStart,
+                top = Rb.safeVertical + 8.dp,
+                end = Rb.safeHorizontal,
+                bottom = Rb.safeVertical - ROW_GAP / 2,
+            ),
+        content = content,
+    )
+}
+
+/**
+ * A Paramètres row: optional [leading] (a Profil avatar, given the row's focus), the title, an
+ * optional summary line, optional trailing status (the Santé badge).
+ */
+@Composable
+internal fun SettingsRow(
     title: String,
-    summary: String,
+    summary: String?,
     requester: FocusRequester,
     onClick: () -> Unit,
+    onFocused: () -> Unit = {},
+    summaryColor: Color = Rb.textSecondary,
+    leading: (@Composable (focused: Boolean) -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
-            .textWidth(ROW_WIDTH)
             .focusRequester(requester)
-            .onFocusChanged { focused = it.isFocused }
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused) onFocused()
+            }
             .tvClickable(onClick)
+            .padding(vertical = ROW_GAP / 2)
+            .textWidth(ROW_WIDTH)
             .focusRing(focused, ROW_RADIUS)
             .background(if (focused) Rb.surfaceRaised else Rb.surface, Rb.cardShape)
             .padding(horizontal = 24.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        leading?.let {
+            it(focused)
+            Spacer(Modifier.width(16.dp))
+        }
         Column(Modifier.weight(1f)) {
-            Text(title, style = RbType.railTitle, color = Rb.text)
-            Text(
-                text = summary,
-                style = RbType.meta,
-                color = Rb.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Text(title, style = RbType.railTitle, color = Rb.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            summary?.let {
+                Text(
+                    text = it,
+                    style = RbType.meta,
+                    color = summaryColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         trailing?.let {
             Spacer(Modifier.width(16.dp))
@@ -209,10 +265,14 @@ internal fun rememberCiHealth(): Map<String, CiHealth> {
     return health
 }
 
-private val ROW_WIDTH = 600.dp
+/** Paramètres rows and the Profils note. */
+internal val ROW_WIDTH = 600.dp
 
-/** Five 72 dp rows and the title fit the 540 dp canvas inside the safe frame. */
-private val ROW_GAP = 12.dp
+/** Space between two rows; five 72 dp rows and the title fill the 540 dp canvas, a sixth scrolls. */
+internal val ROW_GAP = 12.dp
+
+/** Title to the first row plate: 16 dp, half a row gap of it inside the row's focus target. */
+internal val TITLE_GAP = 16.dp - ROW_GAP / 2
 
 /** Matches Rb.cardShape so the ring stays concentric with the row. */
 private val ROW_RADIUS = 10.dp
