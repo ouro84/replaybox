@@ -29,6 +29,8 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,7 +65,15 @@ fun ProfilePicker(
     onManage: () -> Unit,
     onBack: () -> Unit,
 ) {
-    BackHandler(onBack = onBack)
+    // The focus trap below also holds a programmatic request from the screen underneath: release
+    // focus before handing over, or Home (or the screen back on top) cannot take it while the
+    // picker fades out.
+    val focusManager = LocalFocusManager.current
+    fun release(action: () -> Unit) {
+        focusManager.clearFocus(force = true)
+        action()
+    }
+    BackHandler { release(onBack) }
     val canAdd = ProfileUi.canAdd(profiles.size)
     val keys = profiles.map { it.id } + listOfNotNull(ProfileUi.ADD.takeIf { canAdd })
     val stay: () -> Boolean = { true }
@@ -94,7 +104,7 @@ fun ProfilePicker(
                                 up = stay,
                             ),
                             onFocused = { state.focusKey = profile.id },
-                            onClick = { onPick(profile) },
+                            onClick = { release { onPick(profile) } },
                         ) { ProfileAvatar(profile.name, profile.colorIndex, AVATAR_LARGE) }
                     }
                 }
@@ -104,7 +114,7 @@ fun ProfilePicker(
                         requester = state.requester(ProfileUi.ADD),
                         modifier = Modifier.dpad(left = if (profiles.isEmpty()) stay else null, right = stay, up = stay),
                         onFocused = { state.focusKey = ProfileUi.ADD },
-                        onClick = onAdd,
+                        onClick = { release(onAdd) },
                     ) { AddAvatar(AVATAR_LARGE) }
                 }
             }
@@ -115,11 +125,13 @@ fun ProfilePicker(
                 modifier = Modifier
                     .padding(top = PICKER_TITLE_GAP)
                     .dpad(left = stay, right = stay, down = stay),
-                onClick = onManage,
+                onClick = { release(onManage) },
             )
         }
     }
-    LaunchedEffect(Unit) {
+    // Again when a D-pad key ends touch mode (mobile): a request made in touch mode focuses nothing.
+    val inputMode = LocalInputModeManager.current.inputMode
+    LaunchedEffect(inputMode) {
         withFrameNanos { }
         val target = state.focusKey?.takeIf { it in keys } ?: ProfileUi.pickerFocus(profiles, currentId, null)
         runCatching { state.requester(target).requestFocus() }

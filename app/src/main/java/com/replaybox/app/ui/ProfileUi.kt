@@ -64,6 +64,16 @@ object ProfileUi {
     /** A stored colour index (a Sync may bring any) mapped into the [Profiles.COLOR_COUNT] palette. */
     fun colorSlot(colorIndex: Int): Int = Math.floorMod(colorIndex, Profiles.COLOR_COUNT)
 
+    /**
+     * The colour of a new Profil: random among the palette colours no live Profil wears yet, so
+     * avatars side by side differ; random among all five once each is taken.
+     */
+    fun newColor(taken: List<Int>, random: kotlin.random.Random): Int {
+        val used = taken.map(::colorSlot).toSet()
+        val free = (0 until Profiles.COLOR_COUNT).filter { it !in used }
+        return if (free.isEmpty()) random.nextInt(Profiles.COLOR_COUNT) else free[random.nextInt(free.size)]
+    }
+
     /** The error line of a refused create or rename; null when it went through. */
     fun message(result: ProfileResult): NameMessage? = when (result) {
         ProfileResult.InvalidName -> NameMessage.EMPTY

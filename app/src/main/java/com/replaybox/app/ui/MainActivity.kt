@@ -164,7 +164,11 @@ class MainActivity : ComponentActivity() {
                 // One Box for every screen: the mobile rail draws over any of them.
                 Box(Modifier.fillMaxSize()) {
                     val current = backStack.last()
-                    when (current) {
+                    // From the rail the picker replaces the screen (each screen restores its focus
+                    // when it comes back), so no focus is left underneath for a D-pad move to find.
+                    // At a cold start Home stays underneath to load, focus-locked.
+                    val screenShown = !(picker == PickerOrigin.RAIL && !pickerHidden(current))
+                    if (screenShown) when (current) {
                         is Screen.Home -> key(homeState) { HomeScreen(
                             state = homeState,
                             onOpenShow = { id, title -> backStack.add(Screen.ShowDetail(id, title)) },
@@ -264,7 +268,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     // Home draws its own rail (expand and dim on the box); the player has none.
-                    if (current !is Screen.Home) MobileRail(backStack.toList(), ::navigate, railProfile, ::openPicker)
+                    if (screenShown && current !is Screen.Home) MobileRail(backStack.toList(), ::navigate, railProfile, ::openPicker)
                     if (startupPending) {
                         Box(Modifier.fillMaxSize().background(Rb.ground).pointerInput(Unit) { detectTapGestures { } })
                     }

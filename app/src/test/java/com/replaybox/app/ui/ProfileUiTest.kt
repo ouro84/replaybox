@@ -84,6 +84,16 @@ class ProfileUiTest {
     }
 
     @Test
+    fun aNewProfileTakesAColourNoLiveProfileWears() {
+        repeat(20) { seed ->
+            val color = ProfileUi.newColor(listOf(0, 1, 3, 4), kotlin.random.Random(seed))
+            assertThat(color).isEqualTo(2)
+        }
+        assertThat(ProfileUi.newColor(listOf(0, 1, 2, 3, 4), kotlin.random.Random(1))).isIn(0 until 5)
+        assertThat(ProfileUi.newColor(listOf(5, 6, 7, 8), kotlin.random.Random(1))).isEqualTo(4)
+    }
+
+    @Test
     fun eachRefusalNamesItsMessage() {
         assertThat(ProfileUi.message(ProfileResult.InvalidName)).isEqualTo(NameMessage.EMPTY)
         assertThat(ProfileUi.message(ProfileResult.NameTaken)).isEqualTo(NameMessage.TAKEN)

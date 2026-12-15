@@ -117,6 +117,9 @@ class HomeUiState {
     /** Every Chaîne failed the last refresh (Round 8 Q4). */
     var unavailable = false
 
+    /** The previous Profil's Genre rails (the catalogue is shared), shown until this Home reads its own. */
+    var carriedGenres: List<GenreRail>? = null
+
     /** `elapsedRealtime` of the last finished foreground check of stale listings (issue #79). */
     var recheckedAt: Long? = null
 
@@ -129,6 +132,7 @@ class HomeUiState {
      * its own « À suivre »), but the once-per-process listing refresh stays done.
      */
     fun forNewProfile(): HomeUiState = HomeUiState().also {
+        it.carriedGenres = data?.genres?.takeIf { rails -> rails.isNotEmpty() } ?: carriedGenres
         it.refreshed = refreshed
         it.refreshedChannels = refreshedChannels
         it.unavailable = unavailable
@@ -293,7 +297,12 @@ fun HomeScreen(
         // Two steps: « À suivre » and Favoris read a few rows by id and show first; the
         // Genre rails read every listing (over a second on the Bbox) and follow.
         val top = withContext(Dispatchers.IO) { loadHomeTop(catalog) }
-        if (data == null && (top.upNext.isNotEmpty() || top.favorites.isNotEmpty())) {
+        // After a Profil switch the Genre rails (shared catalogue) come along at once, so the
+        // new Profil's Home never waits on them behind a skeleton.
+        val carried = state.carriedGenres
+        if (data == null && carried != null) {
+            data = top.home.copy(genres = carried)
+        } else if (data == null && (top.upNext.isNotEmpty() || top.favorites.isNotEmpty())) {
             data = top.home
         }
         val loaded = withContext(Dispatchers.IO) { top.copy(genres = catalog.genreRails(top.channelIds)) }

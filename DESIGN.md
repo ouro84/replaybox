@@ -12,6 +12,11 @@ colors:
   on-focus: "#0E1013"
   accent: "#F2B544"
   error: "#FF9C8F"
+  avatar-1: "#2F4A73"
+  avatar-2: "#275C5A"
+  avatar-3: "#4A3F78"
+  avatar-4: "#6B3757"
+  avatar-5: "#46592F"
 typography:
   display:
     fontFamily: "Roboto, sans-serif"
@@ -154,6 +159,24 @@ components:
   skeleton-block:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.card}"
+  avatar-large:
+    textColor: "{colors.text}"
+    typography: "{typography.display}"
+    rounded: "{rounded.card}"
+    width: "120dp"
+    height: "120dp"
+  avatar-small:
+    textColor: "{colors.text}"
+    typography: "{typography.rail-title}"
+    rounded: "{rounded.card}"
+    width: "48dp"
+    height: "48dp"
+  avatar-rail:
+    textColor: "{colors.text}"
+    typography: "{typography.rail-title}"
+    rounded: "{rounded.pill}"
+    width: "48dp"
+    height: "48dp"
 ---
 
 # Design System: Replaybox
@@ -197,6 +220,15 @@ A cool, low-chroma neutral ramp with one warm accent. The key art supplies all o
 - **Mist** (text-secondary): Metadata line, synopsis, card captions, stale notice, freshness pill text, unselected nav labels and icons. 10.2:1 on ground (AAA), 7.6:1 on Raised Slate, 9:1 on Slate Surface.
 - **Ink on White** (on-focus): Text and icons on a white focus fill. Same value as ground.
 - **Soft Coral** (error): Error text. Supplied through the Material color scheme and used outside Home only.
+
+### Avatar
+Five plates for the Profil avatars (`Rb.avatars`, indexed by the Profil's `colorIndex`, picked at creation at random among the colours no live Profil wears yet, so two avatars side by side differ until all five are taken). Deep and low-chroma so the initial reads like a title on art, spread around the wheel but never amber (The One Amber Rule) and never coral or red (Soft Coral is the error). Paper White initial on each, all above the 4.5:1 floor and close to the 7:1 of The Contrast Floor Rule:
+- **Bleu nuit** (avatar-1, #2F4A73): 8.1:1.
+- **Sarcelle** (avatar-2, #275C5A): 6.9:1.
+- **Indigo** (avatar-3, #4A3F78): 8.4:1.
+- **Prune** (avatar-4, #6B3757): 8.3:1.
+- **Mousse** (avatar-5, #46592F): 7.0:1.
+They never colour anything but an avatar plate.
 
 ### Named Rules
 **The One Amber Rule.** Amber marks Progression and the current navigation destination, nothing else. It never appears on buttons, focus, badges or text.
@@ -318,6 +350,7 @@ A 4 dp pill, amber fill over the track, always paired with the remaining time in
 - **Focused:** white pill, ink icon and label, scaled 1.06 over 200 ms (same lift as panel buttons), so focus never relies on color alone.
 - **Entry:** focus entering the rail always lands on the current destination.
 - **Mobile (`RailMetrics.mobile`):** items reach at least 48 real dp: 48 / canvas scale rounded up to 8 dp, icon half the item, rail = item + 2 × 12 dp, first item one item + 8 dp below the top (room for the back arrow), content-start = rail + 32 dp. Pixel 7 landscape (383 dp window, scale 0.709): 72 dp items (51 real dp), 36 dp icons, 96 dp rail, content at 128 dp.
+- **Profil avatar (2 Profils or more):** the current Profil's round avatar (48 dp on the box, the rail item size on mobile, initial in Rail Title) takes the first slot, above « Retour » on mobile; everything below moves down one slot, the top padding stays. Never selected (no pill, no amber). Focus keeps the avatar colour and adds the white ring 3 dp outside plus the 1.06 lift. Expanded: the Profil name in Body Strong Paper White, 16 dp after it. OK opens « Qui regarde ? ». Rail entry still lands on the current destination. With one Profil the slot does not exist.
 - **Back (mobile, every screen but Home and the player):** a « Retour » arrow (system Back) in the slot above Accueil, same pill size, Mist icon on the ground, never selected. No pressed state (like the destinations, the screen change answers the tap) and no hairline: the 8 dp rail-stack gap and the glyph set it apart; the destinations never move for it. Expanded (D-pad on mobile): label « Retour », Body Strong Mist like an unselected destination; never the focus entry.
 
 ### Status line and chips
@@ -480,6 +513,11 @@ Every screen's initial focus, Back target and focus on return, checked on the Bb
 | Player error (code) | « Réessayer » | Leaves the player | — |
 | Search | Key « A » | From the results: last key; from the keyboard: leaves | Query, filters, scroll and the focused key or poster |
 | Paramètres | First row (Sous-titres) | Home | The row that opened the page |
+| « Qui regarde ? » (AVD) | The Profil just created, else the current Profil | Cold start: « Quitter Replaybox ? »; from the rail: closes, Profil unchanged | Back from « Nouveau Profil »: « + » |
+| Rail avatar (AVD) | — (rail entry stays on the current destination) | As the rail | After the picker closes: Home's remembered card; after a pick: the new Profil's billboard |
+| Profils page (AVD) | First Profil row | Paramètres, on « Profils » | The row renamed or created; after a delete the row below, else above |
+| Name entry (AVD) | Key « A » | Leaves without saving (picker on « + », or the Profils page) | — |
+| Delete confirm (AVD) | « Annuler » | Closes, focus on the row | The row below the deleted one, else above |
 | Sous-titres | Saved size | Paramètres | — |
 | Provider page | « Se connecter » | Paramètres | — |
 | À propos | The single button | Paramètres | — |
@@ -488,10 +526,10 @@ Every screen's initial focus, Back target and focus on return, checked on the Bb
 ### Paramètres
 Verified on the Bbox (2026-11-07). One list, one level of pages; Back from a page lands on the row that opened it.
 
-**List.** Title « Paramètres » in Display Compact at 104 dp, then 600 dp rows, 12 dp apart, in this order: « Sous-titres », the Providers (TF1+, France TV, M6+), then « À propos ». Five 72 dp rows end on the 27 dp bottom safe edge: a sixth row needs a scrolling list.
+**List.** Title « Paramètres » in Display Compact at 104 dp, then 600 dp rows, 12 dp apart, in this order: « Sous-titres », « Profils », the Providers (TF1+, France TV, M6+), then « À propos ». Five 72 dp rows end on the 27 dp bottom safe edge, so the six rows scroll, on the box too: focus brings each row into view, and each row keeps half the gap above and below inside its focus target so the ring never touches the edge.
 - **Row:** slate-surface plate with 10 dp corners, 24 x 12 dp padding. Title in Rail Title, one summary line in Meta Mist (ellipsis after one line). Provider rows end with the Santé badge, 16 dp after the text.
 - **Focus:** raised-slate plate plus the white ring 3 dp outside (`focusRing`), no scale, since rows are wide.
-- **Summaries:** « Grand · fond semi-opaque » for « Sous-titres »; « Connecté : <e-mail> », « Non connecté » or « Sans compte » for a Provider; « Version 0.4.0 » for « À propos », or « Version 0.4.0 · mise à jour 0.5.0 prête » once one is downloaded.
+- **Summaries:** « Grand · fond semi-opaque » for « Sous-titres »; « <Profil actuel> · 3 Profils » for « Profils »; « Connecté : <e-mail> », « Non connecté » or « Sans compte » for a Provider; « Version 0.4.0 » for « À propos », or « Version 0.4.0 · mise à jour 0.5.0 prête » once one is downloaded.
 - **Initial focus:** the first row; after Back, the row that opened the page.
 
 **Sous-titres.** Title in Display Compact, a 400 x 225 dp preview (10 dp corners), then two choice rows 14 dp apart: « Taille du texte » (Normal, Grand, Très grand) and « Fond du texte » (Contour, Semi-opaque, Opaque). Each row is a 180 dp Body Strong Mist label plus panel buttons; the saved choice carries a check, never colour alone. Initial focus: the saved size.
@@ -509,6 +547,29 @@ Verified on the Bbox (2026-11-07). One list, one level of pages; Back from a pag
 - « Rechercher une mise à jour » runs the GitHub check; the status reads « Recherche en cours… », then « Tu as la dernière version. » or « Impossible de vérifier les mises à jour. Vérifie la connexion. ».
 - Once a newer APK is downloaded, the status reads « La version X.Y.Z est prête à être installée. » and the button becomes « Installer ».
 The Home update chip stays; « À propos » is where to look when it is not shown.
+
+### Profils
+A Profil carries its Progression, pins, « À suivre » dismissals and subtitle and audio settings (CONTEXT.md). Five at most on this device.
+
+**Avatar.** One component everywhere (`ProfileAvatar`): the first letter of the name, upper case, in Paper White, centred on the Profil's plate (see Colors, Avatar). Square with the card corners (10 dp) at 120 dp (picker, name entry preview; letter in Display) and 48 dp (Profils rows; letter in Rail Title); round at the rail item size in the nav rail. Decorative for TalkBack: the name is always written beside it. The « + » plate is the same square in Raised Slate with a Mist plus glyph (48 dp in 120, 24 dp in 48); on a focused row, itself Raised Slate, the plate steps down to Slate Surface.
+
+**« Qui regarde ? » (picker).** Night Ground over the whole screen; focus never leaves it and taps never fall through.
+- « Qui regarde ? » in Display, centred; 28 dp below, one centred row of 120 dp avatars 20 dp apart, each with its name 14 dp below in Card Title (Mist at rest, Paper White on focus, centred, 2 lines); then the « + » tile (label « Ajouter ») while fewer than 5 Profils exist; 28 dp below, the panel button « Gérer les Profils » (Paramètres > Profils).
+- Focus: the card idiom on the avatar, 1.1 lift and the concentric white ring. Initial focus: the Profil just created, else the current Profil.
+- Shown at a cold start only with 2 Profils or more (Home loads underneath and takes no focus until it closes), and from the rail avatar (it then replaces the screen, which restores its focus when it comes back). Focus is released before it closes, so the screen beneath takes it during the fade.
+- OK on an avatar: that Profil becomes current and Home starts over for it, from the top, with the usual initial focus; the picker fades out over 300 ms (instant with animations off).
+- « + »: « Nouveau Profil »; after « Enregistrer », back on the picker, focus on the new Profil. Back from it lands on « + ».
+- Back: at a cold start, « Quitter Replaybox ? »; from the rail, closes with the Profil unchanged.
+
+**Profils page** (Paramètres > Profils). Title « Profils » in Display Compact, then the Paramètres rows: one per Profil (48 dp avatar, 16 dp gap, the name in Rail Title, « Profil actuel » in Meta Mist under the current one), then « Ajouter un Profil » (the « + » plate). At 5 Profils that row gives way to a Body Mist note: « 5 Profils au plus. Supprime-en un pour en ajouter. ». Scrolls like Paramètres.
+- OK on a Profil row opens the Options dialog: title = the name, « Annuler » (initial focus), « Renommer », « Supprimer » (absent on the last Profil), stacked.
+- « Supprimer » asks again: « Supprimer le Profil <nom> ? », hint « Sa Progression, ses épingles et ses réglages seront effacés de cet appareil. », « Annuler » (initial focus) and « Supprimer » in one row. Deleting the current Profil switches this device to « Foyer », else the oldest Profil, and Home starts over for it.
+
+**Name entry** (« Nouveau Profil », « Renommer »).
+- Box: the Search keyboard at 104 dp (A–Z, 0–9, six columns) plus two accent rows, « é è ê ë à â » and « ç î ï ô ù - », then « Espace » and « Effacer »: nine rows of 44 dp keys, 8 dp apart, ending above the bottom safe edge. Each word starts with a capital (after a space or a hyphen); a space or hyphen never leads or doubles; 20 characters at most.
+- Beside it, 36 dp to the right: the 120 dp avatar preview following the typed name (no letter while empty) and, 20 dp right of it, the name in Display Compact (2 lines); empty, the placeholder in Mist: « Nouveau Profil », or the current name when renaming. 14 dp below, one Body line in Soft Coral (it keeps its height when empty, so nothing jumps): « Le nom ne peut pas être vide. », « Ce nom est déjà pris. » (case and accents ignored; a Sync merge may still bring a duplicate), or the 5-Profil note. 24 dp below, « Enregistrer ».
+- Focus: initial « A »; RIGHT from the last column reaches « Enregistrer », LEFT from it returns to the last key. Back leaves without saving.
+- Mobile: the system keyboard in a one-line field (capital per word, no suggestions, « OK » saves) in place of the name text; no D-pad keyboard.
 
 ### Genres
 The nav rail's « Genres » destination.

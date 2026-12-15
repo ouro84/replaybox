@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -170,7 +171,10 @@ fun ProfileNameScreen(profileId: String?, onSaved: (Profile) -> Unit, onGone: ()
     val original = remember(profileId) { profileId?.let { id -> repository.profiles.value.firstOrNull { it.id == id } } }
     var name by remember { mutableStateOf(original?.name.orEmpty()) }
     var message by remember { mutableStateOf<NameMessage?>(null) }
-    val colorIndex = remember { original?.colorIndex ?: Random.nextInt(Profiles.COLOR_COUNT) }
+    val colorIndex = remember {
+        original?.colorIndex ?: ProfileUi.newColor(repository.profiles.value.map { it.colorIndex }, Random.Default)
+    }
+    val view = LocalView.current
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
     val placeholder = original?.name ?: stringResource(R.string.profile_new_title)
@@ -178,6 +182,8 @@ fun ProfileNameScreen(profileId: String?, onSaved: (Profile) -> Unit, onGone: ()
     fun save() {
         if (saving) return
         saving = true
+        // Mobile: the system keyboard closes with the screen, never left over the next one.
+        view.context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(view.windowToken, 0)
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 if (profileId == null) repository.create(name, colorIndex) else repository.rename(profileId, name)
