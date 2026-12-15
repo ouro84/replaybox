@@ -128,6 +128,33 @@ class ProfileRepositoryTest {
     }
 
     @Test
+    fun `an unchanged rename writes nothing, even for a Sync duplicate`() = blocking<Unit> {
+        val dao = FakeProfileDao().seed("foyer", 1)
+        dao.rows["a"] = ProfileEntity("a", "Zoé", 1, 2, 2, null)
+        dao.rows["b"] = ProfileEntity("b", "zoe", 2, 3, 3, null)
+        val profiles = repository(dao)
+        now = 9_000L
+
+        assertThat(profiles.rename("a", " Zoé ")).isInstanceOf(ProfileResult.Done::class.java)
+        assertThat(dao.rows.getValue("a").updatedAt).isEqualTo(2L)
+        // Its case or accents only: allowed although the duplicate reads the same.
+        assertThat(profiles.rename("a", "ZOÉ")).isInstanceOf(ProfileResult.Done::class.java)
+        assertThat(dao.rows.getValue("a").updatedAt).isEqualTo(9_000L)
+        assertThat(profiles.rename("a", "Foyer")).isEqualTo(ProfileResult.NameTaken)
+    }
+
+    @Test
+    fun `inner runs of spaces collapse, and count for the name taken`() = blocking<Unit> {
+        val profiles = repository()
+        val zoe = (profiles.create("Zoé  Martin") as ProfileResult.Done).profile
+
+        assertThat(zoe.name).isEqualTo("Zoé Martin")
+        assertThat(profiles.create("zoe martin")).isEqualTo(ProfileResult.NameTaken)
+        assertThat(profiles.create("Zoé \t Martin")).isEqualTo(ProfileResult.NameTaken)
+        assertThat(ProfileRepository.validName("  ")).isNull()
+    }
+
+    @Test
     fun `the limit is checked before the name`() = blocking<Unit> {
         val dao = FakeProfileDao()
         (1..5).forEach { dao.seed("p$it", it.toLong()) }

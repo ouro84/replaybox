@@ -101,7 +101,11 @@ class ProfileRepository(
         ensureLoaded()
         val clean = validName(name) ?: return@withLock ProfileResult.InvalidName
         val entity = liveEntity(id) ?: return@withLock ProfileResult.Unknown
-        if (nameTaken(clean, exceptId = id)) return@withLock ProfileResult.NameTaken
+        // The same name again: nothing to write (no Sync noise), even for a Sync duplicate.
+        if (clean == entity.name) return@withLock ProfileResult.Done(entity.toProfile())
+        // Only its case or accents change: no other Profile can be in the way it was not already in.
+        val sameName = sameName(clean, entity.name)
+        if (!sameName && nameTaken(clean, exceptId = id)) return@withLock ProfileResult.NameTaken
         val renamed = entity.copy(name = clean, updatedAt = clock())
         dao.putProfile(renamed)
         refresh()
@@ -139,10 +143,8 @@ class ProfileRepository(
     }
 
     /** True when a live Profile other than [exceptId] is named [name], case and accents ignored. */
-    private fun nameTaken(name: String, exceptId: String?): Boolean {
-        val wanted = Titles.normalize(name)
-        return _profiles.value.any { it.id != exceptId && Titles.normalize(it.name) == wanted }
-    }
+    private fun nameTaken(name: String, exceptId: String?): Boolean =
+        _profiles.value.any { it.id != exceptId && sameName(it.name, name) }
 
     private suspend fun liveEntity(id: String): ProfileEntity? =
         dao.profiles().firstOrNull { it.id == id && it.deletedAt == null }
@@ -168,9 +170,16 @@ class ProfileRepository(
         dao.profiles().filter { it.deletedAt == null }.sortedWith(compareBy({ it.createdAt }, { it.id }))
 
     companion object {
+        /** Case, accents and runs of spaces ignored: two names that read the same. */
+        fun sameName(a: String, b: String): Boolean =
+            Titles.normalize(a).replace(WHITESPACE, " ") == Titles.normalize(b).replace(WHITESPACE, " ")
+
+        private val WHITESPACE = Regex("\\s+")
+
         /** [name] trimmed when it has 1 to [Profiles.NAME_MAX_LENGTH] characters, else null. */
         fun validName(name: String): String? {
-            val trimmed = name.trim()
+            // Inner runs of spaces collapse: « Zoé  Martin » is « Zoé Martin », as on the box keyboard.
+            val trimmed = name.trim().replace(WHITESPACE, " ")
             return trimmed.takeIf { it.codePointCount(0, it.length) in 1..Profiles.NAME_MAX_LENGTH }
         }
     }
