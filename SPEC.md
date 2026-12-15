@@ -592,6 +592,118 @@ Implémentation (`app.update`) :
   téléchargé est réutilisé, le bandeau revient, l'appui ouvre le prompt système « Voulez-vous
   mettre à jour cette application ? ».
 
+## Google (Synchro)
+
+Connexion à un compte Google par foyer et fichier unique dans le dossier caché `appDataFolder` du
+Drive de l'utilisateur (ADR 0003). Code : `core.google` (`GoogleAccount`, `DriveAppDataClient`).
+Scope unique : `https://www.googleapis.com/auth/drive.appdata`. Aucune bibliothèque cliente Google :
+OAuth et Drive REST v3 en OkHttp ; seul le téléphone utilise Play services (`play-services-auth`).
+
+Statut des mesures : **mesuré** = appelé le 2026-12-15 avec le client TV d'Arnaud ; **documenté,
+pas encore mesuré** = forme tirée de la documentation Google (fixture écrite à la main, valeurs
+`FAKE-…`), à mesurer à la première connexion sur un appareil (il faut un utilisateur connecté).
+
+### Identifiants OAuth
+
+- Box : client « TVs and Limited Input devices ». ID et secret lus au build dans les propriétés
+  Gradle `replaybox.oauth.tvClientId` / `replaybox.oauth.tvClientSecret` (fichier
+  `%USERPROFILE%\.gradle\gradle.properties` d'Arnaud, jamais dans le repo, jamais en log) →
+  `BuildConfig.GOOGLE_TV_CLIENT_ID` / `GOOGLE_TV_CLIENT_SECRET`. Absents (CI, clone) : chaînes
+  vides, le build passe, `GoogleAccount.syncAvailable == false` et l'UI masque la Synchro.
+- Téléphone : client Android (package `com.replaybox` + SHA-1 de la clé de release), sans secret,
+  via `Identity.getAuthorizationClient` de `play-services-auth` **20.7.0** — première version qui
+  l'expose (absente de 20.6.0, vérifié dans les AAR de Google Maven). Ses dépendances
+  (fragment 1.0.0, play-services-base 18.0.1) passent avec compileSdk 33 / AGP 7.4.2 ; 21.6.0+
+  tirent kotlinx-coroutines 1.8.0 et kotlin-stdlib 1.8.21, évitées.
+
+### Device flow (box)
+
+1. `POST https://oauth2.googleapis.com/device/code`, formulaire `client_id`, `scope`.
+   **Mesuré** : 200 `{device_code, user_code, expires_in: 1800, interval: 5, verification_url:
+   "https://www.google.com/device"}` (Google écrit `verification_url`, la RFC 8628
+   `verification_uri` : les deux sont lus). `user_code` de forme `AAA-AAA-AAAA` (12 caractères),
+   `device_code` de 87 caractères. Fixture `google_device_code.json` (codes remplacés).
+2. **Mesuré : `drive.appdata` est refusé** — 400 `{"error":"invalid_scope","error_description":
+   "Invalid device flow scope: https://www.googleapis.com/auth/drive.appdata"}` (fixture
+   `google_device_code_invalid_scope.json`), alors que la page Google « OAuth 2.0 for TV and
+   Limited-Input Device Applications » le liste parmi les scopes permis. Même refus pour l'alias
+   `drive.appfolder` et pour `drive.appdata drive.file`. Acceptés : `drive.file`, `openid`, `email`.
+   Mappé sur `GoogleFailure.SCOPE_REJECTED`. **Bloquant pour la connexion de la box** tant qu'Arnaud
+   n'a pas tranché (voir la PR E).
+3. Sondage : `POST https://oauth2.googleapis.com/token`, formulaire `client_id`, `client_secret`,
+   `device_code`, `grant_type=urn:ietf:params:oauth:grant-type:device_code`. Documenté, pas encore
+   mesuré :
+   - attendre `interval` secondes **avant** chaque sondage ;
+   - 428 `authorization_pending` → resonder ; 403 `slow_down` → +5 s sur tous les sondages suivants
+     (RFC 8628 §3.5) ; 403 `access_denied` → `DENIED` ; `expired_token` (RFC 8628, absent de la page
+     Google) ou 400 `invalid_grant` → `EXPIRED` ; échéance `expires_in` atteinte sans réponse →
+     `EXPIRED` sans sonder de nouveau ; 5xx / 429 / coupure réseau → resonder (3 coupures d'affilée →
+     `OFFLINE`) ; 401 `invalid_client` et autres → `SERVICE` ;
+   - 200 `{access_token, expires_in, refresh_token, scope, token_type: "Bearer"}` (« refresh tokens
+     are always returned for devices »).
+   Fixtures `google_token_{device_granted,authorization_pending,slow_down,access_denied,
+   expired_token,invalid_grant,invalid_client}.json`.
+4. Rafraîchissement : même URL, `client_id`, `client_secret`, `refresh_token`,
+   `grant_type=refresh_token` → 200 sans `refresh_token` (`google_token_refreshed.json`) ;
+   400 `invalid_grant` (révoqué, expiré, mot de passe changé) → `NEEDS_SIGN_IN`, le refresh token est
+   effacé et l'état passe à « reconnexion nécessaire » (l'e-mail est gardé). Documenté, pas encore
+   mesuré.
+
+### Sélecteur de compte (téléphone)
+
+`AuthorizationClient.authorize(AuthorizationRequest(scopes = [drive.appdata]))` : jeton d'accès
+directement si l'utilisateur a déjà consenti, sinon `PendingIntent` à lancer (sélecteur + consentement),
+puis `getAuthorizationResultFromIntent`. Pas de refresh token côté app : Play services garde l'accord ;
+le jeton est redemandé en silence (après `GoogleAuthUtil.clearToken` sur un 401). Durée de vie non
+fournie : renouvelé après 30 min. Non mesuré (rien sur un appareil dans cette PR).
+
+### Jetons
+
+- Refresh token (box) : `EncryptedSharedPreferences` `replaybox_google_sync` (clé maître Keystore
+  AES256-GCM), avec la méthode de connexion, l'e-mail et l'indicateur « reconnexion nécessaire ».
+- Jeton d'accès : en mémoire seulement, avec son expiration ; renouvelé 60 s avant, ou sur un 401.
+- Jamais en log : `toString` des types qui les portent les masque, les messages d'erreur portent
+  l'étape et le statut HTTP seulement.
+
+### E-mail du compte
+
+`GET https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)` — `about.get` accepte le
+scope `drive.appdata` (liste des scopes de la méthode) : l'e-mail s'affiche **sans** ajouter `openid
+email`. Lu une fois à la connexion ; en échec, connecté sans e-mail. Documenté, pas encore mesuré
+(`google_drive_about.json`).
+
+### Déconnexion
+
+`POST https://oauth2.googleapis.com/revoke`, formulaire `token=<refresh token>` (box) ou `<jeton
+d'accès>` (téléphone, révoque l'accord ; puis `GoogleAuthUtil.clearToken`). 200 = révoqué ; 400 = déjà
+invalide, traité comme révoqué. La déconnexion locale a toujours lieu (données locales gardées) ;
+hors réseau, le résultat le signale. Documenté, pas encore mesuré.
+
+### Drive REST v3 (`appDataFolder`)
+
+Tout appel porte `Authorization: Bearer <jeton>` ; un 401 force un rafraîchissement et un seul nouvel
+essai, un second 401 → `NEEDS_SIGN_IN`. Documenté, pas encore mesuré.
+
+| Opération | Requête |
+|---|---|
+| Trouver | `GET /drive/v3/files?spaces=appDataFolder&q=name = 'replaybox-sync.json' and trashed = false&orderBy=createdTime&fields=files(id,name,version,modifiedTime,createdTime)&pageSize=10` — la copie la plus ancienne gagne (deux appareils peuvent créer chacun la leur) |
+| Métadonnées | `GET /drive/v3/files/{id}?fields=id,name,version,modifiedTime` |
+| Contenu | `GET /drive/v3/files/{id}?alt=media` (après les métadonnées) |
+| Créer | `POST /upload/drive/v3/files?uploadType=multipart&fields=…`, `multipart/related` : `{"name":"replaybox-sync.json","parents":["appDataFolder"],"mimeType":"application/json"}` puis le contenu JSON |
+| Mettre à jour | `PATCH /upload/drive/v3/files/{id}?uploadType=media&fields=…`, corps JSON |
+| Effacer | `DELETE /drive/v3/files/{id}` (204) pour chaque copie ; un 404 compte comme déjà effacé |
+
+Hôte `https://www.googleapis.com`. `version` (chaîne int64) : « a monotonically increasing version
+number for the file », change à chaque écriture. **Pas de précondition d'écriture** en v3 (aucun
+`If-Match` documenté sur `files.update`) : la mise à jour conditionnelle relit `version` puis écrit,
+et répond `CONFLICT` si elle a bougé ; la fenêtre entre les deux appels reste ouverte.
+
+Erreurs (`{"error":{"code","message","errors":[{"domain","reason"}]}}`) : 403 `userRateLimitExceeded`,
+`rateLimitExceeded`, `dailyLimitExceeded`, `quotaExceeded`, `storageQuotaExceeded` et 429 / 5xx →
+`RETRY_LATER` ; 403 `insufficientPermissions` / `authError` → `NEEDS_SIGN_IN` ; 404 → `NOT_FOUND` ;
+coupure réseau → `OFFLINE` ; le reste → `SERVICE`. Fixtures `google_drive_{files_list,files_list_empty,
+file,about,error_rate_limit,error_storage_quota,error_insufficient_scopes,error_auth,error_not_found}.json`.
+
 ## Releases
 
 Version unique : `replaybox.version=X.Y.Z` dans `gradle.properties` (semver, chaque partie 0..99) ;
