@@ -1,7 +1,0 @@
-{
-  "access_token": "FAKE-access-token-1",
-  "expires_in": 3599,
-  "refresh_token": "FAKE-refresh-token",
-  "scope": "https://www.googleapis.com/auth/drive.appdata",
-  "token_type": "Bearer"
-}
