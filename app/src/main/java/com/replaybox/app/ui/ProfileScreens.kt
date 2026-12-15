@@ -349,16 +349,16 @@ private fun NameField(name: String, hint: String, onName: (String) -> Unit, onDo
     val textPx = with(LocalDensity.current) { RbType.displayCompact.fontSize.toPx() }
     val currentOnName by rememberUpdatedState(onName)
     val currentOnDone by rememberUpdatedState(onDone)
-    val holder = remember { arrayOfNulls<EditText>(1) }
+    // The window's token, not the field's: the field is already detached when this screen leaves.
+    val rootView = LocalView.current
     DisposableEffect(Unit) {
-        onDispose { holder[0]?.let { hideKeyboard(it.context, it) } }
+        onDispose { hideKeyboard(rootView.context, rootView) }
     }
     AndroidView(
         modifier = modifier,
         update = { it.setTextSize(TypedValue.COMPLEX_UNIT_PX, textPx) },
         factory = { context ->
             EditText(context).apply {
-                holder[0] = this
                 background = null
                 setPadding(0, 0, 0, 0)
                 setSingleLine()
@@ -380,6 +380,8 @@ private fun NameField(name: String, hint: String, onName: (String) -> Unit, onDo
                     true
                 }
                 post {
+                    // Already left (a quick Back): no keyboard over the screen underneath.
+                    if (!isAttachedToWindow) return@post
                     requestFocus()
                     context.getSystemService(InputMethodManager::class.java)
                         ?.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
