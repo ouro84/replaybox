@@ -258,13 +258,19 @@ fun HomeScreen(
         if (!shouldRecheck(state.refreshed, state.recheckedAt, android.os.SystemClock.elapsedRealtime())) {
             return@LaunchedEffect
         }
-        withContext(Dispatchers.IO) {
+        val recovered = withContext(Dispatchers.IO) {
             val listingAts = providers.associate { it.channel.id to catalog.listingAt(it.channel.id) }
             val stale = staleChannels(listingAts, System.currentTimeMillis()).toSet()
-            if (stale.isNotEmpty()) catalog.refreshListings(providers.filter { it.channel.id in stale })
+            stale.isNotEmpty() && catalog.refreshListings(providers.filter { it.channel.id in stale }) < stale.size
         }
         // Set once done: a check cancelled by leaving Home runs again on the next start.
         state.recheckedAt = android.os.SystemClock.elapsedRealtime()
+        // « Catalogue indisponible » had the focus on Réessayer: like Réessayer, focus the loaded Home.
+        if (unavailable && recovered) {
+            unavailable = false
+            state.unavailable = false
+            refocus++
+        }
     }
     LaunchedEffect(updates) {
         // Two steps: « À suivre » and Favoris read a few rows by id and show first; the
