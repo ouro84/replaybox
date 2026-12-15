@@ -1,12 +1,13 @@
 # Replaybox
 
-Glossaire du projet : une app Android TV qui agrège le replay français (TF1+, France TV, puis M6+)
-et le lit sans publicités. Le code est en anglais, l'interface utilisateur en français.
+Glossaire du projet : une app Android TV qui agrège le replay français (TF1+, France TV, M6+, puis
+Arte) et le direct des Chaînes, et lit le replay sans publicités. Le code est en anglais, l'interface utilisateur en français.
 
 ## Contenu
 
 **Chaîne** (code: `Channel`):
-La source de contenu — TF1, France 2, M6. Un provider par chaîne.
+La source de contenu — TF1, France 2, M6. Un Provider peut porter plusieurs Chaînes (TF1+ porte
+TF1, TMC, TFX…).
 _Éviter_: source, plateforme, fournisseur
 
 **Programme** (code: `Show`):
@@ -22,6 +23,11 @@ _Éviter_: vol., partie
 Une vidéo replay pleine d'un programme, datée de diffusion. Les extraits et bonus des chaînes
 (TF1 `EXTRACT`/`BONUS`) sont hors périmètre V1.
 _Éviter_: vidéo, contenu, clip
+
+**Direct** (code: `Live`):
+Ce qui passe à l'antenne d'une Chaîne en ce moment, lu tel que diffusé, pubs comprises. Le programme
+en cours n'est pas un Épisode : il n'a ni Progression ni « vu ».
+_Éviter_: live (en UI), antenne, TV en direct
 
 **Flux** (code: `Stream`):
 L'URL du manifest (DASH/HLS) jouable d'un épisode à un instant t — signée, à durée de vie limitée.
@@ -58,8 +64,9 @@ _Éviter_: catégorie (terme des chaînes), tag (champ TF1 non fiable)
 ## Architecture
 
 **Provider** (code: `Provider`):
-Module qui encapsule l'API d'une chaîne : listing catalogue, recherche, résolution de flux. Une
-interface, une implémentation par chaîne.
+Module qui encapsule l'API d'un diffuseur : listing catalogue, recherche, résolution de flux. Une
+interface, une implémentation par diffuseur. Le Direct passe par une interface séparée
+(`LiveSource`) qu'un Provider implémente en plus, ou seule s'il n'a que du direct.
 _Éviter_: résolver, backend, connector
 
 **Index** (code: `CatalogueIndex`):

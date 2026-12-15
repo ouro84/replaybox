@@ -61,8 +61,37 @@ absente pour ses Épisodes.
 12. En tant que spectateur sur téléphone, je veux télécharger un Épisode pour le regarder dans le
     train, et qu'il disparaisse une fois vu.
 
-Releases visées : 1.1.0 (Profils et synchro), 1.2.0 (lecteur mobile), 1.3.0 (hors-ligne). Le détail
-est dans `ROADMAP.md`.
+Releases visées : 1.1.0 (Profils), 1.1.1 (Synchro), 1.2.0 (Arte et Direct), 1.3.0 (lecteur mobile),
+1.4.0 (hors-ligne). Le détail est dans `ROADMAP.md`.
+
+## Après la 1.1 — Arte, le direct et plus de Chaînes
+
+Décision d'Arnaud du 2026-12-15 (grilling). Le direct sort du hors-périmètre, et Replaybox vise à
+couvrir le plus de Chaînes gratuites possible : la TNT à court terme, puis à moyen terme les Chaînes
+de bouquets payants qui publient un flux gratuit officiel (Canal J, MTV…).
+
+La promesse se précise : **zéro pub ajoutée au replay ; le direct est la Chaîne telle que diffusée**,
+pubs comprises. Replaybox ne retire pas une pub cousue dans un flux de direct.
+
+Un Provider n'entre dans Replaybox que s'il remplit ces critères :
+
+1. Gratuit pour l'utilisateur ; un compte gratuit est accepté, pas un abonnement payant.
+2. Aucun contournement de DRM ni de licence.
+3. Contenu en français (la VOSTF est acceptée).
+4. Pubs ajoutées par le player (CSAI), absentes du flux lu, sauf pour un direct.
+5. Endpoints mesurés au `SPEC.md`, avec fixtures et vérification CI de la nuit.
+
+Seul un flux officiel est accepté : publié par l'ayant droit ou par un distributeur gratuit autorisé,
+jamais une liste IPTV tierce. Les Chaînes FAST cousues de pubs (Pluto TV) sont tranchées plus tard,
+avec les bouquets payants.
+
+13. En tant que spectateur, je veux regarder Arte en replay et en direct dans Replaybox, avec ses
+    sous-titres sourds et malentendants.
+14. En tant que spectateur, je veux voir ce qui passe en direct sur chaque Chaîne et zapper de l'une à
+    l'autre sans quitter le lecteur, pour que la box et une vieille TV avec Chromecast remplacent le
+    décodeur.
+15. En tant que spectateur, je veux mettre le direct en pause et revenir en arrière, dans la limite de
+    ce que la Chaîne permet.
 
 ## Definition of Done (V1)
 
