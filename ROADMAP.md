@@ -195,19 +195,51 @@ en 1.0.1. Une case se coche quand l'item est vérifié sur la box (et sur le Pix
 - [x] Box et mobile : les sous-titres suivent le dernier choix (activés ou non, et leur type).
 - [x] Box et mobile : une image de Programme sur chaque tuile Genre.
 
-## Profils et synchro (1.1.0)
+## Profils (1.1.0)
 
-Issue #70, grilling du 2026-11-13. Cible : avant le 2026-12-08. Prérequis : ADR 0003. Si l'échéance
-glisse, 1.1.0 livre la clé de signature et les Profils, et 1.1.1 la Synchro.
+Issue #70, grillings du 2026-11-13 et du 2026-12-15. La cible du 2026-12-08 est passée : le repli
+s'applique. 1.1.0 livre la clé de signature et les Profils, taguée le 2026-12-19 au soir (le 20 sert
+de marge) ; la Synchro passe en 1.1.1. Prérequis : ADR 0003.
 
 Décisions :
 
-- **Profils** : les données actuelles deviennent le Profil « Foyer » (renommable) ; 5 Profils au plus ;
-  avatar = initiale sur une couleur, sans PIN ni restriction de contenu (profils enfants : V2). Écran de
-  choix au démarrage à froid, seulement à partir de deux Profils ; changement depuis le menu de gauche ;
-  chaque appareil retient son dernier Profil, sans le synchroniser. Par Profil : Progression et vus,
-  épingles, retraits de « À suivre », sous-titres (activés, type, taille, fond), piste audio. Communs à
-  l'appareil : qualité max, identifiants des diffuseurs, Téléchargements, Santé.
+- **Profils** : les données actuelles deviennent le Profil « Foyer » (renommable), d'identifiant fixe
+  sur tous les appareils pour que la Synchro fusionne les « Foyer » sans doublon ; 5 Profils au plus ;
+  avatar = initiale du nom sur une couleur tirée au hasard dans la palette de `DESIGN.md`, sans PIN ni
+  restriction de contenu (profils enfants : V2). Écran de choix « Qui regarde ? » (grille d'avatars
+  avec leur nom) au démarrage à froid, seulement à partir de deux Profils, focus sur le dernier Profil
+  utilisé ; changement depuis l'avatar en tête du menu de gauche ; chaque appareil retient son dernier
+  Profil, sans le synchroniser. Par Profil : Progression et vus, épingles, retraits de « À suivre »,
+  sous-titres (activés, type, taille, fond), piste audio. Communs à l'appareil : qualité max,
+  identifiants des diffuseurs, Téléchargements, Santé.
+- **Paramètres > Profils** : créer, renommer (20 caractères au plus ; clavier intégré sur la box,
+  clavier natif sur mobile), supprimer avec confirmation, sauf le dernier Profil.
+- **Données** : les tables par Profil portent la date de dernière modification et une trace datée des
+  suppressions dès 1.1.0, pour que la Synchro n'ait pas à les migrer une seconde fois. La migration Room
+  est testée en test unitaire avant d'atteindre la box.
+- **Paramètres** : Sous-titres, Profils, Synchronisation, TF1+, France TV, M6+, À propos.
+- **Vérification des développeurs Android** : vraie clé de release avec rotation (APK Signature
+  Scheme v3) depuis la clé debug actuelle, keystore hors du repo ; builds debug et release signés par
+  la nouvelle clé ; `com.replaybox` enregistré sur un compte « distribution limitée » quand ce compte
+  existe (obligation en 2027) ; appareils autorisés par QR code.
+- Toute UI passe par impeccable et une passe de finition avant d'être poussée. Si l'échéance serre,
+  on coupe dans l'ordre : vérification tablette, accents du clavier, finition au-delà de la checklist
+  focus.
+
+- [ ] Clé de signature de release, rotation depuis la clé debug, mise à jour sans désinstaller sur la
+  box et le Pixel
+- [ ] Données des Profils et migration Room (Profil « Foyer »)
+- [ ] Écran de choix du Profil et Paramètres > Profils (focus D-pad vérifié sur la box)
+
+**Critère** : sur la box, deux Profils gardent chacun leur Progression, leurs épingles et leurs
+sous-titres ; la box et le Pixel passent de 1.0.1 à 1.1.0 sans désinstaller.
+
+## Synchro (1.1.1)
+
+Issue #70, ADR 0003. Démarre quand les prérequis Google d'Arnaud sont faits : projet Google Cloud,
+client OAuth publié « En production », page de politique de confidentialité si elle est demandée,
+compte Android Developer Console (pas-à-pas dans `docs/setup/google-sync.md`).
+
 - **Synchro** : opt-in, un compte Google par foyer, un fichier dans `appDataFolder` (scope
   `drive.appdata`) qui contient tous les Profils, format versionné. La dernière modification gagne
   (`updatedAt`), avec des traces datées pour désépingler, « non vu » et la suppression d'un Profil.
@@ -215,16 +247,9 @@ Décisions :
   ou retrait et à chaque réglage ; rien pendant la lecture ; hors réseau, l'écriture attend. Première
   connexion = fusion sans rien effacer ; se déconnecter garde les données locales ; bouton « Effacer
   les données synchronisées ». Box : connexion par code ; téléphone : sélecteur de compte (repli : le
-  code partout). Les identifiants des diffuseurs ne se synchronisent jamais.
-- **Paramètres** : Sous-titres, Profils, Synchronisation, TF1+, France TV, M6+, À propos.
-- **Vérification des développeurs Android** : vraie clé de release avec rotation (APK Signature
-  Scheme v3) depuis la clé debug actuelle, keystore hors du repo ; `com.replaybox` enregistré sur un
-  compte « distribution limitée » ; appareils autorisés par QR code.
+  code partout). Les identifiants des diffuseurs ne se synchronisent jamais. Supprimer un Profil le
+  supprime aussi dans le Drive.
 
-- [ ] Clé de signature de release, rotation depuis la clé debug, mise à jour sans désinstaller sur la
-  box et le Pixel
-- [ ] Données des Profils et migration Room (Profil « Foyer »)
-- [ ] Écran de choix du Profil et Paramètres > Profils (focus D-pad vérifié sur la box)
 - [ ] Connexion Google (code sur la box, sélecteur de compte sur le téléphone)
 - [ ] Client Drive `appDataFolder`
 - [ ] Moteur de fusion (fixtures de conflits et de suppressions)
