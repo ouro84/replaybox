@@ -60,7 +60,8 @@ class MigrationTest {
             assertThat(c.getString(1)).isEqualTo("Foyer")
             assertThat(c.getInt(2)).isIn(0 until Profiles.COLOR_COUNT)
             assertThat(c.getLong(3)).isIn(before..after)
-            assertThat(c.getLong(4)).isEqualTo(c.getLong(3))
+            // Pristine: a later upgrade on another device never beats a real edit of « Foyer ».
+            assertThat(c.getLong(4)).isEqualTo(Profiles.PRISTINE_AT)
             assertThat(c.isNull(5)).isTrue()
         }
         assertThat(v8.rows("SELECT profileId, episodeId, positionSeconds, durationSeconds, updatedAt, showId, showTitle, episodeTitle, thumbnailUrl, deletedAt FROM progress ORDER BY episodeId"))

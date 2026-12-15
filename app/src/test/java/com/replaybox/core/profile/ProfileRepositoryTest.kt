@@ -33,7 +33,26 @@ class ProfileRepositoryTest {
         val row = dao.rows.getValue(Profiles.FOYER_ID)
         assertThat(row.colorIndex).isIn(0 until Profiles.COLOR_COUNT)
         assertThat(row.createdAt).isEqualTo(1_000L)
+        // Pristine: a fresh install never beats the household's Foyer, nor brings back a deleted one.
+        assertThat(row.updatedAt).isEqualTo(Profiles.PRISTINE_AT)
         assertThat(row.deletedAt).isNull()
+    }
+
+    @Test
+    fun `a Foyer recreated after a Sync deleted every profile beats the Foyer tombstone`() = blocking<Unit> {
+        val dao = FakeProfileDao().seed("foyer", 5, deletedAt = 60).seed("anna", 7)
+        val profiles = repository(dao, FakeProfileSelection("anna"))
+        profiles.load()
+        dao.rows["anna"] = dao.rows.getValue("anna").copy(updatedAt = 70, deletedAt = 70)
+        now = 9_000L
+
+        profiles.reload()
+
+        val foyer = dao.rows.getValue(Profiles.FOYER_ID)
+        assertThat(foyer.deletedAt).isNull()
+        assertThat(foyer.createdAt).isEqualTo(5L) // the tombstone's: never taken for a pristine Foyer
+        assertThat(foyer.updatedAt).isEqualTo(9_000L)
+        assertThat(profiles.currentProfile.value.id).isEqualTo(Profiles.FOYER_ID)
     }
 
     @Test

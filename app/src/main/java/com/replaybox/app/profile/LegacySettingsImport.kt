@@ -12,12 +12,11 @@ import com.replaybox.core.profile.SharedPrefsProfileSelection
  * and audio keys of the `playback` and `subtitles` SharedPreferences become Foyer's
  * `profile_settings` row, then leave those files. `max_height` (max quality) stays: it is
  * device-wide. A flag in the `profiles` prefs makes it run once; a fresh install has no keys and
- * keeps the defaults.
+ * keeps the defaults. The row is dated [Profiles.PRISTINE_AT]: it loses to any change synced.
  */
 class LegacySettingsImport(
     private val context: Context,
     private val dao: ProfileDao,
-    private val clock: () -> Long = { System.currentTimeMillis() },
 ) {
     suspend fun run() {
         val flags = context.getSharedPreferences(SharedPrefsProfileSelection.PREFS_FILE, Context.MODE_PRIVATE)
@@ -37,7 +36,10 @@ class LegacySettingsImport(
             val style = SubtitleStyle.decode(subtitles.getString(KEY_SIZE, null), subtitles.getString(KEY_BACKGROUND, null))
             dao.putSettings(
                 ProfileSettings(legacy.subtitlesOn, legacy.subtitleKind, style, legacy.audio)
-                    .toEntity(Profiles.FOYER_ID, clock()),
+                    // Pristine: another device upgrading later never overwrites settings changed
+                    // here since. Rows imported by 1.1.0 keep their import date (not told apart
+                    // from a real change).
+                    .toEntity(Profiles.FOYER_ID, Profiles.PRISTINE_AT),
             )
         }
         playback.edit().apply { PLAYBACK_KEYS.forEach { remove(it) } }.commit()

@@ -22,7 +22,7 @@ class LegacySettingsImportTest {
     private val playback = context.getSharedPreferences("playback", Context.MODE_PRIVATE)
     private val subtitles = context.getSharedPreferences("subtitles", Context.MODE_PRIVATE)
     private val dao = FakeProfileDao()
-    private val import = LegacySettingsImport(context, dao, clock = { 5_000L })
+    private val import = LegacySettingsImport(context, dao)
 
     @Test
     fun `the 1_0 settings move to Foyer and leave the old files, max quality excepted`() = runBlocking<Unit> {
@@ -37,7 +37,7 @@ class LegacySettingsImportTest {
         import.run()
 
         assertThat(dao.settingsRows.getValue(Profiles.FOYER_ID)).isEqualTo(
-            ProfileSettingsEntity(Profiles.FOYER_ID, false, "HEARING_IMPAIRED", "XLARGE", "OUTLINE", "ORIGINAL", 5_000L),
+            ProfileSettingsEntity(Profiles.FOYER_ID, false, "HEARING_IMPAIRED", "XLARGE", "OUTLINE", "ORIGINAL", Profiles.PRISTINE_AT),
         )
         assertThat(playback.all).containsExactly("max_height", 720)
         assertThat(subtitles.all).isEmpty()
@@ -50,7 +50,7 @@ class LegacySettingsImportTest {
         import.run()
 
         assertThat(dao.settingsRows.getValue(Profiles.FOYER_ID)).isEqualTo(
-            ProfileSettingsEntity(Profiles.FOYER_ID, true, "FRENCH", "NORMAL", "SEMI", null, 5_000L),
+            ProfileSettingsEntity(Profiles.FOYER_ID, true, "FRENCH", "NORMAL", "SEMI", null, Profiles.PRISTINE_AT),
         )
     }
 

@@ -119,7 +119,8 @@ abstract class ReplayboxDatabase : RoomDatabase() {
          * same on every device ([Profiles.FOYER_ID]) so the Sync merges households without a
          * duplicate; its avatar colour is drawn at random. Progress, pins and « À suivre »
          * dismissals gain their Profile (composite keys), a modification date and a deletion
-         * trace, so the Sync (1.1.1) never migrates them again. Each table is rebuilt once
+         * trace, so the Sync (1.1.1) never migrates them again. « Foyer » is pristine
+         * (updatedAt [Profiles.PRISTINE_AT]): an upgrade never beats a rename made elsewhere. Each table is rebuilt once
          * (SQLite cannot change a primary key in place); every row moves to « Foyer »: a pin's
          * date is its pin date, a dismissal's the migration instant. Nothing is lost.
          */
@@ -139,7 +140,9 @@ abstract class ReplayboxDatabase : RoomDatabase() {
                 )
                 db.execSQL(
                     "INSERT INTO profiles (id, name, colorIndex, createdAt, updatedAt, deletedAt) VALUES (?, ?, ?, ?, ?, NULL)",
-                    arrayOf<Any?>(Profiles.FOYER_ID, Profiles.DEFAULT_NAME, Random.nextInt(Profiles.COLOR_COUNT), now, now),
+                    arrayOf<Any?>(
+                        Profiles.FOYER_ID, Profiles.DEFAULT_NAME, Random.nextInt(Profiles.COLOR_COUNT), now, Profiles.PRISTINE_AT,
+                    ),
                 )
 
                 db.execSQL(

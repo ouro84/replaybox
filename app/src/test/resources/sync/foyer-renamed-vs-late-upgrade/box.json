@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "profiles": [
+    {
+      "id": "foyer", "name": "Famille", "colorIndex": 2,
+      "createdAt": 1796083200000, "updatedAt": 1796169600000, "deletedAt": null,
+      "progress": [
+        {
+          "episodeId": "tf1:koh-lanta-s24e3", "positionSeconds": 1834, "durationSeconds": 6120, "updatedAt": 1796500000000,
+          "showId": "tf1:koh-lanta", "showTitle": "Koh-Lanta", "episodeTitle": "Épisode 3", "thumbnailUrl": null,
+          "deletedAt": null
+        }
+      ],
+      "favorites": [], "dismissals": []
+    }
+  ]
+}

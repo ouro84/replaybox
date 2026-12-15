@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "profiles": [
+    {
+      "id": "foyer", "name": "Foyer", "colorIndex": 4,
+      "createdAt": 1796860800000, "updatedAt": 0, "deletedAt": null,
+      "progress": [
+        {
+          "episodeId": "m6:pekin-express-s18e4", "positionSeconds": 2500, "durationSeconds": 6000, "updatedAt": 1796900000000,
+          "showId": "m6:pekin-express", "showTitle": "Pékin Express", "episodeTitle": "Épisode 4", "thumbnailUrl": null,
+          "deletedAt": null
+        }
+      ],
+      "favorites": [], "dismissals": []
+    }
+  ]
+}

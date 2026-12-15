@@ -167,10 +167,7 @@ class ProfileRepository(
     private suspend fun refresh() {
         var live = liveEntities()
         if (live.isEmpty()) {
-            val now = clock()
-            dao.putProfile(
-                ProfileEntity(Profiles.FOYER_ID, Profiles.DEFAULT_NAME, random.nextInt(Profiles.COLOR_COUNT), now, now),
-            )
+            dao.putProfile(newFoyer())
             live = liveEntities()
         }
         val list = live.map { it.toProfile() }
@@ -179,6 +176,23 @@ class ProfileRepository(
         _current.value = list.firstOrNull { it.id == stored }
             ?: list.firstOrNull { it.id == Profiles.FOYER_ID }
             ?: list.first()
+    }
+
+    /**
+     * « Foyer » for a device with no live Profile. A fresh install's is pristine
+     * ([Profiles.PRISTINE_AT]): it never beats the household's Foyer, nor brings back one the
+     * household deleted. After a Sync deleted every Profile, the Foyer tombstone is here: the new
+     * Foyer is a real edit dated now, so it wins over the tombstone, and it keeps the tombstone's
+     * creation date, so `updatedAt != createdAt` and the Sync never takes it for an unedited
+     * migration Foyer (RoomSyncStore).
+     */
+    private suspend fun newFoyer(): ProfileEntity {
+        val color = random.nextInt(Profiles.COLOR_COUNT)
+        val tombstone = dao.profiles().firstOrNull { it.id == Profiles.FOYER_ID }
+        if (tombstone != null) {
+            return ProfileEntity(Profiles.FOYER_ID, Profiles.DEFAULT_NAME, color, tombstone.createdAt, clock())
+        }
+        return ProfileEntity(Profiles.FOYER_ID, Profiles.DEFAULT_NAME, color, clock(), Profiles.PRISTINE_AT)
     }
 
     private suspend fun liveEntities(): List<ProfileEntity> =
