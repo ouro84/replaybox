@@ -47,4 +47,40 @@ class ForcedRefreshTest {
             assertThat(dao.shows("tf1").map { it.id.value }).containsExactly("t")
         }
     }
+
+    @Test
+    fun `refreshListings remembers which Chaînes failed their latest refresh`() {
+        blocking {
+            val catalog = CatalogStore(FakeCatalogDao()) { 1_000L }
+            val down = java.io.IOException("offline")
+            assertThat(catalog.unreachableChannels()).isEmpty()
+
+            catalog.refreshListings(
+                listOf(
+                    FakeProvider(channel = Channel("tf1", "TF1+"), showsError = down),
+                    FakeProvider(channel = Channel("ftv", "France TV"), showsError = down),
+                ),
+            )
+            assertThat(catalog.unreachableChannels()).containsExactly("tf1", "ftv")
+
+            catalog.refreshListings(
+                listOf(FakeProvider(channel = Channel("tf1", "TF1+"), showsResult = listOf(show("t", "Tracker")))),
+            )
+            assertThat(catalog.unreachableChannels()).containsExactly("ftv")
+        }
+    }
+
+    @Test
+    fun `a failed refresh re-ticks the readers so Home can show the stale notice`() {
+        blocking {
+            val catalog = CatalogStore(FakeCatalogDao()) { 1_000L }
+            val before = catalog.updates.value
+
+            catalog.refreshListings(
+                listOf(FakeProvider(channel = Channel("tf1", "TF1+"), showsError = java.io.IOException("offline"))),
+            )
+
+            assertThat(catalog.updates.value).isGreaterThan(before)
+        }
+    }
 }

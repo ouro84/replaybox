@@ -136,17 +136,30 @@ class CatalogStore(
                 val source = (provider as? CachedProvider)?.origin ?: provider
                 val fetched = source.shows(null)
                 dao.putListing(provider.channel.id, fetched, clock())
+                unreachable.remove(provider.channel.id)
                 forget(provider.channel.id)
                 tick()
             } catch (error: kotlinx.coroutines.CancellationException) {
                 throw error
             } catch (_: Exception) {
                 // Degraded mode: keep serving the cache.
+                unreachable.add(provider.channel.id)
                 failed += 1
             }
         }
+        // No write happened for the failed Chaînes: tick once so Home re-reads the stale notice.
+        if (failed > 0) tick()
         return failed
     }
+
+    /**
+     * Chaînes whose latest listing refresh in this process failed (ADR 0002: only these are
+     * marked « injoignable »). A Chaîne not refreshed yet is not in it: issue #77, the notice
+     * used to name every source unreachable while the startup refresh was still running.
+     */
+    private val unreachable: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    fun unreachableChannels(): Set<String> = unreachable.toSet()
 
     /** Freshness of a Chaîne listing, for the dated degraded-mode banner. */
     suspend fun listingAt(channelId: String): Long? = dao.listingAt(channelId)

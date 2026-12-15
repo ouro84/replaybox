@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -114,6 +115,9 @@ class HomeUiState {
 
     /** Every Chaîne failed the last refresh (Round 8 Q4). */
     var unavailable = false
+
+    /** `elapsedRealtime` of the last finished foreground check of stale listings (issue #79). */
+    var recheckedAt: Long? = null
 
     fun row(key: String): TvLazyListState = rows.getOrPut(key) { TvLazyListState() }
     fun requester(key: String): FocusRequester = requesters.getOrPut(key) { FocusRequester() }
@@ -233,6 +237,40 @@ fun HomeScreen(
         refreshing = false
         // Réessayer left composition with the skeleton: focus the loaded Home.
         if (refreshRun > 0 && !unavailable) refocus++
+    }
+    // Issue #79: the startup refresh runs once per process, and the box keeps the process for
+    // days. Each time Home starts again (back from the background or from a Programme), the
+    // Chaînes past the TTL refresh in the background: no skeleton, catalog.updates re-ticks the
+    // rails and focus stays put. At most every RECHECK_INTERVAL_MS, so a down API is not hit
+    // on every return to Home.
+    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    var starts by remember { mutableStateOf(0) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_START) starts++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(starts, homeShown) {
+        val providers = providers ?: return@LaunchedEffect
+        if (!homeShown) return@LaunchedEffect
+        if (!shouldRecheck(state.refreshed, state.recheckedAt, android.os.SystemClock.elapsedRealtime())) {
+            return@LaunchedEffect
+        }
+        val recovered = withContext(Dispatchers.IO) {
+            val listingAts = providers.associate { it.channel.id to catalog.listingAt(it.channel.id) }
+            val stale = staleChannels(listingAts, System.currentTimeMillis()).toSet()
+            stale.isNotEmpty() && catalog.refreshListings(providers.filter { it.channel.id in stale }) < stale.size
+        }
+        // Set once done: a check cancelled by leaving Home runs again on the next start.
+        state.recheckedAt = android.os.SystemClock.elapsedRealtime()
+        // « Catalogue indisponible » had the focus on Réessayer: like Réessayer, focus the loaded Home.
+        if (unavailable && recovered) {
+            unavailable = false
+            state.unavailable = false
+            refocus++
+        }
     }
     LaunchedEffect(updates) {
         // Two steps: « À suivre » and Favoris read a few rows by id and show first; the
@@ -485,27 +523,52 @@ private data class HomeTop(
 
 private suspend fun loadHomeTop(catalog: CatalogStore): HomeTop {
     val channelIds = Providers.all.map { it.channel.id }
-    val now = System.currentTimeMillis()
-    val staleSources = LinkedHashMap<String, Long>()
-    for (id in channelIds) {
-        val at = catalog.listingAt(id) ?: continue
-        if (now - at > CatalogStore.TTL_MS) {
-            val source = when {
-                Tf1Channels.isGroup(id) -> "TF1"
-                M6Channels.isGroup(id) -> "M6+"
-                else -> "France TV"
-            }
-            staleSources[source] = minOf(at, staleSources[source] ?: at)
-        }
-    }
     return HomeTop(
         channelIds = channelIds,
         upNext = catalog.upNext(channelIds),
         favorites = catalog.favoriteChannelShows(channelIds),
-        stale = staleSources.takeIf { it.isNotEmpty() }?.let {
-            StaleNotice(it.values.min(), it.keys.joinToString(" et "), it.size)
-        },
+        stale = staleNotice(
+            listingAts = channelIds.associateWith { catalog.listingAt(it) },
+            unreachable = catalog.unreachableChannels(),
+            now = System.currentTimeMillis(),
+        ),
     )
+}
+
+/** Issue #79: minimum time between two foreground checks of stale listings. */
+internal const val RECHECK_INTERVAL_MS: Long = 10 * 60 * 1000
+
+/**
+ * Whether Home, starting again, checks its listings: never before the startup refresh is done
+ * (it already covers every Chaîne), then at most every [RECHECK_INTERVAL_MS] of [elapsed]
+ * (`elapsedRealtime`, which keeps counting while the box sleeps).
+ */
+internal fun shouldRecheck(startupDone: Boolean, lastCheck: Long?, elapsed: Long): Boolean =
+    startupDone && (lastCheck == null || elapsed - lastCheck >= RECHECK_INTERVAL_MS)
+
+/** The Chaînes whose listing is past the TTL at [now], or was never stored, in input order. */
+internal fun staleChannels(listingAts: Map<String, Long?>, now: Long): List<String> =
+    listingAts.filter { (_, at) -> at == null || now - at > CatalogStore.TTL_MS }.keys.toList()
+
+/**
+ * ADR 0002: « Catalogue du [date] · X injoignable » names the sources whose latest refresh
+ * failed and whose cache is past the TTL. An old cache whose refresh has not finished yet is
+ * not unreachable (issue #77): it shows nothing until the refresh fails.
+ */
+internal fun staleNotice(listingAts: Map<String, Long?>, unreachable: Set<String>, now: Long): StaleNotice? {
+    val staleSources = LinkedHashMap<String, Long>()
+    for ((id, at) in listingAts) {
+        if (at == null || id !in unreachable || now - at <= CatalogStore.TTL_MS) continue
+        val source = when {
+            Tf1Channels.isGroup(id) -> "TF1"
+            M6Channels.isGroup(id) -> "M6+"
+            else -> "France TV"
+        }
+        staleSources[source] = minOf(at, staleSources[source] ?: at)
+    }
+    return staleSources.takeIf { it.isNotEmpty() }?.let {
+        StaleNotice(it.values.min(), it.keys.joinToString(" et "), it.size)
+    }
 }
 
 private fun firstCardKey(data: HomeData): String? =
