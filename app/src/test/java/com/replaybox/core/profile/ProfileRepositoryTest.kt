@@ -155,6 +155,27 @@ class ProfileRepositoryTest {
     }
 
     @Test
+    fun `deleting the current profile remembers the new one even when none was stored`() = blocking<Unit> {
+        val selection = FakeProfileSelection(null)
+        val profiles = repository(FakeProfileDao().seed("foyer", 1).seed("anna", 2), selection)
+        assertThat(profiles.currentId()).isEqualTo("foyer")
+
+        profiles.delete("foyer")
+
+        assertThat(profiles.currentProfile.value.id).isEqualTo("anna")
+        assertThat(selection.id).isEqualTo("anna")
+    }
+
+    @Test
+    fun `only live profiles are live`() = blocking<Unit> {
+        val profiles = repository(FakeProfileDao().seed("foyer", 1).seed("gone", 2, deletedAt = 3))
+
+        assertThat(profiles.isLive("foyer")).isTrue()
+        assertThat(profiles.isLive("gone")).isFalse()
+        assertThat(profiles.isLive("nobody")).isFalse()
+    }
+
+    @Test
     fun `the last live profile cannot be deleted`() = blocking<Unit> {
         val dao = FakeProfileDao().seed("foyer", 1, deletedAt = 2).seed("anna", 3)
         val profiles = repository(dao)
@@ -196,7 +217,13 @@ class FakeProfileDao : ProfileDao {
         deletedRowsOf += id
     }
 
-    override suspend fun settings(profileId: String): ProfileSettingsEntity? = settingsRows[profileId]
+    /** Runs before each settings read (tests hold a load back with it). */
+    var beforeSettingsRead: suspend (profileId: String) -> Unit = {}
+
+    override suspend fun settings(profileId: String): ProfileSettingsEntity? {
+        beforeSettingsRead(profileId)
+        return settingsRows[profileId]
+    }
 
     override suspend fun putSettings(settings: ProfileSettingsEntity) {
         settingsRows[settings.profileId] = settings

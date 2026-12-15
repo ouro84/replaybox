@@ -68,6 +68,12 @@ class ProfileRepository(
         return _current.value.id
     }
 
+    /** Whether [id] is a live Profile (not deleted, not unknown): a late write for another one is dropped. */
+    suspend fun isLive(id: String): Boolean {
+        load()
+        return _profiles.value.any { it.id == id }
+    }
+
     suspend fun create(name: String): ProfileResult = mutex.withLock {
         ensureLoaded()
         val clean = validName(name) ?: return@withLock ProfileResult.InvalidName
@@ -99,7 +105,8 @@ class ProfileRepository(
         if (_profiles.value.size <= 1) return@withLock ProfileResult.LastProfile
         dao.deleteProfile(id, clock())
         refresh()
-        if (selection.currentId() == id) selection.select(_current.value.id)
+        // Remember the Profile shown now, even when none was stored before (the fallback).
+        selection.select(_current.value.id)
         ProfileResult.Done(entity.toProfile())
     }
 
