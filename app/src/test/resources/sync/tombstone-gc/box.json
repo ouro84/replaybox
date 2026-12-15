@@ -11,6 +11,11 @@
           "deletedAt": 1780000000000
         },
         {
+          "episodeId": "tf1:star-academy-e12", "positionSeconds": 300, "durationSeconds": 7200, "updatedAt": 1797200000000,
+          "showId": "tf1:star-academy", "showTitle": "Star Academy", "episodeTitle": "Prime 12", "thumbnailUrl": null,
+          "deletedAt": null
+        },
+        {
           "episodeId": "ftv:lupin-s1e1", "positionSeconds": 2900, "durationSeconds": 2900, "updatedAt": 1790000000000,
           "showId": "ftv:lupin", "showTitle": "Lupin", "episodeTitle": "Chapitre 1", "thumbnailUrl": null,
           "deletedAt": 1790000000000

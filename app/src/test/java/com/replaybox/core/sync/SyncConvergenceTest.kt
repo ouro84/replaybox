@@ -13,6 +13,7 @@ class SyncConvergenceTest {
 
     private val scenarios = listOf(
         "conflict", "delete-vs-edit", "profile-deleted", "first-connection", "many-profiles", "equal-timestamps", "tombstone-gc",
+        "foyer-renamed-vs-late-upgrade", "foyer-deleted-vs-fresh-install",
     )
 
     @Test
@@ -26,7 +27,7 @@ class SyncConvergenceTest {
     fun `random documents converge`() {
         val random = Random(20261215)
         repeat(500) {
-            checkConverges(randomDocument(random), randomDocument(random), now = 1_000 + SyncMerge.TOMBSTONE_TTL_MS)
+            checkConverges(randomDocument(random), randomDocument(random), now = 3 * SyncMerge.TOMBSTONE_TTL_MS)
         }
     }
 
@@ -52,14 +53,15 @@ class SyncConvergenceTest {
         assertThat(SyncCodec.decode(SyncCodec.encode(merged))).isEqualTo(SyncCodec.Decoded.Ok(merged))
     }
 
-    /** A household of up to 4 Profiles over few keys and dates; some tombstones are past their 180 days. */
+    /** A household of up to 4 Profiles over few keys and dates (pristine Foyers included); some tombstones are past their 180 days. */
     private fun randomDocument(random: Random): SyncDocument {
-        fun date() = random.nextLong(0, 6) * 600 // 0 is past the TTL at `now`, the rest are not
+        // Half-TTL steps: with the newest date at most 2.5 TTL, the oldest tombstones are past their 180 days.
+        fun date() = random.nextLong(0, 6) * (SyncMerge.TOMBSTONE_TTL_MS / 2)
         fun deleted(at: Long) = if (random.nextInt(3) == 0) at else null
         val ids = listOf("foyer", "anna", "zoe", "leo").filter { random.nextBoolean() }
         return SyncDocument(
             profiles = ids.map { id ->
-                val updatedAt = date()
+                val updatedAt = if (id == "foyer" && random.nextInt(4) == 0) 0 else date()
                 val deletedAt = deleted(updatedAt)
                 SyncProfile(
                     id, listOf("Foyer", "Anna", "Maison").random(random), random.nextInt(5), createdAt = 0, updatedAt,

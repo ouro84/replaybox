@@ -44,8 +44,13 @@ data class MergeResult(
  *   Épisode), a pin and a dismissal by (Profile, Programme).
  * - The greater `updatedAt` wins. On equal dates the tombstone wins, then the greater encoded
  *   row (plain string order): every device picks the same row whatever the order it merges in.
- * - A deleted Profile keeps no settings and no rows, even rows changed later on another device.
- *   Its row is versioned like any other: a rename later than the deletion brings it back.
+ * - Rule for a deleted Profile: its tombstone wins unless the Profile's own row changed later
+ *   (a rename or a new colour, the only edits that date it). Activity under a deleted Profile —
+ *   Progress, pins, dismissals, settings, even dated after the deletion — never brings it back
+ *   and is dropped with it. A rename later than the deletion brings the Profile back, with the
+ *   rows the devices still hold.
+ * - A « Foyer » nobody edited is dated [com.replaybox.core.profile.Profiles.PRISTINE_AT] (0), so
+ *   it loses to every real edit of the household's Foyer.
  * - More than [com.replaybox.core.profile.Profiles.MAX_LIVE] live Profiles may come out: all
  *   are kept, the limit only refuses a creation.
  *
@@ -58,6 +63,11 @@ object SyncMerge {
      * sides, so the file and the database do not grow forever. Trade-off: a device that stayed
      * offline for longer still holds the live row, and its next Sync brings it back (a pin, a
      * position or a Profile deleted elsewhere more than 180 days ago).
+     *
+     * The 180 days count back from the household's newest date ([SyncDocument.newestAt] and every
+     * date of both sides), capped by `now`: a device whose clock runs years ahead collects
+     * nothing early, and two devices whose clocks differ by hours agree on the cutoff instead of
+     * dropping and restoring a tombstone in turn.
      */
     const val TOMBSTONE_TTL_MS = 180L * 24 * 60 * 60 * 1000
 
@@ -70,7 +80,8 @@ object SyncMerge {
         require(local.format <= SyncCodec.FORMAT && (remote?.format ?: 0) <= SyncCodec.FORMAT) {
             "Sync format above ${SyncCodec.FORMAT}"
         }
-        val cutoff = now - TOMBSTONE_TTL_MS
+        val newest = maxOf(local.newestDate(), remote?.newestDate() ?: 0L)
+        val cutoff = minOf(now, newest) - TOMBSTONE_TTL_MS
         fun alive(deletedAt: Long?) = deletedAt == null || deletedAt >= cutoff
 
         val versions = (local.profiles + remote?.profiles.orEmpty()).filter { alive(it.deletedAt) }
@@ -90,7 +101,7 @@ object SyncMerge {
                 )
             }
         }
-        val merged = SyncDocument(SyncCodec.FORMAT, profiles).canonical()
+        val merged = SyncDocument(SyncCodec.FORMAT, newest, profiles).canonical()
 
         val before = local.toRows()
         val after = merged.toRows()
@@ -132,4 +143,16 @@ object SyncMerge {
             val new = after[key]
             if (old == new) null else Change(old, new)
         }
+}
+
+/** The latest date in [this] document: its [SyncDocument.newestAt] or any date it holds. */
+fun SyncDocument.newestDate(): Long {
+    var newest = newestAt
+    for (p in profiles) {
+        newest = maxOf(newest, p.createdAt, p.updatedAt, p.deletedAt ?: 0L, p.settings?.updatedAt ?: 0L)
+        p.progress.forEach { newest = maxOf(newest, it.updatedAt, it.deletedAt ?: 0L) }
+        p.favorites.forEach { newest = maxOf(newest, it.addedAt, it.updatedAt, it.deletedAt ?: 0L) }
+        p.dismissals.forEach { newest = maxOf(newest, it.updatedAt, it.deletedAt ?: 0L) }
+    }
+    return newest
 }

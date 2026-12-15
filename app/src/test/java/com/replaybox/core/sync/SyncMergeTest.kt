@@ -138,7 +138,8 @@ class SyncMergeTest {
 
         val result = SyncMerge.merge(box, remote = null, now = NOW)
 
-        assertThat(result.merged).isEqualTo(box.canonical())
+        assertThat(result.merged.copy(newestAt = 0)).isEqualTo(box.canonical())
+        assertThat(result.merged.newestAt).isEqualTo(1797100000000) // the box's latest date
         assertThat(result.changes.isEmpty).isTrue()
         assertThat(result.rewriteRemote).isTrue()
     }
@@ -168,7 +169,8 @@ class SyncMergeTest {
         val result = merge("tombstone-gc/box.json", null)
 
         val foyer = result.merged.profile("foyer")
-        assertThat(foyer.progress.map { it.episodeId }).containsExactly("ftv:lupin-s1e1") // 2026-09: kept
+        // 2026-09: kept (the box's latest change is 2026-12-14, the GC counts from there).
+        assertThat(foyer.progress.map { it.episodeId }).containsExactly("ftv:lupin-s1e1", "tf1:star-academy-e12")
         assertThat(foyer.favorites).isEmpty()
         assertThat(foyer.dismissals).isEmpty()
         assertThat(result.merged.profiles.map { it.id }).containsExactly("foyer")
@@ -188,6 +190,7 @@ class SyncMergeTest {
             profiles = listOf(
                 SyncProfile(
                     "foyer", "Foyer", 0, 1, 1,
+                    progress = listOf(SyncProgress("e1", 60, 3600, updatedAt = NOW)),
                     favorites = listOf(SyncFavorite("s1", 1, at, at), SyncFavorite("s2", 1, at - 1, at - 1)),
                 ),
             ),
@@ -211,7 +214,7 @@ class SyncMergeTest {
 
     @Test
     fun `merging a document with itself changes nothing and needs no upload`() {
-        val box = fixture("conflict/box.json")
+        val box = SyncMerge.merge(fixture("conflict/box.json"), null, NOW).merged
 
         val result = SyncMerge.merge(box, box, NOW)
 
@@ -221,7 +224,7 @@ class SyncMergeTest {
 
     @Test
     fun `a remote in another order is not rewritten for its order alone`() {
-        val box = fixture("first-connection/box.json").canonical()
+        val box = SyncMerge.merge(fixture("first-connection/box.json"), null, NOW).merged
         val shuffled = box.copy(profiles = box.profiles.reversed().map { it.copy(progress = it.progress.reversed()) })
 
         assertThat(SyncMerge.merge(box, shuffled, NOW).rewriteRemote).isFalse()
@@ -233,6 +236,95 @@ class SyncMergeTest {
             .single { it.after?.showId == "tf1:demain-nous-appartient" }
 
         assertThat(change.after).isEqualTo(UpNextDismissalEntity("foyer", "tf1:demain-nous-appartient", "tf1:dna-e1841", 1797350000000))
+    }
+
+    @Test
+    fun `a Foyer renamed on an early device survives a late upgrade elsewhere, in both orders`() {
+        // The phone upgraded to 1.1 eight days after the box renamed « Foyer »: its migration
+        // Foyer is pristine (updatedAt 0) and never beats a real edit.
+        val foyer = mergedBothWays("foyer-renamed-vs-late-upgrade").profile("foyer")
+
+        assertThat(foyer.name).isEqualTo("Famille")
+        assertThat(foyer.colorIndex).isEqualTo(2)
+        assertThat(foyer.progress.map { it.episodeId }).containsExactly("tf1:koh-lanta-s24e3", "m6:pekin-express-s18e4")
+    }
+
+    @Test
+    fun `a fresh install never brings back the Foyer the household deleted`() {
+        val merged = mergedBothWays("foyer-deleted-vs-fresh-install")
+
+        val foyer = merged.profile("foyer")
+        assertThat(foyer.deletedAt).isEqualTo(1796428800000)
+        // The rule: activity under a deleted Profile goes with it.
+        assertThat(foyer.progress).isEmpty()
+        assertThat(merged.profile(ANNA_BOX).deletedAt).isNull()
+    }
+
+    @Test
+    fun `two pristine Foyers settle on the same one whatever the order`() {
+        val box = SyncDocument(profiles = listOf(SyncProfile("foyer", "Foyer", 2, createdAt = 1796083200000, updatedAt = 0)))
+        val phone = SyncDocument(profiles = listOf(SyncProfile("foyer", "Foyer", 4, createdAt = 1796860800000, updatedAt = 0)))
+
+        val merged = SyncMerge.merge(box, phone, NOW).merged
+
+        assertThat(SyncMerge.merge(phone, box, NOW).merged).isEqualTo(merged)
+        assertThat(merged.profile("foyer").updatedAt).isEqualTo(0)
+    }
+
+    @Test
+    fun `a Foyer recreated after every profile was deleted beats the tombstone once, then stays`() {
+        // ProfileRepository recreates « Foyer » with the tombstone's creation date and a real
+        // modification date, so it wins over the tombstone and is never taken for pristine.
+        val tombstone = SyncDocument(profiles = listOf(SyncProfile("foyer", "Foyer", 2, 1785000000000, 1797000000000, 1797000000000)))
+        val recreated = SyncDocument(profiles = listOf(SyncProfile("foyer", "Foyer", 3, 1785000000000, 1797100000000)))
+
+        val first = SyncMerge.merge(recreated, tombstone, NOW)
+        val second = SyncMerge.merge(recreated, first.merged, NOW)
+
+        assertThat(first.merged.profile("foyer").deletedAt).isNull()
+        assertThat(first.changes.isEmpty).isTrue()
+        assertThat(first.rewriteRemote).isTrue()
+        assertThat(second.changes.isEmpty).isTrue()
+        assertThat(second.rewriteRemote).isFalse()
+    }
+
+    @Test
+    fun `a clock years ahead does not collect tombstones the household still needs`() {
+        val box = fixture("delete-vs-edit/box.json")
+        val yearsAhead = NOW + 5 * 365 * 24 * 3600 * 1000L
+
+        val merged = SyncMerge.merge(box, fixture("delete-vs-edit/phone.json"), yearsAhead).merged
+
+        assertThat(merged).isEqualTo(mergedBothWays("delete-vs-edit"))
+    }
+
+    @Test
+    fun `two clocks a few hours apart near the 180-day edge do not ping-pong a tombstone`() {
+        val newest = NOW
+        val edge = newest - SyncMerge.TOMBSTONE_TTL_MS + 3_600_000 // alive by the data, dead by a clock 2 h ahead
+        fun device(vararg favorites: SyncFavorite) = SyncDocument(
+            profiles = listOf(
+                SyncProfile(
+                    "foyer", "Foyer", 0, 1, 1,
+                    progress = listOf(SyncProgress("e1", 60, 3600, updatedAt = newest)),
+                    favorites = favorites.toList(),
+                ),
+            ),
+        )
+        val behind = device(SyncFavorite("s1", 1, edge, edge))
+        val ahead = device()
+        val nowBehind = newest
+        val nowAhead = newest + 2 * 3_600_000
+
+        val fromAhead = SyncMerge.merge(ahead, behind, nowAhead)
+        val aheadApplied = fromAhead.merged
+        val fromBehind = SyncMerge.merge(behind, aheadApplied, nowBehind)
+        val again = SyncMerge.merge(aheadApplied, fromBehind.merged, nowAhead)
+
+        assertThat(fromAhead.merged.profile("foyer").favorites).hasSize(1)
+        assertThat(fromBehind.changes.isEmpty).isTrue()
+        assertThat(fromBehind.rewriteRemote).isFalse()
+        assertThat(again.changes.isEmpty).isTrue()
     }
 
     private fun merge(local: String, remote: String?): MergeResult =

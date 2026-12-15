@@ -61,7 +61,7 @@ class SyncCodecTest {
         val text = SyncCodec.encode(document)
 
         assertThat(SyncCodec.encode(shuffled)).isEqualTo(text)
-        assertThat(text).startsWith("""{"format":1,"profiles":[{"id":"foyer"""")
+        assertThat(text).startsWith("""{"format":1,"newestAt":0,"profiles":[{"id":"foyer"""")
         assertThat(SyncCodec.decode(text)).isEqualTo(SyncCodec.Decoded.Ok(document.canonical()))
     }
 }

@@ -19,6 +19,12 @@ import kotlinx.serialization.json.jsonPrimitive
 data class SyncDocument(
     /** [SyncCodec.FORMAT] when written by this version; a greater one is refused ([SyncCodec.Decoded.TooNew]). */
     val format: Int = SyncCodec.FORMAT,
+    /**
+     * The latest date (epoch ms) any merge of this household saw, rows since dropped included.
+     * It anchors the tombstone garbage collection to the household's data rather than to one
+     * device's clock ([SyncMerge.merge]). 0 in a device's own snapshot: only merges set it.
+     */
+    val newestAt: Long = 0,
     val profiles: List<SyncProfile> = emptyList(),
 ) {
     /** The same content in a stable order: Profiles by id, rows by key. */
