@@ -1,0 +1,7 @@
+{
+  "device_code": "FAKE-scrubbed-device-code",
+  "user_code": "QWE-RTY-UIOP",
+  "expires_in": 1800,
+  "interval": 5,
+  "verification_url": "https://www.google.com/device"
+}
