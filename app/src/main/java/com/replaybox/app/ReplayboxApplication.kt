@@ -95,7 +95,13 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         val ciHealth: CiHealthSource by lazy { CiHealthSource() }
 
         /** Room-backed catalog cache (ADR 0002): catalogue cache-first, Flux live; Progress, pins and dismissals of the current Profile. */
-        val catalog: CatalogStore by lazy { CatalogStore(catalogDao(), currentProfileId = { profiles.currentId() }) }
+        val catalog: CatalogStore by lazy {
+            CatalogStore(
+                catalogDao(),
+                currentProfileId = { profiles.currentId() },
+                isLiveProfile = { profiles.isLive(it) },
+            )
+        }
 
         private val profileDao: ProfileDao by lazy { RoomProfileDao(database, database.rawDao()) }
 

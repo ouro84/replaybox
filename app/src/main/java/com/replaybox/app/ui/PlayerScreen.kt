@@ -85,6 +85,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 private sealed interface PlayerState {
     object Resolving : PlayerState
@@ -141,6 +142,10 @@ fun PlayerScreen(
         while (true) {
             try {
                 val stream = provider.stream(episodeId)
+                // The current Profile's subtitles and audio are read synchronously when the
+                // player is built: never start it on the defaults of a load still running (the
+                // load starts at launch and takes milliseconds; the bound only guards a stuck disk).
+                withTimeoutOrNull(SETTINGS_WAIT_MS) { ReplayboxApplication.playbackPreferences.awaitLoaded() }
                 val resumeAtMs = recovery.resumeAtMs ?: ReplayboxApplication.catalog.resumeAtFor(episodeId)
                 state = PlayerState.Ready(
                     stream.manifestUrl,
@@ -274,6 +279,9 @@ private fun PlayerSurface(
 ) {
     val context = LocalContext.current
     val catalog = ReplayboxApplication.catalog
+    // The Profile watching: the last playhead write, after leaving, never lands in a Profile
+    // switched to meanwhile (the settings awaited in resolve() mean the Profiles are loaded).
+    val profileId = remember { ReplayboxApplication.profiles.currentProfile.value.id }
     val scope = remember { CoroutineScope(Dispatchers.Main.immediate) }
     var playerReleased by remember { mutableStateOf(false) }
     // Set when Épisode suivant takes over: the last save records this Épisode as finished.
@@ -456,10 +464,10 @@ private fun PlayerSurface(
         // Moving on to Épisode suivant ends this one, even 10 s early: it reads watched.
         val positionSeconds = if (movedOn && durationSeconds != null) durationSeconds.toLong() else player.currentPosition / 1000
         if (positionSeconds <= 0) return
-        ReplayboxApplication.progress.record(episodeId, positionSeconds, durationSeconds, progressContext)
+        ReplayboxApplication.progress.record(profileId, episodeId, positionSeconds, durationSeconds, progressContext)
     }
 
-    // Progression (glossary): device-local playhead, saved every 5 s while
+    // Progression (glossary): the Profile's playhead, saved every 5 s while
     // playing, at pause, when backgrounded and when leaving the Épisode.
     LaunchedEffect(player) {
         while (true) {
@@ -1046,6 +1054,9 @@ object Playhead {
 
 /** How often the playhead is checked against the Épisode suivant window. */
 private const val NEXT_UP_TICK_MS = 250L
+
+/** Longest wait for the Profile settings before a Flux starts (they normally load at launch). */
+private const val SETTINGS_WAIT_MS = 3_000L
 
 /**
  * Épisode suivant panel (DESIGN.md world), over the last 10 s of the video: the next

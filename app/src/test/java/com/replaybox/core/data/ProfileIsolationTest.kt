@@ -96,4 +96,36 @@ class ProfileIsolationTest {
 
         assertThat(catalog.updates.value).isEqualTo(before + 1)
     }
+
+    @Test
+    fun `toggling a pin reads and writes one profile`() = blocking<Unit> {
+        var calls = 0
+        val switching = CatalogStore(dao, currentProfileId = { if (++calls == 1) "anna" else "zoe" }, clock = { now })
+
+        switching.toggleFavorite(ShowId("s1"))
+
+        assertThat(dao.favoriteIds("anna")).containsExactly("s1")
+        assertThat(dao.favoriteIds("zoe")).isEmpty()
+    }
+
+    @Test
+    fun `each operation resolves the current profile once`() = blocking<Unit> {
+        var calls = 0
+        val counting = CatalogStore(dao, currentProfileId = { calls++; "anna" }, clock = { now })
+        dao.putListing("test", listOf(show("s1", "Koh-Lanta")), now)
+        counting.saveProgress(EpisodeId("e1"), 754, 3600, context("s1"))
+        counting.toggleFavorite(ShowId("s1"))
+
+        for (operation in listOf<suspend () -> Unit>(
+            { counting.upNext(channels) },
+            { counting.toggleFavorite(ShowId("s1")) },
+            { counting.programmeView(FakeProvider(), ShowId("s1"), emptyList(), channels) },
+            { counting.refreshPinned(channels, { FakeProvider() }) },
+            { counting.markWatched(EpisodeId("e1"), 3600) },
+        )) {
+            calls = 0
+            operation()
+            assertThat(calls).isEqualTo(1)
+        }
+    }
 }
