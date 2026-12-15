@@ -64,6 +64,13 @@ android {
     }
 }
 
+// Room schema history (app/schemas), committed: MigrationTestHelper checks each migration against it.
+kapt {
+    arguments {
+        arg("room.schemaLocation", "$projectDir/schemas")
+    }
+}
+
 tasks.withType<Test>().configureEach {
     if (healthCheck) {
         filter.includeTestsMatching("com.replaybox.healthcheck.*")

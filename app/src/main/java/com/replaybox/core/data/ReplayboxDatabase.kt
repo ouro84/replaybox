@@ -18,7 +18,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         UpNextDismissalEntity::class,
     ],
     version = 7,
-    exportSchema = false,
+    exportSchema = true,
 )
 abstract class ReplayboxDatabase : RoomDatabase() {
     abstract fun rawDao(): RoomRawDao
