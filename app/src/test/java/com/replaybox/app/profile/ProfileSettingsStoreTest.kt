@@ -242,6 +242,20 @@ class ProfileSettingsStoreTest {
         assertThat(dao.settingsRows.getValue("anna").subtitlesOn).isFalse()
     }
 
+    @Test
+    fun `a change whose write never ran does not block later sync reloads`() {
+        val owned = CoroutineScope(Job() + Dispatchers.Unconfined)
+        val settings = ProfileSettingsStore(dao, current, owned, clock = { now })
+        owned.cancel() // the write below is never run
+
+        settings.update { it.copy(subtitlesOn = false) }
+        stored("anna", "XLARGE", on = true)
+        blocking { settings.reload() }
+
+        assertThat(settings.settings.value.subtitlesOn).isTrue()
+        assertThat(settings.subtitleStyle.value.size).isEqualTo(SubtitleSize.XLARGE)
+    }
+
     private class InMemoryQualityCap : QualityCapStore {
         var cap: Int? = null
         override fun load(): Int? = cap

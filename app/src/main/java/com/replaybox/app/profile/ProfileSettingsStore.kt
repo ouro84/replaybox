@@ -110,16 +110,15 @@ class ProfileSettingsStore(
             pending++
         }
         scope.launch {
-            try {
-                writes.withLock {
-                    if ((written[profileId] ?: -1L) < order) {
-                        dao.putSettings(next.toEntity(profileId, clock()))
-                        written[profileId] = order
-                    }
+            writes.withLock {
+                if ((written[profileId] ?: -1L) < order) {
+                    dao.putSettings(next.toEntity(profileId, clock()))
+                    written[profileId] = order
                 }
-            } finally {
-                synchronized(lock) { pending-- }
             }
+        }.invokeOnCompletion {
+            // Also when the scope was cancelled before the write ran: never left pending.
+            synchronized(lock) { pending-- }
         }
     }
 
