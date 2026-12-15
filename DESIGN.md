@@ -359,8 +359,8 @@ A 4 dp pill, amber fill over the track, always paired with the remaining time in
 
 ### Options dialogs
 The remote's Options key (MENU) opens a dialog on an « À suivre » card or on an Épisode row of the Programme page.
-- **Panel:** 440 dp slate surface, 10 dp corners, 24 dp padding. Title in Rail Title (2 lines), an optional hint in Body Mist (2 lines), then the panel buttons 24 dp below, 12 dp apart.
-- **Order and focus:** « Annuler » comes first and takes the initial focus. One action sits in a row next to it. Two or more actions do not fit the 392 dp row, so all the buttons stack full width.
+- **Panel:** slate surface that hugs its content, 440 dp at most (a longer title wraps to its second line there), 10 dp corners, 24 dp padding. « Quitter Replaybox ? » is about 260 dp wide (measured on the box), never a wide panel with a void on the right. Title in Rail Title (2 lines), an optional hint in Body Mist (2 lines), then the panel buttons 24 dp below, 12 dp apart.
+- **Order and focus:** « Annuler » comes first and takes the initial focus. One action sits in a row next to it. Two or more actions stack, all as wide as the widest button.
 - **« À suivre » card:** title = the Programme, hint = the Épisode title. Buttons « Annuler », « Marquer comme vu », « Retirer d'À suivre ». Both actions take the card off the rail (a pinned series then offers its following Épisode). « Retirer d'À suivre » forgets the Progression of an Épisode in progress, and on any card records the Épisode as dismissed for its Programme (stored on the box), so the same Épisode is not offered again; a newer one is. Focus then goes back to the billboard, as after a removal.
 - **Exit dialog:** Back from the top of Home reuses the panel with no hint: title « Quitter Replaybox ? », buttons « Annuler » and « Quitter ».
 - **Épisode row:** title = the Épisode. Buttons « Annuler » and « Marquer comme vu », or « Marquer comme non vu » on a watched row. Focus returns to the row.
