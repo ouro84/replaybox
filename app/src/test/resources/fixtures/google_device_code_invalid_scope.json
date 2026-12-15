@@ -1,0 +1,4 @@
+{
+  "error": "invalid_scope",
+  "error_description": "Invalid device flow scope: https://www.googleapis.com/auth/drive.appdata"
+}

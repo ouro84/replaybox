@@ -18,6 +18,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.io.File
 import com.replaybox.core.account.CredentialStore
+import com.replaybox.core.google.DriveAppDataClient
+import com.replaybox.core.google.EncryptedGoogleTokenStore
+import com.replaybox.core.google.GoogleAccount
+import com.replaybox.core.google.PlayServicesAccountPicker
 import com.replaybox.core.data.CatalogDao
 import com.replaybox.core.health.CiHealthSource
 import com.replaybox.core.health.LocalHealthStore
@@ -70,6 +74,17 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
 
         /** M6+ sign-in session (Paramètres > M6+); the M6 Chaînes exist only while it has credentials. */
         val m6Auth: M6Auth by lazy { M6Auth(CredentialStore(instance, "m6"), deviceId = ::m6DeviceId) }
+
+        /**
+         * The household's Google account of the Synchro (ADR 0003, SPEC « Google (Synchro) »): the Play
+         * services account picker on the box and the phone. Its first use reads the encrypted token store.
+         */
+        val googleAccount: GoogleAccount by lazy {
+            GoogleAccount(EncryptedGoogleTokenStore(instance), PlayServicesAccountPicker(instance))
+        }
+
+        /** The Synchro's file in the user's Drive `appDataFolder`, with [googleAccount]'s tokens. */
+        val googleDrive: DriveAppDataClient by lazy { DriveAppDataClient(googleAccount) }
 
         /**
          * `x-auth-device-id` of the M6+ chain: a random UUID made once per install and kept in

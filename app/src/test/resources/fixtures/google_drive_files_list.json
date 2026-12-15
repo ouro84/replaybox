@@ -1,0 +1,18 @@
+{
+  "files": [
+    {
+      "id": "FAKE-file-id-1",
+      "name": "replaybox-sync.json",
+      "version": "7",
+      "modifiedTime": "2026-12-15T18:04:11.532Z",
+      "createdTime": "2026-12-14T09:00:00.000Z"
+    },
+    {
+      "id": "FAKE-file-id-2",
+      "name": "replaybox-sync.json",
+      "version": "2",
+      "modifiedTime": "2026-12-15T18:04:12.001Z",
+      "createdTime": "2026-12-15T18:04:12.001Z"
+    }
+  ]
+}

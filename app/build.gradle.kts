@@ -200,6 +200,11 @@ dependencies {
 
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
 
+    // Google sign-in of the Synchro (AuthorizationClient, box and phone): 20.7.0 is the first release with it and the
+    // last whose dependencies fit compileSdk 33 / Kotlin 1.8.10 / coroutines 1.6.4 (21.6.0+
+    // pull coroutines 1.8.0). SPEC « Google (Synchro) ».
+    implementation("com.google.android.gms:play-services-auth:20.7.0")
+
     testImplementation("junit:junit:4.13.2")
     testImplementation("com.google.truth:truth:1.1.3")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.6.4")
