@@ -152,6 +152,44 @@ interface RoomRawDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSettings(settings: ProfileSettingsEntity)
+
+    // ---- Sync: every row, deletion traces included, written as given (RoomSyncStore) ----
+
+    @Query("SELECT * FROM profile_settings")
+    suspend fun allSettings(): List<ProfileSettingsEntity>
+
+    @Query("SELECT * FROM progress")
+    suspend fun allProgress(): List<ProgressEntity>
+
+    @Query("SELECT * FROM favorites")
+    suspend fun allFavorites(): List<FavoriteEntity>
+
+    @Query("SELECT * FROM up_next_dismissals")
+    suspend fun allDismissals(): List<UpNextDismissalEntity>
+
+    @Query("SELECT * FROM profiles WHERE id = :id")
+    suspend fun profileRow(id: String): ProfileEntity?
+
+    @Query("SELECT * FROM progress WHERE profileId = :profileId AND episodeId = :episodeId")
+    suspend fun progressRow(profileId: String, episodeId: String): ProgressEntity?
+
+    @Query("SELECT * FROM favorites WHERE profileId = :profileId AND showId = :showId")
+    suspend fun favoriteRow(profileId: String, showId: String): FavoriteEntity?
+
+    @Query("SELECT * FROM up_next_dismissals WHERE profileId = :profileId AND showId = :showId")
+    suspend fun dismissalRow(profileId: String, showId: String): UpNextDismissalEntity?
+
+    @Query("DELETE FROM profiles WHERE id = :id")
+    suspend fun removeProfileRow(id: String)
+
+    @Query("DELETE FROM progress WHERE profileId = :profileId AND episodeId = :episodeId")
+    suspend fun removeProgressRow(profileId: String, episodeId: String)
+
+    @Query("DELETE FROM favorites WHERE profileId = :profileId AND showId = :showId")
+    suspend fun removeFavoriteRow(profileId: String, showId: String)
+
+    @Query("DELETE FROM up_next_dismissals WHERE profileId = :profileId AND showId = :showId")
+    suspend fun removeDismissalRow(profileId: String, showId: String)
 }
 
 /** Room implementation of the [CatalogDao] seam. */
