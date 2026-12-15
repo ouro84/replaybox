@@ -170,6 +170,10 @@ interface RoomRawDao {
     @Query("SELECT * FROM profiles WHERE id = :id")
     suspend fun profileRow(id: String): ProfileEntity?
 
+    /** Dates [id] [at] when it is live and was never edited since its creation (`updatedAt = createdAt`). */
+    @Query("UPDATE profiles SET updatedAt = :at WHERE id = :id AND deletedAt IS NULL AND updatedAt = createdAt")
+    suspend fun markUnedited(id: String, at: Long)
+
     @Query("SELECT * FROM progress WHERE profileId = :profileId AND episodeId = :episodeId")
     suspend fun progressRow(profileId: String, episodeId: String): ProgressEntity?
 

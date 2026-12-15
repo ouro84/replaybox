@@ -11,13 +11,15 @@ import org.junit.Test
 class SyncerTest {
 
     private val store = FakeSyncStore(fixture("conflict/box.json"))
-    private val syncer = Syncer(store, clock = { SyncMergeTest.NOW })
+    private var now = SyncMergeTest.NOW
+    private val syncer = Syncer(store, clock = { now })
 
     @Test
     fun `no remote file yet uploads this device's document`() = blocking<Unit> {
         val outcome = syncer.sync(remote = null) as SyncOutcome.Merged
 
-        assertThat(outcome.upload).isEqualTo(SyncCodec.encode(fixture("conflict/box.json")))
+        val uploaded = (SyncCodec.decode(outcome.upload!!) as SyncCodec.Decoded.Ok).document
+        assertThat(uploaded.profiles).isEqualTo(fixture("conflict/box.json").canonical().profiles)
         assertThat(outcome.applied.isEmpty).isTrue()
         assertThat(outcome.stale).isFalse()
     }
@@ -27,7 +29,9 @@ class SyncerTest {
         val outcome = syncer.sync(syncFixture("conflict/phone.json")) as SyncOutcome.Merged
 
         assertThat(store.document.profile("foyer").progress("ftv:cesar-wagner-s3e2").positionSeconds).isEqualTo(2400)
-        assertThat(SyncCodec.decode(outcome.upload!!)).isEqualTo(SyncCodec.Decoded.Ok(store.document))
+        val uploaded = (SyncCodec.decode(outcome.upload!!) as SyncCodec.Decoded.Ok).document
+        assertThat(uploaded.profiles).isEqualTo(store.document.profiles)
+        assertThat(uploaded.newestAt).isEqualTo(1797200000000) // the phone's settings, the household's latest date
     }
 
     @Test
@@ -58,6 +62,36 @@ class SyncerTest {
 
         assertThat(outcome.stale).isTrue()
         assertThat(outcome.applied.isEmpty).isTrue()
+    }
+
+    @Test
+    fun `a clock set before this build refuses to sync`() = blocking<Unit> {
+        now = Syncer.EARLIEST_PLAUSIBLE_NOW - 1
+
+        val outcome = syncer.sync(syncFixture("conflict/phone.json"))
+
+        assertThat(outcome).isInstanceOf(SyncOutcome.ClockSuspect::class.java)
+        assertThat(store.applyCalls).isEqualTo(0)
+    }
+
+    @Test
+    fun `a clock more than a day behind the household's newest change refuses to sync`() = blocking<Unit> {
+        now = 1797200000000 - Syncer.MAX_CLOCK_SKEW_MS - 1 // the phone's settings changed at 1797200000000
+
+        assertThat(syncer.sync(syncFixture("conflict/phone.json"))).isInstanceOf(SyncOutcome.ClockSuspect::class.java)
+
+        now = 1797200000000 - Syncer.MAX_CLOCK_SKEW_MS
+        assertThat(syncer.sync(syncFixture("conflict/phone.json"))).isInstanceOf(SyncOutcome.Merged::class.java)
+    }
+
+    @Test
+    fun `a clock more than a day off the server's refuses to sync, ahead or behind`() = blocking<Unit> {
+        val day = Syncer.MAX_CLOCK_SKEW_MS
+
+        assertThat(syncer.sync(null, serverNow = now - day - 1)).isInstanceOf(SyncOutcome.ClockSuspect::class.java)
+        assertThat(syncer.sync(null, serverNow = now + day + 1)).isInstanceOf(SyncOutcome.ClockSuspect::class.java)
+        assertThat(syncer.sync(null, serverNow = now + day)).isInstanceOf(SyncOutcome.Merged::class.java)
+        assertThat(store.applyCalls).isEqualTo(1)
     }
 }
 

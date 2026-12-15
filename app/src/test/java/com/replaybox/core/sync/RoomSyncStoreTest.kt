@@ -103,7 +103,7 @@ class RoomSyncStoreTest {
 
         store.apply(result.changes)
 
-        assertThat(store.snapshot()).isEqualTo(result.merged)
+        assertThat(store.snapshot()).isEqualTo(result.merged.copy(newestAt = 0)) // only merges set newestAt
         assertThat(profiles.profiles().single { it.id == "foyer" })
             .isEqualTo(ProfileEntity("foyer", "Maison", 2, createdAt = 10, updatedAt = 900))
         assertThat(catalog.progress("foyer", "e1")?.updatedAt).isEqualTo(950)
@@ -116,14 +116,14 @@ class RoomSyncStoreTest {
     @Test
     fun `a whole household round-trips into another device`() = runBlocking<Unit> {
         seed()
-        val box = store.snapshot()
+        val box = SyncMerge.merge(store.snapshot(), null, now = 1_000).merged // the file the box uploaded
         val phoneDb = database()
         val phone = RoomSyncStore(phoneDb, phoneDb.rawDao())
 
         val result = SyncMerge.merge(phone.snapshot(), box, now = 1_000)
         phone.apply(result.changes)
 
-        assertThat(phone.snapshot()).isEqualTo(box)
+        assertThat(phone.snapshot()).isEqualTo(box.copy(newestAt = 0))
         assertThat(result.rewriteRemote).isFalse()
     }
 
@@ -147,14 +147,15 @@ class RoomSyncStoreTest {
     @Test
     fun `garbage-collected tombstones leave the database`() = runBlocking<Unit> {
         seed()
-        val now = 200 + SyncMerge.TOMBSTONE_TTL_MS // every trace of seed() is older than 180 days
+        val now = 200 + SyncMerge.TOMBSTONE_TTL_MS
+        catalog.putFavorite("foyer", "s9", at = now) // the household's latest change: every trace of seed() is 180 days older
 
         store.apply(SyncMerge.merge(store.snapshot(), null, now).changes)
 
         val document = store.snapshot()
         assertThat(document.profiles.map { it.id }).containsExactly("foyer")
         assertThat(document.profile("foyer").progress.map { it.episodeId }).containsExactly("e1")
-        assertThat(document.profile("foyer").favorites.map { it.showId }).containsExactly("s1")
+        assertThat(document.profile("foyer").favorites.map { it.showId }).containsExactly("s1", "s9")
     }
 
     @Test
@@ -174,6 +175,64 @@ class RoomSyncStoreTest {
 
         assertThat(catalog.progress("foyer", "e1")?.positionSeconds).isEqualTo(2100)
         assertThat(done.progress).isEmpty()
+    }
+
+    @Test
+    fun `a Foyer nobody edited since its migration is pristine for the Sync`() = runBlocking<Unit> {
+        // The 1.1.0 migration stamped « Foyer » updatedAt = createdAt = migration time; a later
+        // upgrade elsewhere must not beat a real rename with it. Only an unedited « foyer » row.
+        profiles.putProfile(ProfileEntity("foyer", "Foyer", 2, createdAt = 500, updatedAt = 500))
+        profiles.putProfile(ProfileEntity("anna", "Anna", 1, createdAt = 600, updatedAt = 600))
+
+        val document = store.snapshot()
+
+        assertThat(document.profile("foyer").updatedAt).isEqualTo(0)
+        assertThat(document.profile("anna").updatedAt).isEqualTo(600)
+        assertThat(profiles.profiles().single { it.id == "foyer" }.updatedAt).isEqualTo(0) // stored, so apply agrees
+        assertThat(store.apply(SyncMerge.merge(document, document, now = 1_000).changes).isEmpty).isTrue()
+    }
+
+    @Test
+    fun `a renamed or recreated Foyer keeps its date`() = runBlocking<Unit> {
+        profiles.putProfile(ProfileEntity("foyer", "Famille", 2, createdAt = 500, updatedAt = 700))
+
+        assertThat(store.snapshot().profile("foyer").updatedAt).isEqualTo(700)
+    }
+
+    @Test
+    fun `an orphan row is replaced by the merged one and never left stale`() = runBlocking<Unit> {
+        catalog.putFavorite("anna", "s1", at = 10) // no « anna » row on this device
+        val remote = SyncDocument(
+            profiles = listOf(
+                SyncProfile("anna", "Anna", 1, 5, 5, favorites = listOf(SyncFavorite("s1", 20, 20))),
+            ),
+        )
+        val changes = SyncMerge.merge(store.snapshot(), remote, now = 1_000).changes
+
+        val done = store.apply(changes)
+
+        assertThat(done).isEqualTo(changes)
+        assertThat(store.snapshot().profile("anna").favorites).containsExactly(SyncFavorite("s1", 20, 20))
+    }
+
+    @Test
+    fun `a profile deleted here since the snapshot gets no live row`() = runBlocking<Unit> {
+        seed()
+        profiles.putProfile(ProfileEntity("anna", "Anna", 1, createdAt = 30, updatedAt = 30))
+        val local = store.snapshot()
+        val remote = local.copy(
+            profiles = local.profiles.map {
+                if (it.id == "anna") it.copy(favorites = listOf(SyncFavorite("s5", 400, 400))) else it
+            },
+        )
+        val changes = SyncMerge.merge(local, remote, now = 1_000).changes
+        profiles.deleteProfile("anna", at = 500) // on this device, between the snapshot and the apply
+
+        val done = store.apply(changes)
+
+        assertThat(done.favorites).isEmpty()
+        assertThat(catalog.favoriteIds("anna")).isEmpty()
+        assertThat(store.snapshot().profile("anna").favorites).isEmpty()
     }
 
     @Test

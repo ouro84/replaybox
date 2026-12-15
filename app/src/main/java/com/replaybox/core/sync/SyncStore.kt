@@ -3,6 +3,7 @@ package com.replaybox.core.sync
 import androidx.room.withTransaction
 import com.replaybox.core.data.ReplayboxDatabase
 import com.replaybox.core.data.RoomRawDao
+import com.replaybox.core.profile.Profiles
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -35,34 +36,52 @@ class RoomSyncStore(
     private val onApplied: suspend (LocalChanges) -> Unit = {},
 ) : SyncStore {
 
+    /**
+     * Every row as stored, after one fix: a « Foyer » never edited since its creation becomes
+     * pristine ([Profiles.PRISTINE_AT]) in the database itself, so the merge's `before` rows
+     * match what [apply] finds. It covers the devices the 1.1.0 migration stamped with its own
+     * date (`updatedAt = createdAt`): their Foyer must not beat a rename made elsewhere. A
+     * renamed Foyer (`updatedAt` later) and one recreated after a Sync deleted every Profile
+     * (the tombstone's `createdAt`, see ProfileRepository) keep their date. No schema change.
+     */
     override suspend fun snapshot(): SyncDocument = db.withTransaction {
+        raw.markUnedited(Profiles.FOYER_ID, Profiles.PRISTINE_AT)
         SyncRows.of(raw.profiles(), raw.allSettings(), raw.allProgress(), raw.allFavorites(), raw.allDismissals())
     }.toDocument()
 
     override suspend fun apply(changes: LocalChanges): LocalChanges {
         if (changes.isEmpty) return changes
         val written = db.withTransaction {
+            // Rows of a Profile with no row here (orphans) stay out of the snapshot: the merge saw
+            // no row for them, and a merged row replaces them.
+            val known = raw.profiles().mapTo(HashSet()) { it.id }
+            val profiles = changes.profiles.filter { change ->
+                val row = change.after ?: change.before ?: return@filter false
+                if (raw.profileRow(row.id) != change.before) return@filter false
+                change.after?.let { raw.insertProfile(it) } ?: raw.removeProfileRow(row.id)
+                true
+            }
             LocalChanges(
-                profiles = changes.profiles.filter { change ->
-                    write(change, { raw.profileRow(it.id) }, raw::insertProfile) { raw.removeProfileRow(it.id) }
-                },
+                profiles = profiles,
                 settings = changes.settings.filter { change ->
-                    write(change, { raw.settings(it.profileId) }, raw::insertSettings) { raw.clearSettingsOf(it.profileId) }
+                    writeRow(change, known, { it.profileId }, { raw.settings(it.profileId) }, { raw.insertSettings(it) }) {
+                        raw.clearSettingsOf(it.profileId)
+                    }
                 },
                 progress = changes.progress.filter { change ->
-                    write(change, { raw.progressRow(it.profileId, it.episodeId) }, raw::insertProgress) {
-                        raw.removeProgressRow(it.profileId, it.episodeId)
-                    }
+                    writeRow(
+                        change, known, { it.profileId }, { raw.progressRow(it.profileId, it.episodeId) }, { raw.insertProgress(it) },
+                    ) { raw.removeProgressRow(it.profileId, it.episodeId) }
                 },
                 favorites = changes.favorites.filter { change ->
-                    write(change, { raw.favoriteRow(it.profileId, it.showId) }, raw::insertFavorite) {
-                        raw.removeFavoriteRow(it.profileId, it.showId)
-                    }
+                    writeRow(
+                        change, known, { it.profileId }, { raw.favoriteRow(it.profileId, it.showId) }, { raw.insertFavorite(it) },
+                    ) { raw.removeFavoriteRow(it.profileId, it.showId) }
                 },
                 dismissals = changes.dismissals.filter { change ->
-                    write(change, { raw.dismissalRow(it.profileId, it.showId) }, raw::insertDismissal) {
-                        raw.removeDismissalRow(it.profileId, it.showId)
-                    }
+                    writeRow(
+                        change, known, { it.profileId }, { raw.dismissalRow(it.profileId, it.showId) }, { raw.insertDismissal(it) },
+                    ) { raw.removeDismissalRow(it.profileId, it.showId) }
                 },
             )
         }
@@ -70,16 +89,31 @@ class RoomSyncStore(
         return written
     }
 
-    /** Writes [change] when its row is still the one the merge saw; true when written. */
-    private suspend fun <T : Any> write(
+    /**
+     * Writes a per-Profile row [change] when its row is still the one the merge saw (or an
+     * orphan the merge could not see); true when written. A row is never put under a Profile
+     * that is not live here: deleted on this device since the snapshot, it goes with its Profile.
+     */
+    private suspend fun <T : Any> writeRow(
         change: Change<T>,
+        known: Set<String>,
+        profileOf: (T) -> String,
         stored: suspend (T) -> T?,
         put: suspend (T) -> Unit,
         remove: suspend (T) -> Unit,
     ): Boolean {
         val row = change.after ?: change.before ?: return false
-        if (stored(row) != change.before) return false
-        change.after?.let { put(it) } ?: remove(row)
+        val profileId = profileOf(row)
+        val seen = stored(row) == change.before || (change.before == null && profileId !in known)
+        if (!seen) return false
+        val after = change.after
+        if (after == null) {
+            remove(row)
+            return true
+        }
+        val owner = raw.profileRow(profileId)
+        if (owner == null || owner.deletedAt != null) return false
+        put(after)
         return true
     }
 }
@@ -99,6 +133,12 @@ sealed interface SyncOutcome {
 
     /** The remote file is not a Sync document: nothing applied, the file must not be overwritten. */
     data class RemoteUnreadable(val reason: String) : SyncOutcome
+
+    /**
+     * This device's clock ([now]) cannot be trusted (see [Syncer.sync]): nothing applied,
+     * nothing to upload. Its dates would win or lose every conflict for the wrong reason.
+     */
+    data class ClockSuspect(val now: Long, val reason: String) : SyncOutcome
 }
 
 /**
@@ -111,8 +151,22 @@ class Syncer(
 ) {
     private val mutex = Mutex()
 
-    /** Merges the remote file's [remote] text (null: no file yet) with this device. */
-    suspend fun sync(remote: String?): SyncOutcome = mutex.withLock {
+    /**
+     * Merges the remote file's [remote] text (null: no file yet) with this device. [serverNow] is
+     * the server's time when the transport knows it (the Drive response's `Date` header).
+     *
+     * Refused as [SyncOutcome.ClockSuspect] when this device's clock is before
+     * [EARLIEST_PLAUSIBLE_NOW], more than [MAX_CLOCK_SKEW_MS] off [serverNow], or more than
+     * [MAX_CLOCK_SKEW_MS] behind the newest date of the household (a clock set back would lose
+     * every conflict, and its next edits with it). One day leaves room for time zones set by hand
+     * and for devices that sync rarely; a clock wrong by less is not caught.
+     */
+    suspend fun sync(remote: String?, serverNow: Long? = null): SyncOutcome = mutex.withLock {
+        val now = clock()
+        if (now < EARLIEST_PLAUSIBLE_NOW) return@withLock SyncOutcome.ClockSuspect(now, "before this version was built")
+        if (serverNow != null && Math.abs(now - serverNow) > MAX_CLOCK_SKEW_MS) {
+            return@withLock SyncOutcome.ClockSuspect(now, "more than a day off the server's ($serverNow)")
+        }
         val remoteDocument = remote?.let {
             when (val decoded = SyncCodec.decode(it)) {
                 is SyncCodec.Decoded.Ok -> decoded.document
@@ -120,12 +174,25 @@ class Syncer(
                 is SyncCodec.Decoded.Unreadable -> return@withLock SyncOutcome.RemoteUnreadable(decoded.reason)
             }
         }
-        val result = SyncMerge.merge(store.snapshot(), remoteDocument, clock())
+        val local = store.snapshot()
+        val newest = maxOf(local.newestDate(), remoteDocument?.newestDate() ?: 0L)
+        if (newest > now + MAX_CLOCK_SKEW_MS) {
+            return@withLock SyncOutcome.ClockSuspect(now, "more than a day behind the household's newest change ($newest)")
+        }
+        val result = SyncMerge.merge(local, remoteDocument, now)
         val applied = store.apply(result.changes)
         SyncOutcome.Merged(
             upload = if (result.rewriteRemote) SyncCodec.encode(result.merged) else null,
             applied = applied,
             stale = applied != result.changes,
         )
+    }
+
+    companion object {
+        /** 2026-12-01T00:00Z, before the Sync was written: a clock earlier than that is wrong. */
+        const val EARLIEST_PLAUSIBLE_NOW = 1_796_083_200_000L
+
+        /** One day: how far this device's clock may be from the server's or the household's newest date. */
+        const val MAX_CLOCK_SKEW_MS = 24L * 60 * 60 * 1000
     }
 }
