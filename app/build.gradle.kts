@@ -21,6 +21,15 @@ val replayboxVersionCode: Int = replayboxVersionName.split(".").let { parts ->
 // part of the unit test suite (AGENTS.md: zero network in unit tests).
 val healthCheck: Boolean = providers.gradleProperty("healthCheck").isPresent
 
+// Google Synchro (SPEC « Google (Synchro) »): the « TVs and Limited Input devices » OAuth client
+// of the box sign-in, from the owner's %USERPROFILE%\.gradle\gradle.properties. Never in the
+// repo, never printed. Absent (CI, fresh clones) → empty strings: the build passes and
+// GoogleAccount.syncAvailable is false, so the UI hides the Synchro.
+fun buildConfigString(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+val googleTvClientId: String = providers.gradleProperty("replaybox.oauth.tvClientId").orNull.orEmpty().trim()
+val googleTvClientSecret: String = providers.gradleProperty("replaybox.oauth.tvClientSecret").orNull.orEmpty().trim()
+
 android {
     namespace = "com.replaybox"
     compileSdk = 33
@@ -31,6 +40,8 @@ android {
         targetSdk = 34
         versionCode = replayboxVersionCode
         versionName = replayboxVersionName
+        buildConfigField("String", "GOOGLE_TV_CLIENT_ID", buildConfigString(googleTvClientId))
+        buildConfigField("String", "GOOGLE_TV_CLIENT_SECRET", buildConfigString(googleTvClientSecret))
     }
 
     buildTypes {
@@ -199,6 +210,11 @@ dependencies {
     kapt("androidx.room:room-compiler:2.5.1")
 
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
+
+    // Phone Google sign-in (AuthorizationClient): 20.7.0 is the first release with it and the
+    // last whose dependencies fit compileSdk 33 / Kotlin 1.8.10 / coroutines 1.6.4 (21.6.0+
+    // pull coroutines 1.8.0). SPEC « Google (Synchro) ».
+    implementation("com.google.android.gms:play-services-auth:20.7.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("com.google.truth:truth:1.1.3")
