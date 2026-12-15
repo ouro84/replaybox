@@ -90,8 +90,11 @@ interface RoomRawDao {
     )
     suspend fun recentProgress(profileId: String, limit: Int): List<ProgressEntity>
 
-    @Query("DELETE FROM progress WHERE profileId = :profileId AND episodeId = :episodeId")
-    suspend fun deleteProgress(profileId: String, episodeId: String)
+    @Query(
+        "UPDATE progress SET deletedAt = :at, updatedAt = :at " +
+            "WHERE profileId = :profileId AND episodeId = :episodeId AND deletedAt IS NULL",
+    )
+    suspend fun deleteProgress(profileId: String, episodeId: String, at: Long)
 
     @Query(
         "SELECT * FROM progress WHERE profileId = :profileId AND showId = :showId AND deletedAt IS NULL " +
@@ -105,8 +108,11 @@ interface RoomRawDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFavorite(favorite: FavoriteEntity)
 
-    @Query("DELETE FROM favorites WHERE profileId = :profileId AND showId = :showId")
-    suspend fun deleteFavorite(profileId: String, showId: String)
+    @Query(
+        "UPDATE favorites SET deletedAt = :at, updatedAt = :at " +
+            "WHERE profileId = :profileId AND showId = :showId AND deletedAt IS NULL",
+    )
+    suspend fun deleteFavorite(profileId: String, showId: String, at: Long)
 
     @Query("SELECT showId FROM favorites WHERE profileId = :profileId AND deletedAt IS NULL ORDER BY addedAt DESC")
     suspend fun favoriteIds(profileId: String): List<String>
@@ -227,7 +233,7 @@ class RoomCatalogDao(
         raw.recentProgress(profileId, limit)
 
     override suspend fun deleteProgress(profileId: String, episodeId: String, at: Long) =
-        raw.deleteProgress(profileId, episodeId)
+        raw.deleteProgress(profileId, episodeId, at)
 
     override suspend fun progressOfShow(profileId: String, showId: String): List<ProgressEntity> =
         raw.progressOfShow(profileId, showId)
@@ -241,7 +247,7 @@ class RoomCatalogDao(
     }
 
     override suspend fun removeFavorite(profileId: String, showId: String, at: Long) =
-        raw.deleteFavorite(profileId, showId)
+        raw.deleteFavorite(profileId, showId, at)
 
     override suspend fun favoriteIds(profileId: String): List<String> = raw.favoriteIds(profileId)
 

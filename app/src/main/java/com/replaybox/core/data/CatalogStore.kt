@@ -38,6 +38,11 @@ import java.time.Instant
  */
 class CatalogStore(
     private val dao: CatalogDao,
+    /**
+     * The current Profile (ProfileRepository.currentId in the app): its Progress, pins and
+     * « À suivre » dismissals are the ones every call reads and writes. The catalogue is shared.
+     */
+    private val currentProfileId: suspend () -> String = { Profiles.FOYER_ID },
     private val clock: () -> Long = { System.currentTimeMillis() },
 ) {
 
@@ -45,6 +50,12 @@ class CatalogStore(
 
     /** Ticks after every successful store write so the UI can re-compose. */
     val updates: StateFlow<Int> get() = _updates
+
+    /**
+     * The current Profile changed (ProfileRepository): ticks [updates] so every screen keyed on
+     * it reloads that Profile's Progress, pins and « À suivre ».
+     */
+    fun profileSwitched() = tick()
 
     suspend fun shows(provider: Provider, genre: Genre?): List<Show> {
         val channel = provider.channel.id
@@ -723,7 +734,7 @@ class CatalogStore(
     }
 
     /** The Profile whose Progress, pins and « À suivre » dismissals every call reads and writes. */
-    private suspend fun profile(): String = Profiles.FOYER_ID
+    private suspend fun profile(): String = currentProfileId()
 
     private fun filter(shows: List<Show>, genre: Genre?): List<Show> =
         if (genre == null) shows else shows.filter { genre in it.genres }
