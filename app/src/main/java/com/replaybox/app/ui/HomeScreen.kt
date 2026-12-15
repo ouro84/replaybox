@@ -414,7 +414,9 @@ fun HomeScreen(
                         color = Rb.textSecondary,
                     )
                     if (unavailable) {
-                        LaunchedEffect(Unit) {
+                        // Not under the picker: it asks again once the picker lets focus go.
+                        LaunchedEffect(focusLocked) {
+                            if (focusLocked) return@LaunchedEffect
                             withFrameNanos { }
                             runCatching { retryFocus.requestFocus() }
                         }

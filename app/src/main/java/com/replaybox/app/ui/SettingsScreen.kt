@@ -271,8 +271,8 @@ internal val ROW_WIDTH = 600.dp
 /** Space between two rows; five 72 dp rows and the title fill the 540 dp canvas, a sixth scrolls. */
 internal val ROW_GAP = 12.dp
 
-/** Title to the first row plate: 16 dp, half a row gap of it inside the row's focus target. */
-internal val TITLE_GAP = 16.dp - ROW_GAP / 2
+/** Title to the first row plate: 28 dp as before the scroll, half a row gap of it inside the row's focus target. */
+internal val TITLE_GAP = 28.dp - ROW_GAP / 2
 
 /** Matches Rb.cardShape so the ring stays concentric with the row. */
 private val ROW_RADIUS = 10.dp

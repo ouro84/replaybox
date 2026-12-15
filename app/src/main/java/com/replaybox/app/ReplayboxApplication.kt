@@ -56,6 +56,13 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
     companion object {
         private lateinit var instance: ReplayboxApplication
 
+        /**
+         * Whether this process already decided on « Qui regarde ? » at its start. A new process (a
+         * cold start, or the system ending a background one) asks again; a recreated activity does not.
+         */
+        @Volatile
+        var pickerDecided = false
+
         /** TF1 sign-in session: token cache + encrypted credential store. */
         val tf1Auth: Tf1Auth by lazy { Tf1Auth(CredentialStore(instance, "tf1")) }
 

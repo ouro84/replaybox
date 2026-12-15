@@ -25,7 +25,7 @@ internal val AVATAR_SMALL = 48.dp
 /**
  * A Profil's avatar (DESIGN.md « Avatar »): the first letter of its name in Paper White on its
  * palette colour ([Rb.avatars]). Square with the card corners, or [round] in the nav rail. The
- * letter is Display on the picker and name entry avatars and Rail Title on the small one; decorative for TalkBack
+ * letter is Display on the picker and name entry avatars, Rail Title on the small and rail ones; decorative for TalkBack
  * (the name is always written next to it).
  */
 @Composable
@@ -46,7 +46,7 @@ internal fun ProfileAvatar(
             text = ProfileUi.initial(name),
             // Decorative: TalkBack reads the name next to it, never the letter alone.
             modifier = Modifier.clearAndSetSemantics { },
-            style = if (size > AVATAR_SMALL) RbType.display else RbType.railTitle,
+            style = if (round || size <= AVATAR_SMALL) RbType.railTitle else RbType.display,
             color = Rb.text,
             maxLines = 1,
         )

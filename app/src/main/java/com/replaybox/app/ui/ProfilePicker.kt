@@ -46,6 +46,15 @@ enum class PickerOrigin { COLD_START, RAIL }
 /** Survives the trip to « Nouveau Profil »: Back lands on « + », a save on the new Profil. */
 class PickerUiState {
     var focusKey: String? = null
+
+    /** Bumped when the picker shows again or a dialog over it closes: focus goes back on [focusKey]. */
+    var refocus by mutableStateOf(0)
+        private set
+
+    fun focusAgain() {
+        refocus += 1
+    }
+
     private val requesters = HashMap<String, FocusRequester>()
     fun requester(key: String): FocusRequester = requesters.getOrPut(key) { FocusRequester() }
 }
@@ -66,16 +75,18 @@ fun ProfilePicker(
     onAdd: () -> Unit,
     onManage: () -> Unit,
     onBack: () -> Unit,
+    backCloses: Boolean,
 ) {
     // The focus trap below also holds a programmatic request from the screen underneath: release
     // focus before handing over, or Home (or the screen back on top) cannot take it while the
-    // picker fades out.
+    // picker fades out. Only an action that closes the picker lets go: Back at a cold start
+    // (« Quitter Replaybox ? ») keeps it on the avatar.
     val focusManager = LocalFocusManager.current
     fun release(action: () -> Unit) {
         focusManager.clearFocus(force = true)
         action()
     }
-    BackHandler { release(onBack) }
+    BackHandler { if (backCloses) release(onBack) else onBack() }
     val canAdd = ProfileUi.canAdd(profiles.size)
     val keys = profiles.map { it.id } + listOfNotNull(ProfileUi.ADD.takeIf { canAdd })
     val stay: () -> Boolean = { true }
@@ -138,7 +149,7 @@ fun ProfilePicker(
     }
     // Again when a D-pad key ends touch mode (mobile): a request made in touch mode focuses nothing.
     val inputMode = LocalInputModeManager.current.inputMode
-    LaunchedEffect(inputMode) {
+    LaunchedEffect(inputMode, state.refocus) {
         withFrameNanos { }
         val target = state.focusKey?.takeIf { it in keys } ?: ProfileUi.pickerFocus(profiles, currentId, null)
         runCatching { state.requester(target).requestFocus() }

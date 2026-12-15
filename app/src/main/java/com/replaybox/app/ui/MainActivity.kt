@@ -27,6 +27,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -97,25 +98,33 @@ class MainActivity : ComponentActivity() {
             val currentProfile by profileRepository.currentProfile.collectAsState()
             // « Qui regarde ? » over the screens: at a cold start with 2 Profils or more, or from the
             // rail avatar. Until the Profils are read at a cold start, a plain ground hides Home.
-            var picker by remember { mutableStateOf<PickerOrigin?>(null) }
-            var startupPending by remember { mutableStateOf(savedInstanceState == null) }
+            var picker by rememberSaveable { mutableStateOf<PickerOrigin?>(null) }
+            var startupPending by remember { mutableStateOf(!ReplayboxApplication.pickerDecided) }
             val pickerState = remember { PickerUiState() }
             val profilesState = remember { ProfilesUiState() }
             val scope = rememberCoroutineScope()
             LaunchedEffect(Unit) {
-                if (!startupPending) return@LaunchedEffect
+                // Always read: the rail avatar and the Paramètres summary need the list.
                 val count = withContext(Dispatchers.IO) {
                     profileRepository.load()
                     profileRepository.profiles.value.size
                 }
+                if (!startupPending) return@LaunchedEffect
                 if (ProfileUi.showPickerAtColdStart(count)) picker = PickerOrigin.COLD_START
+                ReplayboxApplication.pickerDecided = true
                 startupPending = false
             }
+            // One state per Programme: Back from the player lands on the Épisode just watched.
+            val showStates = remember { HashMap<String, ShowUiState>() }
             // Any change of the current Profil (picker, deleting the current one) starts Home over.
             var homeProfileId by remember { mutableStateOf<String?>(null) }
             LaunchedEffect(Unit) {
                 profileRepository.currentProfile.collect { profile ->
-                    if (homeProfileId != null && homeProfileId != profile.id) homeState = homeState.forNewProfile()
+                    if (homeProfileId != null && homeProfileId != profile.id) {
+                        homeState = homeState.forNewProfile()
+                        // A Programme's focused Épisode or Saison belongs to the Profil that left it.
+                        showStates.clear()
+                    }
                     homeProfileId = profile.id
                 }
             }
@@ -126,8 +135,6 @@ class MainActivity : ComponentActivity() {
             val railProfile = currentProfile.takeIf { ProfileUi.railShowsAvatar(profileList.size) }
             // One state per visit of Search: kept while a Programme opened from it is on top.
             var searchState by remember { mutableStateOf(SearchUiState()) }
-            // One state per Programme: Back from the player lands on the Épisode just watched.
-            val showStates = remember { HashMap<String, ShowUiState>() }
             // Back from a Provider page lands on its row.
             val settingsState = remember { SettingsUiState() }
             // One state per visit of Genres: Back from a grid lands on the tile that opened it.
@@ -225,7 +232,11 @@ class MainActivity : ComponentActivity() {
                         Screen.Settings -> SettingsScreen(
                             state = settingsState,
                             onOpenSubtitles = { backStack.add(Screen.SubtitleSettings) },
-                            onOpenProfiles = { backStack.add(Screen.Profiles) },
+                            onOpenProfiles = {
+                                // From Paramètres, focus starts on the first Profil row.
+                                profilesState.focusKey = null
+                                backStack.add(Screen.Profiles)
+                            },
                             onOpenProvider = { groupId -> backStack.add(Screen.ProviderDetail(groupId)) },
                             onOpenAbout = { backStack.add(Screen.About) },
                         )
@@ -268,13 +279,17 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     // Home draws its own rail (expand and dim on the box); the player has none.
-                    if (screenShown && current !is Screen.Home) MobileRail(backStack.toList(), ::navigate, railProfile, ::openPicker)
+                    // Not on « Nouveau Profil » from the picker either: the rail would lead out of it.
+                    if (screenShown && current !is Screen.Home && !pickerHidden(current)) MobileRail(backStack.toList(), ::navigate, railProfile, ::openPicker)
                     if (startupPending) {
                         Box(Modifier.fillMaxSize().background(Rb.ground).pointerInput(Unit) { detectTapGestures { } })
                     }
                     // Crossfades out (300 ms) on Home for the chosen Profil; instant with animations off.
+                    val pickerVisible = picker != null && !pickerHidden(current)
+                    // Back on it (from « Nouveau Profil », even within the fade): focus on its tile again.
+                    LaunchedEffect(pickerVisible) { if (pickerVisible) pickerState.focusAgain() }
                     AnimatedVisibility(
-                        visible = picker != null && !pickerHidden(current),
+                        visible = pickerVisible,
                         enter = fadeIn(tween(Rb.BACKDROP_MS)),
                         exit = fadeOut(tween(Rb.BACKDROP_MS)),
                     ) {
@@ -283,11 +298,17 @@ class MainActivity : ComponentActivity() {
                             profiles = profileList,
                             currentId = currentProfile.id,
                             onPick = { profile ->
+                                // At a cold start the Profil already current keeps the Home loading underneath.
+                                if (ProfileUi.pickKeepsHome(picker, profile.id, currentProfile.id)) {
+                                    picker = null
+                                    return@ProfilePicker
+                                }
                                 scope.launch {
                                     withContext(Dispatchers.IO) { profileRepository.switchTo(profile.id) }
                                     // That Profil's Home, from the top, whatever screen was open.
                                     homeState = homeState.forNewProfile()
                                     homeProfileId = profile.id
+                                    showStates.clear()
                                     backStack.clear()
                                     backStack.add(Screen.Home)
                                     picker = null
@@ -308,6 +329,7 @@ class MainActivity : ComponentActivity() {
                                 // A cold start has nowhere to go back to: Back asks to leave, as on Home.
                                 if (picker == PickerOrigin.COLD_START) exitAsked = true else picker = null
                             },
+                            backCloses = ProfileUi.backClosesPicker(picker),
                         )
                     }
                 }
@@ -317,7 +339,10 @@ class MainActivity : ComponentActivity() {
                     title = stringResource(R.string.exit_title),
                     hint = null,
                     actions = listOf(DialogAction(stringResource(R.string.exit_confirm)) { finish() }),
-                    onDismiss = { exitAsked = false },
+                    onDismiss = {
+                        exitAsked = false
+                        pickerState.focusAgain()
+                    },
                 )
             } }
         } }

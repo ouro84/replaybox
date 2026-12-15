@@ -185,15 +185,18 @@ fun ProfileNameScreen(profileId: String?, onSaved: (Profile) -> Unit, onGone: ()
     fun save() {
         if (saving) return
         saving = true
-        // Mobile: the system keyboard closes with the screen, never left over the next one.
-        view.context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(view.windowToken, 0)
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 if (profileId == null) repository.create(name, colorIndex) else repository.rename(profileId, name)
             }
             saving = false
             when (result) {
-                is ProfileResult.Done -> onSaved(result.profile)
+                is ProfileResult.Done -> {
+                    // Mobile: the system keyboard closes with the screen, never left over the next
+                    // one; on an error it stays up for the correction.
+                    view.context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(view.windowToken, 0)
+                    onSaved(result.profile)
+                }
                 ProfileResult.Unknown -> onGone()
                 else -> message = ProfileUi.message(result)
             }

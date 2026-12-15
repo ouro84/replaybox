@@ -21,6 +21,16 @@ object ProfileUi {
     /** The picker opens on a cold start only when there is someone to choose (2 Profils or more). */
     fun showPickerAtColdStart(profileCount: Int): Boolean = profileCount >= 2
 
+    /**
+     * Picking the Profil already current at a cold start only closes the picker: the Home loading
+     * underneath is already this Profil's. From the rail, a pick always starts Home over.
+     */
+    fun pickKeepsHome(origin: PickerOrigin?, pickedId: String, currentId: String): Boolean =
+        origin == PickerOrigin.COLD_START && pickedId == currentId
+
+    /** The picker's Back lets focus go only when it closes the picker (from the rail). */
+    fun backClosesPicker(origin: PickerOrigin?): Boolean = origin != PickerOrigin.COLD_START
+
     /** One Profil needs no switch: the rail keeps its four destinations. */
     fun railShowsAvatar(profileCount: Int): Boolean = profileCount >= 2
 

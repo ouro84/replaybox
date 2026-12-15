@@ -20,6 +20,19 @@ class ProfileUiTest {
     }
 
     @Test
+    fun pickingTheCurrentProfileAtColdStartKeepsHome() {
+        assertThat(ProfileUi.pickKeepsHome(PickerOrigin.COLD_START, "a", "a")).isTrue()
+        assertThat(ProfileUi.pickKeepsHome(PickerOrigin.COLD_START, "b", "a")).isFalse()
+        assertThat(ProfileUi.pickKeepsHome(PickerOrigin.RAIL, "a", "a")).isFalse()
+    }
+
+    @Test
+    fun backKeepsThePickerAndItsFocusAtColdStart() {
+        assertThat(ProfileUi.backClosesPicker(PickerOrigin.COLD_START)).isFalse()
+        assertThat(ProfileUi.backClosesPicker(PickerOrigin.RAIL)).isTrue()
+    }
+
+    @Test
     fun theRailShowsTheAvatarOnlyWithTwoProfilesOrMore() {
         assertThat(ProfileUi.railShowsAvatar(1)).isFalse()
         assertThat(ProfileUi.railShowsAvatar(2)).isTrue()
