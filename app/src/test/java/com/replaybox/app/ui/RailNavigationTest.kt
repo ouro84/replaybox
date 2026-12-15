@@ -56,6 +56,16 @@ class RailNavigationTest {
     }
 
     @Test
+    fun profileScreensBelongToParametresExceptTheNameEntryOfThePicker() {
+        assertThat(RailNavigation.destinationFor(listOf(Screen.Home, Screen.Settings, Screen.Profiles)))
+            .isEqualTo(RailDestination.SETTINGS)
+        assertThat(RailNavigation.destinationFor(listOf(Screen.Home, Screen.Settings, Screen.Profiles, Screen.ProfileName("anna", fromPicker = false))))
+            .isEqualTo(RailDestination.SETTINGS)
+        assertThat(RailNavigation.destinationFor(listOf(Screen.Home, Screen.ProfileName(null, fromPicker = true))))
+            .isEqualTo(RailDestination.HOME)
+    }
+
+    @Test
     fun noRailInThePlayer() {
         assertThat(RailNavigation.destinationFor(listOf(Screen.Home, show, player))).isNull()
         assertThat(RailNavigation.destinationFor(listOf(Screen.Home, Screen.Search, show, player))).isNull()

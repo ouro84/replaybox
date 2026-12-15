@@ -1,0 +1,168 @@
+package com.replaybox.app.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.replaybox.R
+import com.replaybox.core.profile.Profile
+
+/** Where the picker was opened: Back asks to leave at a cold start, and only closes from the rail. */
+enum class PickerOrigin { COLD_START, RAIL }
+
+/** Survives the trip to « Nouveau Profil »: Back lands on « + », a save on the new Profil. */
+class PickerUiState {
+    var focusKey: String? = null
+    private val requesters = HashMap<String, FocusRequester>()
+    fun requester(key: String): FocusRequester = requesters.getOrPut(key) { FocusRequester() }
+}
+
+/**
+ * « Qui regarde ? » (DESIGN.md « Profil picker »): the title in Display, one centred row of
+ * avatars with their names, the « + » tile below 5 Profils, then « Gérer les Profils ». Drawn by
+ * MainActivity over the screens on Night Ground; focus stays inside (moves never reach the screen
+ * underneath) and taps never fall through.
+ */
+@OptIn(ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun ProfilePicker(
+    state: PickerUiState,
+    profiles: List<Profile>,
+    currentId: String,
+    onPick: (Profile) -> Unit,
+    onAdd: () -> Unit,
+    onManage: () -> Unit,
+    onBack: () -> Unit,
+) {
+    BackHandler(onBack = onBack)
+    val canAdd = ProfileUi.canAdd(profiles.size)
+    val keys = profiles.map { it.id } + listOfNotNull(ProfileUi.ADD.takeIf { canAdd })
+    val stay: () -> Boolean = { true }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Rb.ground)
+            .pointerInput(Unit) { detectTapGestures { } }
+            .focusProperties { exit = { FocusRequester.Cancel } }
+            .focusGroup(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(stringResource(R.string.profile_picker_title), style = RbType.display, color = Rb.text)
+            Row(
+                Modifier.padding(top = PICKER_TITLE_GAP),
+                horizontalArrangement = Arrangement.spacedBy(Rb.cardGap),
+                verticalAlignment = Alignment.Top,
+            ) {
+                profiles.forEachIndexed { index, profile ->
+                    key(profile.id) {
+                        PickerTile(
+                            label = profile.name,
+                            requester = state.requester(profile.id),
+                            modifier = Modifier.dpad(
+                                left = if (index == 0) stay else null,
+                                right = if (index == keys.lastIndex) stay else null,
+                                up = stay,
+                            ),
+                            onFocused = { state.focusKey = profile.id },
+                            onClick = { onPick(profile) },
+                        ) { ProfileAvatar(profile.name, profile.colorIndex, AVATAR_LARGE) }
+                    }
+                }
+                if (canAdd) {
+                    PickerTile(
+                        label = stringResource(R.string.profile_add),
+                        requester = state.requester(ProfileUi.ADD),
+                        modifier = Modifier.dpad(left = if (profiles.isEmpty()) stay else null, right = stay, up = stay),
+                        onFocused = { state.focusKey = ProfileUi.ADD },
+                        onClick = onAdd,
+                    ) { AddAvatar(AVATAR_LARGE) }
+                }
+            }
+            PanelButton(
+                label = stringResource(R.string.profile_manage),
+                icon = null,
+                requester = state.requester(MANAGE),
+                modifier = Modifier
+                    .padding(top = PICKER_TITLE_GAP)
+                    .dpad(left = stay, right = stay, down = stay),
+                onClick = onManage,
+            )
+        }
+    }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        val target = state.focusKey?.takeIf { it in keys } ?: ProfileUi.pickerFocus(profiles, currentId, null)
+        runCatching { state.requester(target).requestFocus() }
+    }
+}
+
+/** An avatar (or the « + » plate) with its name 14 dp below; card focus: 1.1 lift and the white ring. */
+@Composable
+private fun PickerTile(
+    label: String,
+    requester: FocusRequester,
+    modifier: Modifier,
+    onFocused: () -> Unit,
+    onClick: () -> Unit,
+    avatar: @Composable () -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val scale = focusScale(focused)
+    Column(
+        modifier = modifier
+            .width(AVATAR_LARGE)
+            .focusRequester(requester)
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused) onFocused()
+            }
+            .tvClickable(onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.scale(scale).focusRing(focused, 10.dp)) { avatar() }
+        Text(
+            text = label,
+            style = RbType.cardTitle,
+            color = if (focused) Rb.text else Rb.textSecondary,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 14.dp),
+        )
+    }
+}
+
+private const val MANAGE = "profile:manage"
+
+/** Title to row and row to « Gérer les Profils »: the Genres title-to-grid gap. */
+private val PICKER_TITLE_GAP = 28.dp

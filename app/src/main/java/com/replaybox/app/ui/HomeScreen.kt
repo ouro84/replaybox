@@ -74,6 +74,7 @@ import androidx.tv.foundation.lazy.list.items
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.replaybox.R
+import com.replaybox.core.profile.Profile
 import com.replaybox.provider.api.Provider
 import com.replaybox.app.ReplayboxApplication
 import com.replaybox.app.update.UpdateInstaller
@@ -122,6 +123,17 @@ class HomeUiState {
     fun row(key: String): TvLazyListState = rows.getOrPut(key) { TvLazyListState() }
     fun requester(key: String): FocusRequester = requesters.getOrPut(key) { FocusRequester() }
     fun resetRows() = rows.clear()
+
+    /**
+     * Home for another Profil: no data, scroll or focus carried over (the usual initial focus on
+     * its own « À suivre »), but the once-per-process listing refresh stays done.
+     */
+    fun forNewProfile(): HomeUiState = HomeUiState().also {
+        it.refreshed = refreshed
+        it.refreshedChannels = refreshedChannels
+        it.unavailable = unavailable
+        it.recheckedAt = recheckedAt
+    }
 }
 
 data class HomeData(
@@ -189,6 +201,11 @@ fun HomeScreen(
     onOpenGenre: (Genre) -> Unit,
     /** Back from the top of Home: MainActivity asks « Quitter Replaybox ? ». */
     onExitRequest: () -> Unit,
+    /** The current Profil for the rail avatar (2 Profils or more), else null. */
+    railProfile: Profile? = null,
+    onOpenPicker: () -> Unit = {},
+    /** True while the picker covers Home (or is about to): Home takes no focus until it closes. */
+    focusLocked: Boolean = false,
 ) {
     val catalog = Providers.catalog
     val updates by catalog.updates.collectAsState()
@@ -316,8 +333,8 @@ fun HomeScreen(
     // else the billboard's primary action, else the first card. A key whose
     // card is gone (removed, delisted) falls through to the next candidate.
     val firstCardKey = current?.let { firstCardKey(it) }
-    LaunchedEffect(current != null, billboard != null, refocus) {
-        if (current == null) return@LaunchedEffect
+    LaunchedEffect(current != null, billboard != null, refocus, focusLocked) {
+        if (current == null || focusLocked) return@LaunchedEffect
         withFrameNanos { }
         val candidates = listOfNotNull(state.focusedKey, KEY_PRIMARY.takeIf { billboard != null }, firstCardKey)
         candidates.firstOrNull { key -> runCatching { state.requester(key).requestFocus() }.isSuccess }
@@ -478,6 +495,8 @@ fun HomeScreen(
             onNavigate = onNavigate,
             modifier = Modifier.align(Alignment.CenterStart),
             onExpandedChange = { railOpen = it },
+            profile = railProfile,
+            onProfile = onOpenPicker,
         )
     }
 
