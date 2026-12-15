@@ -75,23 +75,23 @@ Nothing is lost. Fresh installs (created at v8) get « Foyer » from `ProfileRep
 
 ## Tasks
 
-- [ ] **1. Export the v7 schema.** `exportSchema = true`, kapt `room.schemaLocation`, build, commit `7.json` alone.
-- [ ] **2. Test infrastructure.** Robolectric (4.10.3, `sdk = 33` in `robolectric.properties`, JDK 11), room-testing
+- [x] **1. Export the v7 schema.** `exportSchema = true`, kapt `room.schemaLocation`, build, commit `7.json` alone.
+- [x] **2. Test infrastructure.** Robolectric (4.10.3, `sdk = 33` in `robolectric.properties`, JDK 11), room-testing
   2.5.1, androidx.test core/junit/runner, `unitTests.isIncludeAndroidResources = true`, schemas as test assets. A smoke
   test opens the v7 schema with `MigrationTestHelper`.
-- [ ] **3. Migration v7 → v8 (red, then green).** `MigrationTest`: seed v7 progress (with and without Programme
+- [x] **3. Migration v7 → v8 (red, then green).** `MigrationTest`: seed v7 progress (with and without Programme
   context), favorites, dismissals; migrate; assert every row belongs to `foyer`, `updatedAt` / `deletedAt` correct, the
   profile row exists with colour in 0..4; full chain 1 → 8 from a v1 database built from the v1 DDL. Then entities,
   `MIGRATION_7_8`, `8.json`.
-- [ ] **4. Per-Profile `CatalogDao` + soft delete.** Tests: two Profiles never see each other's Progress, pins,
+- [x] **4. Per-Profile `CatalogDao` + soft delete.** Tests: two Profiles never see each other's Progress, pins,
   dismissals (`CatalogStore` with a switching profile id); unpin / « non vu » / « Retirer d'À suivre » leave dated traces
   and are hidden from reads; re-pin clears the trace. Then DAO, fake, Room, `CatalogStore`.
-- [ ] **5. `ProfileRepository`.** Tests: load creates « Foyer » on an empty database; fallback order of the current
+- [x] **5. `ProfileRepository`.** Tests: load creates « Foyer » on an empty database; fallback order of the current
   Profile; create (limit 5, colour 0..4, name rule), rename, delete (tombstone, rows gone, never the last, switching away
   from the current), switch persists per device. Then the code.
-- [ ] **6. Per-Profile settings.** Tests: defaults; a write persists to the current Profile; a switch swaps the
+- [x] **6. Per-Profile settings.** Tests: defaults; a write persists to the current Profile; a switch swaps the
   subtitle `StateFlow` and the preferences; max height stays device-wide. Legacy import: copies then removes keys, keeps
   `max_height`, runs once, nothing on a fresh install. Then the code.
-- [ ] **7. Wiring.** `ReplayboxApplication`: migration 7→8, `ProfileRepository`, `CatalogStore(currentProfileId)`,
+- [x] **7. Wiring.** `ReplayboxApplication`: migration 7→8, `ProfileRepository`, `CatalogStore(currentProfileId)`,
   settings stores, startup order (load → import → settings), `profileSwitched()` on switch.
-- [ ] **8. Gate + AVD upgrade check** (1.0.1 debug APK → this build, DB at v8, rows moved to `foyer`), then PR.
+- [x] **8. Gate + AVD upgrade check** (1.0.1 debug APK → this build, DB at v8, rows moved to `foyer`), then PR.
