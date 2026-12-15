@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "profiles": [
+    {
+      "id": "foyer", "name": "Foyer", "colorIndex": 2,
+      "createdAt": 1790000000000, "updatedAt": 1790000000000, "deletedAt": null,
+      "settings": null,
+      "progress": [
+        {
+          "episodeId": "tf1:koh-lanta-s24e3", "positionSeconds": 6120, "durationSeconds": 6120, "updatedAt": 1797200000000,
+          "showId": "tf1:koh-lanta", "showTitle": "Koh-Lanta", "episodeTitle": "Épisode 3",
+          "thumbnailUrl": null, "deletedAt": 1797200000000
+        },
+        {
+          "episodeId": "tf1:star-academy-e12", "positionSeconds": 4000, "durationSeconds": 7200, "updatedAt": 1797000000000,
+          "showId": "tf1:star-academy", "showTitle": "Star Academy", "episodeTitle": "Prime 12",
+          "thumbnailUrl": null, "deletedAt": 1797000000000
+        },
+        {
+          "episodeId": "ftv:capitaine-marleau-s1e7", "positionSeconds": 300, "durationSeconds": 5700, "updatedAt": 1797000000000,
+          "showId": "ftv:capitaine-marleau", "showTitle": "Capitaine Marleau", "episodeTitle": "Au nom du père",
+          "thumbnailUrl": null, "deletedAt": null
+        }
+      ],
+      "favorites": [
+        { "showId": "tf1:koh-lanta", "addedAt": 1796000000000, "updatedAt": 1797200000000, "deletedAt": 1797200000000 },
+        { "showId": "ftv:capitaine-marleau", "addedAt": 1797100000000, "updatedAt": 1797100000000, "deletedAt": null }
+      ],
+      "dismissals": [
+        { "showId": "ftv:cesar-wagner", "episodeId": "ftv:cesar-wagner-s3e2", "updatedAt": 1797000000000, "deletedAt": null },
+        { "showId": "tf1:demain-nous-appartient", "episodeId": "tf1:dna-e1840", "updatedAt": 1797300000000, "deletedAt": 1797300000000 }
+      ]
+    }
+  ]
+}

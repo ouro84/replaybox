@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "profiles": [
+    {
+      "id": "foyer", "name": "Foyer", "colorIndex": 2,
+      "createdAt": 1770000000000, "updatedAt": 1770000000000, "deletedAt": null,
+      "progress": [
+        {
+          "episodeId": "tf1:the-voice-s13e1", "positionSeconds": 7000, "durationSeconds": 7000, "updatedAt": 1780000000000,
+          "showId": "tf1:the-voice", "showTitle": "The Voice", "episodeTitle": "Auditions 1", "thumbnailUrl": null,
+          "deletedAt": 1780000000000
+        },
+        {
+          "episodeId": "ftv:lupin-s1e1", "positionSeconds": 2900, "durationSeconds": 2900, "updatedAt": 1790000000000,
+          "showId": "ftv:lupin", "showTitle": "Lupin", "episodeTitle": "Chapitre 1", "thumbnailUrl": null,
+          "deletedAt": 1790000000000
+        }
+      ],
+      "favorites": [
+        { "showId": "tf1:the-voice", "addedAt": 1760000000000, "updatedAt": 1770000000000, "deletedAt": 1770000000000 }
+      ],
+      "dismissals": [
+        { "showId": "m6:pekin-express", "episodeId": "m6:pekin-express-s17e9", "updatedAt": 1775000000000, "deletedAt": 1775000000000 }
+      ]
+    },
+    {
+      "id": "3d1f7b2e-6a9c-4e05-8b4d-f2a1c0e93d77", "name": "Ancien", "colorIndex": 4,
+      "createdAt": 1765000000000, "updatedAt": 1775000000000, "deletedAt": 1775000000000,
+      "progress": [], "favorites": [], "dismissals": []
+    }
+  ]
+}

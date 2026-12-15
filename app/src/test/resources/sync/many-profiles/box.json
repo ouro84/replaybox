@@ -1,0 +1,95 @@
+{
+  "format": 1,
+  "profiles": [
+    {
+      "id": "foyer",
+      "name": "Foyer",
+      "colorIndex": 2,
+      "createdAt": 1785000000000,
+      "updatedAt": 1785000000000,
+      "deletedAt": null,
+      "progress": [],
+      "favorites": [
+        {
+          "showId": "tf1:koh-lanta",
+          "addedAt": 1785000001000,
+          "updatedAt": 1785000001000,
+          "deletedAt": null
+        }
+      ],
+      "dismissals": []
+    },
+    {
+      "id": "1a2b3c4d-0001-4000-8000-000000000001",
+      "name": "Anna",
+      "colorIndex": 0,
+      "createdAt": 1790000000000,
+      "updatedAt": 1790000000000,
+      "deletedAt": null,
+      "progress": [],
+      "favorites": [
+        {
+          "showId": "tf1:koh-lanta",
+          "addedAt": 1790000001000,
+          "updatedAt": 1790000001000,
+          "deletedAt": null
+        }
+      ],
+      "dismissals": []
+    },
+    {
+      "id": "1a2b3c4d-0002-4000-8000-000000000002",
+      "name": "Zoé",
+      "colorIndex": 1,
+      "createdAt": 1790100000000,
+      "updatedAt": 1790100000000,
+      "deletedAt": null,
+      "progress": [],
+      "favorites": [
+        {
+          "showId": "tf1:koh-lanta",
+          "addedAt": 1790100001000,
+          "updatedAt": 1790100001000,
+          "deletedAt": null
+        }
+      ],
+      "dismissals": []
+    },
+    {
+      "id": "1a2b3c4d-0003-4000-8000-000000000003",
+      "name": "Léo",
+      "colorIndex": 3,
+      "createdAt": 1790200000000,
+      "updatedAt": 1790200000000,
+      "deletedAt": null,
+      "progress": [],
+      "favorites": [
+        {
+          "showId": "tf1:koh-lanta",
+          "addedAt": 1790200001000,
+          "updatedAt": 1790200001000,
+          "deletedAt": null
+        }
+      ],
+      "dismissals": []
+    },
+    {
+      "id": "1a2b3c4d-0004-4000-8000-000000000004",
+      "name": "Mamie",
+      "colorIndex": 4,
+      "createdAt": 1790300000000,
+      "updatedAt": 1790300000000,
+      "deletedAt": null,
+      "progress": [],
+      "favorites": [
+        {
+          "showId": "tf1:koh-lanta",
+          "addedAt": 1790300001000,
+          "updatedAt": 1790300001000,
+          "deletedAt": null
+        }
+      ],
+      "dismissals": []
+    }
+  ]
+}
