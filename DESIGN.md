@@ -513,11 +513,11 @@ Every screen's initial focus, Back target and focus on return, checked on the Bb
 | Player error (code) | « Réessayer » | Leaves the player | — |
 | Search | Key « A » | From the results: last key; from the keyboard: leaves | Query, filters, scroll and the focused key or poster |
 | Paramètres | First row (Sous-titres) | Home | The row that opened the page |
-| « Qui regarde ? » (AVD) | The Profil just created, else the current Profil | Cold start: « Quitter Replaybox ? »; from the rail: closes, Profil unchanged | Back from « Nouveau Profil »: « + » |
-| Rail avatar (AVD) | — (rail entry stays on the current destination) | As the rail | After the picker closes: Home's remembered card; after a pick: the new Profil's billboard |
-| Profils page (AVD) | First Profil row | Paramètres, on « Profils » | The row renamed or created; after a delete the row below, else above |
-| Name entry (AVD) | Key « A » | Leaves without saving (picker on « + », or the Profils page) | — |
-| Delete confirm (AVD) | « Annuler » | Closes, focus on the row | The row below the deleted one, else above |
+| « Qui regarde ? » | The Profil just created, else the current Profil | Cold start: « Quitter Replaybox ? »; from the rail: closes, Profil unchanged | Back from « Nouveau Profil »: « + » |
+| Rail avatar | — (rail entry stays on the current destination) | As the rail | After the picker closes: Home's remembered card; after a pick: the new Profil's billboard |
+| Profils page | First Profil row | Paramètres, on « Profils » | The row renamed or created; after a delete the Profil row below, else the one above (« Ajouter un Profil » does not count) |
+| Name entry | Key « A » | Leaves without saving (picker on « + », or the Profils page) | — |
+| Delete confirm | « Annuler » | Closes, focus on the row | The Profil row below the deleted one, else the one above |
 | Sous-titres | Saved size | Paramètres | — |
 | Provider page | « Se connecter » | Paramètres | — |
 | À propos | The single button | Paramètres | — |

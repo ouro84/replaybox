@@ -226,10 +226,10 @@ Décisions :
   on coupe dans l'ordre : vérification tablette, accents du clavier, finition au-delà de la checklist
   focus.
 
-- [ ] Clé de signature de release, rotation depuis la clé debug, mise à jour sans désinstaller sur la
-  box et le Pixel
-- [ ] Données des Profils et migration Room (Profil « Foyer »)
-- [ ] Écran de choix du Profil et Paramètres > Profils (focus D-pad vérifié sur la box)
+- [x] Clé de signature de release, rotation depuis la clé debug, mise à jour sans désinstaller sur la
+  box et le Pixel (box vérifiée le 2026-12-15 ; Pixel à confirmer en installant la 1.1.0)
+- [x] Données des Profils et migration Room (Profil « Foyer »)
+- [x] Écran de choix du Profil et Paramètres > Profils (focus D-pad vérifié sur la box)
 
 **Critère** : sur la box, deux Profils gardent chacun leur Progression, leurs épingles et leurs
 sous-titres ; la box et le Pixel passent de 1.0.1 à 1.1.0 sans désinstaller.
