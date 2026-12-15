@@ -74,14 +74,14 @@ defaults written) so the same content always gives the same bytes.
 
 ## Tasks
 
-- [ ] 1. Document model and codec (TDD: unknown fields, newer format, unreadable, canonical round-trip).
-- [ ] 2. Merge engine on fixtures: conflicts both orders, deletions vs later edits both ways, Profile deleted while
+- [x] 1. Document model and codec (TDD: unknown fields, newer format, unreadable, canonical round-trip).
+- [x] 2. Merge engine on fixtures: conflicts both orders, deletions vs later edits both ways, Profile deleted while
   its rows changed, first connection (two « Foyer », same-name extra Profiles), more than 5 Profiles, equal
   timestamps, GC (with the resurrection trade-off), local changes and `rewriteRemote`.
-- [ ] 3. Convergence property: for every fixture pair and random documents, `merge(a,b).merged ==
+- [x] 3. Convergence property: for every fixture pair and random documents, `merge(a,b).merged ==
   merge(b,a).merged`, merging the result again with either side is a no-op (no changes, no rewrite).
-- [ ] 4. Room glue: DAO queries, `RoomSyncStore.snapshot/apply` (Robolectric: tombstones and deleted Profiles in the
+- [x] 4. Room glue: DAO queries, `RoomSyncStore.snapshot/apply` (Robolectric: tombstones and deleted Profiles in the
   snapshot, exact timestamps, no clock bump, skipped stale change, round trip into a second database, listeners run).
-- [ ] 5. Listeners: `ProfileRepository.reload()` (remote rename, remote deletion of the current Profile),
+- [x] 5. Listeners: `ProfileRepository.reload()` (remote rename, remote deletion of the current Profile),
   `ProfileSettingsStore.reload()`, `CatalogStore.syncApplied()`, `Syncer` and the app wiring.
-- [ ] 6. Gate green, push, PR against `main` (not merged).
+- [x] 6. Gate green, push, PR against `main` (not merged).
