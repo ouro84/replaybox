@@ -485,27 +485,37 @@ private data class HomeTop(
 
 private suspend fun loadHomeTop(catalog: CatalogStore): HomeTop {
     val channelIds = Providers.all.map { it.channel.id }
-    val now = System.currentTimeMillis()
-    val staleSources = LinkedHashMap<String, Long>()
-    for (id in channelIds) {
-        val at = catalog.listingAt(id) ?: continue
-        if (now - at > CatalogStore.TTL_MS) {
-            val source = when {
-                Tf1Channels.isGroup(id) -> "TF1"
-                M6Channels.isGroup(id) -> "M6+"
-                else -> "France TV"
-            }
-            staleSources[source] = minOf(at, staleSources[source] ?: at)
-        }
-    }
     return HomeTop(
         channelIds = channelIds,
         upNext = catalog.upNext(channelIds),
         favorites = catalog.favoriteChannelShows(channelIds),
-        stale = staleSources.takeIf { it.isNotEmpty() }?.let {
-            StaleNotice(it.values.min(), it.keys.joinToString(" et "), it.size)
-        },
+        stale = staleNotice(
+            listingAts = channelIds.associateWith { catalog.listingAt(it) },
+            unreachable = catalog.unreachableChannels(),
+            now = System.currentTimeMillis(),
+        ),
     )
+}
+
+/**
+ * ADR 0002: « Catalogue du [date] · X injoignable » names the sources whose latest refresh
+ * failed and whose cache is past the TTL. An old cache whose refresh has not finished yet is
+ * not unreachable (issue #77): it shows nothing until the refresh fails.
+ */
+internal fun staleNotice(listingAts: Map<String, Long?>, unreachable: Set<String>, now: Long): StaleNotice? {
+    val staleSources = LinkedHashMap<String, Long>()
+    for ((id, at) in listingAts) {
+        if (at == null || id !in unreachable || now - at <= CatalogStore.TTL_MS) continue
+        val source = when {
+            Tf1Channels.isGroup(id) -> "TF1"
+            M6Channels.isGroup(id) -> "M6+"
+            else -> "France TV"
+        }
+        staleSources[source] = minOf(at, staleSources[source] ?: at)
+    }
+    return staleSources.takeIf { it.isNotEmpty() }?.let {
+        StaleNotice(it.values.min(), it.keys.joinToString(" et "), it.size)
+    }
 }
 
 private fun firstCardKey(data: HomeData): String? =
