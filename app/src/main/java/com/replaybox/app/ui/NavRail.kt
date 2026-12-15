@@ -51,6 +51,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.replaybox.R
+import com.replaybox.core.profile.Profile
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.style.TextOverflow
 
 enum class RailDestination { HOME, GENRES, SEARCH, SETTINGS }
 
@@ -81,8 +89,10 @@ object RailNavigation {
             when (screen) {
                 is Screen.Genres, is Screen.GenreGrid -> RailDestination.GENRES
                 is Screen.Search -> RailDestination.SEARCH
-                is Screen.Settings, is Screen.SubtitleSettings, is Screen.ProviderDetail, is Screen.About ->
-                    RailDestination.SETTINGS
+                is Screen.Settings, is Screen.SubtitleSettings, is Screen.ProviderDetail, is Screen.About,
+                is Screen.Profiles -> RailDestination.SETTINGS
+                // « Nouveau Profil » from the picker belongs to no destination (Home, like a Programme).
+                is Screen.ProfileName -> RailDestination.SETTINGS.takeIf { !screen.fromPicker }
                 is Screen.Home, is Screen.ShowDetail, is Screen.Player -> null
             }
         } ?: RailDestination.HOME
@@ -108,10 +118,22 @@ object RailNavigation {
  * Collapsed for good (touch never focuses it). On the box these screens stay as they are.
  */
 @Composable
-fun BoxScope.MobileRail(stack: List<Screen>, onNavigate: (RailDestination) -> Unit) {
+fun BoxScope.MobileRail(
+    stack: List<Screen>,
+    onNavigate: (RailDestination) -> Unit,
+    profile: Profile? = null,
+    onProfile: () -> Unit = {},
+) {
     if (!LocalMobile.current) return
     RailNavigation.destinationFor(stack)?.let {
-        NavRail(it, onNavigate, Modifier.align(Alignment.CenterStart), showBack = RailNavigation.showsBack(stack))
+        NavRail(
+            it,
+            onNavigate,
+            Modifier.align(Alignment.CenterStart),
+            showBack = RailNavigation.showsBack(stack),
+            profile = profile,
+            onProfile = onProfile,
+        )
     }
 }
 
@@ -120,7 +142,8 @@ fun BoxScope.MobileRail(stack: List<Screen>, onNavigate: (RailDestination) -> Un
  * content has focus, expanded with labels over a solid panel once focus
  * moves left into it. Entering always lands on the current destination.
  * With [showBack] a « Retour » arrow (system Back) sits in the slot above Accueil; the destinations
- * stay where they are without it.
+ * stay where they are without it. With a [profile] (2 Profils or more), its round avatar takes the
+ * first slot, above « Retour », and everything below moves down one slot; OK opens the picker.
  */
 @OptIn(ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -130,6 +153,8 @@ fun NavRail(
     modifier: Modifier = Modifier,
     onExpandedChange: (Boolean) -> Unit = {},
     showBack: Boolean = false,
+    profile: Profile? = null,
+    onProfile: () -> Unit = {},
 ) {
     var expanded by remember { mutableStateOf(false) }
     val width by animateDpAsState(
@@ -160,6 +185,7 @@ fun NavRail(
             ),
         verticalArrangement = Arrangement.spacedBy(RailMetrics.GAP),
     ) {
+        if (profile != null) RailAvatar(profile, expanded, onProfile)
         if (showBack) {
             val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             // Never selected and never the focus entry: Mist icon on the ground, no pill.
@@ -246,6 +272,67 @@ private fun RailItem(
         }
     }
 }
+
+/**
+ * The current Profil in the rail (DESIGN.md « Navigation »): a round avatar filling the 48 dp pill
+ * slot, never selected (no amber, no pill). Focus keeps the avatar colour and adds the white ring
+ * and the 1.06 lift; expanded, the Profil name follows like a destination label.
+ */
+@Composable
+private fun RailAvatar(profile: Profile, expanded: Boolean, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(if (focused) Rb.BUTTON_FOCUS_SCALE else 1f, tween(Rb.FOCUS_MS), label = "railAvatar")
+    val item = LocalRail.current.item
+    val description = stringResource(R.string.profile_switch, profile.name)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(item)
+            .onFocusChanged { focused = it.isFocused }
+            .tvClickable(onClick)
+            // One spoken label, « Zoé, changer de Profil », whether the name shows or not.
+            .clearAndSetSemantics {
+                contentDescription = description
+                role = Role.Button
+            },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ProfileAvatar(
+            name = profile.name,
+            colorIndex = profile.colorIndex,
+            size = item,
+            round = true,
+            modifier = Modifier
+                .scale(scale)
+                .drawWithContent {
+                    drawContent()
+                    if (focused) {
+                        val stroke = Rb.focusOutline.toPx()
+                        drawCircle(
+                            color = Rb.focus,
+                            radius = size.minDimension / 2 + RING_GAP.toPx() + stroke / 2,
+                            style = Stroke(width = stroke),
+                        )
+                    }
+                },
+        )
+        AnimatedVisibility(visible = expanded, enter = fadeIn(tween(Rb.FOCUS_MS)), exit = fadeOut(tween(100))) {
+            Row {
+                Spacer(Modifier.width(16.dp))
+                Text(
+                    text = profile.name,
+                    style = RbType.bodyStrong,
+                    color = Rb.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** The ring's gap to the avatar, as on cards (The Concentric Ring Rule). */
+private val RING_GAP = 3.dp
 
 /**
  * Material « Category » (filled): triangle, circle and square, the Material icon for

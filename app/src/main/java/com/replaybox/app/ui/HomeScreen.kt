@@ -74,6 +74,7 @@ import androidx.tv.foundation.lazy.list.items
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.replaybox.R
+import com.replaybox.core.profile.Profile
 import com.replaybox.provider.api.Provider
 import com.replaybox.app.ReplayboxApplication
 import com.replaybox.app.update.UpdateInstaller
@@ -116,12 +117,27 @@ class HomeUiState {
     /** Every Chaîne failed the last refresh (Round 8 Q4). */
     var unavailable = false
 
+    /** The previous Profil's Genre rails (the catalogue is shared), shown until this Home reads its own. */
+    var carriedGenres: List<GenreRail>? = null
+
     /** `elapsedRealtime` of the last finished foreground check of stale listings (issue #79). */
     var recheckedAt: Long? = null
 
     fun row(key: String): TvLazyListState = rows.getOrPut(key) { TvLazyListState() }
     fun requester(key: String): FocusRequester = requesters.getOrPut(key) { FocusRequester() }
     fun resetRows() = rows.clear()
+
+    /**
+     * Home for another Profil: no data, scroll or focus carried over (the usual initial focus on
+     * its own « À suivre »), but the once-per-process listing refresh stays done.
+     */
+    fun forNewProfile(): HomeUiState = HomeUiState().also {
+        it.carriedGenres = data?.genres?.takeIf { rails -> rails.isNotEmpty() } ?: carriedGenres
+        it.refreshed = refreshed
+        it.refreshedChannels = refreshedChannels
+        it.unavailable = unavailable
+        it.recheckedAt = recheckedAt
+    }
 }
 
 data class HomeData(
@@ -189,6 +205,11 @@ fun HomeScreen(
     onOpenGenre: (Genre) -> Unit,
     /** Back from the top of Home: MainActivity asks « Quitter Replaybox ? ». */
     onExitRequest: () -> Unit,
+    /** The current Profil for the rail avatar (2 Profils or more), else null. */
+    railProfile: Profile? = null,
+    onOpenPicker: () -> Unit = {},
+    /** True while the picker covers Home (or is about to): Home takes no focus until it closes. */
+    focusLocked: Boolean = false,
 ) {
     val catalog = Providers.catalog
     val updates by catalog.updates.collectAsState()
@@ -276,7 +297,12 @@ fun HomeScreen(
         // Two steps: « À suivre » and Favoris read a few rows by id and show first; the
         // Genre rails read every listing (over a second on the Bbox) and follow.
         val top = withContext(Dispatchers.IO) { loadHomeTop(catalog) }
-        if (data == null && (top.upNext.isNotEmpty() || top.favorites.isNotEmpty())) {
+        // After a Profil switch the Genre rails (shared catalogue) come along at once, so the
+        // new Profil's Home never waits on them behind a skeleton.
+        val carried = state.carriedGenres
+        if (data == null && carried != null) {
+            data = top.home.copy(genres = carried)
+        } else if (data == null && (top.upNext.isNotEmpty() || top.favorites.isNotEmpty())) {
             data = top.home
         }
         val loaded = withContext(Dispatchers.IO) { top.copy(genres = catalog.genreRails(top.channelIds)) }
@@ -316,8 +342,8 @@ fun HomeScreen(
     // else the billboard's primary action, else the first card. A key whose
     // card is gone (removed, delisted) falls through to the next candidate.
     val firstCardKey = current?.let { firstCardKey(it) }
-    LaunchedEffect(current != null, billboard != null, refocus) {
-        if (current == null) return@LaunchedEffect
+    LaunchedEffect(current != null, billboard != null, refocus, focusLocked) {
+        if (current == null || focusLocked) return@LaunchedEffect
         withFrameNanos { }
         val candidates = listOfNotNull(state.focusedKey, KEY_PRIMARY.takeIf { billboard != null }, firstCardKey)
         candidates.firstOrNull { key -> runCatching { state.requester(key).requestFocus() }.isSuccess }
@@ -388,7 +414,9 @@ fun HomeScreen(
                         color = Rb.textSecondary,
                     )
                     if (unavailable) {
-                        LaunchedEffect(Unit) {
+                        // Not under the picker: it asks again once the picker lets focus go.
+                        LaunchedEffect(focusLocked) {
+                            if (focusLocked) return@LaunchedEffect
                             withFrameNanos { }
                             runCatching { retryFocus.requestFocus() }
                         }
@@ -478,6 +506,8 @@ fun HomeScreen(
             onNavigate = onNavigate,
             modifier = Modifier.align(Alignment.CenterStart),
             onExpandedChange = { railOpen = it },
+            profile = railProfile,
+            onProfile = onOpenPicker,
         )
     }
 

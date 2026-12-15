@@ -118,9 +118,9 @@ object SearchFusion {
 
 /** Four posters per row fill the results column (472 dp) with the 20 dp card gap. */
 private const val SEARCH_GRID_COLUMNS = 4
-private val KEYBOARD_WIDTH = 300.dp
-private val KEY_HEIGHT = 44.dp
-private val KEY_GAP = 8.dp
+internal val KEYBOARD_WIDTH = 300.dp
+internal val KEY_HEIGHT = 44.dp
+internal val KEY_GAP = 8.dp
 
 /** Left edge of the results column: the keyboard, then 36 dp of air. */
 private val RESULTS_START = 104.dp + KEYBOARD_WIDTH + 36.dp
@@ -423,7 +423,7 @@ fun SearchScreen(
  * Explicit D-pad moves on top of the geometric focus search: a handler returning true consumes
  * the key. Placed before the focus target in the modifier chain, so it sees the key first.
  */
-private fun Modifier.dpad(
+internal fun Modifier.dpad(
     left: (() -> Boolean)? = null,
     right: (() -> Boolean)? = null,
     up: (() -> Boolean)? = null,
@@ -490,7 +490,7 @@ private fun SearchKeys(
 
 /** A keyboard key: a panel button with a centred label (raised slate, white fill and 1.06 lift on focus). */
 @Composable
-private fun KeyButton(
+internal fun KeyButton(
     label: String,
     requester: FocusRequester,
     onFocused: () -> Unit,

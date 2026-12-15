@@ -90,6 +90,79 @@ class ProfileRepositoryTest {
     }
 
     @Test
+    fun `a name another live profile has is refused, case and accents ignored`() = blocking<Unit> {
+        val profiles = repository()
+        profiles.create("Zoé")
+
+        assertThat(profiles.create(" zoe ")).isEqualTo(ProfileResult.NameTaken)
+        assertThat(profiles.create("FOYER")).isEqualTo(ProfileResult.NameTaken)
+        assertThat(profiles.profiles.value.map { it.name }).containsExactly("Foyer", "Zoé").inOrder()
+    }
+
+    @Test
+    fun `create keeps the colour the name entry previewed`() = blocking<Unit> {
+        val profiles = repository()
+
+        val anna = (profiles.create("Anna", colorIndex = 3) as ProfileResult.Done).profile
+        val zoe = (profiles.create("Zoé", colorIndex = 8) as ProfileResult.Done).profile
+
+        assertThat(anna.colorIndex).isEqualTo(3)
+        assertThat(zoe.colorIndex).isEqualTo(3)
+    }
+
+    @Test
+    fun `a deleted profile's name is free again`() = blocking<Unit> {
+        val dao = FakeProfileDao().seed("foyer", 1).seed("anna", 2, deletedAt = 3)
+
+        assertThat(repository(dao).create("Anna")).isInstanceOf(ProfileResult.Done::class.java)
+    }
+
+    @Test
+    fun `rename refuses another profile's name but keeps its own in a new case`() = blocking<Unit> {
+        val profiles = repository()
+        val anna = (profiles.create("Anna") as ProfileResult.Done).profile
+
+        assertThat(profiles.rename(anna.id, "foyer")).isEqualTo(ProfileResult.NameTaken)
+        assertThat(profiles.rename(anna.id, "ANNA")).isInstanceOf(ProfileResult.Done::class.java)
+        assertThat(profiles.profiles.value.map { it.name }).containsExactly("Foyer", "ANNA").inOrder()
+    }
+
+    @Test
+    fun `an unchanged rename writes nothing, even for a Sync duplicate`() = blocking<Unit> {
+        val dao = FakeProfileDao().seed("foyer", 1)
+        dao.rows["a"] = ProfileEntity("a", "Zoé", 1, 2, 2, null)
+        dao.rows["b"] = ProfileEntity("b", "zoe", 2, 3, 3, null)
+        val profiles = repository(dao)
+        now = 9_000L
+
+        assertThat(profiles.rename("a", " Zoé ")).isInstanceOf(ProfileResult.Done::class.java)
+        assertThat(dao.rows.getValue("a").updatedAt).isEqualTo(2L)
+        // Its case or accents only: allowed although the duplicate reads the same.
+        assertThat(profiles.rename("a", "ZOÉ")).isInstanceOf(ProfileResult.Done::class.java)
+        assertThat(dao.rows.getValue("a").updatedAt).isEqualTo(9_000L)
+        assertThat(profiles.rename("a", "Foyer")).isEqualTo(ProfileResult.NameTaken)
+    }
+
+    @Test
+    fun `inner runs of spaces collapse, and count for the name taken`() = blocking<Unit> {
+        val profiles = repository()
+        val zoe = (profiles.create("Zoé  Martin") as ProfileResult.Done).profile
+
+        assertThat(zoe.name).isEqualTo("Zoé Martin")
+        assertThat(profiles.create("zoe martin")).isEqualTo(ProfileResult.NameTaken)
+        assertThat(profiles.create("Zoé \t Martin")).isEqualTo(ProfileResult.NameTaken)
+        assertThat(ProfileRepository.validName("  ")).isNull()
+    }
+
+    @Test
+    fun `the limit is checked before the name`() = blocking<Unit> {
+        val dao = FakeProfileDao()
+        (1..5).forEach { dao.seed("p$it", it.toLong()) }
+
+        assertThat(repository(dao).create("P1")).isEqualTo(ProfileResult.LimitReached)
+    }
+
+    @Test
     fun `a sixth live profile is refused, tombstones do not count`() = blocking<Unit> {
         val dao = FakeProfileDao().seed("foyer", 1).seed("gone", 2, deletedAt = 3)
         val profiles = repository(dao)

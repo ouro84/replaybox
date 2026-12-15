@@ -50,6 +50,19 @@ object Rb {
 
     val error = Color(0xFFFF9C8F)
 
+    /**
+     * Profil avatar plates (DESIGN.md « Avatar »), indexed by Profile.colorIndex: deep, low-chroma,
+     * never amber (One Amber Rule) nor coral (error). Paper White initial on each: Bleu nuit 8.1:1,
+     * Sarcelle 6.9:1, Indigo 8.4:1, Prune 8.3:1, Mousse 7.0:1.
+     */
+    val avatars = listOf(
+        Color(0xFF2F4A73),
+        Color(0xFF275C5A),
+        Color(0xFF4A3F78),
+        Color(0xFF6B3757),
+        Color(0xFF46592F),
+    )
+
     // Geometry (dp). Overscan-safe insets are 5 % of 960x540 on a TV; phones and tablets
     // have no overscan and take smaller margins (LocalInsets, mobile milestone PR iii).
     val safeHorizontal: Dp
