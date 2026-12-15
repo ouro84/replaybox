@@ -3,10 +3,12 @@ package com.replaybox.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -27,10 +29,10 @@ import com.replaybox.R
 internal data class DialogAction(val label: String, val onClick: () -> Unit)
 
 /**
- * Options dialog of an Épisode (DESIGN.md « Options dialogs »): a 440 dp Slate
- * Surface panel, the title in Rail Title, an optional Body Mist hint, then panel
- * buttons 24 dp below with « Annuler » first and focused. One action sits in a
- * row next to « Annuler »; more do not fit the 392 dp row and stack full width.
+ * Options dialog of an Épisode (DESIGN.md « Options dialogs »): a Slate Surface
+ * panel that hugs its content up to 440 dp, the title in Rail Title, an optional
+ * Body Mist hint, then panel buttons 24 dp below with « Annuler » first and focused.
+ * One action sits in a row next to « Annuler »; more stack, as wide as the widest.
  */
 @Composable
 internal fun ActionDialog(
@@ -46,7 +48,10 @@ internal fun ActionDialog(
     Dialog(onDismissRequest = onDismiss) { CompositionLocalProvider(LocalDensity provides density) {
         Column(
             Modifier
-                .textWidth(440.dp)
+                // Hug the content (« Quitter Replaybox ? » is short) but never pass 440 dp,
+                // where a long title wraps to its second line.
+                .widthIn(max = 440.dp * LocalTextRatio.current)
+                .width(IntrinsicSize.Max)
                 .background(Rb.surface, Rb.cardShape)
                 .padding(24.dp),
         ) {
