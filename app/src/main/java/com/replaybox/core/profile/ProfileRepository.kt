@@ -1,0 +1,153 @@
+package com.replaybox.core.profile
+
+import com.replaybox.core.data.ProfileEntity
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.UUID
+import kotlin.random.Random
+
+/** Outcome of a change to the Profiles; each refusal names its rule so the UI can word it. */
+sealed interface ProfileResult {
+    data class Done(val profile: Profile) : ProfileResult
+
+    /** Empty or longer than [Profiles.NAME_MAX_LENGTH] characters once trimmed. */
+    object InvalidName : ProfileResult
+
+    /** Already [Profiles.MAX_LIVE] live Profiles (or more, after a Sync merge). */
+    object LimitReached : ProfileResult
+
+    /** The last live Profile is never deleted. */
+    object LastProfile : ProfileResult
+
+    /** No live Profile has this id. */
+    object Unknown : ProfileResult
+}
+
+/**
+ * The household's Profiles (ROADMAP « Profils »): the live list, the current Profile of this
+ * device, and the rules to create (at most [Profiles.MAX_LIVE] live ones), rename, delete
+ * (never the last; a tombstone stays for the Sync) and switch.
+ *
+ * [currentProfile] and [profiles] start from a « Foyer » placeholder and fill on the first
+ * [load] (every operation loads first); a database with no live Profile (fresh install) gets
+ * « Foyer ». The current Profile is remembered per device by [selection], never synced, and
+ * falls back to « Foyer », then to the oldest live Profile.
+ */
+class ProfileRepository(
+    private val dao: ProfileDao,
+    private val selection: ProfileSelection,
+    private val clock: () -> Long = { System.currentTimeMillis() },
+    private val random: Random = Random.Default,
+    private val newId: () -> String = { UUID.randomUUID().toString() },
+) {
+    private val mutex = Mutex()
+    private var loaded = false
+
+    private val _profiles = MutableStateFlow<List<Profile>>(emptyList())
+    private val _current = MutableStateFlow(
+        Profile(selection.currentId() ?: Profiles.FOYER_ID, Profiles.DEFAULT_NAME, colorIndex = 0),
+    )
+
+    /** Live Profiles, oldest first. */
+    val profiles: StateFlow<List<Profile>> = _profiles.asStateFlow()
+
+    /** The Profile whose data the app shows on this device. */
+    val currentProfile: StateFlow<Profile> = _current.asStateFlow()
+
+    /** Reads the Profiles once (idempotent); creates « Foyer » when none is live. */
+    suspend fun load() {
+        mutex.withLock { ensureLoaded() }
+    }
+
+    /** The current Profile's id, after the first [load]. */
+    suspend fun currentId(): String {
+        load()
+        return _current.value.id
+    }
+
+    suspend fun create(name: String): ProfileResult = mutex.withLock {
+        ensureLoaded()
+        val clean = validName(name) ?: return@withLock ProfileResult.InvalidName
+        if (_profiles.value.size >= Profiles.MAX_LIVE) return@withLock ProfileResult.LimitReached
+        val now = clock()
+        val entity = ProfileEntity(newId(), clean, random.nextInt(Profiles.COLOR_COUNT), now, now)
+        dao.putProfile(entity)
+        refresh()
+        ProfileResult.Done(entity.toProfile())
+    }
+
+    suspend fun rename(id: String, name: String): ProfileResult = mutex.withLock {
+        ensureLoaded()
+        val clean = validName(name) ?: return@withLock ProfileResult.InvalidName
+        val entity = liveEntity(id) ?: return@withLock ProfileResult.Unknown
+        val renamed = entity.copy(name = clean, updatedAt = clock())
+        dao.putProfile(renamed)
+        refresh()
+        ProfileResult.Done(renamed.toProfile())
+    }
+
+    /**
+     * Deletes Profile [id]: a dated tombstone stays (the Sync deletes it elsewhere), its rows
+     * leave this device. Deleting the current Profile switches to « Foyer », else the oldest.
+     */
+    suspend fun delete(id: String): ProfileResult = mutex.withLock {
+        ensureLoaded()
+        val entity = liveEntity(id) ?: return@withLock ProfileResult.Unknown
+        if (_profiles.value.size <= 1) return@withLock ProfileResult.LastProfile
+        dao.deleteProfile(id, clock())
+        refresh()
+        if (selection.currentId() == id) selection.select(_current.value.id)
+        ProfileResult.Done(entity.toProfile())
+    }
+
+    /** Makes [id] the current Profile of this device. */
+    suspend fun switchTo(id: String): ProfileResult = mutex.withLock {
+        ensureLoaded()
+        val profile = _profiles.value.firstOrNull { it.id == id } ?: return@withLock ProfileResult.Unknown
+        selection.select(id)
+        _current.value = profile
+        ProfileResult.Done(profile)
+    }
+
+    private suspend fun ensureLoaded() {
+        if (loaded) return
+        refresh()
+        loaded = true
+    }
+
+    private suspend fun liveEntity(id: String): ProfileEntity? =
+        dao.profiles().firstOrNull { it.id == id && it.deletedAt == null }
+
+    private suspend fun refresh() {
+        var live = liveEntities()
+        if (live.isEmpty()) {
+            val now = clock()
+            dao.putProfile(
+                ProfileEntity(Profiles.FOYER_ID, Profiles.DEFAULT_NAME, random.nextInt(Profiles.COLOR_COUNT), now, now),
+            )
+            live = liveEntities()
+        }
+        val list = live.map { it.toProfile() }
+        _profiles.value = list
+        val stored = selection.currentId()
+        _current.value = list.firstOrNull { it.id == stored }
+            ?: list.firstOrNull { it.id == Profiles.FOYER_ID }
+            ?: list.first()
+    }
+
+    private suspend fun liveEntities(): List<ProfileEntity> =
+        dao.profiles().filter { it.deletedAt == null }.sortedWith(compareBy({ it.createdAt }, { it.id }))
+
+    companion object {
+        /** [name] trimmed when it has 1 to [Profiles.NAME_MAX_LENGTH] characters, else null. */
+        fun validName(name: String): String? {
+            val trimmed = name.trim()
+            return trimmed.takeIf { it.codePointCount(0, it.length) in 1..Profiles.NAME_MAX_LENGTH }
+        }
+    }
+}
+
+private fun ProfileEntity.toProfile() = Profile(id, name, colorIndex, createdAt)

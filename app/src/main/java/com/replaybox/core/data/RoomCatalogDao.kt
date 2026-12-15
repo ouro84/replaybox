@@ -10,6 +10,7 @@ import com.replaybox.core.model.Episode
 import com.replaybox.core.model.Genre
 import com.replaybox.core.model.Season
 import com.replaybox.core.model.Show
+import com.replaybox.core.profile.ProfileDao
 
 /** Generated Room layer — wrapped by [RoomCatalogDao]. */
 @Dao
@@ -122,6 +123,35 @@ interface RoomRawDao {
 
     @Query("SELECT * FROM up_next_dismissals WHERE profileId = :profileId AND deletedAt IS NULL")
     suspend fun dismissals(profileId: String): List<UpNextDismissalEntity>
+
+    // ---- Profiles ----
+
+    @Query("SELECT * FROM profiles")
+    suspend fun profiles(): List<ProfileEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertProfile(profile: ProfileEntity)
+
+    @Query("UPDATE profiles SET deletedAt = :at, updatedAt = :at WHERE id = :id")
+    suspend fun tombstoneProfile(id: String, at: Long)
+
+    @Query("DELETE FROM progress WHERE profileId = :profileId")
+    suspend fun clearProgressOf(profileId: String)
+
+    @Query("DELETE FROM favorites WHERE profileId = :profileId")
+    suspend fun clearFavoritesOf(profileId: String)
+
+    @Query("DELETE FROM up_next_dismissals WHERE profileId = :profileId")
+    suspend fun clearDismissalsOf(profileId: String)
+
+    @Query("DELETE FROM profile_settings WHERE profileId = :profileId")
+    suspend fun clearSettingsOf(profileId: String)
+
+    @Query("SELECT * FROM profile_settings WHERE profileId = :profileId")
+    suspend fun settings(profileId: String): ProfileSettingsEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSettings(settings: ProfileSettingsEntity)
 }
 
 /** Room implementation of the [CatalogDao] seam. */
@@ -256,4 +286,27 @@ class RoomCatalogDao(
 
     override suspend fun dismissals(profileId: String): Map<String, String> =
         raw.dismissals(profileId).associate { it.showId to it.episodeId }
+}
+
+/** Room implementation of the [ProfileDao] seam. */
+class RoomProfileDao(
+    private val db: ReplayboxDatabase,
+    private val raw: RoomRawDao,
+) : ProfileDao {
+
+    override suspend fun profiles(): List<ProfileEntity> = raw.profiles()
+
+    override suspend fun putProfile(profile: ProfileEntity) = raw.insertProfile(profile)
+
+    override suspend fun deleteProfile(id: String, at: Long) = db.withTransaction {
+        raw.tombstoneProfile(id, at)
+        raw.clearProgressOf(id)
+        raw.clearFavoritesOf(id)
+        raw.clearDismissalsOf(id)
+        raw.clearSettingsOf(id)
+    }
+
+    override suspend fun settings(profileId: String): ProfileSettingsEntity? = raw.settings(profileId)
+
+    override suspend fun putSettings(settings: ProfileSettingsEntity) = raw.insertSettings(settings)
 }

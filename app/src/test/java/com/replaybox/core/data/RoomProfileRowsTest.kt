@@ -21,6 +21,7 @@ class RoomProfileRowsTest {
         .allowMainThreadQueries()
         .build()
     private val dao = RoomCatalogDao(db, db.rawDao())
+    private val profiles = RoomProfileDao(db, db.rawDao())
 
     @After
     fun close() = db.close()
@@ -97,5 +98,40 @@ class RoomProfileRowsTest {
         dao.deleteProgress("zoe", "e1", at = 200)
         assertThat(dao.favoriteIds("anna")).containsExactly("s1")
         assertThat(dao.progress("anna", "e1")).isNotNull()
+    }
+
+    @Test
+    fun `deleting a profile keeps a dated tombstone and removes its rows only`() = runBlocking<Unit> {
+        profiles.putProfile(ProfileEntity("anna", "Anna", 2, createdAt = 10, updatedAt = 10))
+        profiles.putProfile(ProfileEntity("zoe", "Zoé", 3, createdAt = 20, updatedAt = 20))
+        for (id in listOf("anna", "zoe")) {
+            dao.putProgress(ProgressEntity(id, "e1", 754, 3600, updatedAt = 100))
+            dao.putFavorite(id, "s1", at = 100)
+            dao.putDismissal(id, "s2", "e9", at = 100)
+            profiles.putSettings(ProfileSettingsEntity(id, true, "FRENCH", "LARGE", "SEMI", null, 100))
+        }
+
+        profiles.deleteProfile("anna", at = 900)
+
+        assertThat(profiles.profiles().first { it.id == "anna" })
+            .isEqualTo(ProfileEntity("anna", "Anna", 2, createdAt = 10, updatedAt = 900, deletedAt = 900))
+        assertThat(row("SELECT COUNT(*) FROM progress WHERE profileId = 'anna'")).containsExactly(0L)
+        assertThat(row("SELECT COUNT(*) FROM favorites WHERE profileId = 'anna'")).containsExactly(0L)
+        assertThat(row("SELECT COUNT(*) FROM up_next_dismissals WHERE profileId = 'anna'")).containsExactly(0L)
+        assertThat(profiles.settings("anna")).isNull()
+        assertThat(dao.progress("zoe", "e1")).isNotNull()
+        assertThat(dao.favoriteIds("zoe")).containsExactly("s1")
+        assertThat(dao.dismissals("zoe")).containsExactly("s2", "e9")
+        assertThat(profiles.settings("zoe")).isNotNull()
+    }
+
+    @Test
+    fun `profile settings round-trip`() = runBlocking<Unit> {
+        val settings = ProfileSettingsEntity("anna", false, "HEARING_IMPAIRED", "XLARGE", "OUTLINE", "ORIGINAL", 100)
+
+        profiles.putSettings(settings)
+
+        assertThat(profiles.settings("anna")).isEqualTo(settings)
+        assertThat(profiles.settings("zoe")).isNull()
     }
 }
