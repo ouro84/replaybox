@@ -156,4 +156,28 @@
     <string name="account_error_service">%1$s ne répond pas comme prévu. Réessaie plus tard.</string>
     <string name="account_error_network">Connexion impossible : vérifie le réseau du boîtier.</string>
     <string name="player_error_m6_account">M6+ exige un compte connecté. Ouvre « Paramètres » puis « M6+ » pour te connecter.</string>
+    <!-- Profils (picker « Qui regarde ? », Paramètres > Profils, name entry) -->
+    <string name="profile_picker_title">Qui regarde ?</string>
+    <string name="profile_add">Ajouter</string>
+    <string name="profile_manage">Gérer les Profils</string>
+    <string name="profile_switch">%1$s, changer de Profil</string>
+    <string name="settings_profiles">Profils</string>
+    <plurals name="profile_count">
+        <item quantity="one">%1$d Profil</item>
+        <item quantity="many">%1$d Profils</item>
+        <item quantity="other">%1$d Profils</item>
+    </plurals>
+    <string name="profile_summary">%1$s · %2$s</string>
+    <string name="profile_current">Profil actuel</string>
+    <string name="profile_add_row">Ajouter un Profil</string>
+    <string name="profile_limit">%1$d Profils au plus. Supprime-en un pour en ajouter.</string>
+    <string name="profile_rename">Renommer</string>
+    <string name="profile_delete">Supprimer</string>
+    <string name="profile_delete_title">Supprimer le Profil %1$s ?</string>
+    <string name="profile_delete_hint">Sa Progression, ses épingles et ses réglages seront effacés de cet appareil.</string>
+    <string name="profile_new_title">Nouveau Profil</string>
+    <string name="profile_name_hint">Prénom ou surnom</string>
+    <string name="profile_save">Enregistrer</string>
+    <string name="profile_error_empty">Le nom ne peut pas être vide.</string>
+    <string name="profile_error_taken">Ce nom est déjà pris.</string>
 </resources>

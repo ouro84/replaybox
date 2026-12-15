@@ -81,13 +81,17 @@ class ProfileRepository(
         return _profiles.value.any { it.id == id }
     }
 
-    suspend fun create(name: String): ProfileResult = mutex.withLock {
+    /**
+     * Creates a Profile named [name] with avatar colour [colorIndex] (random by default; the name
+     * entry passes the one its preview already shows). It does not become the current one.
+     */
+    suspend fun create(name: String, colorIndex: Int = random.nextInt(Profiles.COLOR_COUNT)): ProfileResult = mutex.withLock {
         ensureLoaded()
         val clean = validName(name) ?: return@withLock ProfileResult.InvalidName
         if (_profiles.value.size >= Profiles.MAX_LIVE) return@withLock ProfileResult.LimitReached
         if (nameTaken(clean, exceptId = null)) return@withLock ProfileResult.NameTaken
         val now = clock()
-        val entity = ProfileEntity(newId(), clean, random.nextInt(Profiles.COLOR_COUNT), now, now)
+        val entity = ProfileEntity(newId(), clean, Math.floorMod(colorIndex, Profiles.COLOR_COUNT), now, now)
         dao.putProfile(entity)
         refresh()
         ProfileResult.Done(entity.toProfile())

@@ -100,6 +100,17 @@ class ProfileRepositoryTest {
     }
 
     @Test
+    fun `create keeps the colour the name entry previewed`() = blocking<Unit> {
+        val profiles = repository()
+
+        val anna = (profiles.create("Anna", colorIndex = 3) as ProfileResult.Done).profile
+        val zoe = (profiles.create("Zoé", colorIndex = 8) as ProfileResult.Done).profile
+
+        assertThat(anna.colorIndex).isEqualTo(3)
+        assertThat(zoe.colorIndex).isEqualTo(3)
+    }
+
+    @Test
     fun `a deleted profile's name is free again`() = blocking<Unit> {
         val dao = FakeProfileDao().seed("foyer", 1).seed("anna", 2, deletedAt = 3)
 
