@@ -330,6 +330,7 @@ class MainActivity : ComponentActivity() {
                                 if (picker == PickerOrigin.COLD_START) exitAsked = true else picker = null
                             },
                             backCloses = ProfileUi.backClosesPicker(picker),
+                            active = pickerVisible,
                         )
                     }
                 }

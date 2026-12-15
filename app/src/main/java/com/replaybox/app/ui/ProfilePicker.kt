@@ -76,6 +76,7 @@ fun ProfilePicker(
     onManage: () -> Unit,
     onBack: () -> Unit,
     backCloses: Boolean,
+    active: Boolean,
 ) {
     // The focus trap below also holds a programmatic request from the screen underneath: release
     // focus before handing over, or Home (or the screen back on top) cannot take it while the
@@ -86,7 +87,8 @@ fun ProfilePicker(
         focusManager.clearFocus(force = true)
         action()
     }
-    BackHandler { if (backCloses) release(onBack) else onBack() }
+    // Off while it fades out under « Nouveau Profil »: Back there belongs to that screen.
+    BackHandler(enabled = active) { if (backCloses) release(onBack) else onBack() }
     val canAdd = ProfileUi.canAdd(profiles.size)
     val keys = profiles.map { it.id } + listOfNotNull(ProfileUi.ADD.takeIf { canAdd })
     val stay: () -> Boolean = { true }
