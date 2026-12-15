@@ -37,6 +37,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.widget.doAfterTextChanged
@@ -316,7 +319,10 @@ private fun NameError(message: NameMessage?) {
         style = RbType.body,
         color = Rb.error,
         maxLines = 2,
-        modifier = Modifier.padding(top = 14.dp),
+        // TalkBack reads the message as it appears, the focus staying on the keyboard.
+        modifier = Modifier
+            .padding(top = 14.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
 

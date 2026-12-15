@@ -55,7 +55,9 @@ import com.replaybox.core.profile.Profile
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextOverflow
 
 enum class RailDestination { HOME, GENRES, SEARCH, SETTINGS }
@@ -288,7 +290,11 @@ private fun RailAvatar(profile: Profile, expanded: Boolean, onClick: () -> Unit)
             .height(item)
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick)
-            .semantics(mergeDescendants = true) { contentDescription = description },
+            // One spoken label, « Zoé, changer de Profil », whether the name shows or not.
+            .clearAndSetSemantics {
+                contentDescription = description
+                role = Role.Button
+            },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ProfileAvatar(

@@ -37,17 +37,17 @@ Profil.
 
 ## Tasks
 
-1. [ ] Plan (this file).
-2. [ ] TDD `NameTaken` in `ProfileRepository` (create, rename, own name, accents, case).
-3. [ ] TDD `ProfileUi` rules and `NameKeyboard`.
-4. [ ] Strings (French, tutoiement, glossary « Profil »).
-5. [ ] Avatar + DESIGN.md colours (contrast computed).
-6. [ ] Picker overlay + MainActivity wiring + Home reset on switch.
-7. [ ] Rail avatar.
-8. [ ] Paramètres 6 rows + scroll; Profils page; Options and delete dialogs.
-9. [ ] Name entry (box keyboard with accents; mobile EditText).
-10. [ ] DESIGN.md component specs + 5 Focus checklist rows (« AVD »).
-11. [ ] Gate: `./gradlew --no-daemon testDebugUnitTest assembleDebug`.
-12. [ ] AVD `replaybox_tablet` pass (25 min budget, lock file).
-13. [ ] impeccable critique/audit pass, then polish pass; fixes.
-14. [ ] Push, PR against `main` (stacked on PR B).
+1. [x] Plan (this file).
+2. [x] TDD `NameTaken` in `ProfileRepository` (create, rename, own name, accents, case).
+3. [x] TDD `ProfileUi` rules and `NameKeyboard`.
+4. [x] Strings (French, tutoiement, glossary « Profil »).
+5. [x] Avatar + DESIGN.md colours (contrast computed).
+6. [x] Picker overlay + MainActivity wiring + Home reset on switch.
+7. [x] Rail avatar.
+8. [x] Paramètres 6 rows + scroll; Profils page; Options and delete dialogs.
+9. [x] Name entry (box keyboard with accents; mobile EditText).
+10. [x] DESIGN.md component specs + 5 Focus checklist rows (« AVD »).
+11. [x] Gate: `./gradlew --no-daemon testDebugUnitTest assembleDebug`.
+12. [x] AVD `replaybox_tablet` pass (25 min budget, lock file).
+13. [x] impeccable critique/audit pass, then polish pass; fixes.
+14. [x] Push, PR against `main` (stacked on PR B).

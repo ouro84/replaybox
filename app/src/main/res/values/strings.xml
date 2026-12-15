@@ -176,7 +176,6 @@
     <string name="profile_delete_title">Supprimer le Profil %1$s ?</string>
     <string name="profile_delete_hint">Sa Progression, ses épingles et ses réglages seront effacés de cet appareil.</string>
     <string name="profile_new_title">Nouveau Profil</string>
-    <string name="profile_name_hint">Prénom ou surnom</string>
     <string name="profile_save">Enregistrer</string>
     <string name="profile_error_empty">Le nom ne peut pas être vide.</string>
     <string name="profile_error_taken">Ce nom est déjà pris.</string>

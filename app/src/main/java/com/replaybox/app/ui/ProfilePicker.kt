@@ -6,6 +6,7 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +35,7 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.replaybox.R
 import com.replaybox.core.profile.Profile
@@ -77,7 +79,7 @@ fun ProfilePicker(
     val canAdd = ProfileUi.canAdd(profiles.size)
     val keys = profiles.map { it.id } + listOfNotNull(ProfileUi.ADD.takeIf { canAdd })
     val stay: () -> Boolean = { true }
-    Box(
+    BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .background(Rb.ground)
@@ -86,6 +88,9 @@ fun ProfilePicker(
             .focusGroup(),
         contentAlignment = Alignment.Center,
     ) {
+        // Six 120 dp tiles need 820 dp: a narrower landscape phone shrinks them all alike.
+        val gaps = Rb.cardGap * (keys.size - 1)
+        val tile = minOf(AVATAR_LARGE, (maxWidth - Rb.safeHorizontal * 2 - gaps) / keys.size.coerceAtLeast(1))
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(R.string.profile_picker_title), style = RbType.display, color = Rb.text)
             Row(
@@ -97,6 +102,7 @@ fun ProfilePicker(
                     key(profile.id) {
                         PickerTile(
                             label = profile.name,
+                            size = tile,
                             requester = state.requester(profile.id),
                             modifier = Modifier.dpad(
                                 left = if (index == 0) stay else null,
@@ -105,17 +111,18 @@ fun ProfilePicker(
                             ),
                             onFocused = { state.focusKey = profile.id },
                             onClick = { release { onPick(profile) } },
-                        ) { ProfileAvatar(profile.name, profile.colorIndex, AVATAR_LARGE) }
+                        ) { ProfileAvatar(profile.name, profile.colorIndex, tile) }
                     }
                 }
                 if (canAdd) {
                     PickerTile(
                         label = stringResource(R.string.profile_add),
+                        size = tile,
                         requester = state.requester(ProfileUi.ADD),
                         modifier = Modifier.dpad(left = if (profiles.isEmpty()) stay else null, right = stay, up = stay),
                         onFocused = { state.focusKey = ProfileUi.ADD },
                         onClick = { release(onAdd) },
-                    ) { AddAvatar(AVATAR_LARGE) }
+                    ) { AddAvatar(tile) }
                 }
             }
             PanelButton(
@@ -142,6 +149,7 @@ fun ProfilePicker(
 @Composable
 private fun PickerTile(
     label: String,
+    size: Dp,
     requester: FocusRequester,
     modifier: Modifier,
     onFocused: () -> Unit,
@@ -152,7 +160,7 @@ private fun PickerTile(
     val scale = focusScale(focused)
     Column(
         modifier = modifier
-            .width(AVATAR_LARGE)
+            .width(size)
             .focusRequester(requester)
             .onFocusChanged {
                 focused = it.isFocused

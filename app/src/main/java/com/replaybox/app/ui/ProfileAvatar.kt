@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -24,7 +25,7 @@ internal val AVATAR_SMALL = 48.dp
 /**
  * A Profil's avatar (DESIGN.md « Avatar »): the first letter of its name in Paper White on its
  * palette colour ([Rb.avatars]). Square with the card corners, or [round] in the nav rail. The
- * letter is Display on the large avatar and Rail Title on the small one; decorative for TalkBack
+ * letter is Display on the picker and name entry avatars and Rail Title on the small one; decorative for TalkBack
  * (the name is always written next to it).
  */
 @Composable
@@ -43,7 +44,9 @@ internal fun ProfileAvatar(
     ) {
         Text(
             text = ProfileUi.initial(name),
-            style = if (size >= AVATAR_LARGE) RbType.display else RbType.railTitle,
+            // Decorative: TalkBack reads the name next to it, never the letter alone.
+            modifier = Modifier.clearAndSetSemantics { },
+            style = if (size > AVATAR_SMALL) RbType.display else RbType.railTitle,
             color = Rb.text,
             maxLines = 1,
         )
@@ -61,7 +64,7 @@ internal fun AddAvatar(size: Dp, modifier: Modifier = Modifier, plate: Color = R
             Icons.Filled.Add,
             contentDescription = null,
             tint = Rb.textSecondary,
-            modifier = Modifier.size(if (size >= AVATAR_LARGE) 48.dp else 24.dp),
+            modifier = Modifier.size(if (size > AVATAR_SMALL) 48.dp else 24.dp),
         )
     }
 }
