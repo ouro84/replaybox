@@ -595,101 +595,98 @@ Implémentation (`app.update`) :
 ## Google (Synchro)
 
 Connexion à un compte Google par foyer et fichier unique dans le dossier caché `appDataFolder` du
-Drive de l'utilisateur (ADR 0003). Code : `core.google` (`GoogleAccount`, `DriveAppDataClient`).
-Scope unique : `https://www.googleapis.com/auth/drive.appdata`. Aucune bibliothèque cliente Google :
-OAuth et Drive REST v3 en OkHttp ; seul le téléphone utilise Play services (`play-services-auth`).
+Drive de l'utilisateur (ADR 0003). Code : `core.google` (`GoogleAccount`, `AccountPicker`,
+`DriveAppDataClient`). Scope unique : `https://www.googleapis.com/auth/drive.appdata`. La connexion
+passe par le **sélecteur de compte de Play services sur tous les appareils, box comprise** (décision
+d'Arnaud du 2026-12-15, Q26), avec le même compte Google sur la box et le téléphone. OAuth (révocation)
+et Drive REST v3 en OkHttp, sans bibliothèque cliente Google.
 
-Statut des mesures : **mesuré** = appelé le 2026-12-15 avec le client TV d'Arnaud ; **documenté,
-pas encore mesuré** = forme tirée de la documentation Google (fixture écrite à la main, valeurs
-`FAKE-…`), à mesurer à la première connexion sur un appareil (il faut un utilisateur connecté).
+Statut des mesures : **mesuré** = appelé le 2026-12-15 ; **documenté, pas encore mesuré** = forme
+tirée de la documentation Google (fixture écrite à la main, valeurs `FAKE-…`), à mesurer à la première
+connexion sur un appareil (il faut un utilisateur connecté).
 
-### Identifiants OAuth
+### Pourquoi pas le device flow (code sur la box)
 
-- Box : client « TVs and Limited Input devices ». ID et secret lus au build dans les propriétés
-  Gradle `replaybox.oauth.tvClientId` / `replaybox.oauth.tvClientSecret` (fichier
-  `%USERPROFILE%\.gradle\gradle.properties` d'Arnaud, jamais dans le repo, jamais en log) →
-  `BuildConfig.GOOGLE_TV_CLIENT_ID` / `GOOGLE_TV_CLIENT_SECRET`. Absents (CI, clone) : chaînes
-  vides, le build passe, `GoogleAccount.syncAvailable == false` et l'UI masque la Synchro.
-- Téléphone : client Android (package `com.replaybox` + SHA-1 de la clé de release), sans secret,
-  via `Identity.getAuthorizationClient` de `play-services-auth` **20.7.0** — première version qui
-  l'expose (absente de 20.6.0, vérifié dans les AAR de Google Maven). Ses dépendances
-  (fragment 1.0.0, play-services-base 18.0.1) passent avec compileSdk 33 / AGP 7.4.2 ; 21.6.0+
-  tirent kotlinx-coroutines 1.8.0 et kotlin-stdlib 1.8.21, évitées.
+Mesuré le 2026-12-15 avec le client « TVs and Limited Input devices » d'Arnaud :
+`POST https://oauth2.googleapis.com/device/code` (`client_id`, `scope=…/drive.appdata`) répond 400
+`{"error":"invalid_scope","error_description":"Invalid device flow scope:
+https://www.googleapis.com/auth/drive.appdata"}` (fixture `google_device_code_invalid_scope.json`).
+Même refus pour l'alias `drive.appfolder` et pour `drive.appdata drive.file`. Acceptés : `drive.file`,
+`openid`, `email` (200 `{device_code, user_code: AAA-AAA-AAAA, expires_in: 1800, interval: 5,
+verification_url: "https://www.google.com/device"}`). La page Google « OAuth 2.0 for TV and
+Limited-Input Device Applications » liste pourtant `drive.appdata` parmi les scopes permis, et l'ADR
+0003 s'appuie dessus. Le device flow est donc retiré de l'app : plus de client TV, plus de secret dans
+l'APK ; les propriétés Gradle `replaybox.oauth.tvClientId` / `tvClientSecret` ne servent plus.
 
-### Device flow (box)
+### Sélecteur de compte (box et téléphone)
 
-1. `POST https://oauth2.googleapis.com/device/code`, formulaire `client_id`, `scope`.
-   **Mesuré** : 200 `{device_code, user_code, expires_in: 1800, interval: 5, verification_url:
-   "https://www.google.com/device"}` (Google écrit `verification_url`, la RFC 8628
-   `verification_uri` : les deux sont lus). `user_code` de forme `AAA-AAA-AAAA` (12 caractères),
-   `device_code` de 87 caractères. Fixture `google_device_code.json` (codes remplacés).
-2. **Mesuré : `drive.appdata` est refusé** — 400 `{"error":"invalid_scope","error_description":
-   "Invalid device flow scope: https://www.googleapis.com/auth/drive.appdata"}` (fixture
-   `google_device_code_invalid_scope.json`), alors que la page Google « OAuth 2.0 for TV and
-   Limited-Input Device Applications » le liste parmi les scopes permis. Même refus pour l'alias
-   `drive.appfolder` et pour `drive.appdata drive.file`. Acceptés : `drive.file`, `openid`, `email`.
-   Mappé sur `GoogleFailure.SCOPE_REJECTED`. **Bloquant pour la connexion de la box** tant qu'Arnaud
-   n'a pas tranché (voir la PR E).
-3. Sondage : `POST https://oauth2.googleapis.com/token`, formulaire `client_id`, `client_secret`,
-   `device_code`, `grant_type=urn:ietf:params:oauth:grant-type:device_code`. Documenté, pas encore
-   mesuré :
-   - attendre `interval` secondes **avant** chaque sondage ;
-   - 428 `authorization_pending` → resonder ; 403 `slow_down` → +5 s sur tous les sondages suivants
-     (RFC 8628 §3.5) ; 403 `access_denied` → `DENIED` ; `expired_token` (RFC 8628, absent de la page
-     Google) ou 400 `invalid_grant` → `EXPIRED` ; échéance `expires_in` atteinte sans réponse →
-     `EXPIRED` sans sonder de nouveau ; 5xx / 429 / coupure réseau → resonder (3 coupures d'affilée →
-     `OFFLINE`) ; 401 `invalid_client` et autres → `SERVICE` ;
-   - 200 `{access_token, expires_in, refresh_token, scope, token_type: "Bearer"}` (« refresh tokens
-     are always returned for devices »).
-   Fixtures `google_token_{device_granted,authorization_pending,slow_down,access_denied,
-   expired_token,invalid_grant,invalid_client}.json`.
-4. Rafraîchissement : même URL, `client_id`, `client_secret`, `refresh_token`,
-   `grant_type=refresh_token` → 200 sans `refresh_token` (`google_token_refreshed.json`) ;
-   400 `invalid_grant` (révoqué, expiré, mot de passe changé) → `NEEDS_SIGN_IN`, le refresh token est
-   effacé et l'état passe à « reconnexion nécessaire » (l'e-mail est gardé). Documenté, pas encore
-   mesuré.
+- `play-services-auth` **20.7.0** : première version avec `Identity.getAuthorizationClient`,
+  `AuthorizationRequest` et `AuthorizationResult.getAccessToken()` (absents de 20.6.0, vérifié dans les
+  AAR de Google Maven). Dépendances (fragment 1.0.0, play-services-base 18.0.1) compatibles compileSdk 33
+  / AGP 7.4.2 ; 21.6.0+ tirent kotlinx-coroutines 1.8.0 et kotlin-stdlib 1.8.21, évitées.
+- Client OAuth **Android** du projet Google Cloud (package `com.replaybox` + SHA-1 de la clé de
+  signature), sans secret. Un APK signé par une clé sans client correspondant échoue avec
+  `DEVELOPER_ERROR` (10) → `SERVICE`.
+- **API 26-27** : ces appareils lisent la signature v2, celle de l'ancienne clé debug (rotation v3 à
+  partir de l'API 28, voir « Releases ») ; Play services y voit le SHA-1 de l'ancienne clé. La Synchro y
+  demande un second client Android pour ce SHA-1. De même, un build debug sans le kit de signature
+  (CI, clone) est signé par la clé debug locale, sans client correspondant : pas de connexion possible.
+- Disponibilité : `GoogleApiAvailability.isGooglePlayServicesAvailable` ; tout autre code que `SUCCESS`
+  (1 absent, 2 trop ancien, 3 désactivé, 9 invalide, 16 API indisponible, 18 mise à jour en cours…)
+  → `PLAY_SERVICES_UNAVAILABLE` et `syncAvailable == false` (l'UI masque la Synchro). Un
+  `ApiException` `API_NOT_CONNECTED` (17), `SERVICE_DISABLED` ou `SERVICE_VERSION_UPDATE_REQUIRED` donne
+  la même erreur.
+- Connexion : `authorize(AuthorizationRequest(scopes = [drive.appdata]))` → jeton d'accès directement si
+  un compte a déjà consenti, sinon `PendingIntent` à lancer (sélecteur + consentement), puis
+  `getAuthorizationResultFromIntent`. Un accord dont `grantedScopes` n'a pas `drive.appdata` (case
+  décochée) est refusé (`DENIED`).
+- Renouvellement : silencieux, **épinglé au compte choisi** (`setAccount(Account(e-mail, "com.google"))`)
+  pour qu'un appareil à plusieurs comptes Google ne change pas de compte ni ne redemande ; après
+  `GoogleAuthUtil.clearToken` du jeton refusé sur un 401. Une réponse « consentement nécessaire » au
+  renouvellement → « reconnexion nécessaire ». Durée de vie non fournie par Play services : renouvelé
+  après 30 min.
 
-### Sélecteur de compte (téléphone)
-
-`AuthorizationClient.authorize(AuthorizationRequest(scopes = [drive.appdata]))` : jeton d'accès
-directement si l'utilisateur a déjà consenti, sinon `PendingIntent` à lancer (sélecteur + consentement),
-puis `getAuthorizationResultFromIntent`. Pas de refresh token côté app : Play services garde l'accord ;
-le jeton est redemandé en silence (après `GoogleAuthUtil.clearToken` sur un 401). Durée de vie non
-fournie : renouvelé après 30 min. Non mesuré (rien sur un appareil dans cette PR).
+Non mesuré : rien n'a tourné sur un appareil dans la PR E.
 
 ### Jetons
 
-- Refresh token (box) : `EncryptedSharedPreferences` `replaybox_google_sync` (clé maître Keystore
-  AES256-GCM), avec la méthode de connexion, l'e-mail et l'indicateur « reconnexion nécessaire ».
-- Jeton d'accès : en mémoire seulement, avec son expiration ; renouvelé 60 s avant, ou sur un 401.
-- Jamais en log : `toString` des types qui les portent les masque, les messages d'erreur portent
-  l'étape et le statut HTTP seulement.
+- Play services garde l'accord ; Replaybox n'a **aucun refresh token**. `EncryptedSharedPreferences`
+  `replaybox_google_sync` (clé maître Keystore AES256-GCM, écritures `commit()` hors thread principal)
+  garde « connecté », l'e-mail et l'indicateur « reconnexion nécessaire ». Fichier illisible (clé
+  Keystore perdue) = déconnecté.
+- Jeton d'accès : en mémoire seulement, horloge monotone ; renouvelé 60 s avant l'échéance, ou sur un
+  401. Plusieurs 401 simultanés avec le même jeton ne le renouvellent qu'une fois.
+- Jamais en log : `toString` des types qui portent jeton, e-mail, corps HTTP ou contenu synchronisé les
+  masque ; les messages d'erreur portent l'étape et le statut HTTP seulement.
 
 ### E-mail du compte
 
+Celui que donne Play services (`toGoogleSignInAccount().email`), sinon
 `GET https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)` — `about.get` accepte le
-scope `drive.appdata` (liste des scopes de la méthode) : l'e-mail s'affiche **sans** ajouter `openid
-email`. Lu une fois à la connexion ; en échec, connecté sans e-mail. Documenté, pas encore mesuré
-(`google_drive_about.json`).
+scope `drive.appdata` : l'e-mail s'affiche **sans** ajouter `openid email`. Lu une fois à la connexion,
+après l'enregistrement de celle-ci ; en échec, connecté sans e-mail (et sans épinglage du compte).
+Documenté, pas encore mesuré (`google_drive_about.json`).
 
 ### Déconnexion
 
-`POST https://oauth2.googleapis.com/revoke`, formulaire `token=<refresh token>` (box) ou `<jeton
-d'accès>` (téléphone, révoque l'accord ; puis `GoogleAuthUtil.clearToken`). 200 = révoqué ; 400 = déjà
-invalide, traité comme révoqué. La déconnexion locale a toujours lieu (données locales gardées) ;
-hors réseau, le résultat le signale. Documenté, pas encore mesuré.
+`POST https://oauth2.googleapis.com/revoke`, formulaire `token=<jeton d'accès>` (révoque l'accord de
+Replaybox pour ce compte), puis `GoogleAuthUtil.clearToken`. Sans jeton en mémoire, Play services en
+redonne un en silence. 200 = révoqué ; 400 = déjà invalide, traité comme révoqué. La déconnexion locale
+a toujours lieu (données locales gardées) ; si la révocation n'a pas pu partir (hors réseau, pas de
+jeton), le résultat le signale. Documenté, pas encore mesuré.
 
 ### Drive REST v3 (`appDataFolder`)
 
-Tout appel porte `Authorization: Bearer <jeton>` ; un 401 force un rafraîchissement et un seul nouvel
-essai, un second 401 → `NEEDS_SIGN_IN`. Documenté, pas encore mesuré.
+Tout appel porte `Authorization: Bearer <jeton>` ; un 401 rend le jeton refusé pour un plus récent et
+réessaie une fois ; un second 401, ou un 403 `insufficientPermissions` / `authError`, passe le compte
+en « reconnexion nécessaire » (`NEEDS_SIGN_IN`). Documenté, pas encore mesuré.
 
 | Opération | Requête |
 |---|---|
-| Trouver | `GET /drive/v3/files?spaces=appDataFolder&q=name = 'replaybox-sync.json' and trashed = false&orderBy=createdTime&fields=files(id,name,version,modifiedTime,createdTime)&pageSize=10` — la copie la plus ancienne gagne (deux appareils peuvent créer chacun la leur) |
+| Trouver | `GET /drive/v3/files?spaces=appDataFolder&q=name = 'replaybox-sync.json' and trashed = false&orderBy=createdTime&fields=nextPageToken,files(id,name,version,modifiedTime,createdTime)&pageSize=100`, pages suivies par `pageToken` — la copie la plus ancienne gagne |
 | Métadonnées | `GET /drive/v3/files/{id}?fields=id,name,version,modifiedTime` |
 | Contenu | `GET /drive/v3/files/{id}?alt=media` (après les métadonnées) |
-| Créer | `POST /upload/drive/v3/files?uploadType=multipart&fields=…`, `multipart/related` : `{"name":"replaybox-sync.json","parents":["appDataFolder"],"mimeType":"application/json"}` puis le contenu JSON |
+| Créer | `POST /upload/drive/v3/files?uploadType=multipart&fields=…`, `multipart/related` : `{"name":"replaybox-sync.json","parents":["appDataFolder"],"mimeType":"application/json"}` puis le contenu JSON ; puis relecture de la liste : si une copie plus ancienne existe (autre appareil plus rapide), la nôtre est effacée et la création répond `CONFLICT` (télécharger la plus ancienne, fusionner, mettre à jour) |
 | Mettre à jour | `PATCH /upload/drive/v3/files/{id}?uploadType=media&fields=…`, corps JSON |
 | Effacer | `DELETE /drive/v3/files/{id}` (204) pour chaque copie ; un 404 compte comme déjà effacé |
 
@@ -698,11 +695,12 @@ number for the file », change à chaque écriture. **Pas de précondition d'éc
 `If-Match` documenté sur `files.update`) : la mise à jour conditionnelle relit `version` puis écrit,
 et répond `CONFLICT` si elle a bougé ; la fenêtre entre les deux appels reste ouverte.
 
-Erreurs (`{"error":{"code","message","errors":[{"domain","reason"}]}}`) : 403 `userRateLimitExceeded`,
-`rateLimitExceeded`, `dailyLimitExceeded`, `quotaExceeded`, `storageQuotaExceeded` et 429 / 5xx →
-`RETRY_LATER` ; 403 `insufficientPermissions` / `authError` → `NEEDS_SIGN_IN` ; 404 → `NOT_FOUND` ;
-coupure réseau → `OFFLINE` ; le reste → `SERVICE`. Fixtures `google_drive_{files_list,files_list_empty,
-file,about,error_rate_limit,error_storage_quota,error_insufficient_scopes,error_auth,error_not_found}.json`.
+Erreurs (`{"error":{"code","message","errors":[{"domain","reason"}]}}`) : 403 `storageQuotaExceeded` →
+`DRIVE_FULL` ; 403 `userRateLimitExceeded`, `rateLimitExceeded`, `dailyLimitExceeded`, `quotaExceeded`
+et 408 / 429 / 5xx → `RETRY_LATER` ; 403 `insufficientPermissions` / `authError` → `NEEDS_SIGN_IN` ;
+404 → `NOT_FOUND` ; coupure réseau → `OFFLINE` ; le reste → `SERVICE`. Fixtures
+`google_drive_{files_list,files_list_empty,files_list_page1,files_list_page2,files_list_other_first,file,
+about,error_rate_limit,error_storage_quota,error_insufficient_scopes,error_auth,error_not_found}.json`.
 
 ## Releases
 

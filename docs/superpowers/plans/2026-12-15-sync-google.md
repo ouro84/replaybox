@@ -89,3 +89,19 @@ Package `com.replaybox.core.google`:
   `GoogleAuthUtil.clearToken`; thin, behind the `PhoneAuthorizer` seam tested with a fake.
 - [x] **7. SPEC « Google (Synchro) »** with endpoints, parameters, polling rules, error mapping, measured vs documented,
   fixture paths; `ReplayboxApplication.googleAccount`. Gate, push, PR.
+
+## Update after review and owner decision Q26 (2026-12-15)
+
+- **Q26:** the account picker (`AuthorizationClient`, drive.appdata) is used everywhere, box included; the device
+  flow is removed (Google refuses drive.appdata to it). No TV client id / secret in `BuildConfig` any more; the
+  `replaybox.oauth.*` properties are unused. `syncAvailable` = Play services available. Neutral names:
+  `signIn` / `completeSignIn` / `SignInStep`, `AccountPicker` / `PlayServicesAccountPicker` / `PickerAuthorization`.
+  Only the measured `google_device_code_invalid_scope.json` fixture stays, as the reason, in SPEC.
+- **Review fixes:** Drive refusing the grant (second 401, 403 scope) moves the account to `NeedsSignIn`
+  (`AccessTokens.markNeedsSignIn`); a 401 hands back the refused token so concurrent 401s renew once; silent
+  renewal pinned to the signed-in account (`setAccount`); `create()` settles a racing duplicate (deletes its own
+  newer copy, answers `CONFLICT`); `PLAY_SERVICES_UNAVAILABLE`; picker sign-out reports a revocation that could not
+  happen; store writes `commit()`, unreadable store = signed out; sign-in saved before the e-mail is read
+  (NonCancellable); grant without drive.appdata refused; `files.list` paginated; 408 → `RETRY_LATER`,
+  `storageQuotaExceeded` → `DRIVE_FULL`; `toString` redaction of tokens, e-mails, HTTP bodies and sync text;
+  SPEC note on API 26-27 (legacy debug certificate). The release-script OAuth check is moot (no build input left).

@@ -42,8 +42,12 @@ OAuth ») :
 1. **TV et appareils à saisie limitée**, nommé « Replaybox TV ». Il sert à la connexion par code sur la
    box. Google affiche un ID client et un code secret : garde-les dans ton gestionnaire de mots de
    passe et ne les colle pas dans le chat. On décidera dans la PR de connexion comment le build les lit.
+   **Plus utilisé depuis le 2026-12-15** : Google refuse le scope `drive.appdata` à la connexion par
+   code (mesure dans `SPEC.md` « Google (Synchro) ») ; la box utilise aussi le sélecteur de compte. Le
+   client peut être supprimé, et les propriétés `replaybox.oauth.*` de ton `gradle.properties` aussi.
 2. **Android**, nommé « Replaybox Android » : package `com.replaybox`, empreinte SHA-1 ci-dessus. Il
-   sert au sélecteur de compte du téléphone.
+   sert au sélecteur de compte, sur la box et le téléphone. Les appareils en Android 8.0 / 8.1 (API
+   26-27) voient l'ancienne clé debug : pour eux, un second client Android avec le SHA-1 de cette clé.
 
 ## 4. Passage « En production »
 
