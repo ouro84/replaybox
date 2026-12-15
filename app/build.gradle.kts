@@ -37,9 +37,9 @@ android {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // V1: release is signed with the debug keystore of the release machine
-            // (~/.android/debug.keystore) so it updates a sideloaded debug build and
-            // vice versa — same certificate on the box, no secret in the repo.
+            // Signed by the debug keystore of the machine (~/.android/debug.keystore),
+            // then re-signed with the release key and its rotation lineage when the
+            // signing kit is configured (see "Release signing" below).
             signingConfig = signingConfigs.getByName("debug")
         }
     }
@@ -62,6 +62,78 @@ android {
     if (healthCheck) {
         sourceSets.getByName("test").java.srcDir("src/healthCheck/java")
     }
+}
+
+// Release signing (SPEC "Releases"). The kit lives outside the repo, in
+// %USERPROFILE%\.replaybox\signing\ (created by scripts/create-signing-key.ps1),
+// and is described by the replaybox.signing.* properties of
+// %USERPROFILE%\.gradle\gradle.properties. When it is configured, the debug and
+// release APKs are re-signed by apksigner: v2 by the legacy debug key (devices on
+// API 26-27 and every build installed before the rotation), v3 by the release key
+// for API 28+, linked by the lineage so installed builds update in place. Without
+// the kit (CI, fresh clones) the APKs keep the plain debug signature.
+// -Preplaybox.signing.required (scripts/release.ps1) turns a missing kit into an error.
+val signingKitProperties = listOf("legacyKeystore", "legacyPassword", "releaseKeystore", "releasePassword", "lineage")
+val signingKit: Map<String, String> = signingKitProperties
+    .mapNotNull { name -> providers.gradleProperty("replaybox.signing.$name").orNull?.let { name to it } }
+    .toMap()
+if (signingKit.isNotEmpty() && signingKit.size < signingKitProperties.size) {
+    val missing = (signingKitProperties - signingKit.keys).joinToString { "replaybox.signing.$it" }
+    throw GradleException("Incomplete signing kit, missing: $missing")
+}
+if (signingKit.isEmpty() && providers.gradleProperty("replaybox.signing.required").isPresent) {
+    throw GradleException(
+        "Signing kit not configured (replaybox.signing.* properties absent): a public release is never " +
+            "signed with the debug key. Run scripts/create-signing-key.ps1 first."
+    )
+}
+
+if (signingKit.isNotEmpty()) {
+    // Build-tools 33's apksigner defaults the rotation to API 33 (v3.1): pin it to 28 so
+    // API 28-32 devices (the API 30 box) move to the release key too.
+    val apksignerJar = android.sdkDirectory.resolve("build-tools/33.0.0/lib/apksigner.jar")
+    val legacyKeystore = file(signingKit.getValue("legacyKeystore"))
+    val releaseKeystore = file(signingKit.getValue("releaseKeystore"))
+    val lineage = file(signingKit.getValue("lineage"))
+    val minSdk = android.defaultConfig.minSdk.toString()
+    listOf(apksignerJar, legacyKeystore, releaseKeystore, lineage).forEach {
+        if (!it.isFile) throw GradleException("Signing kit file not found: $it")
+    }
+
+    tasks.withType<com.android.build.gradle.tasks.PackageAndroidArtifact>()
+        .matching { it.name == "packageDebug" || it.name == "packageRelease" }
+        .configureEach {
+            // Kit files only: passwords never enter task inputs nor the build cache key.
+            inputs.files(legacyKeystore, releaseKeystore, lineage).withPropertyName("signingKit")
+            doLast {
+                outputDirectory.get().asFile.listFiles { f -> f.extension == "apk" }.orEmpty().forEach { apk ->
+                    val signed = File(temporaryDir, apk.name)
+                    project.javaexec {
+                        classpath(apksignerJar)
+                        mainClass.set("com.android.apksigner.ApkSignerTool")
+                        // Passwords reach apksigner through its environment, never its command line.
+                        environment("REPLAYBOX_LEGACY_PASSWORD", signingKit.getValue("legacyPassword"))
+                        environment("REPLAYBOX_RELEASE_PASSWORD", signingKit.getValue("releasePassword"))
+                        args(
+                            "sign",
+                            "--ks", legacyKeystore, "--ks-key-alias", "androiddebugkey",
+                            "--ks-pass", "env:REPLAYBOX_LEGACY_PASSWORD",
+                            "--next-signer",
+                            "--ks", releaseKeystore, "--ks-key-alias", "replaybox",
+                            "--ks-pass", "env:REPLAYBOX_RELEASE_PASSWORD",
+                            "--lineage", lineage,
+                            "--min-sdk-version", minSdk,
+                            "--rotation-min-sdk-version", "28",
+                            "--v4-signing-enabled", "false",
+                            "--out", signed, apk,
+                        )
+                    }
+                    signed.copyTo(apk, overwrite = true)
+                    signed.delete()
+                    logger.lifecycle("Re-signed ${apk.name} with the release key and its lineage")
+                }
+            }
+        }
 }
 
 tasks.withType<Test>().configureEach {

@@ -601,11 +601,24 @@ stade — décision du 06/11) : tests + `assembleDebug assembleRelease`, tag ann
 Release avec deux assets `replaybox-X.Y.Z-release.apk` (celui que l'auto-update télécharge) et
 `replaybox-X.Y.Z-debug.apk`. `-DryRun` construit sans taguer ni publier.
 
-Signature V1 : la build `release` est signée avec le keystore debug de la machine de release
-(`~/.android/debug.keystore`), le même certificat que les APK debug déjà installés sur la box —
-debug et release se mettent à jour l'une l'autre, aucun secret dans le repo. Passer à un keystore
-release dédié casserait la mise à jour en place (désinstallation requise une fois) : à décider
-avant toute distribution hors de la box.
+Signature (depuis 1.1.0) : clé de release avec rotation APK Signature Scheme v3 depuis la clé debug
+qui signait jusqu'à 1.0.1, pour que les appareils installés se mettent à jour sans désinstaller. Le
+kit vit hors du repo, dans `%USERPROFILE%\.replaybox\signing\` : `replaybox-release.jks` (alias
+`replaybox`, RSA 4096), `debug-legacy.keystore` (copie de `~/.android/debug.keystore`, alias
+`androiddebugkey`, gardée pour toujours) et `replaybox.lineage` (`apksigner rotate`). Le
+propriétaire le crée une fois avec `scripts/create-signing-key.ps1`, qui ajoute les propriétés
+Gradle `replaybox.signing.{legacyKeystore,legacyPassword,releaseKeystore,releasePassword,lineage}`
+à `%USERPROFILE%\.gradle\gradle.properties` (jamais commitées) ; le kit se sauvegarde chiffré hors
+de la machine, sa perte rend toute mise à jour impossible.
+
+Avec ces propriétés, `packageDebug` et `packageRelease` re-signent l'APK avec l'`apksigner` des
+build-tools 33.0.0 : v2 par la clé debug (API 26-27), v3 par la clé de release avec la lineage
+(`--rotation-min-sdk-version 28`, sinon la rotation ne viserait que l'API 33+ et la box API 30
+resterait sur l'ancienne clé). Debug et release portent donc la même signature et se mettent à jour
+l'une l'autre. Sans ces propriétés (CI, clone neuf), les APK gardent la signature debug de la
+machine. `release.ps1` passe `-Preplaybox.signing.required` (build en échec sans kit : une release
+publique n'est jamais signée par la clé debug) et vérifie les deux APK (`apksigner verify`, v2 et v3
+valides, lineage à deux certificats) avant de taguer.
 
 ## CI
 
