@@ -1,6 +1,7 @@
 package com.replaybox.core.profile
 
 import com.replaybox.core.data.ProfileEntity
+import com.replaybox.core.model.Titles
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,6 +16,12 @@ sealed interface ProfileResult {
 
     /** Empty or longer than [Profiles.NAME_MAX_LENGTH] characters once trimmed. */
     object InvalidName : ProfileResult
+
+    /**
+     * Another live Profile already has this name, case and accents ignored ([Titles.normalize]).
+     * Only this device's own changes are checked: a Sync merge may still bring a duplicate.
+     */
+    object NameTaken : ProfileResult
 
     /** Already [Profiles.MAX_LIVE] live Profiles (or more, after a Sync merge). */
     object LimitReached : ProfileResult
@@ -78,6 +85,7 @@ class ProfileRepository(
         ensureLoaded()
         val clean = validName(name) ?: return@withLock ProfileResult.InvalidName
         if (_profiles.value.size >= Profiles.MAX_LIVE) return@withLock ProfileResult.LimitReached
+        if (nameTaken(clean, exceptId = null)) return@withLock ProfileResult.NameTaken
         val now = clock()
         val entity = ProfileEntity(newId(), clean, random.nextInt(Profiles.COLOR_COUNT), now, now)
         dao.putProfile(entity)
@@ -89,6 +97,7 @@ class ProfileRepository(
         ensureLoaded()
         val clean = validName(name) ?: return@withLock ProfileResult.InvalidName
         val entity = liveEntity(id) ?: return@withLock ProfileResult.Unknown
+        if (nameTaken(clean, exceptId = id)) return@withLock ProfileResult.NameTaken
         val renamed = entity.copy(name = clean, updatedAt = clock())
         dao.putProfile(renamed)
         refresh()
@@ -123,6 +132,12 @@ class ProfileRepository(
         if (loaded) return
         refresh()
         loaded = true
+    }
+
+    /** True when a live Profile other than [exceptId] is named [name], case and accents ignored. */
+    private fun nameTaken(name: String, exceptId: String?): Boolean {
+        val wanted = Titles.normalize(name)
+        return _profiles.value.any { it.id != exceptId && Titles.normalize(it.name) == wanted }
     }
 
     private suspend fun liveEntity(id: String): ProfileEntity? =
