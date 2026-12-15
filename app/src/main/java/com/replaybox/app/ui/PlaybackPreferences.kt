@@ -3,6 +3,7 @@ package com.replaybox.app.ui
 import android.content.Context
 import androidx.media3.common.C
 import androidx.media3.common.TrackSelectionParameters
+import com.replaybox.app.profile.ProfileSettingsStore
 
 /**
  * What the player remembers between Épisodes: the audio kind (Q3), the quality
@@ -74,31 +75,51 @@ interface PlaybackPreferenceStore {
     fun save(preferences: PlaybackPreferences)
 }
 
-/** Device-local, plain SharedPreferences: nothing sensitive in here. */
-class SharedPrefsPlaybackPreferenceStore(context: Context) : PlaybackPreferenceStore {
+/** The max quality: device-wide, never per Profile (glossary « Profil »). */
+interface QualityCapStore {
+    fun load(): Int?
+    fun save(maxHeight: Int?)
+}
+
+/** Device-local, plain SharedPreferences (`playback` file, key `max_height` as in 1.0): nothing sensitive. */
+class SharedPrefsQualityCapStore(context: Context) : QualityCapStore {
     private val prefs = context.getSharedPreferences("playback", Context.MODE_PRIVATE)
 
-    override fun load(): PlaybackPreferences =
-        PlaybackPreferences.decode(
-            prefs.getString(KEY_AUDIO, null),
-            prefs.getInt(KEY_HEIGHT, -1),
-            prefs.getBoolean(KEY_SUBTITLES_ON, true),
-            prefs.getString(KEY_SUBTITLE_KIND, null),
-        )
+    override fun load(): Int? = PlaybackPreferences.decode(audio = null, maxHeight = prefs.getInt(KEY_HEIGHT, -1)).maxHeight
 
-    override fun save(preferences: PlaybackPreferences) {
-        prefs.edit()
-            .putString(KEY_AUDIO, preferences.encodeAudio())
-            .putInt(KEY_HEIGHT, preferences.encodeHeight())
-            .putBoolean(KEY_SUBTITLES_ON, preferences.subtitlesOn)
-            .putString(KEY_SUBTITLE_KIND, preferences.encodeSubtitleKind())
-            .apply()
+    override fun save(maxHeight: Int?) {
+        prefs.edit().putInt(KEY_HEIGHT, PlaybackPreferences(maxHeight = maxHeight).encodeHeight()).apply()
     }
 
     private companion object {
-        const val KEY_AUDIO = "audio"
         const val KEY_HEIGHT = "max_height"
-        const val KEY_SUBTITLES_ON = "subtitles_on"
-        const val KEY_SUBTITLE_KIND = "subtitle_kind"
+    }
+}
+
+/**
+ * The player's memory split by scope: audio kind and subtitles (on/off, kind) belong to the
+ * current Profile ([ProfileSettingsStore], live across a switch); the quality cap stays
+ * device-wide ([QualityCapStore]).
+ */
+class ProfilePlaybackPreferenceStore(
+    private val settings: ProfileSettingsStore,
+    private val quality: QualityCapStore,
+) : PlaybackPreferenceStore {
+
+    override fun load(): PlaybackPreferences {
+        val current = settings.settings.value
+        return PlaybackPreferences(
+            audio = current.audio,
+            maxHeight = quality.load(),
+            subtitlesOn = current.subtitlesOn,
+            subtitleKind = current.subtitleKind,
+        )
+    }
+
+    override fun save(preferences: PlaybackPreferences) {
+        quality.save(preferences.maxHeight)
+        settings.update {
+            it.copy(audio = preferences.audio, subtitlesOn = preferences.subtitlesOn, subtitleKind = preferences.subtitleKind)
+        }
     }
 }

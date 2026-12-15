@@ -26,6 +26,16 @@ import com.replaybox.core.data.CatalogStore
 import com.replaybox.core.data.ProgressRecorder
 import com.replaybox.core.data.ReplayboxDatabase
 import com.replaybox.core.data.RoomCatalogDao
+import com.replaybox.core.data.RoomProfileDao
+import com.replaybox.core.profile.ProfileDao
+import com.replaybox.core.profile.ProfileRepository
+import com.replaybox.core.profile.SharedPrefsProfileSelection
+import com.replaybox.app.profile.LegacySettingsImport
+import com.replaybox.app.profile.ProfileSettingsStore
+import com.replaybox.app.ui.SharedPrefsQualityCapStore
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import com.replaybox.provider.m6.M6Auth
 import com.replaybox.provider.tf1.Tf1Auth
 import java.util.UUID
@@ -35,6 +45,7 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        startProfiles()
     }
 
     /** Coil defaults (memory + disk cache honouring HTTP headers); debug builds log image timings. */
@@ -83,21 +94,48 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         /** Last night's CI check, from the public `status` branch (SPEC §Health-check). */
         val ciHealth: CiHealthSource by lazy { CiHealthSource() }
 
-        /** Room-backed catalog cache (ADR 0002): catalogue cache-first, Flux live. */
-        val catalog: CatalogStore by lazy { CatalogStore(catalogDao()) }
+        /** Room-backed catalog cache (ADR 0002): catalogue cache-first, Flux live; Progress, pins and dismissals of the current Profile. */
+        val catalog: CatalogStore by lazy { CatalogStore(catalogDao(), currentProfileId = { profiles.currentId() }) }
+
+        private val profileDao: ProfileDao by lazy { RoomProfileDao(database, database.rawDao()) }
+
+        /** The household's Profiles and this device's current one (ROADMAP « Profils »). */
+        val profiles: ProfileRepository by lazy { ProfileRepository(profileDao, SharedPrefsProfileSelection(instance)) }
+
+        /**
+         * The current Profile's subtitles and audio. Nothing loads before the Profiles are read
+         * and the 1.0 settings imported into « Foyer » (once).
+         */
+        private val profileSettings: ProfileSettingsStore by lazy {
+            ProfileSettingsStore(profileDao, profiles.currentProfile, appScope) {
+                profiles.load()
+                LegacySettingsImport(instance, profileDao).run()
+            }
+        }
+
+        /**
+         * Starts the Profile settings load at launch, long before the player reads them
+         * synchronously, and reloads every screen keyed on the catalog when the Profile changes.
+         */
+        private fun startProfiles() {
+            profileSettings
+            appScope.launch {
+                profiles.currentProfile.map { it.id }.distinctUntilChanged().drop(1).collect { catalog.profileSwitched() }
+            }
+        }
 
         private fun catalogDao(): CatalogDao = RoomCatalogDao(database, database.rawDao())
 
         private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-        /** Remembered audio kind and quality cap (decision Q3). */
-        /** Subtitle legibility (Paramètres > Sous-titres), observed live by the player. */
+        /** Subtitle legibility of the current Profile (Paramètres > Sous-titres), observed live by the player. */
         val subtitleStyle: com.replaybox.app.ui.SubtitleStyleStore by lazy {
-            com.replaybox.app.ui.SharedPrefsSubtitleStyleStore(instance)
+            com.replaybox.app.ui.ProfileSubtitleStyleStore(profileSettings)
         }
 
+        /** Remembered audio kind and subtitles (current Profile) and quality cap (device-wide), decision Q3. */
         val playbackPreferences: com.replaybox.app.ui.PlaybackPreferenceStore by lazy {
-            com.replaybox.app.ui.SharedPrefsPlaybackPreferenceStore(instance)
+            com.replaybox.app.ui.ProfilePlaybackPreferenceStore(profileSettings, SharedPrefsQualityCapStore(instance))
         }
 
         /** Playhead writes that outlive the player screen (see ProgressRecorder). */
