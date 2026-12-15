@@ -68,24 +68,24 @@ Package `com.replaybox.core.google`:
 
 ## Tasks
 
-- [ ] **1. Build config and dependency.** `buildConfigField`s `GOOGLE_TV_CLIENT_ID` / `GOOGLE_TV_CLIENT_SECRET` from
+- [x] **1. Build config and dependency.** `buildConfigField`s `GOOGLE_TV_CLIENT_ID` / `GOOGLE_TV_CLIENT_SECRET` from
   the Gradle properties (empty when absent, values escaped), `play-services-auth:20.7.0`. Gate builds.
-- [ ] **2. Results and OAuth wire format (TDD).** `GoogleResult`, `GoogleOAuthApi` request builders (device code,
+- [x] **2. Results and OAuth wire format (TDD).** `GoogleResult`, `GoogleOAuthApi` request builders (device code,
   device token poll, refresh, revoke) and parsers; fixtures: measured device code + invalid_scope, documented token
   answers (granted, refresh, authorization_pending, slow_down, access_denied, expired_token, invalid_grant).
-- [ ] **3. Device flow polling (TDD).** `DeviceFlow.await`: waits `interval`, pending → poll again, `slow_down` → +5 s
+- [x] **3. Device flow polling (TDD).** `DeviceFlow.await`: waits `interval`, pending → poll again, `slow_down` → +5 s
   for every later poll, `access_denied` → `DENIED`, `expired_token` / deadline (`expires_in`) → `EXPIRED`, success →
   `TokenGrant`, IOException → `OFFLINE`, 5xx → keep polling until the deadline. Virtual time (`runTest`).
-- [ ] **4. Token store and session (TDD).** `GoogleTokenStore` (interface; `EncryptedGoogleTokenStore`, its own
+- [x] **4. Token store and session (TDD).** `GoogleTokenStore` (interface; `EncryptedGoogleTokenStore`, its own
   encrypted file `replaybox_google_sync`): refresh token, method, email. `GoogleAccount`: access token in memory with
   expiry (60 s margin), refresh on demand (device: token endpoint; phone: silent `authorize`), `invalid_grant` →
   `NeedsSignIn` and stored token dropped, sign-out revokes then clears (revoke failure still signs out), email from
   `about`.
-- [ ] **5. Drive client (TDD).** Request building (URLs, `spaces=appDataFolder`, `q`, `fields`, multipart create with
+- [x] **5. Drive client (TDD).** Request building (URLs, `spaces=appDataFolder`, `q`, `fields`, multipart create with
   `parents: ["appDataFolder"]`, media PATCH, DELETE) and parsing; 401 → one forced refresh then `NEEDS_SIGN_IN`;
   403 rate / quota and 429 / 5xx → `RETRY_LATER`; 403 auth → `NEEDS_SIGN_IN`; 404 → `NOT_FOUND`; IOException →
   `OFFLINE`; `update(expectedVersion)` mismatch → `CONFLICT`.
-- [ ] **6. Phone authorizer.** `PlayServicesPhoneAuthorizer` over `AuthorizationClient` (20.7.0), revoke then
+- [x] **6. Phone authorizer.** `PlayServicesPhoneAuthorizer` over `AuthorizationClient` (20.7.0), revoke then
   `GoogleAuthUtil.clearToken`; thin, behind the `PhoneAuthorizer` seam tested with a fake.
-- [ ] **7. SPEC « Google (Synchro) »** with endpoints, parameters, polling rules, error mapping, measured vs documented,
+- [x] **7. SPEC « Google (Synchro) »** with endpoints, parameters, polling rules, error mapping, measured vs documented,
   fixture paths; `ReplayboxApplication.googleAccount`. Gate, push, PR.
