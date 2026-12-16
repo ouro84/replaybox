@@ -47,7 +47,12 @@ import com.replaybox.core.profile.ProfileDao
 import com.replaybox.core.profile.ProfileRepository
 import com.replaybox.core.profile.SharedPrefsProfileSelection
 import com.replaybox.core.sync.RoomSyncStore
+import com.replaybox.core.sync.SyncCodec
+import com.replaybox.core.sync.SyncOrchestrator
+import com.replaybox.core.sync.SyncTrigger
 import com.replaybox.core.sync.Syncer
+import com.replaybox.app.sync.SharedPrefsSyncStatusStore
+import com.replaybox.app.sync.watchSyncedTables
 import com.replaybox.app.profile.LegacySettingsImport
 import com.replaybox.app.profile.ProfileSettingsStore
 import com.replaybox.app.ui.SharedPrefsQualityCapStore
@@ -73,6 +78,7 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         super.onCreate()
         startHandoff()
         startProfiles()
+        startSync()
     }
 
     /** Coil defaults (memory + disk cache honouring HTTP headers); debug builds log image timings. */
@@ -263,6 +269,39 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
                     catalog.syncApplied()
                 },
             )
+        }
+
+        /**
+         * Runs the Synchro (SPEC « Synchro : déclencheurs et écran »): read, merge and write the Drive
+         * file when the app comes to the foreground, after local writes (debounced), after the player,
+         * and on « Synchroniser maintenant ». Paramètres > Synchronisation shows its state.
+         */
+        val syncOrchestrator: SyncOrchestrator by lazy {
+            SyncOrchestrator(
+                scope = appScope,
+                account = { googleAccount.state },
+                drive = { googleDrive },
+                merge = { remote, serverNow -> sync.sync(remote, serverNow) },
+                localDocument = { SyncCodec.encode(snapshotStore.snapshot()) },
+                status = SharedPrefsSyncStatusStore(instance),
+                // After the local handoff gate (SPEC « Transfert local »), then the Profiles.
+                ready = {
+                    awaitHandoff()
+                    profiles.load()
+                },
+                log = { Log.i("Sync", it) },
+            )
+        }
+
+        /** This device's rows for the orchestrator's « changed since the last Sync? » check (no listener). */
+        private val snapshotStore: RoomSyncStore by lazy { RoomSyncStore(database, database.rawDao()) }
+
+        /** Starts the Synchro off the main thread: the account's first read goes to the Keystore. */
+        private fun startSync() {
+            syncOrchestrator.start()
+            appScope.launch {
+                watchSyncedTables(database) { syncOrchestrator.request(SyncTrigger.LOCAL_CHANGE) }
+            }
         }
 
         private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

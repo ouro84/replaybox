@@ -125,6 +125,11 @@ fun PlayerScreen(
     var state by remember { mutableStateOf<PlayerState>(PlayerState.Resolving) }
     var attempt by remember { mutableStateOf(0) }
     val recovery = remember { PlaybackRecovery() }
+    // No Synchro while the player is on screen (it writes Progression every few seconds); leaving it syncs.
+    DisposableEffect(Unit) {
+        ReplayboxApplication.syncOrchestrator.setPlaying(true)
+        onDispose { ReplayboxApplication.syncOrchestrator.setPlaying(false) }
+    }
 
     // Épisode suivant, looked up while the Flux resolves and plays (the next Saison's
     // Épisodes load now), so the panel never waits on the network. Needs the Programme.

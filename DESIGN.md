@@ -523,6 +523,8 @@ Every screen's initial focus, Back target and focus on return, checked on the Bb
 | Name entry | Key « A » | Leaves without saving (picker on « + », or the Profils page) | — |
 | Delete confirm | « Annuler » | Closes, focus on the row | The Profil row below the deleted one, else the one above |
 | Sous-titres | Saved size | Paramètres | — |
+| Synchronisation (code, AVD) | First button: « Se connecter avec Google », « Synchroniser maintenant » or « Se reconnecter »; none without Play services | Paramètres, on « Synchronisation » | Back from the account picker: the page's first button for its new state |
+| Clear confirm (code) | « Annuler » | Closes, focus on « Effacer les données synchronisées » | « Effacer les données synchronisées » |
 | Provider page | « Se connecter » | Paramètres | — |
 | À propos | The single button | Paramètres | — |
 | Moved screen (com.replaybox, code) | « Ouvrir la nouvelle Replaybox » | Leaves the app | — |
@@ -531,10 +533,10 @@ Every screen's initial focus, Back target and focus on return, checked on the Bb
 ### Paramètres
 Verified on the Bbox (2026-11-07). One list, one level of pages; Back from a page lands on the row that opened it.
 
-**List.** Title « Paramètres » in Display Compact at 104 dp, then 600 dp rows, 12 dp apart, in this order: « Sous-titres », « Profils », the Providers (TF1+, France TV, M6+), then « À propos ». Five 72 dp rows end on the 27 dp bottom safe edge, so the six rows scroll, on the box too: focus brings each row into view, and each row keeps half the gap above and below inside its focus target so the ring never touches the edge.
+**List.** Title « Paramètres » in Display Compact at 104 dp, then 600 dp rows, 12 dp apart, in this order: « Sous-titres », « Profils », « Synchronisation », the Providers (TF1+, France TV, M6+), then « À propos ». Five 72 dp rows end on the 27 dp bottom safe edge, so the seven rows scroll, on the box too: focus brings each row into view, and each row keeps half the gap above and below inside its focus target so the ring never touches the edge.
 - **Row:** slate-surface plate with 10 dp corners, 24 x 12 dp padding. Title in Rail Title, one summary line in Meta Mist (ellipsis after one line). Provider rows end with the Santé badge, 16 dp after the text.
 - **Focus:** raised-slate plate plus the white ring 3 dp outside (`focusRing`), no scale, since rows are wide.
-- **Summaries:** « Grand · fond semi-opaque » for « Sous-titres »; « <Profil actuel> · 3 Profils » for « Profils »; « Connecté : <e-mail> », « Non connecté » or « Sans compte » for a Provider; « Version 0.4.0 » for « À propos », or « Version 0.4.0 · mise à jour 0.5.0 prête » once one is downloaded.
+- **Summaries:** « Grand · fond semi-opaque » for « Sous-titres »; « <Profil actuel> · 3 Profils » for « Profils »; « Désactivée », the Google e-mail (« Activée » without one), « <e-mail> · en pause », « Indisponible sur cet appareil », or in Soft Coral « Reconnexion nécessaire » / « <e-mail> · à vérifier » (a problem the user must act on; offline is not one) for « Synchronisation »; « Connecté : <e-mail> », « Non connecté » or « Sans compte » for a Provider; « Version 0.4.0 » for « À propos », or « Version 0.4.0 · mise à jour 0.5.0 prête » once one is downloaded.
 - **Initial focus:** the first row; after Back, the row that opened the page.
 
 **Sous-titres.** Title in Display Compact, a 400 x 225 dp preview (10 dp corners), then two choice rows 14 dp apart: « Taille du texte » (Normal, Grand, Très grand) and « Fond du texte » (Contour, Semi-opaque, Opaque). Each row is a 180 dp Body Strong Mist label plus panel buttons; the saved choice carries a check, never colour alone. Initial focus: the saved size.
@@ -547,6 +549,14 @@ Verified on the Bbox (2026-11-07). One list, one level of pages; Back from a pag
 **Provider page.** Title (the Provider name) in Display Compact, the Santé badge 12 dp below, then two Body Mist lines in a 720 dp column: « Vérification de cette nuit : … » and « Sur cette box : … », dated « le 07/11 à 21:02 ». Then, 28 dp below, the account form when the Provider needs one. The page scrolls when the form and the keyboard need room.
 
 **Account form.** Rail Title « Connexion <Provider> », the account state in Body Strong, a Meta Mist hint, two 540 x 52 dp fields (raised slate, 8 dp corners, ring on focus), then panel buttons « Se connecter » and, when signed in, « Se déconnecter ». The initial focus is « Se connecter », never a field, so reading the Santé does not raise the keyboard. UP/DOWN leave a field instead of moving its cursor. Errors read in Body Soft Coral, in French; the English exception text stays in the logs and the Santé line.
+
+**Synchronisation.** Laid out like a Provider page: title in Display Compact, then a 720 dp text column (lines 8 dp apart), then panel buttons 24 dp below, 12 dp apart. It never shows a system notification: its alerts live on this page and on the Paramètres row summary.
+- *Signed out:* « Retrouve tes Profils… » in Body Paper White, the first-connection line (nothing is erased) in Body Mist, the privacy line (hidden Drive folder, TF1+ and M6+ accounts stay on the device) in Meta Mist, then « Se connecter avec Google », the initial focus. It opens the Play services account picker, box included; backing out of it reads « Connexion annulée. » in Body Mist.
+- *Signed in:* « Compte : <e-mail> » in Body Strong, the problem in Body Soft Coral when there is one, then the « when » line in Body Mist (« Synchronisé à l'instant. », « Synchronisé il y a 5 minutes. », « … il y a 3 heures. », « Synchronisé le 07/11 à 21:02. », « Synchronisation en cours… », « Première Synchro en cours… », « Pas encore synchronisé. », or the pause line after a clear). Buttons « Synchroniser maintenant » (initial focus) and « Se déconnecter ». 32 dp below, a Meta Mist line on what clearing does and the panel button « Effacer les données synchronisées ».
+- *Clear confirm:* the Options dialog: « Effacer les données synchronisées ? », hint « La copie de ton Google Drive est supprimée. Cet appareil garde ses données. », « Annuler » (initial focus) and « Effacer » in one row. Focus returns to « Effacer les données synchronisées ».
+- *Reconnection needed:* the account line, « Google demande de te reconnecter… » in Body Soft Coral, « Se reconnecter » (initial focus) and « Se déconnecter ».
+- *No Play services:* one Body Mist line giving the reason, no button; Back leaves.
+- While an action runs, « Chargement… » in Body Mist under the text; a second press does nothing.
 
 **À propos.** Title in Display Compact, the logo (see Logo), « Version X.Y.Z » in Body Strong, one status line in Body Mist, then one panel button, which is the initial focus:
 - « Rechercher une mise à jour » runs the GitHub check; the status reads « Recherche en cours… », then « Tu as la dernière version. » or « Impossible de vérifier les mises à jour. Vérifie la connexion. ».

@@ -702,6 +702,60 @@ et 408 / 429 / 5xx → `RETRY_LATER` ; 403 `insufficientPermissions` / `authErro
 `google_drive_{files_list,files_list_empty,files_list_page1,files_list_page2,files_list_other_first,file,
 about,error_rate_limit,error_storage_quota,error_insufficient_scopes,error_auth,error_not_found}.json`.
 
+Heure du serveur : l'en-tête `Date` de la dernière réponse Drive, plus le temps écoulé depuis (horloge
+monotone), sert de `serverNow` au contrôle d'horloge de la fusion (`DriveAppDataClient.serverTime()`).
+
+### Synchro : déclencheurs et écran
+
+Code : `core.sync.SyncOrchestrator` (une instance, `ReplayboxApplication.syncOrchestrator`, sur le scope
+IO de l'app). Une Synchro = trouver le fichier, le télécharger, fusionner (`Syncer.sync(texte,
+serverNow)`), écrire le résultat s'il diffère. Une seule à la fois ; les demandes reçues pendant qu'une
+tourne se regroupent en **une** Synchro de plus.
+
+| Déclencheur | Quand |
+|---|---|
+| Premier plan | `MainActivity.onStart` : démarrage à froid et chaque retour. La première attend la lecture des Profils (donc le transfert local quand il existe). |
+| Écriture locale | Invalidation Room de `profiles`, `profile_settings`, `progress`, `favorites`, `up_next_dismissals` ; 30 s après la dernière. Sautée sans réseau si le document de l'appareil est celui laissé par la dernière Synchro (les écritures de la Synchro elle-même reviennent par là). |
+| Lecteur | Rien tant que le lecteur est à l'écran (il écrit la Progression toutes les quelques secondes) ; en le quittant, une Synchro 2 s plus tard. |
+| Connexion | Juste après « Se connecter avec Google » ou « Se reconnecter » (première connexion : la fusion n'efface rien). |
+| Fusion périmée | `Merged.stale` (une écriture locale est arrivée pendant la fusion) : une Synchro 5 s plus tard. |
+| Manuel | « Synchroniser maintenant ». |
+
+Pas de tâche de fond quand l'app ne tourne pas (pas de WorkManager).
+
+Transport : pas de fichier → `sync(null)` puis `create` ; `CONFLICT` à la création (un autre appareil a
+créé le sien avant) → on recommence (télécharger la copie la plus ancienne, fusionner, `update`).
+Fichier trouvé → `download`, fusion, `update(id, texte, version lue)` ; `CONFLICT` (écrit entre-temps)
+ou `NOT_FOUND` (effacé ailleurs entre-temps) → on recommence. 4 passes au plus, puis « réessaie plus
+tard ».
+
+Jamais d'écriture dans Drive après `RemoteTooNew`, `RemoteUnreadable` ou `ClockSuspect` ; pas de nouvel
+essai automatique non plus (le déclencheur suivant réessaie). `OFFLINE`, `RETRY_LATER`, `SERVICE` et les
+conflits à répétition : nouvel essai après 30 s, puis 1 min, 2 min… jusqu'à 30 min, remis à zéro par un
+succès ; le premier plan et « Synchroniser maintenant » essaient tout de suite, une écriture locale
+attend l'essai prévu. Les écritures locales sont déjà dans Room : rien ne se perd, la Synchro suivante
+les envoie. `DRIVE_FULL`, `NEEDS_SIGN_IN`, `PLAY_SERVICES_UNAVAILABLE` : affichés, sans essai
+automatique.
+
+Déconnexion pendant une Synchro : elle est annulée (une fusion est une transaction Room, appliquée
+entière ou pas du tout) et aucune écriture Drive ne part une fois déconnecté. Se déconnecter garde les
+données locales et oublie l'heure de la dernière Synchro.
+
+« Effacer les données synchronisées » : confirmation, puis `clear()` supprime toutes les copies. Cet
+appareil met alors sa Synchro **en pause** (il réécrirait aussitôt ses données) jusqu'à « Synchroniser
+maintenant », qui repart de ses données : c'est aussi la sortie de `RemoteUnreadable`. Les autres
+appareils connectés réécrivent les leurs à leur prochaine Synchro. Données locales gardées.
+
+État gardé : SharedPreferences `replaybox_sync` (`last_sync_at`, `paused`) ; le problème en cours reste
+en mémoire (la Synchro suivante le retrouve). L'UI ne lit que `SyncOrchestrator.state` : le compte
+Google (lecture Keystore) n'est touché que hors du thread principal.
+
+Écran Paramètres > Synchronisation (DESIGN.md « Paramètres ») : déconnecté, ce que fait la Synchro et
+« Se connecter avec Google » ; connecté, le compte, « Synchronisé il y a … » ou le problème, « Synchroniser
+maintenant », « Se déconnecter », « Effacer les données synchronisées » ; reconnexion nécessaire,
+« Se reconnecter » ; sans Play services, la raison seule. Pas d'alerte système : tout reste dans
+Paramètres.
+
 ## Releases
 
 Version unique : `replaybox.version=X.Y.Z` dans `gradle.properties` (semver, chaque partie 0..99) ;
