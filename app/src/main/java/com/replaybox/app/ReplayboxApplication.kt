@@ -27,9 +27,8 @@ import com.replaybox.core.account.StoredCredentials
 import com.replaybox.core.handoff.HandoffExport
 import com.replaybox.core.handoff.HandoffGate
 import com.replaybox.core.handoff.HandoffImport
-import com.replaybox.core.handoff.HandoffOutcome
+import com.replaybox.core.handoff.HandoffNotice
 import com.replaybox.core.handoff.HandoffPackages
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import com.replaybox.core.google.DriveAppDataClient
 import com.replaybox.core.google.EncryptedGoogleTokenStore
@@ -140,7 +139,7 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
          */
         private fun startHandoff() {
             if (instance.packageName == HandoffPackages.OLD) {
-                handoffGate = HandoffGate(CompletableDeferred(HandoffOutcome.SAME_PACKAGE), abandon = { true }, timeoutMs = 0)
+                handoffGate = HandoffGate.opened()
                 return
             }
             val import = HandoffImport(

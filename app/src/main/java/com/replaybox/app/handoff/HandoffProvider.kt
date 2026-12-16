@@ -69,15 +69,14 @@ class HandoffProvider : ContentProvider() {
         val export = exporter()
         val (read, write) = ParcelFileDescriptor.createReliablePipe()
         thread(name = "handoff-export") {
-            try {
-                val bytes = HandoffCodec.encode(runBlocking { export.payload() }).toByteArray(Charsets.UTF_8)
-                ParcelFileDescriptor.AutoCloseOutputStream(write).use { it.write(bytes) }
-                Log.i(TAG, "served")
-            } catch (error: Exception) {
-                // The class only: a message could quote a value.
-                Log.w(TAG, "export failed: ${error.javaClass.simpleName}")
-                runCatching { write.closeWithError("export failed") }
-            }
+            val served = serve(
+                payload = export::payload,
+                out = FileOutputStream(write.fileDescriptor),
+                close = write::close,
+                closeWithError = { runCatching { write.closeWithError(it) } },
+                log = { Log.i(TAG, it) },
+            )
+            if (served) Log.i(TAG, "served")
         }
         return read
     }
@@ -94,7 +93,42 @@ class HandoffProvider : ContentProvider() {
     override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<String>?): Int =
         throw UnsupportedOperationException("read only")
 
-    private companion object {
-        const val TAG = "Handoff"
+    internal companion object {
+        private const val TAG = "Handoff"
+
+        /**
+         * Writes the encoded payload to [out], then [close]: the reader sees a normal end only after
+         * the whole payload. Any failure, building or writing, ends with [closeWithError] instead,
+         * so the reader's `checkError()` throws: never a short payload taken as the whole one.
+         * The bytes are zeroed once written. [log] gets the class of a failure only.
+         */
+        fun serve(
+            payload: suspend () -> HandoffPayload,
+            out: OutputStream,
+            close: () -> Unit,
+            closeWithError: (String) -> Unit,
+            log: (String) -> Unit,
+        ): Boolean {
+            val bytes = try {
+                HandoffCodec.encode(runBlocking { payload() }).toByteArray(Charsets.UTF_8)
+            } catch (error: Exception) {
+                // The class only: a message could quote a value.
+                log("export failed: ${error.javaClass.simpleName}")
+                closeWithError("export failed")
+                return false
+            }
+            return try {
+                out.write(bytes)
+                out.flush()
+                close()
+                true
+            } catch (error: Exception) {
+                log("export failed: ${error.javaClass.simpleName}")
+                closeWithError("export failed")
+                false
+            } finally {
+                bytes.fill(0)
+            }
+        }
     }
 }

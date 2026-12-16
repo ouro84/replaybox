@@ -7,7 +7,10 @@ import com.replaybox.core.sync.SyncDocument
 import com.replaybox.core.sync.SyncMerge
 import com.replaybox.core.sync.SyncStore
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -284,8 +287,22 @@ class HandoffGate(
 
     suspend fun await() {
         if (open) return
-        val done = withTimeoutOrNull(timeoutMs) { run.await() }
-        if (done == null && !abandon()) run.await()
+        try {
+            val done = withTimeoutOrNull(timeoutMs) { run.await() }
+            if (done == null && !abandon()) run.await()
+        } catch (error: CancellationException) {
+            // The caller cancelled: it goes on cancelling. The import's own cancellation opens the gate.
+            currentCoroutineContext().ensureActive()
+        } catch (error: Throwable) {
+            // The import failed outside its own catch (an Error such as OOM): the app still starts,
+            // without its data this time; the import tries again at the next launch.
+        }
         open = true
+    }
+
+    companion object {
+        /** Nothing to wait for (com.replaybox itself has nothing to import). */
+        fun opened(): HandoffGate =
+            HandoffGate(CompletableDeferred(HandoffOutcome.SAME_PACKAGE), abandon = { true }, timeoutMs = 0).apply { open = true }
     }
 }

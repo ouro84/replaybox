@@ -127,16 +127,43 @@ class AndroidHandoffPeer(private val context: Context) : HandoffPeer {
         /** Far above a household's payload (hundreds of kB at most): a bigger one is refused, not read. */
         const val MAX_BYTES = 16 * 1024 * 1024
 
+        /** Reads at most [max] bytes; every intermediate buffer is zeroed, the caller zeroes the result. */
         fun readCapped(input: InputStream, max: Int = MAX_BYTES): ByteArray {
-            val out = ByteArrayOutputStream()
+            val out = WipingBuffer()
             val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                if (out.size() + read > max) throw IOException("payload over $max bytes")
-                out.write(buffer, 0, read)
+            try {
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    if (out.size() + read > max) throw IOException("payload over $max bytes")
+                    out.write(buffer, 0, read)
+                }
+                return out.toByteArray()
+            } finally {
+                buffer.fill(0)
+                out.wipe()
             }
-            return out.toByteArray()
         }
+
+        /**
+         * Whether [packageName] is signed like this app with the release key ([HandoffSigner]):
+         * from API 28 the release certificate itself, before it matching signatures.
+         */
+        fun signedLikeReplaybox(context: Context, packageName: String): Boolean {
+            val packages = context.packageManager
+            return HandoffSigner.trusted(
+                sdkInt = Build.VERSION.SDK_INT,
+                hasReleaseCert = {
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+                        packages.hasSigningCertificate(packageName, HandoffSigner.releaseCertDigest(), PackageManager.CERT_INPUT_SHA256)
+                },
+                signaturesMatch = { packages.checkSignatures(packageName, context.packageName) == PackageManager.SIGNATURE_MATCH },
+            )
+        }
+    }
+
+    /** A byte buffer that can zero its backing array (the smaller ones it outgrew are left to the GC). */
+    private class WipingBuffer : ByteArrayOutputStream() {
+        fun wipe() = buf.fill(0)
     }
 }
