@@ -62,6 +62,19 @@ class DriveAppDataClientTest {
     }
 
     @Test
+    fun `serverTime follows the Date header of the last answer`() = runTest {
+        var monotonic = 50_000L
+        val timed = DriveAppDataClient(tokens, http.client, monotonic = { monotonic })
+        assertThat(timed.serverTime()).isNull()
+        http.enqueueBody(200, fixture("google_drive_files_list_empty.json"), mapOf("Date" to "Wed, 16 Dec 2026 10:00:00 GMT"))
+
+        timed.find()
+        monotonic += 1_500
+
+        assertThat(timed.serverTime()).isEqualTo(1_797_415_200_000L + 1_500)
+    }
+
+    @Test
     fun `find answers null when there is no sync file yet`() = runTest {
         http.enqueue(200, "google_drive_files_list_empty.json")
 

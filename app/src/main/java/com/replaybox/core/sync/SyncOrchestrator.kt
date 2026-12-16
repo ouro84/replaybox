@@ -1,0 +1,413 @@
+package com.replaybox.core.sync
+
+import com.replaybox.core.google.GoogleAccountState
+import com.replaybox.core.google.GoogleFailure
+import com.replaybox.core.google.GoogleResult
+import com.replaybox.core.google.SyncDrive
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/** What asks for a Sync (SPEC « Synchro : déclencheurs »). */
+enum class SyncTrigger {
+    /** The app came to the foreground: the cold start and every return. */
+    FOREGROUND,
+
+    /** A Profile, a setting, a Progression, a pin or a dismissal was written here: runs [SyncOrchestrator.LOCAL_DEBOUNCE_MS] later. */
+    LOCAL_CHANGE,
+
+    /** The player closed: runs [SyncOrchestrator.PLAYER_EXIT_DELAY_MS] later (its last Progression write lands first). */
+    PLAYER_EXIT,
+
+    /** The account just signed in (first connection, or after « reconnect »). */
+    SIGNED_IN,
+
+    /** A merge skipped a change for a newer local write: runs [SyncOrchestrator.STALE_DELAY_MS] later to send it. */
+    STALE,
+
+    /** The backoff after a failure ran out. */
+    RETRY,
+
+    /** « Synchroniser maintenant »: also resumes a Sync paused by « Effacer les données synchronisées ». */
+    MANUAL,
+}
+
+/** Why the last Sync did not finish; Paramètres > Synchronisation words it. */
+enum class SyncProblem {
+    /** No network: retried with backoff, local writes wait in Room. */
+    OFFLINE,
+
+    /** Google busy, an unexpected answer, or too many conflicting writes in a row: retried with backoff. */
+    RETRY_LATER,
+
+    /** The user's Drive is full: the user frees space, the next trigger tries again. */
+    DRIVE_FULL,
+
+    /** Google refused the grant: sign in again. */
+    NEEDS_SIGN_IN,
+
+    /** Play services can't run here. */
+    PLAY_SERVICES_UNAVAILABLE,
+
+    /** The file was written by a newer Replaybox: update the app; the file is never overwritten. */
+    REMOTE_TOO_NEW,
+
+    /** The file is not a Sync document: « Effacer les données synchronisées » starts over from this device. */
+    REMOTE_UNREADABLE,
+
+    /** This device's clock is off: fix the date and time. Nothing written either way. */
+    CLOCK_SUSPECT,
+}
+
+/**
+ * What Paramètres shows. [account] is null until the account was read (off the main thread).
+ * [lastSyncAt] is this device's wall time of the last Sync that finished. [paused] after « Effacer
+ * les données synchronisées », until « Synchroniser maintenant ».
+ */
+data class SyncState(
+    val account: GoogleAccountState? = null,
+    val running: Boolean = false,
+    val lastSyncAt: Long? = null,
+    val problem: SyncProblem? = null,
+    val paused: Boolean = false,
+)
+
+/** What outlives the process: the last Sync time and the pause. SharedPreferences in the app. */
+interface SyncStatusStore {
+    var lastSyncAt: Long?
+    var paused: Boolean
+}
+
+/**
+ * Runs the Synchro (ADR 0003): reads the single file of the user's Drive `appDataFolder`, merges it
+ * with this device ([merge], the [Syncer]) and writes the result back, when a [SyncTrigger] asks.
+ *
+ * - One Sync at a time; triggers arriving meanwhile coalesce into one more run after it.
+ * - Nothing runs while the player is on screen ([setPlaying]); leaving it runs one Sync.
+ * - [SyncTrigger.LOCAL_CHANGE] is debounced, and skips the network when this device's document
+ *   ([localDocument]) is still the one the last Sync left: the Sync's own Room writes echo here.
+ * - Offline or Google busy: backoff from [FIRST_BACKOFF_MS] doubling to [MAX_BACKOFF_MS]; local
+ *   writes are in Room already, the next Sync sends them. Never an upload after
+ *   [SyncOutcome.RemoteTooNew], [SyncOutcome.RemoteUnreadable] or [SyncOutcome.ClockSuspect].
+ * - A sign-out cancels the running Sync (a merge is one Room transaction: applied whole or not
+ *   at all) and no Drive write starts once signed out.
+ *
+ * Nothing here runs on the main thread: [scope] is the app's IO scope. [account] and [drive] are
+ * read on first use (the account reads the Keystore).
+ */
+class SyncOrchestrator(
+    private val scope: CoroutineScope,
+    private val account: () -> StateFlow<GoogleAccountState>,
+    private val drive: () -> SyncDrive,
+    private val merge: suspend (remote: String?, serverNow: Long?) -> SyncOutcome,
+    private val localDocument: suspend () -> String,
+    private val status: SyncStatusStore,
+    /** Awaited before the first Sync: the Profiles are loaded (after the local handoff, when there is one). */
+    private val ready: suspend () -> Unit = {},
+    private val clock: () -> Long = { System.currentTimeMillis() },
+    private val log: (String) -> Unit = {},
+) {
+    private val mutableState = MutableStateFlow(SyncState())
+    val state: StateFlow<SyncState> = mutableState.asStateFlow()
+
+    private val wake = Channel<Unit>(Channel.CONFLATED)
+    private val accountKnown = CompletableDeferred<Unit>()
+
+    /** Held by a Sync and by [clearRemote]: a clear never interleaves with a write. */
+    private val runLock = Mutex()
+
+    // Guarded by `this`.
+    private var wanted = false
+    private var fullWanted = false
+    private var playing = false
+    private var failures = 0
+    private var runJob: Job? = null
+    private var retryJob: Job? = null
+    private val delayed = HashMap<SyncTrigger, Job>()
+
+    /** This device's document right after the last Sync that finished (memory only). */
+    @Volatile
+    private var fingerprint: String? = null
+
+    private var started = false
+
+    /** Starts the worker and the account watcher; idempotent. */
+    @Synchronized
+    fun start() {
+        if (started) return
+        started = true
+        scope.launch {
+            val stored = Pair(status.lastSyncAt, status.paused)
+            mutableState.update { it.copy(lastSyncAt = stored.first, paused = stored.second) }
+            watchAccount()
+        }
+        scope.launch { work() }
+    }
+
+    /** Asks for a Sync; cheap, any thread. Ignored when signed out or paused (unless [SyncTrigger.MANUAL]). */
+    fun request(trigger: SyncTrigger) {
+        val known = mutableState.value.account
+        if (known != null && known !is GoogleAccountState.SignedIn) return
+        if (trigger == SyncTrigger.MANUAL && mutableState.value.paused) setPaused(false)
+        if (mutableState.value.paused) return
+        when (trigger) {
+            SyncTrigger.LOCAL_CHANGE -> synchronized(this) {
+                // A retry is scheduled: it carries this change, no extra attempt while offline.
+                if (retryJob?.isActive == true) return
+                later(trigger, LOCAL_DEBOUNCE_MS, full = false)
+            }
+            SyncTrigger.PLAYER_EXIT -> later(trigger, PLAYER_EXIT_DELAY_MS, full = false)
+            SyncTrigger.STALE -> later(trigger, STALE_DELAY_MS, full = true)
+            else -> now(full = true)
+        }
+    }
+
+    /** The player is on screen: no Sync starts until it closes, which asks for one. */
+    fun setPlaying(on: Boolean) {
+        synchronized(this) { playing = on }
+        if (!on) {
+            request(SyncTrigger.PLAYER_EXIT)
+            wake.trySend(Unit)
+        }
+    }
+
+    /**
+     * « Effacer les données synchronisées »: deletes every copy of the file in Drive. This device
+     * then pauses its Sync (it would write its data back at once) until [SyncTrigger.MANUAL]; other
+     * signed-in devices write theirs at their next Sync. Local data is untouched. Waits for a
+     * running Sync to end first. On a failure nothing is paused.
+     */
+    suspend fun clearRemote(): GoogleResult<Int> {
+        cancelScheduled()
+        setPaused(true)
+        val result = runLock.withLock { drive().clear() }
+        when (result) {
+            is GoogleResult.Ok -> {
+                fingerprint = null
+                mutableState.update { it.copy(problem = null, lastSyncAt = null) }
+                status.lastSyncAt = null
+                log("sync: remote cleared (${result.value} file(s))")
+            }
+            is GoogleResult.Err -> {
+                setPaused(false)
+                log("sync: clear failed, ${result.message}")
+            }
+        }
+        return result
+    }
+
+    private suspend fun watchAccount() {
+        accountFlow.collect { next ->
+            val before = mutableState.value.account
+            mutableState.update { it.copy(account = next, problem = if (next == before) it.problem else null) }
+            accountKnown.complete(Unit)
+            if (next !is GoogleAccountState.SignedIn) {
+                synchronized(this) { runJob }?.cancel()
+                cancelScheduled()
+                synchronized(this) { failures = 0 }
+                if (next is GoogleAccountState.SignedOut && before != null && before !is GoogleAccountState.SignedOut) {
+                    // Signed out: local data stays; the next sign-in starts afresh.
+                    fingerprint = null
+                    status.lastSyncAt = null
+                    setPaused(false)
+                    mutableState.update { it.copy(lastSyncAt = null) }
+                }
+            } else if (before != null && before !is GoogleAccountState.SignedIn) {
+                setPaused(false)
+                request(SyncTrigger.SIGNED_IN)
+            }
+        }
+    }
+
+    private suspend fun work() {
+        accountKnown.await()
+        ready()
+        for (signal in wake) {
+            while (true) {
+                val full = synchronized(this) {
+                    if (!wanted || playing) return@synchronized null
+                    wanted = false
+                    fullWanted.also { fullWanted = false }
+                } ?: break
+                val job = scope.launch { runLock.withLock { runOnce(full) } }
+                synchronized(this) { runJob = job }
+                job.join()
+                synchronized(this) { if (runJob === job) runJob = null }
+                if (job.isCancelled) mutableState.update { it.copy(running = false) }
+            }
+        }
+    }
+
+    private fun now(full: Boolean) {
+        synchronized(this) {
+            wanted = true
+            if (full) fullWanted = true
+        }
+        wake.trySend(Unit)
+    }
+
+    private fun later(trigger: SyncTrigger, delayMs: Long, full: Boolean) {
+        synchronized(this) {
+            delayed.remove(trigger)?.cancel()
+            delayed[trigger] = scope.launch {
+                delay(delayMs)
+                synchronized(this@SyncOrchestrator) { delayed.remove(trigger) }
+                now(full)
+            }
+        }
+    }
+
+    private fun cancelScheduled() {
+        synchronized(this) {
+            delayed.values.forEach { it.cancel() }
+            delayed.clear()
+            retryJob?.cancel()
+            retryJob = null
+            wanted = false
+            fullWanted = false
+        }
+    }
+
+    private fun setPaused(paused: Boolean) {
+        if (mutableState.value.paused == paused) return
+        status.paused = paused
+        mutableState.update { it.copy(paused = paused) }
+    }
+
+    /** Read from the account itself, not [state]: a sign-out lands here before its watcher runs. */
+    private fun signedIn(): Boolean = accountFlow.value is GoogleAccountState.SignedIn
+
+    private val accountFlow: StateFlow<GoogleAccountState> by lazy { account() }
+
+    /** One Sync, under [runLock]. */
+    private suspend fun runOnce(full: Boolean) {
+        if (!signedIn() || mutableState.value.paused) return
+        if (!full && fingerprint != null && localDocument() == fingerprint) return
+        mutableState.update { it.copy(running = true) }
+        val result = try {
+            transfer()
+        } finally {
+            mutableState.update { it.copy(running = false) }
+        }
+        when (result) {
+            is Pass.Done -> {
+                val at = clock()
+                status.lastSyncAt = at
+                fingerprint = localDocument()
+                synchronized(this) {
+                    failures = 0
+                    retryJob?.cancel()
+                    retryJob = null
+                }
+                mutableState.update { it.copy(lastSyncAt = at, problem = null) }
+                log("sync: done (uploaded=${result.uploaded}, applied=${result.applied}, stale=${result.stale})")
+                if (result.stale) request(SyncTrigger.STALE)
+            }
+            is Pass.Failed -> {
+                mutableState.update { it.copy(problem = result.problem) }
+                log("sync: ${result.problem}, ${result.message}")
+                if (result.retry) scheduleRetry()
+            }
+            Pass.SignedOut -> Unit
+        }
+    }
+
+    private fun scheduleRetry() {
+        synchronized(this) {
+            failures++
+            val wait = (FIRST_BACKOFF_MS shl (failures - 1).coerceAtMost(BACKOFF_STEPS)).coerceAtMost(MAX_BACKOFF_MS)
+            retryJob?.cancel()
+            retryJob = scope.launch {
+                delay(wait)
+                synchronized(this@SyncOrchestrator) { retryJob = null }
+                request(SyncTrigger.RETRY)
+            }
+        }
+    }
+
+    private sealed interface Pass {
+        data class Done(val uploaded: Boolean, val applied: Int, val stale: Boolean) : Pass
+        data class Failed(val problem: SyncProblem, val retry: Boolean, val message: String) : Pass
+        object SignedOut : Pass
+    }
+
+    /**
+     * Download, merge, upload. Starts over when another device wrote in between (CONFLICT) or
+     * cleared the file (NOT_FOUND), at most [MAX_PASSES] times.
+     */
+    private suspend fun transfer(): Pass {
+        val drive = drive()
+        repeat(MAX_PASSES) {
+            if (!signedIn()) return Pass.SignedOut
+            val found = when (val f = drive.find()) {
+                is GoogleResult.Err -> return failed(f)
+                is GoogleResult.Ok -> f.value
+            }
+            val content = found?.let { file ->
+                when (val d = drive.download(file.id)) {
+                    is GoogleResult.Err -> if (d.failure == GoogleFailure.NOT_FOUND) return@repeat else return failed(d)
+                    is GoogleResult.Ok -> d.value
+                }
+            }
+            val merged = when (val outcome = merge(content?.text, drive.serverTime())) {
+                is SyncOutcome.Merged -> outcome
+                is SyncOutcome.RemoteTooNew ->
+                    return Pass.Failed(SyncProblem.REMOTE_TOO_NEW, retry = false, "remote format ${outcome.format}")
+                is SyncOutcome.RemoteUnreadable ->
+                    return Pass.Failed(SyncProblem.REMOTE_UNREADABLE, retry = false, outcome.reason)
+                is SyncOutcome.ClockSuspect ->
+                    return Pass.Failed(SyncProblem.CLOCK_SUSPECT, retry = false, outcome.reason)
+            }
+            val applied = merged.applied.count()
+            val upload = merged.upload ?: return Pass.Done(uploaded = false, applied, merged.stale)
+            if (!signedIn()) return Pass.SignedOut
+            val written = if (content == null) drive.create(upload) else drive.update(content.file.id, upload, content.file.version)
+            when (written) {
+                is GoogleResult.Ok -> return Pass.Done(uploaded = true, applied, merged.stale)
+                is GoogleResult.Err -> when (written.failure) {
+                    GoogleFailure.CONFLICT, GoogleFailure.NOT_FOUND -> log("sync: ${written.message}, merging again")
+                    else -> return failed(written)
+                }
+            }
+        }
+        return Pass.Failed(SyncProblem.RETRY_LATER, retry = true, "still conflicting after $MAX_PASSES passes")
+    }
+
+    private fun failed(err: GoogleResult.Err): Pass.Failed = when (err.failure) {
+        GoogleFailure.OFFLINE -> Pass.Failed(SyncProblem.OFFLINE, retry = true, err.message)
+        GoogleFailure.DRIVE_FULL -> Pass.Failed(SyncProblem.DRIVE_FULL, retry = false, err.message)
+        GoogleFailure.NEEDS_SIGN_IN, GoogleFailure.DENIED -> Pass.Failed(SyncProblem.NEEDS_SIGN_IN, retry = false, err.message)
+        GoogleFailure.PLAY_SERVICES_UNAVAILABLE -> Pass.Failed(SyncProblem.PLAY_SERVICES_UNAVAILABLE, retry = false, err.message)
+        GoogleFailure.RETRY_LATER, GoogleFailure.SERVICE, GoogleFailure.NOT_FOUND, GoogleFailure.CONFLICT ->
+            Pass.Failed(SyncProblem.RETRY_LATER, retry = true, err.message)
+    }
+
+    companion object {
+        /** A burst of local writes (a pin, then another) makes one Sync. */
+        const val LOCAL_DEBOUNCE_MS = 30_000L
+
+        /** The player's last Progression write lands before the Sync reads the database. */
+        const val PLAYER_EXIT_DELAY_MS = 2_000L
+
+        const val STALE_DELAY_MS = 5_000L
+
+        const val FIRST_BACKOFF_MS = 30_000L
+        const val MAX_BACKOFF_MS = 30 * 60_000L
+        private const val BACKOFF_STEPS = 6
+
+        /** Download-merge-upload passes before giving up on a file other devices keep rewriting. */
+        const val MAX_PASSES = 4
+    }
+}
+
+/** Rows written here by a merge (log line only). */
+private fun LocalChanges.count(): Int = profiles.size + settings.size + progress.size + favorites.size + dismissals.size

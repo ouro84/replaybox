@@ -78,11 +78,7 @@ object ProfileUi {
      * The colour of a new Profil: random among the palette colours no live Profil wears yet, so
      * avatars side by side differ; random among all five once each is taken.
      */
-    fun newColor(taken: List<Int>, random: kotlin.random.Random): Int {
-        val used = taken.map(::colorSlot).toSet()
-        val free = (0 until Profiles.COLOR_COUNT).filter { it !in used }
-        return if (free.isEmpty()) random.nextInt(Profiles.COLOR_COUNT) else free[random.nextInt(free.size)]
-    }
+    fun newColor(taken: List<Int>, random: kotlin.random.Random): Int = Profiles.newColor(taken, random)
 
     /** The error line of a refused create or rename; null when it went through. */
     fun message(result: ProfileResult): NameMessage? = when (result) {

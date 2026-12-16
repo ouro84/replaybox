@@ -75,6 +75,40 @@ class ProfileRepositoryTest {
     }
 
     @Test
+    fun `new profiles take the colours no live profile wears, so five profiles all differ`() = blocking<Unit> {
+        repeat(10) { seed ->
+            val dao = FakeProfileDao()
+            var n = 0
+            val profiles = ProfileRepository(dao, FakeProfileSelection(), clock = { now }, random = Random(seed), newId = { "p${++n}" })
+            repeat(4) { assertThat(profiles.create("P$it")).isInstanceOf(ProfileResult.Done::class.java) }
+
+            assertThat(profiles.profiles.value.map { it.colorIndex }.toSet()).containsExactly(0, 1, 2, 3, 4)
+        }
+    }
+
+    @Test
+    fun `a new profile takes the only free colour, a given colour is kept`() = blocking<Unit> {
+        val dao = FakeProfileDao()
+        listOf("a", "b", "c").forEachIndexed { i, id -> dao.rows[id] = ProfileEntity(id, id.uppercase(), i + 5, 0, 0) }
+        val profiles = repository(dao)
+
+        val given = (profiles.create("Given", colorIndex = 1) as ProfileResult.Done).profile
+        val made = (profiles.create("New") as ProfileResult.Done).profile
+
+        assertThat(given.colorIndex).isEqualTo(1)
+        // Stored 5, 6, 7 read as 0, 1, 2 (a Sync may bring any index); 1 again for Given: 3 and 4 are free.
+        assertThat(made.colorIndex).isIn(listOf(3, 4))
+    }
+
+    @Test
+    fun `once every colour is taken any colour goes`() {
+        repeat(20) { seed ->
+            assertThat(Profiles.newColor(listOf(0, 1, 2, 3, 4), Random(seed))).isIn(0 until Profiles.COLOR_COUNT)
+            assertThat(Profiles.newColor(listOf(0, 1, 3, 4), Random(seed))).isEqualTo(2)
+        }
+    }
+
+    @Test
     fun `the current profile is the one this device remembers`() = blocking<Unit> {
         val dao = FakeProfileDao().seed("foyer", 1).seed("anna", 2)
         val profiles = repository(dao, FakeProfileSelection("anna"))

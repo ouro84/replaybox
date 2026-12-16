@@ -56,8 +56,8 @@ inline fun <T, R> GoogleResult<T>.andThen(next: (T) -> GoogleResult<R>): GoogleR
 
 inline fun <T, R> GoogleResult<T>.map(transform: (T) -> R): GoogleResult<R> = andThen { GoogleResult.Ok(transform(it)) }
 
-/** A raw HTTP answer: status and body text. */
-internal data class HttpAnswer(val code: Int, val body: String) {
+/** A raw HTTP answer: status, body text and the server's `Date` header (epoch ms, null when absent). */
+internal data class HttpAnswer(val code: Int, val body: String, val date: Long? = null) {
     val isSuccessful: Boolean get() = code in 200..299
 
     /** The body can hold tokens or the user's sync data: never printed. */
@@ -69,7 +69,9 @@ internal suspend fun OkHttpClient.send(request: Request, step: String): GoogleRe
     withContext(Dispatchers.IO) {
         try {
             newCall(request).execute().use { response ->
-                GoogleResult.Ok(HttpAnswer(response.code, response.body?.string().orEmpty()))
+                GoogleResult.Ok(
+                    HttpAnswer(response.code, response.body?.string().orEmpty(), response.headers.getDate("Date")?.time),
+                )
             }
         } catch (e: IOException) {
             GoogleResult.Err(GoogleFailure.OFFLINE, "$step: network failure (${e.javaClass.simpleName})")
