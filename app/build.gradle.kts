@@ -83,6 +83,37 @@ android {
     }
 }
 
+// The local handoff's manifest split, checked on every build of both packages: com.replaybox's
+// merged manifest declares the signature permission and the provider behind it; the new package's
+// declares neither (it only asks the permission). Both name their update FileProvider
+// `<applicationId>.updates`, as UpdateInstaller.authority does.
+androidComponents {
+    onVariants { variant ->
+        val manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
+        val exportsHandoff = replayboxApplicationId == legacyApplicationId
+        val updatesAuthority = "$replayboxApplicationId.updates"
+        val check = tasks.register("check${variant.name.capitalize()}HandoffManifest") {
+            inputs.file(manifest)
+            doLast {
+                val text = manifest.get().asFile.readText()
+                val permission = Regex("""<permission\s[^>]*android:name="com\.replaybox\.permission\.HANDOFF"[^>]*>""").find(text)?.value
+                val provider = text.contains("""android:authorities="com.replaybox.handoff"""")
+                if (exportsHandoff) {
+                    check(permission != null && permission.contains("""android:protectionLevel="signature"""")) { "com.replaybox must define HANDOFF with protectionLevel signature" }
+                    check(provider) { "com.replaybox must declare the handoff provider" }
+                } else {
+                    check(permission == null) { "the new package must not define HANDOFF" }
+                    check(!provider) { "the new package must not declare the handoff provider" }
+                    check(text.contains("""<uses-permission android:name="com.replaybox.permission.HANDOFF"""")) { "the new package must ask HANDOFF" }
+                }
+                check(text.contains("""android:authorities="$updatesAuthority"""")) { "the update FileProvider must be $updatesAuthority" }
+            }
+        }
+        val assemble = "assemble${variant.name.capitalize()}"
+        tasks.matching { it.name == assemble }.configureEach { dependsOn(check) }
+    }
+}
+
 // Room schema history (app/schemas), committed: MigrationTestHelper checks each migration against it.
 kapt {
     arguments {
