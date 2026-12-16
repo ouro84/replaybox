@@ -8,6 +8,13 @@
         android:name="com.replaybox.permission.HANDOFF"
         android:protectionLevel="signature" />
 
+    <!-- « Replaybox a déménagé » (MovedScreen): sees the new package to open it, and asks the system
+         to uninstall this one. -->
+    <queries>
+        <package android:name="io.github.ouro84.replaybox" />
+    </queries>
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
     <application>
         <!-- Read-only: one payload through openFile; the code also checks the caller's package and
              signature. -->
