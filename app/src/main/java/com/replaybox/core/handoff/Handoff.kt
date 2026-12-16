@@ -1,0 +1,210 @@
+package com.replaybox.core.handoff
+
+import com.replaybox.core.account.StoredCredentials
+import com.replaybox.core.profile.Profiles
+import com.replaybox.core.sync.SyncCodec
+import com.replaybox.core.sync.SyncDocument
+import com.replaybox.core.sync.SyncMerge
+import com.replaybox.core.sync.SyncStore
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicInteger
+
+/** Device settings outside the Sync document ([HandoffDevice]): SharedPreferences on the device, a fake in tests. */
+interface HandoffDeviceStore {
+    fun read(): HandoffDevice
+
+    /** Writes the values [device] holds; a null one leaves this device's value as it is. */
+    fun restore(device: HandoffDevice)
+}
+
+/** The import's own marks on this device. */
+interface HandoffFlags {
+    /** When the import finished (epoch ms), null until then: it never runs again after. */
+    fun importedAt(): Long?
+
+    /** Set right before the first write, so an import cut halfway is finished at the next launch. */
+    fun started(): Boolean
+
+    fun markStarted()
+
+    fun markImported(at: Long)
+}
+
+/** com.replaybox, as the new package sees it. */
+interface HandoffPeer {
+    fun installed(): Boolean
+
+    /** Signed by the same certificate as this package (so the same signing kit). */
+    fun sameSigner(): Boolean
+
+    /** The payload's text; throws when it cannot be read (refused, cut, too big). */
+    suspend fun read(): String
+}
+
+/**
+ * Export side, in com.replaybox: the payload from this device's stores. The household is the Sync
+ * snapshot (every Profile and row, tombstones included); [accounts] are the Providers' credential
+ * stores by Provider id, read as they are.
+ */
+class HandoffExport(
+    private val store: SyncStore,
+    private val device: HandoffDeviceStore,
+    private val accounts: Map<String, StoredCredentials>,
+) {
+    suspend fun payload(): HandoffPayload = HandoffPayload(
+        sync = SyncCodec.encode(store.snapshot()),
+        device = device.read(),
+        credentials = accounts.mapNotNull { (id, stored) -> stored.read()?.let { (email, password) -> HandoffCredential(id, email, password) } },
+    )
+}
+
+/** Whether a caller may read the payload: this app is com.replaybox, the caller is exactly the new package and signed like it. */
+object HandoffAccess {
+    fun allowed(selfPackage: String, callerPackages: Array<String>?, sameSigner: Boolean): Boolean =
+        selfPackage == HandoffPackages.OLD &&
+            callerPackages != null &&
+            callerPackages.toList() == listOf(HandoffPackages.NEW) &&
+            sameSigner
+}
+
+/** Outcome of one [HandoffImport.run]. Only [IMPORTED] sets the done flag; the others try again at the next launch. */
+enum class HandoffOutcome {
+    /** This app is com.replaybox itself. */
+    SAME_PACKAGE,
+    ALREADY_DONE,
+    OLD_MISSING,
+    SIGNATURE_MISMATCH,
+
+    /** This device already has data of its own: nothing is brought over. */
+    NOT_PRISTINE,
+
+    /** The payload was written by a newer com.replaybox. */
+    TOO_NEW,
+
+    /** Unreadable payload, refused read, failed write: nothing changed, or an idempotent retry finishes it. */
+    FAILED,
+
+    /** The startup stopped waiting before the first write: nothing written. */
+    ABANDONED,
+    IMPORTED,
+}
+
+/**
+ * Import side, in the new package (SPEC « Transfert local »): once, at a first launch on a
+ * pristine device, brings com.replaybox's data over. Writes go in this order: the [HandoffFlags]
+ * started mark, the household (one Room transaction: a copy of OLD's rows on a pristine device,
+ * the Sync merge on a resumed import the user has used since), the device
+ * settings, the credentials (only where this device has none), then the done flag. A failure
+ * after the started mark is finished by the next launch: the merge is idempotent and the
+ * credentials still only fill what is missing.
+ */
+class HandoffImport(
+    private val selfPackage: String,
+    private val peer: HandoffPeer,
+    private val flags: HandoffFlags,
+    private val store: SyncStore,
+    private val device: HandoffDeviceStore,
+    private val accounts: Map<String, StoredCredentials>,
+    private val clock: () -> Long = { System.currentTimeMillis() },
+    /** Steps and outcomes only: never a value of the payload. */
+    private val log: (String) -> Unit = {},
+) {
+    private val phase = AtomicInteger(READING)
+
+    /** Stops the import if it has not started writing; true when it will write nothing. */
+    fun abandon(): Boolean = phase.compareAndSet(READING, ABANDONED) || phase.get() == ABANDONED
+
+    suspend fun run(): HandoffOutcome {
+        val outcome = try {
+            attempt()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            // The class only: a message could quote a value.
+            log("failed: ${error.javaClass.simpleName}")
+            HandoffOutcome.FAILED
+        }
+        phase.compareAndSet(READING, DONE)
+        log("outcome: $outcome")
+        return outcome
+    }
+
+    private suspend fun attempt(): HandoffOutcome {
+        if (selfPackage == HandoffPackages.OLD) return HandoffOutcome.SAME_PACKAGE
+        if (flags.importedAt() != null) return HandoffOutcome.ALREADY_DONE
+        if (!peer.installed()) return HandoffOutcome.OLD_MISSING
+        if (!peer.sameSigner()) return HandoffOutcome.SIGNATURE_MISMATCH
+        if (!flags.started() && !(store.snapshot().isPristine() && accounts.values.all { it.read() == null })) {
+            return HandoffOutcome.NOT_PRISTINE
+        }
+        val decoded = when (val result = HandoffCodec.decode(peer.read())) {
+            is HandoffCodec.Decoded.Ok -> result
+            is HandoffCodec.Decoded.TooNew -> return HandoffOutcome.TOO_NEW
+            is HandoffCodec.Decoded.Unreadable -> {
+                log("unreadable: ${result.reason}")
+                return HandoffOutcome.FAILED
+            }
+        }
+        if (!phase.compareAndSet(READING, WRITING)) return HandoffOutcome.ABANDONED
+        flags.markStarted()
+        val local = store.snapshot()
+        // The household as com.replaybox's own next merge sees it (old tombstones collected).
+        val household = SyncMerge.merge(decoded.household, null, clock()).merged
+        // Pristine: an exact copy. Merged, two unedited « Foyer » would tie and the new install's
+        // random colour could win. Resumed after the user changed something: last write wins.
+        val changes = if (local.isPristine()) SyncMerge.changesTo(local, household) else SyncMerge.merge(local, household, clock()).changes
+        store.apply(changes)
+        val payload = decoded.payload
+        device.restore(payload.device)
+        for (credential in payload.credentials) {
+            val stored = accounts[credential.providerId] ?: continue
+            if (stored.read() == null) stored.save(credential.email, credential.password)
+        }
+        flags.markImported(clock())
+        return HandoffOutcome.IMPORTED
+    }
+
+    private companion object {
+        const val READING = 0
+        const val WRITING = 1
+        const val ABANDONED = 2
+        const val DONE = 3
+    }
+}
+
+/**
+ * Nothing of this device's own: no Profile, or only the « Foyer » every install makes, unedited
+ * ([Profiles.PRISTINE_AT]) and without settings nor rows.
+ */
+fun SyncDocument.isPristine(): Boolean {
+    val only = profiles.singleOrNull() ?: return profiles.isEmpty()
+    return only.id == Profiles.FOYER_ID &&
+        only.deletedAt == null &&
+        only.updatedAt == Profiles.PRISTINE_AT &&
+        only.settings == null &&
+        only.progress.isEmpty() &&
+        only.favorites.isEmpty() &&
+        only.dismissals.isEmpty()
+}
+
+/**
+ * What the app's first reads (the Profiles, the Providers' accounts) wait for: the import's end,
+ * at most [timeoutMs]. Past it the import is abandoned if it has not started writing (it tries
+ * again at the next launch), else awaited: its writes are local and short.
+ */
+class HandoffGate(
+    private val run: Deferred<HandoffOutcome>,
+    private val abandon: () -> Boolean,
+    private val timeoutMs: Long,
+) {
+    @Volatile private var open = false
+
+    suspend fun await() {
+        if (open) return
+        val done = withTimeoutOrNull(timeoutMs) { run.await() }
+        if (done == null && !abandon()) run.await()
+        open = true
+    }
+}

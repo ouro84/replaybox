@@ -49,6 +49,11 @@ class ProfileRepository(
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val random: Random = Random.Default,
     private val newId: () -> String = { UUID.randomUUID().toString() },
+    /**
+     * Awaited before the first read: the local handoff (SPEC « Transfert local ») brings the
+     * household over before a fresh install's « Foyer » is made or the current Profile is picked.
+     */
+    private val beforeFirstLoad: suspend () -> Unit = {},
 ) {
     private val mutex = Mutex()
     private var loaded = false
@@ -153,6 +158,7 @@ class ProfileRepository(
 
     private suspend fun ensureLoaded() {
         if (loaded) return
+        beforeFirstLoad()
         refresh()
         loaded = true
     }
