@@ -72,15 +72,15 @@ the import is done and OLD is still installed. Copy and look through impeccable,
 
 ## Tasks
 
-- [ ] 1. Build: `replaybox.applicationId`, `${applicationId}.updates`, export manifest overlay.
-- [ ] 2. `HandoffPayload` + `HandoffCodec` (round trip, too new, redacted `toString`) — tests first.
-- [ ] 3. Export: `HandoffExport` (payload from the stores) + `HandoffAccess` + `HandoffProvider` — tests: payload
+- [x] 1. Build: `replaybox.applicationId`, `${applicationId}.updates`, export manifest overlay.
+- [x] 2. `HandoffPayload` + `HandoffCodec` (round trip, too new, redacted `toString`) — tests first.
+- [x] 3. Export: `HandoffExport` (payload from the stores) + `HandoffAccess` + `HandoffProvider` — tests: payload
       content, a caller whose package ≠ NEW refused, signature mismatch refused.
-- [ ] 4. Import: `HandoffImport` + Android peer — tests: no-op when flag set / OLD missing / signature mismatch /
+- [x] 4. Import: `HandoffImport` + Android peer — tests: no-op when flag set / OLD missing / signature mismatch /
       not pristine; merges into pristine data; credentials absent → present only; failure leaves no partial state.
-- [ ] 5. Startup gate in `ReplayboxApplication`, `ProfileRepository`, Home.
-- [ ] 6. Home notice (impeccable), strings, DESIGN.md line.
-- [ ] 7. SPEC « Transfert local » section, ROADMAP box + migration note.
-- [ ] 8. Gate green; emulator: OLD with a second Profil, an épingle, fake credentials → NEW gets everything +
+- [x] 5. Startup gate in `ReplayboxApplication`, `ProfileRepository`, Home.
+- [x] 6. Home notice (impeccable), strings, DESIGN.md line.
+- [x] 7. SPEC « Transfert local » section, ROADMAP box + migration note.
+- [x] 8. Gate green; emulator: OLD with a second Profil, an épingle, fake credentials → NEW gets everything +
       notice; NEW signed with another key gets nothing; uninstall test packages.
-- [ ] 9. Rebase on origin/main, push, PR.
+- [x] 9. Rebase on origin/main, push, PR.
