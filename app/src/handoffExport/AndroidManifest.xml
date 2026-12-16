@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Export side of the local handoff, merged into the com.replaybox build only (app/build.gradle.kts):
+     SPEC « Transfert local ». -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Granted only to a package signed like this one: the new package of the same signing kit. -->
+    <permission
+        android:name="com.replaybox.permission.HANDOFF"
+        android:protectionLevel="signature" />
+
+    <application>
+        <!-- Read-only: one payload through openFile; the code also checks the caller's package and
+             signature. -->
+        <provider
+            android:name="com.replaybox.app.handoff.HandoffProvider"
+            android:authorities="com.replaybox.handoff"
+            android:exported="true"
+            android:grantUriPermissions="false"
+            android:permission="com.replaybox.permission.HANDOFF" />
+    </application>
+</manifest>

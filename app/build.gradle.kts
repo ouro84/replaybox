@@ -21,12 +21,18 @@ val replayboxVersionCode: Int = replayboxVersionName.split(".").let { parts ->
 // part of the unit test suite (AGENTS.md: zero network in unit tests).
 val healthCheck: Boolean = providers.gradleProperty("healthCheck").isPresent
 
+// Package of the build (SPEC « Transfert local »): com.replaybox today; a later release moves to
+// io.github.ouro84.replaybox, which -Preplaybox.applicationId=io.github.ouro84.replaybox builds for
+// tests. The namespace (R, BuildConfig, code) stays com.replaybox either way.
+val legacyApplicationId = "com.replaybox"
+val replayboxApplicationId: String = providers.gradleProperty("replaybox.applicationId").orNull ?: legacyApplicationId
+
 android {
     namespace = "com.replaybox"
     compileSdk = 33
 
     defaultConfig {
-        applicationId = "com.replaybox"
+        applicationId = replayboxApplicationId
         minSdk = 26
         targetSdk = 34
         versionCode = replayboxVersionCode
@@ -66,6 +72,12 @@ android {
     // see the tested variant's merged assets (AGP 7.4 merges no test assets), so the schemas ride
     // in the debug variant (a few kB of JSON); release stays without them.
     sourceSets.getByName("debug").assets.srcDir("$projectDir/schemas")
+    // The handoff's export side (permission + provider) exists only in the com.replaybox build: only
+    // the package that holds the data defines the signature permission, so its certificate is the
+    // one a caller must match, and the new package claims no authority of its own.
+    if (replayboxApplicationId == legacyApplicationId) {
+        listOf("debug", "release").forEach { sourceSets.getByName(it).manifest.srcFile("src/handoffExport/AndroidManifest.xml") }
+    }
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
