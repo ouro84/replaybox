@@ -3,6 +3,7 @@ package com.replaybox.app.handoff
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import com.replaybox.app.ui.SharedPrefsQualityCapStore
 import com.replaybox.core.handoff.HandoffDevice
@@ -10,6 +11,7 @@ import com.replaybox.core.handoff.HandoffDeviceStore
 import com.replaybox.core.handoff.HandoffFlags
 import com.replaybox.core.handoff.HandoffPackages
 import com.replaybox.core.handoff.HandoffPeer
+import com.replaybox.core.handoff.HandoffSigner
 import com.replaybox.core.profile.SharedPrefsProfileSelection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -92,16 +94,22 @@ class AndroidHandoffPeer(private val context: Context) : HandoffPeer {
         false
     }
 
-    override fun sameSigner(): Boolean =
-        context.packageManager.checkSignatures(HandoffPackages.OLD, context.packageName) == PackageManager.SIGNATURE_MATCH
+    override fun sameSigner(): Boolean = signedLikeReplaybox(context, HandoffPackages.OLD)
+
+    override fun providerPackage(): String? =
+        context.packageManager.resolveContentProvider(HandoffPackages.AUTHORITY, 0)?.packageName
 
     override suspend fun read(): String = withContext(Dispatchers.IO) {
         val pfd = context.contentResolver.openFileDescriptor(PAYLOAD_URI, "r") ?: throw IOException("no payload")
-        // The payload stays in memory: never copied to a file.
+        // The payload stays in memory: never copied to a file, its bytes zeroed once decoded to text.
         val bytes = ParcelFileDescriptor.AutoCloseInputStream(pfd).use { input ->
             readCapped(input).also { pfd.checkError() }
         }
-        String(bytes, Charsets.UTF_8)
+        try {
+            String(bytes, Charsets.UTF_8)
+        } finally {
+            bytes.fill(0)
+        }
     }
 
     companion object {

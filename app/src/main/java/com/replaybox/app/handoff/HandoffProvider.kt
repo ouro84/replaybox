@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.database.Cursor
 import android.net.Uri
 import android.os.Binder
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.util.Log
@@ -14,21 +15,39 @@ import com.replaybox.core.handoff.HandoffAccess
 import com.replaybox.core.handoff.HandoffCodec
 import com.replaybox.core.handoff.HandoffExport
 import com.replaybox.core.handoff.HandoffPackages
+import com.replaybox.core.handoff.HandoffSigner
 import kotlinx.coroutines.runBlocking
+import com.replaybox.core.handoff.HandoffPayload
 import java.io.FileNotFoundException
+import java.io.FileOutputStream
+import java.io.OutputStream
 import kotlin.concurrent.thread
 
 /**
  * Export side of the local handoff (SPEC « Transfert local »), in com.replaybox only (manifest
  * overlay `src/handoffExport`). The manifest asks the signature permission `HANDOFF`; on top of it
  * every read checks that this app is com.replaybox and that the caller is exactly the new package,
- * signed by the same certificate. The payload goes through a reliable pipe written by a thread:
- * never a file, never a log.
+ * signed with the release key ([com.replaybox.core.handoff.HandoffSigner]: the permission alone
+ * also lets an APK signed with the kit's older debug key in, from API 28). The payload goes
+ * through a reliable pipe written by a thread: never a file, never a log.
  */
 class HandoffProvider : ContentProvider() {
 
     /** The exporter; the app's own by default, a fake in tests. */
     internal var exporter: () -> HandoffExport = { ReplayboxApplication.handoffExport() }
+
+    /** Whether the calling uid is signed with the release key; the PackageManager's answer by default, a fake in tests. */
+    internal var callerTrusted: (callingUid: Int) -> Boolean = { uid ->
+        val packages = context!!.packageManager
+        HandoffSigner.trusted(
+            sdkInt = Build.VERSION.SDK_INT,
+            hasReleaseCert = {
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+                    packages.hasSigningCertificate(uid, HandoffSigner.releaseCertDigest(), PackageManager.CERT_INPUT_SHA256)
+            },
+            signaturesMatch = { packages.checkSignatures(Process.myUid(), uid) == PackageManager.SIGNATURE_MATCH },
+        )
+    }
 
     override fun onCreate(): Boolean = true
 
@@ -39,7 +58,7 @@ class HandoffProvider : ContentProvider() {
         val allowed = HandoffAccess.allowed(
             selfPackage = context.packageName,
             callerPackages = packages.getPackagesForUid(callingUid),
-            sameSigner = packages.checkSignatures(Process.myUid(), callingUid) == PackageManager.SIGNATURE_MATCH,
+            sameSigner = { callerTrusted(callingUid) },
         )
         if (!allowed) {
             Log.w(TAG, "refused uid $callingUid")

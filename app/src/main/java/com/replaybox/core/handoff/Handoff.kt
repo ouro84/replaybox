@@ -36,11 +36,37 @@ interface HandoffFlags {
 interface HandoffPeer {
     fun installed(): Boolean
 
-    /** Signed by the same certificate as this package (so the same signing kit). */
+    /** Signed by the release key of the signing kit ([HandoffSigner]). */
     fun sameSigner(): Boolean
+
+    /**
+     * The package that holds [HandoffPackages.AUTHORITY] on this device, null when none does
+     * (a com.replaybox older than 1.1.1 has no export).
+     */
+    fun providerPackage(): String?
 
     /** The payload's text; throws when it cannot be read (refused, cut, too big). */
     suspend fun read(): String
+}
+
+/**
+ * Whether the other package is signed like Replaybox. From API 28 the signing kit's lineage
+ * (debug key, then release key) would let an APK signed with the debug key alone pass a plain
+ * signature check: the release certificate is required by its SHA-256 ([RELEASE_CERT_SHA256]),
+ * on top of matching signatures. API 26-27 know no lineage: the APK is signed with the debug key
+ * there (`apksigner` v1/v2 signer), and matching signatures is the check.
+ */
+object HandoffSigner {
+    /** SHA-256 of the release certificate of the signing kit (`apksigner verify --print-certs`). */
+    const val RELEASE_CERT_SHA256 = "b889e7ec8c97b9232dc6ce2065c767d5edf5077cc46f936d688e78b4606dd786"
+
+    /** First API with signing certificate lineage (`PackageManager.hasSigningCertificate`). */
+    const val LINEAGE_API = 28
+
+    fun releaseCertDigest(): ByteArray = RELEASE_CERT_SHA256.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+
+    fun trusted(sdkInt: Int, hasReleaseCert: () -> Boolean, signaturesMatch: () -> Boolean): Boolean =
+        if (sdkInt >= LINEAGE_API) hasReleaseCert() && signaturesMatch() else signaturesMatch()
 }
 
 /**
@@ -56,17 +82,21 @@ class HandoffExport(
     suspend fun payload(): HandoffPayload = HandoffPayload(
         sync = SyncCodec.encode(store.snapshot()),
         device = device.read(),
-        credentials = accounts.mapNotNull { (id, stored) -> stored.read()?.let { (email, password) -> HandoffCredential(id, email, password) } },
+        // One unreadable account (a broken keyset) must not cost the household nor the others.
+        credentials = accounts.mapNotNull { (id, stored) ->
+            runCatching { stored.read() }.getOrNull()?.let { (email, password) -> HandoffCredential(id, email, password) }
+        },
     )
 }
 
 /** Whether a caller may read the payload: this app is com.replaybox, the caller is exactly the new package and signed like it. */
 object HandoffAccess {
-    fun allowed(selfPackage: String, callerPackages: Array<String>?, sameSigner: Boolean): Boolean =
+    /** [sameSigner] is asked last, only for the new package. */
+    fun allowed(selfPackage: String, callerPackages: Array<String>?, sameSigner: () -> Boolean): Boolean =
         selfPackage == HandoffPackages.OLD &&
             callerPackages != null &&
             callerPackages.toList() == listOf(HandoffPackages.NEW) &&
-            sameSigner
+            sameSigner()
 }
 
 /** Outcome of one [HandoffImport.run]. Only [IMPORTED] sets the done flag; the others try again at the next launch. */
