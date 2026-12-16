@@ -87,15 +87,22 @@ the import is done and OLD is still installed. Copy and look through impeccable,
 
 ## Review fixes (PR #92)
 
-- [ ] B1. Home reads the Providers only after the gate (`Providers.afterHandoff()`); the import and the
+- [x] B1. Home reads the Providers only after the gate (`Providers.afterHandoff()`); the import and the
   accounts share one `CredentialStore` per account; encrypted prefs open under one lock (`EncryptedPrefs`).
-- [ ] S1. `pending` mark: an owed import merges later instead of `NOT_PRISTINE`; `OLD_OUTDATED` and the
+- [x] S1. `pending` mark: an owed import merges later instead of `NOT_PRISTINE`; `OLD_OUTDATED` and the
   « Mets à jour l'ancienne Replaybox » notice.
-- [ ] S2. `HandoffSigner`: the release certificate by SHA-256 on API 28+, both sides.
-- [ ] S3. Every import write committed before the done flag (`saveNow`, `selectNow`, `saveNow` of the cap).
-- [ ] S4. com.replaybox shows « Replaybox a déménagé » once the new package is installed; Home notice copy.
-- [ ] S5. Tests: ordering, `beforeFirstLoad`, the real pipe, manifest checks at every assemble, stranded
+- [x] S2. `HandoffSigner`: the release certificate by SHA-256 on API 28+, both sides.
+- [x] S3. Every import write committed before the done flag (`saveNow`, `selectNow`, `saveNow` of the cap).
+- [x] S4. com.replaybox shows « Replaybox a déménagé » once the new package is installed; Home notice copy.
+- [x] S5. Tests: ordering, `beforeFirstLoad`, the writer (`HandoffProvider.serve`; the real pipe on the AVD), manifest checks at every assemble, stranded
   scenarios, durability order.
-- [ ] M1-M6. Authority owner, export per account, notice on `ON_START`, gate catches `Error`, payload bytes
+- [x] M1-M6. Authority owner, export per account, notice on `ON_START`, gate catches `Error`, payload bytes
   zeroed, explicit open gate.
-- [ ] AVD: two packages, debug-key-only NEW refused, NEW before OLD 1.1.1, moved screen.
+- [x] AVD: two packages, debug-key-only NEW refused, NEW before OLD 1.1.1, moved screen.
+  Results (tablet AVD, API 33): OLD 1.1.0 with data, then NEW gives `OLD_OUTDATED` and the update notice;
+  NEW used (Leo, one épingle); OLD updated to 1.1.1 grants `HANDOFF` to NEW, then `IMPORTED` merged (3
+  Profils, 2 épingles, the Progression, TF1+ connected). OLD shows the Moved screen; « Ouvrir » opens NEW;
+  « Désinstaller celle-ci » opens the system dialog; after it, NEW's notice goes at the next start, same
+  process. A NEW signed with the debug key alone still gets `HANDOFF` (the lineage) but the provider refuses
+  it, and OLD stays usable. NEW first with no OLD gives `OLD_MISSING`; OLD 1.1.1 installed afterwards
+  grants `HANDOFF` and the next NEW launch imports.
