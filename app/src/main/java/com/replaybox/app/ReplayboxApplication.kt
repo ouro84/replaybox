@@ -149,7 +149,7 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
                 flags = handoffFlags,
                 // No reload hook: nothing has read the Profiles yet, they wait for the gate.
                 store = RoomSyncStore(database, database.rawDao()),
-                device = SharedPrefsHandoffDeviceStore(instance),
+                device = SharedPrefsHandoffDeviceStore(instance, m6DeviceStore),
                 accounts = credentialStores(),
                 log = { Log.i("Handoff", it) },
             )
@@ -163,19 +163,34 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         suspend fun awaitHandoff() = handoffGate.await()
 
         /**
-         * Whether Home tells that com.replaybox's data came over: the import is done and the old
-         * app is still installed (uninstalling it is the notice's point). Reads the PackageManager:
-         * call it off the main thread.
+         * What Home tells about the local handoff ([HandoffNotice]): the data came over and the old
+         * app can go, or the old app must be updated first. Reads the PackageManager: call it off
+         * the main thread.
          */
-        fun handoffNoticeShown(): Boolean =
-            instance.packageName != HandoffPackages.OLD &&
-                handoffFlags.importedAt() != null &&
-                AndroidHandoffPeer(instance).installed()
+        fun handoffNotice(): HandoffNotice? {
+            if (instance.packageName == HandoffPackages.OLD) return null
+            val peer = AndroidHandoffPeer(instance)
+            return HandoffNotice.of(
+                importedAt = handoffFlags.importedAt(),
+                pending = handoffFlags.pending(),
+                oldInstalled = peer.installed(),
+                oldExports = { peer.providerPackage() == HandoffPackages.OLD },
+            )
+        }
+
+        /**
+         * In com.replaybox: the new package is installed and signed with the release key, so this
+         * app only points to it (« Replaybox a déménagé »). Reads the PackageManager.
+         */
+        fun movedToNewPackage(): Boolean =
+            instance.packageName == HandoffPackages.OLD &&
+                runCatching { instance.packageManager.getPackageInfo(HandoffPackages.NEW, 0) }.isSuccess &&
+                AndroidHandoffPeer.signedLikeReplaybox(instance, HandoffPackages.NEW)
 
         /** The payload builder of com.replaybox's [HandoffProvider]. */
         fun handoffExport(): HandoffExport = HandoffExport(
             store = RoomSyncStore(database, database.rawDao()),
-            device = SharedPrefsHandoffDeviceStore(instance),
+            device = SharedPrefsHandoffDeviceStore(instance, m6DeviceStore),
             accounts = credentialStores(),
         )
 

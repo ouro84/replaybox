@@ -41,13 +41,14 @@ class HandoffImportTest {
         credentials = listOf(HandoffCredential("tf1", "a@example.com", "pw-tf1"), HandoffCredential("m6", "b@example.com", "pw-m6")),
     )
 
+    private val events = mutableListOf<String>()
     private val peer = FakePeer(HandoffCodec.encode(payload))
-    private val flags = FakeFlags()
+    private val flags = FakeFlags(events)
     private val pristineFoyer = SyncProfile(Profiles.FOYER_ID, "Foyer", 1, createdAt = 5, updatedAt = Profiles.PRISTINE_AT)
     private val store = FakeSyncStore(SyncDocument(profiles = listOf(pristineFoyer)))
-    private val deviceStore = FakeDeviceStore()
-    private val tf1 = FakeCredentials()
-    private val m6 = FakeCredentials()
+    private val deviceStore = FakeDeviceStore(events = events)
+    private val tf1 = FakeCredentials(name = "tf1", events = events)
+    private val m6 = FakeCredentials(name = "m6", events = events)
 
     private fun import(self: String = HandoffPackages.NEW, syncStore: SyncStore = store) =
         HandoffImport(self, peer, flags, syncStore, deviceStore, mapOf("tf1" to tf1, "m6" to m6), clock = { 1_000L })
@@ -217,6 +218,114 @@ class HandoffImportTest {
     }
 
     @Test
+    fun `every write is on disk before the done flag, in order`() = runBlocking {
+        assertThat(import().run()).isEqualTo(HandoffOutcome.IMPORTED)
+
+        // The household goes in one Room transaction between started and device.
+        assertThat(events).containsExactly("pending", "started", "device", "tf1", "m6", "imported").inOrder()
+        assertThat(tf1.lazyWrites).isEqualTo(0)
+        assertThat(m6.lazyWrites).isEqualTo(0)
+    }
+
+    @Test
+    fun `com_replaybox without the export marks the import owed and writes nothing else`() = runBlocking {
+        peer.providerPackage = null
+
+        assertThat(import().run()).isEqualTo(HandoffOutcome.OLD_OUTDATED)
+        assertThat(peer.reads).isEqualTo(0)
+        assertNothingWritten()
+        assertThat(flags.pending()).isTrue()
+        assertThat(flags.started()).isFalse()
+    }
+
+    @Test
+    fun `an owed import still comes over once the user has used this app, merged`() = runBlocking {
+        // First launch: com.replaybox 1.1.0, no export.
+        peer.providerPackage = null
+        assertThat(import().run()).isEqualTo(HandoffOutcome.OLD_OUTDATED)
+        // The user then makes a Profile of their own, signs in to TF1+ and picks a quality.
+        val mine = SyncProfile("léo", "Léo", 0, createdAt = 2_000, updatedAt = 2_000)
+        store.document = SyncDocument(profiles = listOf(pristineFoyer, mine))
+        tf1.save("mine@example.com", "mine")
+        deviceStore.device = HandoffDevice(currentProfileId = "léo", maxHeight = 1080)
+        // com.replaybox is updated to 1.1.1.
+        peer.providerPackage = HandoffPackages.OLD
+
+        assertThat(import().run()).isEqualTo(HandoffOutcome.IMPORTED)
+
+        assertThat(store.document.profiles.map { it.id }).containsExactly("foyer", "zoe", "léo")
+        assertThat(store.document.profiles.first { it.id == "foyer" }.name).isEqualTo("Maison")
+        assertThat(store.document.profiles.first { it.id == "zoe" }.progress).isNotEmpty()
+        assertThat(tf1.value).isEqualTo("mine@example.com" to "mine")
+        assertThat(m6.value).isEqualTo("b@example.com" to "pw-m6")
+        // This device's own choices stay; what it never set comes over.
+        assertThat(deviceStore.restored).isEqualTo(HandoffDevice(m6DeviceId = "m6-device"))
+    }
+
+    @Test
+    fun `a first launch cut by the timeout is not stranded once the user has used this app`() = runBlocking {
+        val gate = CompletableDeferred<Unit>()
+        peer.beforeRead = { gate.await() }
+        val first = import()
+        val run = async { first.run() }
+        yield()
+        assertThat(first.abandon()).isTrue()
+        gate.complete(Unit)
+        assertThat(run.await()).isEqualTo(HandoffOutcome.ABANDONED)
+        peer.beforeRead = {}
+        store.document = SyncDocument(profiles = listOf(pristineFoyer.copy(favorites = listOf(SyncFavorite("s9", 900, 900)))))
+
+        assertThat(import().run()).isEqualTo(HandoffOutcome.IMPORTED)
+
+        assertThat(store.document.profiles.map { it.id }).containsExactly("foyer", "zoe")
+        assertThat(store.document.profiles.first { it.id == "foyer" }.favorites.map { it.showId }).contains("s9")
+    }
+
+    @Test
+    fun `a first launch that failed is not stranded either`() = runBlocking<Unit> {
+        peer.failure = IOException("transient")
+        assertThat(import().run()).isEqualTo(HandoffOutcome.FAILED)
+        peer.failure = null
+        store.document = SyncDocument(profiles = listOf(pristineFoyer, SyncProfile("léo", "Léo", 0, 7, 7)))
+
+        assertThat(import().run()).isEqualTo(HandoffOutcome.IMPORTED)
+        assertThat(store.document.profiles.map { it.id }).containsExactly("foyer", "zoe", "léo")
+    }
+
+    @Test
+    fun `without com_replaybox at the first launch nothing is owed`() = runBlocking {
+        peer.installed = false
+        assertThat(import().run()).isEqualTo(HandoffOutcome.OLD_MISSING)
+        assertThat(flags.pending()).isFalse()
+    }
+
+    @Test
+    fun `an authority held by another app is never read`() = runBlocking {
+        peer.providerPackage = "com.example.squatter"
+
+        assertThat(import().run()).isEqualTo(HandoffOutcome.FAILED)
+        assertThat(peer.reads).isEqualTo(0)
+        assertNothingWritten()
+    }
+
+    @Test
+    fun `the export keeps the household and the other accounts when one account cannot be read`() = runBlocking<Unit> {
+        val broken = object : StoredCredentials by FakeCredentials() {
+            override fun read(): Pair<String, String>? = throw IllegalStateException("keyset lost")
+        }
+        val export = HandoffExport(
+            FakeSyncStore(household),
+            FakeDeviceStore(device),
+            mapOf("tf1" to broken, "m6" to FakeCredentials("b@example.com" to "pw-m6")),
+        )
+
+        val payload = export.payload()
+
+        assertThat(SyncCodec.decode(payload.sync)).isInstanceOf(SyncCodec.Decoded.Ok::class.java)
+        assertThat(payload.credentials.map { it.providerId }).containsExactly("m6")
+    }
+
+    @Test
     fun `a finished import cannot be abandoned after the fact`() = runBlocking {
         val import = import()
         import.run()
@@ -228,6 +337,7 @@ class HandoffImportTest {
 class FakePeer(var text: String) : HandoffPeer {
     var installed = true
     var sameSigner = true
+    var providerPackage: String? = HandoffPackages.OLD
     var failure: Exception? = null
     var reads = 0
     var beforeRead: suspend () -> Unit = {}
@@ -235,6 +345,8 @@ class FakePeer(var text: String) : HandoffPeer {
     override fun installed() = installed
 
     override fun sameSigner() = sameSigner
+
+    override fun providerPackage() = providerPackage
 
     override suspend fun read(): String {
         reads++
@@ -244,38 +356,66 @@ class FakePeer(var text: String) : HandoffPeer {
     }
 }
 
-class FakeFlags : HandoffFlags {
+/** [events] (shared by the fakes of one test) records each durable write in order. */
+class FakeFlags(private val events: MutableList<String> = mutableListOf()) : HandoffFlags {
     private var importedAt: Long? = null
     private var started = false
+    private var pending = false
 
     override fun importedAt() = importedAt
 
     override fun started() = started
 
+    override fun pending() = pending
+
     override fun markStarted() {
         started = true
+        events += "started"
+    }
+
+    override fun markPending() {
+        pending = true
+        events += "pending"
     }
 
     override fun markImported(at: Long) {
         importedAt = at
+        events += "imported"
     }
 }
 
-class FakeDeviceStore(var device: HandoffDevice = HandoffDevice()) : HandoffDeviceStore {
+class FakeDeviceStore(
+    var device: HandoffDevice = HandoffDevice(),
+    private val events: MutableList<String> = mutableListOf(),
+) : HandoffDeviceStore {
     var restored: HandoffDevice? = null
 
     override fun read() = device
 
     override fun restore(device: HandoffDevice) {
         restored = device
+        events += "device"
     }
 }
 
-class FakeCredentials(var value: Pair<String, String>? = null) : StoredCredentials {
+class FakeCredentials(
+    var value: Pair<String, String>? = null,
+    private val name: String = "account",
+    private val events: MutableList<String> = mutableListOf(),
+) : StoredCredentials {
+    /** Writes through [save] only (not on disk when it returns). */
+    var lazyWrites = 0
+
     override fun read() = value
 
     override fun save(email: String, password: String) {
         value = email to password
+        lazyWrites++
+    }
+
+    override fun saveNow(email: String, password: String) {
+        value = email to password
+        events += name
     }
 
     override fun clear() {

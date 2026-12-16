@@ -1,5 +1,6 @@
 package com.replaybox.app.ui
 
+import com.replaybox.core.handoff.HandoffNotice
 import androidx.compose.material.icons.filled.Refresh
 import android.view.KeyEvent as NativeKeyEvent
 import androidx.activity.compose.BackHandler
@@ -216,14 +217,6 @@ fun HomeScreen(
     val catalog = Providers.catalog
     val updates by catalog.updates.collectAsState()
     val updateState by ReplayboxApplication.updater.state.collectAsState()
-    // Local handoff (SPEC « Transfert local »): read on each visit, so it goes once the old app is uninstalled.
-    var handoffNotice by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        handoffNotice = withContext(Dispatchers.IO) {
-            ReplayboxApplication.awaitHandoff()
-            ReplayboxApplication.handoffNoticeShown()
-        }
-    }
     var data by remember { mutableStateOf(state.data) }
     var refreshing by remember { mutableStateOf(!state.refreshed) }
     var unavailable by remember { mutableStateOf(state.unavailable) }
@@ -285,6 +278,15 @@ fun HomeScreen(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    // Local handoff (SPEC « Transfert local »): read again each time Home starts, so the notice
+    // goes once the old app is uninstalled (or changes once it is updated) without a new process.
+    var handoffNotice by remember { mutableStateOf<HandoffNotice?>(null) }
+    LaunchedEffect(starts) {
+        handoffNotice = withContext(Dispatchers.IO) {
+            ReplayboxApplication.awaitHandoff()
+            ReplayboxApplication.handoffNotice()
+        }
     }
     LaunchedEffect(starts, homeShown) {
         val providers = providers ?: return@LaunchedEffect
@@ -397,7 +399,7 @@ fun HomeScreen(
             val stale = current?.stale
             val update = updateState as? UpdateState.Ready
             // Mobile without a billboard: the rails start at the top, under the notices if any.
-            when (homePanel(mobile, billboard != null, stale != null || update != null || handoffNotice)) {
+            when (homePanel(mobile, billboard != null, stale != null || update != null || handoffNotice != null)) {
                 HomePanel.NONE -> Unit
                 HomePanel.NOTICES -> Box(
                     Modifier
@@ -683,7 +685,7 @@ private fun DetailPanel(
     billboard: Billboard?,
     state: HomeUiState,
     stale: StaleNotice?,
-    handoff: Boolean,
+    handoff: HandoffNotice?,
     update: UpdateState.Ready?,
     onFocusButton: (String) -> Unit,
     onPlay: (UpNextItem) -> Unit,
@@ -775,10 +777,10 @@ private fun DetailPanel(
 
 /**
  * Top-right of Home: the stale-data notice (Catalogue du …), the handoff notice (data brought
- * over from com.replaybox, which can go now) and the update chip.
+ * over from com.replaybox, which can go now, or com.replaybox to update first) and the update chip.
  */
 @Composable
-private fun PanelNotices(stale: StaleNotice?, handoff: Boolean, update: UpdateState.Ready?, modifier: Modifier) {
+private fun PanelNotices(stale: StaleNotice?, handoff: HandoffNotice?, update: UpdateState.Ready?, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.End) {
         stale?.let {
             StatusNotice(
@@ -789,10 +791,15 @@ private fun PanelNotices(stale: StaleNotice?, handoff: Boolean, update: UpdateSt
                 ),
             )
         }
-        if (handoff) {
+        if (handoff != null) {
             // Two lines at most, end-aligned under the stale notice: the detail panel's title keeps its 540 dp.
             StatusNotice(
-                stringResource(R.string.handoff_done),
+                stringResource(
+                    when (handoff) {
+                        HandoffNotice.DONE -> R.string.handoff_done
+                        HandoffNotice.UPDATE_OLD -> R.string.handoff_update_old
+                    },
+                ),
                 Modifier.padding(top = if (stale != null) 8.dp else 0.dp).widthIn(max = 340.dp),
             )
         }

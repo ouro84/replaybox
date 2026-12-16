@@ -29,6 +29,15 @@ interface HandoffFlags {
 
     fun markStarted()
 
+    /**
+     * Set the first time this device saw com.replaybox installed while its own data was still
+     * pristine: from then on the import is owed, even once the user has used this app (a first
+     * launch that timed out, failed or met a com.replaybox without the export). It then merges.
+     */
+    fun pending(): Boolean
+
+    fun markPending()
+
     fun markImported(at: Long)
 }
 
@@ -107,8 +116,11 @@ enum class HandoffOutcome {
     OLD_MISSING,
     SIGNATURE_MISMATCH,
 
-    /** This device already has data of its own: nothing is brought over. */
+    /** This device already had data of its own when it first saw com.replaybox: nothing is brought over. */
     NOT_PRISTINE,
+
+    /** com.replaybox is older than 1.1.1 (no export): Home asks to update it, the import stays owed. */
+    OLD_OUTDATED,
 
     /** The payload was written by a newer com.replaybox. */
     TOO_NEW,
@@ -122,12 +134,14 @@ enum class HandoffOutcome {
 }
 
 /**
- * Import side, in the new package (SPEC « Transfert local »): once, at a first launch on a
- * pristine device, brings com.replaybox's data over. Writes go in this order: the [HandoffFlags]
- * started mark, the household (one Room transaction: a copy of OLD's rows on a pristine device,
- * the Sync merge on a resumed import the user has used since), the device
- * settings, the credentials (only where this device has none), then the done flag. A failure
- * after the started mark is finished by the next launch: the merge is idempotent and the
+ * Import side, in the new package (SPEC « Transfert local »): once, brings com.replaybox's data
+ * over. It is owed when this device first sees com.replaybox while its own data is pristine (the
+ * [HandoffFlags.pending] mark); a device that already had data of its own then is left alone.
+ * Writes go in this order, each on disk before the next: the started mark, the household (one
+ * Room transaction: a copy of OLD's rows on a pristine device, the Sync merge once the user has
+ * used this app), the device settings (all on a pristine device, else only those not set here),
+ * the credentials (only where this device has none), then the done flag. A failure after the
+ * started mark is finished by the next launch: the merge is idempotent and the settings and
  * credentials still only fill what is missing.
  */
 class HandoffImport(
@@ -166,8 +180,18 @@ class HandoffImport(
         if (flags.importedAt() != null) return HandoffOutcome.ALREADY_DONE
         if (!peer.installed()) return HandoffOutcome.OLD_MISSING
         if (!peer.sameSigner()) return HandoffOutcome.SIGNATURE_MISMATCH
-        if (!flags.started() && !(store.snapshot().isPristine() && accounts.values.all { it.read() == null })) {
-            return HandoffOutcome.NOT_PRISTINE
+        if (!flags.started() && !flags.pending()) {
+            if (!(store.snapshot().isPristine() && accounts.values.all { it.read() == null })) return HandoffOutcome.NOT_PRISTINE
+            flags.markPending()
+        }
+        when (peer.providerPackage()) {
+            null -> return HandoffOutcome.OLD_OUTDATED
+            HandoffPackages.OLD -> Unit
+            else -> {
+                // Another app holds the authority: never read it.
+                log("authority held by another package")
+                return HandoffOutcome.FAILED
+            }
         }
         val decoded = when (val result = HandoffCodec.decode(peer.read())) {
             is HandoffCodec.Decoded.Ok -> result
@@ -184,13 +208,14 @@ class HandoffImport(
         val household = SyncMerge.merge(decoded.household, null, clock()).merged
         // Pristine: an exact copy. Merged, two unedited « Foyer » would tie and the new install's
         // random colour could win. Resumed after the user changed something: last write wins.
-        val changes = if (local.isPristine()) SyncMerge.changesTo(local, household) else SyncMerge.merge(local, household, clock()).changes
+        val pristine = local.isPristine()
+        val changes = if (pristine) SyncMerge.changesTo(local, household) else SyncMerge.merge(local, household, clock()).changes
         store.apply(changes)
         val payload = decoded.payload
-        device.restore(payload.device)
+        device.restore(if (pristine) payload.device else payload.device.missingFrom(device.read()))
         for (credential in payload.credentials) {
             val stored = accounts[credential.providerId] ?: continue
-            if (stored.read() == null) stored.save(credential.email, credential.password)
+            if (stored.read() == null) stored.saveNow(credential.email, credential.password)
         }
         flags.markImported(clock())
         return HandoffOutcome.IMPORTED
@@ -201,6 +226,32 @@ class HandoffImport(
         const val WRITING = 1
         const val ABANDONED = 2
         const val DONE = 3
+    }
+}
+
+/** Only the values [here] has not set: a used device keeps its own choices. */
+fun HandoffDevice.missingFrom(here: HandoffDevice) = HandoffDevice(
+    currentProfileId = currentProfileId.takeIf { here.currentProfileId == null },
+    maxHeight = maxHeight.takeIf { here.maxHeight == null },
+    m6DeviceId = m6DeviceId.takeIf { here.m6DeviceId == null },
+)
+
+/** What Home tells about the local handoff, in the new package; null: nothing. */
+enum class HandoffNotice {
+    /** Everything came over and com.replaybox is still installed: it can go. */
+    DONE,
+
+    /** The import is owed but com.replaybox has no export yet: update it first. */
+    UPDATE_OLD,
+    ;
+
+    companion object {
+        fun of(importedAt: Long?, pending: Boolean, oldInstalled: Boolean, oldExports: () -> Boolean): HandoffNotice? = when {
+            !oldInstalled -> null
+            importedAt != null -> DONE
+            pending && !oldExports() -> UPDATE_OLD
+            else -> null
+        }
     }
 }
 

@@ -36,9 +36,8 @@ class M6DeviceIdStore(context: Context) {
         return id
     }
 
-    fun restore(id: String) {
-        prefs.edit().putString(KEY_DEVICE_ID, id).commit()
-    }
+    /** On disk when it returns; false when the write failed. */
+    fun restore(id: String): Boolean = prefs.edit().putString(KEY_DEVICE_ID, id).commit()
 
     private companion object {
         const val PREFS_FILE = "replaybox_m6_device"
@@ -46,18 +45,21 @@ class M6DeviceIdStore(context: Context) {
     }
 }
 
-/** [HandoffDevice] in the app's SharedPreferences: `profiles` (current), `playback` (max_height), `replaybox_m6_device`. */
-class SharedPrefsHandoffDeviceStore(context: Context) : HandoffDeviceStore {
+/**
+ * [HandoffDevice] in the app's SharedPreferences: `profiles` (current), `playback` (max_height),
+ * `replaybox_m6_device` ([m6Device], the app's one instance). [restore] commits each value: they
+ * are on disk before the import writes its done flag.
+ */
+class SharedPrefsHandoffDeviceStore(context: Context, private val m6Device: M6DeviceIdStore) : HandoffDeviceStore {
     private val selection = SharedPrefsProfileSelection(context)
     private val quality = SharedPrefsQualityCapStore(context)
-    private val m6Device = M6DeviceIdStore(context)
 
     override fun read(): HandoffDevice = HandoffDevice(selection.currentId(), quality.load(), m6Device.read())
 
     override fun restore(device: HandoffDevice) {
-        device.currentProfileId?.let(selection::select)
-        device.maxHeight?.let(quality::save)
-        device.m6DeviceId?.let(m6Device::restore)
+        device.currentProfileId?.let { check(selection.selectNow(it)) { "current Profile not written" } }
+        device.maxHeight?.let { check(quality.saveNow(it)) { "quality cap not written" } }
+        device.m6DeviceId?.let { check(m6Device.restore(it)) { "M6+ device id not written" } }
     }
 }
 
@@ -69,9 +71,15 @@ class SharedPrefsHandoffFlags(context: Context) : HandoffFlags {
 
     override fun started(): Boolean = prefs.getBoolean(KEY_STARTED, false)
 
+    override fun pending(): Boolean = prefs.getBoolean(KEY_PENDING, false)
+
     // commit(): the marks must be on disk before the writes they guard.
     override fun markStarted() {
         check(prefs.edit().putBoolean(KEY_STARTED, true).commit()) { "started mark not written" }
+    }
+
+    override fun markPending() {
+        check(prefs.edit().putBoolean(KEY_PENDING, true).commit()) { "pending mark not written" }
     }
 
     override fun markImported(at: Long) {
@@ -80,6 +88,7 @@ class SharedPrefsHandoffFlags(context: Context) : HandoffFlags {
 
     private companion object {
         const val KEY_STARTED = "started"
+        const val KEY_PENDING = "pending"
         const val KEY_IMPORTED_AT = "imported_at"
     }
 }

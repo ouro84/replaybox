@@ -18,6 +18,9 @@ class SharedPrefsProfileSelection(context: Context) : ProfileSelection {
         prefs.edit().putString(KEY_CURRENT, id).apply()
     }
 
+    /** [select], on disk when it returns; false when the write failed. */
+    fun selectNow(id: String): Boolean = prefs.edit().putString(KEY_CURRENT, id).commit()
+
     companion object {
         /** Device-wide Profile prefs: the current Profile and one-shot startup flags. */
         const val PREFS_FILE = "profiles"

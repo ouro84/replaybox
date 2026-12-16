@@ -27,6 +27,14 @@ class CredentialStore(context: Context, providerId: String) : StoredCredentials 
             .apply()
     }
 
+    override fun saveNow(email: String, password: String) {
+        val written = prefs.edit()
+            .putString(KEY_EMAIL, email)
+            .putString(KEY_PASSWORD, password)
+            .commit()
+        if (!written) throw java.io.IOException("credentials not written")
+    }
+
     override fun clear() {
         prefs.edit().clear().apply()
     }
