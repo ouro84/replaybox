@@ -68,6 +68,16 @@
     <string name="remaining_hours">%1$d h %2$02d restantes</string>
     <string name="remaining_under_minute">Moins d\'une minute</string>
     <string name="catalog_stale_one">Catalogue du %1$s · %2$s injoignable</string>
+    <!-- Local handoff: the new package brought com.replaybox's data over (SPEC « Transfert local »). -->
+    <string name="handoff_done">Tout est repris de l\'ancienne Replaybox.\nOuvre-la pour la désinstaller.</string>
+    <!-- com.replaybox once the new package is installed (MovedScreen). -->
+    <string name="moved_title">Replaybox a déménagé</string>
+    <string name="moved_body">Tes Profils, ta Progression et tes comptes sont dans la nouvelle Replaybox.</string>
+    <string name="moved_open">Ouvrir la nouvelle Replaybox</string>
+    <string name="moved_uninstall">Désinstaller celle-ci</string>
+    <string name="moved_uninstall_elsewhere">Désinstalle-la depuis les réglages d\'Android, dans Applications.</string>
+    <!-- The import is owed but com.replaybox is older than 1.1.1 (no export yet). -->
+    <string name="handoff_update_old">Mets à jour l\'ancienne Replaybox\npour tout reprendre ici.</string>
     <string name="catalog_stale_many">Catalogue du %1$s · %2$s injoignables</string>
     <string name="catalog_empty">Aucun Programme pour l\'instant. Le catalogue se met à jour.</string>
     <string name="remove_up_next">Retirer d\'À suivre</string>

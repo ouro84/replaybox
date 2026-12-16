@@ -106,9 +106,21 @@ object Providers {
 
     private val alwaysOn: List<Provider> = tf1Group + ftv
 
-    /** Every listed Chaîne; the M6 ones only while an M6+ account is stored. */
+    /**
+     * Every listed Chaîne; the M6 ones only while an M6+ account is stored. The M6+ account
+     * remembers its answer at its first read: a read during the local handoff import would keep
+     * a « no account » the import is about to change. Code that can run before the startup gate
+     * opens reads [afterHandoff]; the other screens open only once the Profiles are read, which
+     * waits for the gate (MainActivity's startup lock).
+     */
     val all: List<Provider>
         get() = if (ReplayboxApplication.m6Auth.hasCredentials()) alwaysOn + m6Group else alwaysOn
+
+    /** [all], once the local handoff import is over (SPEC « Transfert local »). */
+    suspend fun afterHandoff(): List<Provider> {
+        ReplayboxApplication.awaitHandoff()
+        return all
+    }
 
     /**
      * Routes a namespaced id back to its provider: France TV `ftv::`, M6 `m6:` (Saisons,

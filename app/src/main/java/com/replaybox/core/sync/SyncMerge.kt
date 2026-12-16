@@ -102,17 +102,24 @@ object SyncMerge {
             }
         }
         val merged = SyncDocument(SyncCodec.FORMAT, newest, profiles).canonical()
+        return MergeResult(merged, changesTo(local, merged), rewriteRemote = remote == null || remote.canonical() != merged)
+    }
 
+    /**
+     * The changes that make a device holding [local] hold exactly [target]'s rows: every row of
+     * [local] that [target] lacks goes. The merge's own diff; the local handoff also uses it to
+     * copy the household onto a pristine device as it is.
+     */
+    fun changesTo(local: SyncDocument, target: SyncDocument): LocalChanges {
         val before = local.toRows()
-        val after = merged.toRows()
-        val changes = LocalChanges(
+        val after = target.toRows()
+        return LocalChanges(
             profiles = diff(before.profiles, after.profiles),
             settings = diff(before.settings, after.settings),
             progress = diff(before.progress, after.progress),
             favorites = diff(before.favorites, after.favorites),
             dismissals = diff(before.dismissals, after.dismissals),
         )
-        return MergeResult(merged, changes, rewriteRemote = remote == null || remote.canonical() != merged)
     }
 
     /** The Profile's own fields: its rows are merged on their own. */

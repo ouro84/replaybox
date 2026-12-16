@@ -17,7 +17,9 @@ import java.io.File
  */
 object UpdateInstaller {
 
-    const val AUTHORITY = "com.replaybox.updates"
+    /** The FileProvider of the manifest, `${applicationId}.updates`: follows the build's package. */
+    fun authority(context: Context): String = "${context.packageName}.updates"
+
     private const val TAG = "UpdateInstaller"
 
     fun install(context: Context, apk: File) {
@@ -37,7 +39,7 @@ object UpdateInstaller {
                 Log.w(TAG, "no unknown-sources settings screen, trying the installer directly")
             }
         }
-        val uri = FileProvider.getUriForFile(context, AUTHORITY, apk)
+        val uri = FileProvider.getUriForFile(context, authority(context), apk)
         val intent = Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or taskFlags)

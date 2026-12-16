@@ -1,6 +1,10 @@
 package com.replaybox.app.ui
 
 import android.app.UiModeManager
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import com.replaybox.core.handoff.HandoffPackages
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -78,8 +82,16 @@ class MainActivity : ComponentActivity() {
         DeviceKind.isMobile(getSystemService(UiModeManager::class.java).currentModeType)
     }
 
+    /** com.replaybox with the new package installed: only « Replaybox a déménagé » (SPEC « Transfert local »). */
+    private var moved = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        moved = ReplayboxApplication.movedToNewPackage()
+        if (moved) {
+            setContent { MovedContent() }
+            return
+        }
         if (savedInstanceState == null) ReplayboxApplication.checkForUpdate()
         if (mobile) {
             WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -347,6 +359,39 @@ class MainActivity : ComponentActivity() {
                 )
             } }
         } }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // The new package was installed or uninstalled while this activity was away.
+        if (ReplayboxApplication.movedToNewPackage() != moved) recreate()
+    }
+
+    @Composable
+    private fun MovedContent() {
+        CompositionLocalProvider(LocalMobile provides mobile, LocalInsets provides if (mobile) MobileInsets else TvInsets) {
+            ReplayboxThemeSurface { CompactDensity(mobile) {
+                MovedScreen(onOpen = ::openNewPackage, onUninstall = ::uninstallThisPackage, onBack = ::finish)
+            } }
+        }
+    }
+
+    private fun openNewPackage() {
+        val launch = packageManager.getLaunchIntentForPackage(HandoffPackages.NEW)
+            ?: packageManager.getLeanbackLaunchIntentForPackage(HandoffPackages.NEW)
+            ?: return
+        startActivity(launch)
+        finish()
+    }
+
+    /** The system's uninstall confirmation for this package; false when no system screen takes it. */
+    private fun uninstallThisPackage(): Boolean = try {
+        startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", packageName, null)))
+        true
+    } catch (error: ActivityNotFoundException) {
+        false
+    } catch (error: SecurityException) {
+        false
     }
 
     override fun onResume() {

@@ -6,5 +6,8 @@ interface StoredCredentials {
 
     fun save(email: String, password: String)
 
+    /** [save], on disk when it returns (the local handoff writes its done flag right after). */
+    fun saveNow(email: String, password: String) = save(email, password)
+
     fun clear()
 }

@@ -730,6 +730,133 @@ machine. `release.ps1` passe `-Preplaybox.signing.required` (build en échec san
 publique n'est jamais signée par la clé debug) et vérifie les deux APK (`apksigner verify`, v2 et v3
 valides, lineage à deux certificats) avant de taguer.
 
+## Transfert local (1.1.1)
+
+Une release à venir change l'applicationId de `com.replaybox` (ANCIEN) en `io.github.ouro84.replaybox`
+(NOUVEAU) : `com.replaybox` est enregistré par quelqu'un d'autre dans la vérification des
+développeurs Android. Le namespace (code, `R`, `BuildConfig`) reste `com.replaybox`. Pour Android,
+c'est une autre app : stockage vide, aucun accès au Keystore de l'ancienne. Le transfert local, livré
+dans ANCIEN 1.1.1, lui passe tout sur l'appareil même, sans Google Drive (décision Q28 : les
+identifiants des diffuseurs ne quittent jamais l'appareil). Tous les appareils passent donc par
+1.1.1 ou plus avant d'installer NOUVEAU. La Synchro n'y joue aucun rôle.
+
+**Build.** `-Preplaybox.applicationId=io.github.ouro84.replaybox` construit NOUVEAU (par défaut
+`com.replaybox`). Ce qui dépend du package suit `${applicationId}` : l'autorité du FileProvider des
+mises à jour (`${applicationId}.updates`, `UpdateInstaller.authority(context)`). Base Room, prefs et
+fichiers chiffrés ont des noms privés à l'app, inchangés. Chaque `assemble` vérifie le manifeste
+fusionné (tâche `check<Variante>HandoffManifest`) : ANCIEN définit HANDOFF en `signature` et déclare
+le provider, NOUVEAU ne définit ni l'un ni l'autre et demande HANDOFF, les deux nomment leur
+FileProvider `<applicationId>.updates`.
+
+**Côté export (ANCIEN).** Le manifeste `app/src/handoffExport/AndroidManifest.xml`, fusionné
+seulement quand l'applicationId est `com.replaybox`, déclare la permission
+`com.replaybox.permission.HANDOFF` (`protectionLevel="signature"`) et `HandoffProvider` (autorité
+`com.replaybox.handoff`, exporté, `android:permission` = HANDOFF, lecture seule : `openFile` en `r`,
+le reste lève). Avant de lire quoi que ce soit, le code vérifie en plus (`HandoffAccess`) : l'app est
+`com.replaybox`, les packages de l'uid appelant (`Binder.getCallingUid()` →
+`getPackagesForUid`) sont exactement `[io.github.ouro84.replaybox]`, et l'appelant est signé avec
+la clé de release (`HandoffSigner`, ci-dessous). Sinon `SecurityException`, sans rien construire. Le payload part par un pipe fiable (`createReliablePipe`) écrit par un thread : jamais
+de fichier, jamais de log (seulement « served », « refused uid N » ou la classe d'une exception). Les
+deux packages sont signés par le même kit (v3 clé de release + lineage, v2 clé legacy, voir
+« Releases ») : la permission signature les relie. NOUVEAU ne définit pas la permission et ne
+déclare pas de provider : seul ANCIEN, détenteur des données, fixe le certificat attendu, et un
+NOUVEAU signé par une autre clé s'installe mais n'obtient rien. Le payload est écrit puis ses
+octets remis à zéro ; un compte illisible (keyset perdu) est sauté, le reste part quand même.
+
+**Signature (`HandoffSigner`).** À partir de l'API 28, le lineage du kit (clé debug puis clé de
+release, la clé debug gardant la capacité PERMISSION) laisserait passer un APK signé avec la seule
+clé debug (`~/.android/debug.keystore`) : `checkSignatures` et la permission signature tiennent
+compte des anciens signataires. Les deux côtés exigent donc le certificat de release par son SHA-256
+(`hasSigningCertificate(…, CERT_INPUT_SHA256)`, `b889e7ec…6dd786`) en plus de signatures
+identiques. Sur l'API 26-27, sans lineage, l'APK y est signé par la clé debug (signataire v1/v2) :
+`checkSignatures == SIGNATURE_MATCH` reste le contrôle. Retirer la capacité PERMISSION à la clé
+debug dans le lineage (`apksigner rotate --set-permission false`) serait une autre option, plus
+tard ; le lineage n'est pas modifié ici.
+
+**Payload (format 1).** JSON (`HandoffCodec`) :
+
+```json
+{ "format": 1,
+  "sync": "<SyncCodec.encode(RoomSyncStore.snapshot())>",
+  "device": { "currentProfileId": "zoe", "maxHeight": 720, "m6DeviceId": "…" },
+  "credentials": [ { "providerId": "tf1", "email": "…", "password": "…" },
+                   { "providerId": "m6",  "email": "…", "password": "…" } ] }
+```
+
+- `sync` : le document de la Synchro, texte, avec son propre `format` : tous les Profils, leurs
+  réglages, Progression, épingles et retraits d'« À suivre », traces de suppression et Profils
+  supprimés compris.
+- `device` : ce que la Synchro laisse à l'appareil. `currentProfileId` (prefs `profiles`, clé
+  `current`), `maxHeight` (prefs `playback`, `max_height` ; null = automatique), `m6DeviceId` (prefs
+  `replaybox_m6_device` : M6+ continue de voir le même appareil). Null = absent sur ANCIEN, rien
+  d'écrit.
+- `credentials` : les comptes TF1+ et M6+ lus par `CredentialStore` (`replaybox_tf1_credentials`,
+  `replaybox_m6_credentials`), absents s'ils ne sont pas configurés.
+- Laissés de côté exprès : cache catalogue et Index (reconstruits), Santé (`replaybox_health`,
+  observations de l'appareil), cache des mises à jour, drapeau `legacy_settings_imported` (NOUVEAU
+  n'a pas de clés 1.0), connexion Google de la Synchro (Play services l'accorde par package et
+  certificat : NOUVEAU se reconnecte, avec son propre client OAuth Android).
+- Un `format` supérieur, ou un `sync` d'un format supérieur, est refusé sans rien lire (`TooNew`).
+  Tous les `toString` masquent le contenu.
+
+**Côté import (NOUVEAU).** `<queries><package android:name="com.replaybox"/></queries>` et
+`<uses-permission com.replaybox.permission.HANDOFF>`. `HandoffImport` démarre dans
+`Application.onCreate`, hors du thread principal :
+
+1. ne fait rien si l'app est `com.replaybox`, si le transfert est déjà fait (`imported_at` dans les
+   prefs `replaybox_handoff`), si ANCIEN n'est pas installé, ou s'il n'est pas signé avec la clé de
+   release (`HandoffSigner`) ;
+2. décide si le transfert est dû : il l'est dès que NOUVEAU a vu ANCIEN installé alors que ses
+   propres données étaient vierges (aucun Profil, ou seulement le « Foyer » d'une installation
+   neuve, `updatedAt = Profiles.PRISTINE_AT`, sans réglages ni lignes, et aucun identifiant de
+   diffuseur). Il pose alors la marque `pending` (commit) ; elle reste, même si l'utilisateur se sert
+   ensuite de NOUVEAU. Un appareil qui avait déjà des données à lui à ce moment-là est laissé tel
+   quel (`NOT_PRISTINE`), sans rien signaler ;
+3. vérifie qui détient l'autorité `com.replaybox.handoff` (`resolveContentProvider`) : personne,
+   c'est un ANCIEN d'avant 1.1.1 (`OLD_OUTDATED`, l'accueil demande de le mettre à jour, le transfert
+   reste dû) ; un autre package, rien n'est lu (`FAILED`) ;
+4. lit le payload (`content://com.replaybox.handoff/payload`, 16 Mo au plus, `checkError()` du pipe
+   à la fin, octets remis à zéro une fois décodés) et le décode ;
+5. écrit, dans cet ordre, chaque écriture sur disque avant la suivante (`commit`) : la marque
+   `started`, le foyer en une transaction Room (`RoomSyncStore.apply`), les réglages de l'appareil,
+   les identifiants **seulement là où NOUVEAU n'en a pas** (`StoredCredentials.saveNow`), puis
+   `imported_at`.
+
+Le foyer : sur un appareil vierge, copie exacte des lignes d'ANCIEN (`SyncMerge.changesTo`, après
+le ramassage des vieilles traces que ferait la Synchro) ; une fusion pourrait laisser gagner la
+couleur au hasard du « Foyer » neuf contre celui, non modifié lui aussi, d'ANCIEN. Si l'utilisateur
+s'est servi de NOUVEAU entre-temps (premier lancement abandonné, échoué ou face à un ANCIEN trop
+vieux, ou reprise après `started`) : `SyncMerge.merge`, la dernière modification gagne, et les
+réglages de l'appareil ne remplissent que ceux que NOUVEAU n'a pas.
+
+**Échecs.** Rien ne plante : toute exception donne `FAILED`, journalisée par sa seule classe, et le
+transfert recommence au lancement suivant. Avant `started`, rien n'est écrit. La transaction Room
+ne laisse jamais un foyer à moitié écrit. Après `started`, le lancement suivant reprend et finit :
+la copie ou la fusion est idempotente, les identifiants ne remplissent que les manques. Un payload
+trop récent (`TOO_NEW`) ne change rien.
+
+**Démarrage.** Le premier chargement des Profils (`ProfileRepository`, donc aussi le catalogue et
+les réglages du Profil) et toute lecture des Providers par l'accueil (`Providers.afterHandoff()` :
+le compte M6+ garde en mémoire s'il a des identifiants) attendent la fin du transfert, 15 s au plus.
+Les autres écrans ne s'ouvrent qu'une fois les Profils lus (verrou de démarrage de MainActivity),
+donc après. Le transfert et les comptes partagent les mêmes `CredentialStore`, et l'ouverture des
+fichiers chiffrés passe par un seul verrou (`EncryptedPrefs`) : deux créations simultanées de keyset
+pourraient perdre une clé. Au-delà des 15 s, le transfert est abandonné s'il n'a encore rien écrit
+(il recommence au lancement suivant), sinon attendu. Une erreur hors de son propre `catch` (une
+`Error`, OOM) ouvre la porte quand même. Dans ANCIEN la porte est ouverte d'emblée
+(`HandoffGate.opened()`).
+
+**Interface.** Jamais de notification système.
+- NOUVEAU : une note non focalisable dans la ligne d'état de l'accueil (DESIGN.md « Status line and
+  chips »), relue à chaque démarrage de l'accueil (`ON_START`). Transfert fait et ANCIEN encore
+  installé : « Tout est repris de l'ancienne Replaybox. / Ouvre-la pour la désinstaller. ». Transfert
+  dû mais ANCIEN sans export : « Mets à jour l'ancienne Replaybox / pour tout reprendre ici. ».
+- ANCIEN 1.1.1 : dès que NOUVEAU est installé et signé avec la clé de release, l'app n'affiche plus
+  que « Replaybox a déménagé » (DESIGN.md « Moved screen ») : « Ouvrir la nouvelle Replaybox » lance
+  NOUVEAU, « Désinstaller celle-ci » ouvre la confirmation système (`ACTION_DELETE`, permission
+  `REQUEST_DELETE_PACKAGES`), Retour quitte. ANCIEN ne sert donc plus après le transfert : rien
+  ne s'y perd à la désinstallation. `<queries>` sur NOUVEAU dans le manifeste d'export.
+
 ## CI
 
 - **PR** : `./gradlew assembleDebug testDebugUnitTest` — **en local** pour l'instant (décision du

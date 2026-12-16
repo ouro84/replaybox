@@ -94,6 +94,10 @@ class SharedPrefsQualityCapStore(context: Context) : QualityCapStore {
         prefs.edit().putInt(KEY_HEIGHT, PlaybackPreferences(maxHeight = maxHeight).encodeHeight()).apply()
     }
 
+    /** [save], on disk when it returns; false when the write failed. */
+    fun saveNow(maxHeight: Int?): Boolean =
+        prefs.edit().putInt(KEY_HEIGHT, PlaybackPreferences(maxHeight = maxHeight).encodeHeight()).commit()
+
     private companion object {
         const val KEY_HEIGHT = "max_height"
     }

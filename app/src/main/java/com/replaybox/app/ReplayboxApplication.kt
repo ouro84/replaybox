@@ -17,7 +17,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.io.File
+import com.replaybox.app.handoff.AndroidHandoffPeer
+import com.replaybox.app.handoff.HandoffProvider
+import com.replaybox.app.handoff.M6DeviceIdStore
+import com.replaybox.app.handoff.SharedPrefsHandoffDeviceStore
+import com.replaybox.app.handoff.SharedPrefsHandoffFlags
 import com.replaybox.core.account.CredentialStore
+import com.replaybox.core.account.StoredCredentials
+import com.replaybox.core.handoff.HandoffExport
+import com.replaybox.core.handoff.HandoffGate
+import com.replaybox.core.handoff.HandoffImport
+import com.replaybox.core.handoff.HandoffNotice
+import com.replaybox.core.handoff.HandoffPackages
+import kotlinx.coroutines.async
 import com.replaybox.core.google.DriveAppDataClient
 import com.replaybox.core.google.EncryptedGoogleTokenStore
 import com.replaybox.core.google.GoogleAccount
@@ -48,9 +60,18 @@ import java.util.UUID
 
 class ReplayboxApplication : Application(), ImageLoaderFactory {
 
+    /**
+     * Set before the content providers start: com.replaybox's [HandoffProvider] may be called before
+     * [onCreate] runs.
+     */
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        instance = this
+    }
+
     override fun onCreate() {
         super.onCreate()
-        instance = this
+        startHandoff()
         startProfiles()
     }
 
@@ -70,10 +91,17 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         var pickerDecided = false
 
         /** TF1 sign-in session: token cache + encrypted credential store. */
-        val tf1Auth: Tf1Auth by lazy { Tf1Auth(CredentialStore(instance, "tf1")) }
+        val tf1Auth: Tf1Auth by lazy { Tf1Auth(tf1Credentials) }
 
-        /** M6+ sign-in session (Paramètres > M6+); the M6 Chaînes exist only while it has credentials. */
-        val m6Auth: M6Auth by lazy { M6Auth(CredentialStore(instance, "m6"), deviceId = ::m6DeviceId) }
+        /**
+         * M6+ sign-in session (Paramètres > M6+); the M6 Chaînes exist only while it has credentials.
+         * It remembers that at its first read: in the new package, read it after [awaitHandoff].
+         */
+        val m6Auth: M6Auth by lazy { M6Auth(m6Credentials, deviceId = ::m6DeviceId) }
+
+        /** One store per account, shared by its sign-in session and the local handoff. */
+        private val tf1Credentials: CredentialStore by lazy { CredentialStore(instance, "tf1") }
+        private val m6Credentials: CredentialStore by lazy { CredentialStore(instance, "m6") }
 
         /**
          * The household's Google account of the Synchro (ADR 0003, SPEC « Google (Synchro) »): the Play
@@ -88,18 +116,82 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
 
         /**
          * `x-auth-device-id` of the M6+ chain: a random UUID made once per install and kept in
-         * plain prefs (an install identifier, not a secret; reinstalling makes a new one).
+         * plain prefs (an install identifier, not a secret; reinstalling makes a new one, the
+         * local handoff carries it to the new package).
          */
-        @Synchronized
-        private fun m6DeviceId(): String {
-            val prefs = instance.getSharedPreferences("replaybox_m6_device", Context.MODE_PRIVATE)
-            prefs.getString(KEY_DEVICE_ID, null)?.let { return it }
-            val id = UUID.randomUUID().toString()
-            prefs.edit().putString(KEY_DEVICE_ID, id).apply()
-            return id
+        private fun m6DeviceId(): String = m6DeviceStore.getOrCreate { UUID.randomUUID().toString() }
+
+        /** One instance: its [M6DeviceIdStore.getOrCreate] is synchronized on it. */
+        private val m6DeviceStore: M6DeviceIdStore by lazy { M6DeviceIdStore(instance) }
+
+        /** The Providers' credential stores by Provider id: every account the local handoff carries. */
+        private fun credentialStores(): Map<String, StoredCredentials> = mapOf("tf1" to tf1Credentials, "m6" to m6Credentials)
+
+        private lateinit var handoffGate: HandoffGate
+
+        /** The import's marks (the new package only). */
+        private val handoffFlags: SharedPrefsHandoffFlags by lazy { SharedPrefsHandoffFlags(instance) }
+
+        /**
+         * The local handoff (SPEC « Transfert local »). In the new package, the one-time import of
+         * com.replaybox's data starts here, before anything reads the Profiles or the accounts; in
+         * com.replaybox there is nothing to import.
+         */
+        private fun startHandoff() {
+            if (instance.packageName == HandoffPackages.OLD) {
+                handoffGate = HandoffGate.opened()
+                return
+            }
+            val import = HandoffImport(
+                selfPackage = instance.packageName,
+                peer = AndroidHandoffPeer(instance),
+                flags = handoffFlags,
+                // No reload hook: nothing has read the Profiles yet, they wait for the gate.
+                store = RoomSyncStore(database, database.rawDao()),
+                device = SharedPrefsHandoffDeviceStore(instance, m6DeviceStore),
+                accounts = credentialStores(),
+                log = { Log.i("Handoff", it) },
+            )
+            handoffGate = HandoffGate(appScope.async { import.run() }, import::abandon, HANDOFF_TIMEOUT_MS)
         }
 
-        private const val KEY_DEVICE_ID = "device_id"
+        /** Past this, the first screen stops waiting for the import, which tries again at the next launch. */
+        private const val HANDOFF_TIMEOUT_MS = 15_000L
+
+        /** Returns once the handoff import is over (or abandoned): the Profiles and the accounts then hold its data. */
+        suspend fun awaitHandoff() = handoffGate.await()
+
+        /**
+         * What Home tells about the local handoff ([HandoffNotice]): the data came over and the old
+         * app can go, or the old app must be updated first. Reads the PackageManager: call it off
+         * the main thread.
+         */
+        fun handoffNotice(): HandoffNotice? {
+            if (instance.packageName == HandoffPackages.OLD) return null
+            val peer = AndroidHandoffPeer(instance)
+            return HandoffNotice.of(
+                importedAt = handoffFlags.importedAt(),
+                pending = handoffFlags.pending(),
+                oldInstalled = peer.installed(),
+                oldExports = { peer.providerPackage() == HandoffPackages.OLD },
+            )
+        }
+
+        /**
+         * In com.replaybox: the new package is installed and signed with the release key, so this
+         * app only points to it (« Replaybox a déménagé »). Reads the PackageManager.
+         */
+        fun movedToNewPackage(): Boolean =
+            instance.packageName == HandoffPackages.OLD &&
+                runCatching { instance.packageManager.getPackageInfo(HandoffPackages.NEW, 0) }.isSuccess &&
+                AndroidHandoffPeer.signedLikeReplaybox(instance, HandoffPackages.NEW)
+
+        /** The payload builder of com.replaybox's [HandoffProvider]. */
+        fun handoffExport(): HandoffExport = HandoffExport(
+            store = RoomSyncStore(database, database.rawDao()),
+            device = SharedPrefsHandoffDeviceStore(instance, m6DeviceStore),
+            accounts = credentialStores(),
+        )
 
         private val database: ReplayboxDatabase by lazy {
             Room.databaseBuilder(instance, ReplayboxDatabase::class.java, "replaybox.db")
@@ -130,7 +222,9 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         private val profileDao: ProfileDao by lazy { RoomProfileDao(database, database.rawDao()) }
 
         /** The household's Profiles and this device's current one (ROADMAP « Profils »). */
-        val profiles: ProfileRepository by lazy { ProfileRepository(profileDao, SharedPrefsProfileSelection(instance)) }
+        val profiles: ProfileRepository by lazy {
+            ProfileRepository(profileDao, SharedPrefsProfileSelection(instance), beforeFirstLoad = { awaitHandoff() })
+        }
 
         /**
          * The current Profile's subtitles and audio. Nothing loads before the Profiles are read

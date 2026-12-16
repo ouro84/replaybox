@@ -249,7 +249,15 @@ compte Android Developer Console (pas-à-pas dans `docs/setup/google-sync.md`).
   les données synchronisées ». Box : connexion par code ; téléphone : sélecteur de compte (repli : le
   code partout). Les identifiants des diffuseurs ne se synchronisent jamais. Supprimer un Profil le
   supprime aussi dans le Drive.
+- **Transfert local** (décision Q28) : l'app passera de `com.replaybox` à
+  `io.github.ouro84.replaybox` (nom pris dans la vérification des développeurs Android). Android y
+  voit une autre app, vide. 1.1.1 apprend à l'ancienne à tout passer à la nouvelle, sur l'appareil
+  même : Profils, Progression, épingles, retraits, réglages, Profil courant, qualité max et comptes
+  TF1+ / M6+. Jamais par le Drive : la migration repose sur ce transfert, pas sur la Synchro. Chaque
+  appareil doit donc passer par 1.1.1 ou plus avant d'installer le nouveau package (SPEC « Transfert
+  local »).
 
+- [ ] Transfert local vers `io.github.ouro84.replaybox` (permission signature, note sur l'accueil)
 - [ ] Connexion Google (code sur la box, sélecteur de compte sur le téléphone)
 - [ ] Client Drive `appDataFolder`
 - [ ] Moteur de fusion (fixtures de conflits et de suppressions)

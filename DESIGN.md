@@ -355,6 +355,7 @@ A 4 dp pill, amber fill over the track, always paired with the remaining time in
 
 ### Status line and chips
 - **Stale notice:** Meta in Mist on an 85 % ground pill, 12 dp x 4 dp padding, top right. Copy: "Catalogue du 05/11 · TF1 injoignable" (plural "injoignables"). It is not focusable.
+- **Handoff notice:** the stale notice's pill (Meta in Mist, 85 % ground, 12 dp x 4 dp), under it, 8 dp apart, end-aligned within 340 dp, on two lines broken by the copy itself. On the new package, once the local handoff is done and while com.replaybox is still installed: « Tout est repris de l'ancienne Replaybox. » / « Ouvre-la pour la désinstaller. » (the old app then shows the Moved screen and its uninstall button). While the handoff is owed and com.replaybox is older than 1.1.1: « Mets à jour l'ancienne Replaybox » / « pour tout reprendre ici. ». Read again each time Home starts. It is not focusable.
 - **Update chip:** a focusable pill with 16 dp x 6 dp padding. It shows "Mise à jour %s prête" and then "Installer" in Medium, 12 dp apart. At rest it has a raised-slate fill. On focus it turns white with ink text and scales 1.06 over 200 ms, like panel buttons. It is never the initial focus.
 
 ### Options dialogs
@@ -482,6 +483,9 @@ The video owns the screen. Every overlay sits at the bottom over a ground scrim 
 - **Playback error.** The first error re-resolves the Flux silently and resumes at the last position; a second one in a row shows « Flux indisponible » / « La lecture s'est interrompue. » with « Réessayer », which resumes there.
 - **Focus holder.** The idle focus target is a sibling of the overlays, never their parent: Compose maps Back to a focus exit, and a focusable parent swallows the first press.
 
+### Moved screen
+com.replaybox once the new package is installed: the only screen of the old app. Laid out like « Qui regarde ? »: Night Ground over the whole screen, centred. « Replaybox a déménagé » in Display; 14 dp below, one Body Mist line within 720 dp: « Tes Profils, ta Progression et tes comptes sont dans la nouvelle Replaybox. »; 28 dp below, two panel buttons 12 dp apart: « Ouvrir la nouvelle Replaybox » (initial focus) and « Désinstaller celle-ci ». When no system screen takes the uninstall request, the Mist line reads « Désinstalle-la depuis les réglages d'Android, dans Applications. ». Focus never leaves the two buttons. Back leaves the app. No amber: nothing here is Progression or navigation.
+
 ### Failure states
 A failure is never shown as an empty result, and every error screen has one focused way out. The complete list:
 - **Catalogue (Home).** With a cache, Home keeps its rails and shows the dated stale notice (« Catalogue du 05/11 · TF1 injoignable »). Empty after a refresh where every Chaîne failed: « Catalogue indisponible. Vérifie la connexion. » with a focused « Réessayer ».
@@ -521,6 +525,7 @@ Every screen's initial focus, Back target and focus on return, checked on the Bb
 | Sous-titres | Saved size | Paramètres | — |
 | Provider page | « Se connecter » | Paramètres | — |
 | À propos | The single button | Paramètres | — |
+| Moved screen (com.replaybox, code) | « Ouvrir la nouvelle Replaybox » | Leaves the app | — |
 
 
 ### Paramètres
