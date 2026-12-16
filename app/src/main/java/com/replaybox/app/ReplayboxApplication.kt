@@ -113,7 +113,10 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
          * plain prefs (an install identifier, not a secret; reinstalling makes a new one, the
          * local handoff carries it to the new package).
          */
-        private fun m6DeviceId(): String = M6DeviceIdStore(instance).getOrCreate { UUID.randomUUID().toString() }
+        private fun m6DeviceId(): String = m6DeviceStore.getOrCreate { UUID.randomUUID().toString() }
+
+        /** One instance: its [M6DeviceIdStore.getOrCreate] is synchronized on it. */
+        private val m6DeviceStore: M6DeviceIdStore by lazy { M6DeviceIdStore(instance) }
 
         /** The Providers' credential stores by Provider id: every account the local handoff carries. */
         private fun credentialStores(): Map<String, StoredCredentials> =
