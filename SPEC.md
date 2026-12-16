@@ -821,8 +821,8 @@ mémoire s'il a des identifiants) attendent la fin du transfert, 15 s au plus. A
 est abandonné s'il n'a encore rien écrit (il recommence au lancement suivant), sinon attendu.
 
 **Interface.** Après le transfert, l'accueil affiche une note non focalisable dans sa ligne d'état
-(DESIGN.md « Status line and chips ») : « Tout est repris de l'ancienne Replaybox : tu peux la
-désinstaller. » Elle reste tant qu'ANCIEN est installé, relue à chaque visite de l'accueil. Jamais de
+(DESIGN.md « Status line and chips ») : « Tout est repris de l'ancienne Replaybox. Tu peux la
+désinstaller. », sur deux lignes. Elle reste tant qu'ANCIEN est installé, relue à chaque visite de l'accueil. Jamais de
 notification système.
 
 ## CI

@@ -355,7 +355,7 @@ A 4 dp pill, amber fill over the track, always paired with the remaining time in
 
 ### Status line and chips
 - **Stale notice:** Meta in Mist on an 85 % ground pill, 12 dp x 4 dp padding, top right. Copy: "Catalogue du 05/11 · TF1 injoignable" (plural "injoignables"). It is not focusable.
-- **Handoff notice:** the stale notice's pill (Meta in Mist, 85 % ground, 12 dp x 4 dp), under it, 8 dp apart, end-aligned on two lines at most within 340 dp. Copy: « Tout est repris de l'ancienne Replaybox : tu peux la désinstaller. » It shows on the new package once the local handoff is done, while com.replaybox is still installed, and goes when it is uninstalled. It is not focusable.
+- **Handoff notice:** the stale notice's pill (Meta in Mist, 85 % ground, 12 dp x 4 dp), under it, 8 dp apart, end-aligned within 340 dp, on two lines broken by the copy itself: « Tout est repris de l'ancienne Replaybox. » / « Tu peux la désinstaller. » It shows on the new package once the local handoff is done, while com.replaybox is still installed, and goes when it is uninstalled. It is not focusable.
 - **Update chip:** a focusable pill with 16 dp x 6 dp padding. It shows "Mise à jour %s prête" and then "Installer" in Medium, 12 dp apart. At rest it has a raised-slate fill. On focus it turns white with ink text and scales 1.06 over 200 ms, like panel buttons. It is never the initial focus.
 
 ### Options dialogs

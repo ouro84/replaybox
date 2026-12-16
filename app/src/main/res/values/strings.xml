@@ -69,7 +69,7 @@
     <string name="remaining_under_minute">Moins d\'une minute</string>
     <string name="catalog_stale_one">Catalogue du %1$s · %2$s injoignable</string>
     <!-- Local handoff: the new package brought com.replaybox's data over (SPEC « Transfert local »). -->
-    <string name="handoff_done">Tout est repris de l\'ancienne Replaybox : tu peux la désinstaller.</string>
+    <string name="handoff_done">Tout est repris de l\'ancienne Replaybox.\nTu peux la désinstaller.</string>
     <string name="catalog_stale_many">Catalogue du %1$s · %2$s injoignables</string>
     <string name="catalog_empty">Aucun Programme pour l\'instant. Le catalogue se met à jour.</string>
     <string name="remove_up_next">Retirer d\'À suivre</string>
