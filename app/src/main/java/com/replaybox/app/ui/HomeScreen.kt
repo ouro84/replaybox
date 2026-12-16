@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
@@ -63,6 +64,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -214,6 +216,14 @@ fun HomeScreen(
     val catalog = Providers.catalog
     val updates by catalog.updates.collectAsState()
     val updateState by ReplayboxApplication.updater.state.collectAsState()
+    // Local handoff (SPEC « Transfert local »): read on each visit, so it goes once the old app is uninstalled.
+    var handoffNotice by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        handoffNotice = withContext(Dispatchers.IO) {
+            ReplayboxApplication.awaitHandoff()
+            ReplayboxApplication.handoffNoticeShown()
+        }
+    }
     var data by remember { mutableStateOf(state.data) }
     var refreshing by remember { mutableStateOf(!state.refreshed) }
     var unavailable by remember { mutableStateOf(state.unavailable) }
@@ -227,7 +237,13 @@ fun HomeScreen(
     // leaves composition while Paramètres is open. Read off the main thread: the first read
     // builds every Provider and opens the encrypted M6+ store (~350 ms on the Bbox).
     var providers by remember { mutableStateOf<List<Provider>?>(null) }
-    LaunchedEffect(Unit) { providers = withContext(Dispatchers.IO) { Providers.all } }
+    // After the local handoff: the M6+ account remembers whether it has credentials at its first read.
+    LaunchedEffect(Unit) {
+        providers = withContext(Dispatchers.IO) {
+            ReplayboxApplication.awaitHandoff()
+            Providers.all
+        }
+    }
     val channelNames = remember(providers) { providers?.associate { it.channel.id to it.channel.name }.orEmpty() }
     // Network work waits for the cached Home to be on screen (ADR 0002, Home first): on the
     // Bbox its writes used to hold up the first Home read by seconds.
@@ -384,18 +400,19 @@ fun HomeScreen(
             val stale = current?.stale
             val update = updateState as? UpdateState.Ready
             // Mobile without a billboard: the rails start at the top, under the notices if any.
-            when (homePanel(mobile, billboard != null, stale != null || update != null)) {
+            when (homePanel(mobile, billboard != null, stale != null || update != null || handoffNotice)) {
                 HomePanel.NONE -> Unit
                 HomePanel.NOTICES -> Box(
                     Modifier
                         .fillMaxWidth()
                         .padding(start = GUTTER, top = Rb.safeVertical, end = Rb.safeHorizontal),
-                ) { PanelNotices(stale, update, Modifier.align(Alignment.TopEnd)) }
+                ) { PanelNotices(stale, handoffNotice, update, Modifier.align(Alignment.TopEnd)) }
                 HomePanel.FULL -> DetailPanel(
                     featured = shown,
                     billboard = billboard.takeIf { mobile || focused == null },
                     state = state,
                     stale = stale,
+                    handoff = handoffNotice,
                     update = update,
                     onFocusButton = { key -> track(key, null) },
                     onPlay = { item -> onPlay(item.episodeId, item.episodeTitle, item.toContext()) },
@@ -668,6 +685,7 @@ private fun DetailPanel(
     billboard: Billboard?,
     state: HomeUiState,
     stale: StaleNotice?,
+    handoff: Boolean,
     update: UpdateState.Ready?,
     onFocusButton: (String) -> Unit,
     onPlay: (UpNextItem) -> Unit,
@@ -753,30 +771,51 @@ private fun DetailPanel(
                 }
             }
         }
-        PanelNotices(stale, update, Modifier.align(Alignment.TopEnd))
+        PanelNotices(stale, handoff, update, Modifier.align(Alignment.TopEnd))
     }
 }
 
-/** Top-right of Home: the stale-data notice (Données du …) and the update chip. */
+/**
+ * Top-right of Home: the stale-data notice (Catalogue du …), the handoff notice (data brought
+ * over from com.replaybox, which can go now) and the update chip.
+ */
 @Composable
-private fun PanelNotices(stale: StaleNotice?, update: UpdateState.Ready?, modifier: Modifier) {
+private fun PanelNotices(stale: StaleNotice?, handoff: Boolean, update: UpdateState.Ready?, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.End) {
         stale?.let {
-            Text(
-                text = stringResource(
+            StatusNotice(
+                stringResource(
                     if (it.sourceCount > 1) R.string.catalog_stale_many else R.string.catalog_stale_one,
                     shortDate(it.asOf),
                     it.sources,
                 ),
-                style = RbType.meta,
-                color = Rb.textSecondary,
-                modifier = Modifier
-                    .background(Rb.ground.copy(alpha = 0.85f), Rb.pillShape)
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
+            )
+        }
+        if (handoff) {
+            // Two lines at most, end-aligned under the stale notice: the detail panel's title keeps its 540 dp.
+            StatusNotice(
+                stringResource(R.string.handoff_done),
+                Modifier.padding(top = if (stale != null) 8.dp else 0.dp).widthIn(max = 340.dp),
             )
         }
         update?.let { UpdateChip(it) }
     }
+}
+
+/** A status line pill: Meta in Mist on the 85 % ground, never focusable (DESIGN.md « Status line and chips »). */
+@Composable
+private fun StatusNotice(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = RbType.meta,
+        color = Rb.textSecondary,
+        textAlign = TextAlign.End,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .background(Rb.ground.copy(alpha = 0.85f), Rb.pillShape)
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+    )
 }
 
 @Composable
