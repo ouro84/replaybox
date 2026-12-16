@@ -21,6 +21,25 @@ class ProfileRepositoryTest {
         apply { rows[id] = ProfileEntity(id, id.uppercase(), 1, createdAt, createdAt, deletedAt) }
 
     @Test
+    fun `the first load waits for beforeFirstLoad, so imported Profiles are read and no Foyer is made`() = blocking<Unit> {
+        val dao = FakeProfileDao()
+        val selection = FakeProfileSelection()
+        // The local handoff import, run by beforeFirstLoad: the household's Profiles and current one.
+        val profiles = ProfileRepository(dao, selection, clock = { now }, random = Random(7), newId = { "p${++ids}" }, beforeFirstLoad = {
+            dao.seed("foyer", 5).seed("zoe", 6)
+            dao.rows["foyer"] = dao.rows.getValue("foyer").copy(name = "Maison", updatedAt = 50)
+            selection.select("zoe")
+        })
+
+        profiles.load()
+
+        assertThat(dao.rows.getValue("foyer").name).isEqualTo("Maison")
+        assertThat(dao.rows.getValue("foyer").updatedAt).isEqualTo(50L)
+        assertThat(profiles.profiles.value.map { it.id }).containsExactly("foyer", "zoe")
+        assertThat(profiles.currentProfile.value.id).isEqualTo("zoe")
+    }
+
+    @Test
     fun `an empty database gets the Foyer profile`() = blocking<Unit> {
         val dao = FakeProfileDao()
         val profiles = repository(dao)

@@ -2,8 +2,7 @@ package com.replaybox.core.google
 
 import android.content.Context
 import android.content.SharedPreferences
-import androidx.security.crypto.EncryptedSharedPreferences
-import androidx.security.crypto.MasterKey
+import com.replaybox.core.account.EncryptedPrefs
 
 /**
  * The sign-in kept at rest. Play services keeps the grant itself: Replaybox only remembers that the
@@ -33,18 +32,7 @@ class EncryptedGoogleTokenStore(context: Context) : GoogleTokenStore {
 
     private val appContext = context.applicationContext
 
-    private val prefs: SharedPreferences by lazy {
-        val masterKey = MasterKey.Builder(appContext)
-            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-            .build()
-        EncryptedSharedPreferences.create(
-            appContext,
-            FILE_NAME,
-            masterKey,
-            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
-        )
-    }
+    private val prefs: SharedPreferences by lazy { EncryptedPrefs.open(appContext, FILE_NAME) }
 
     override fun read(): StoredGoogleSession? {
         if (!prefs.getBoolean(KEY_SIGNED_IN, false)) return null

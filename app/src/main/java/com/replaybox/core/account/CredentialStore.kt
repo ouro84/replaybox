@@ -2,8 +2,6 @@ package com.replaybox.core.account
 
 import android.content.Context
 import android.content.SharedPreferences
-import androidx.security.crypto.EncryptedSharedPreferences
-import androidx.security.crypto.MasterKey
 
 /**
  * A Provider's credentials at rest, encrypted with an Android Keystore-backed
@@ -14,18 +12,7 @@ import androidx.security.crypto.MasterKey
  */
 class CredentialStore(context: Context, providerId: String) : StoredCredentials {
 
-    private val prefs: SharedPreferences by lazy {
-        val masterKey = MasterKey.Builder(context)
-            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-            .build()
-        EncryptedSharedPreferences.create(
-            context,
-            fileName(providerId),
-            masterKey,
-            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
-        )
-    }
+    private val prefs: SharedPreferences by lazy { EncryptedPrefs.open(context, fileName(providerId)) }
 
     override fun read(): Pair<String, String>? {
         val email = prefs.getString(KEY_EMAIL, null) ?: return null

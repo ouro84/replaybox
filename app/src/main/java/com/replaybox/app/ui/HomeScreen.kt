@@ -239,10 +239,7 @@ fun HomeScreen(
     var providers by remember { mutableStateOf<List<Provider>?>(null) }
     // After the local handoff: the M6+ account remembers whether it has credentials at its first read.
     LaunchedEffect(Unit) {
-        providers = withContext(Dispatchers.IO) {
-            ReplayboxApplication.awaitHandoff()
-            Providers.all
-        }
+        providers = withContext(Dispatchers.IO) { Providers.afterHandoff() }
     }
     val channelNames = remember(providers) { providers?.associate { it.channel.id to it.channel.name }.orEmpty() }
     // Network work waits for the cached Home to be on screen (ADR 0002, Home first): on the
@@ -569,7 +566,8 @@ private data class HomeTop(
 }
 
 private suspend fun loadHomeTop(catalog: CatalogStore): HomeTop {
-    val channelIds = Providers.all.map { it.channel.id }
+    // Home composes under the startup lock, before the local handoff import is over.
+    val channelIds = Providers.afterHandoff().map { it.channel.id }
     return HomeTop(
         channelIds = channelIds,
         upNext = catalog.upNext(channelIds),
