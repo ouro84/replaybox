@@ -84,3 +84,18 @@ the import is done and OLD is still installed. Copy and look through impeccable,
 - [x] 8. Gate green; emulator: OLD with a second Profil, an épingle, fake credentials → NEW gets everything +
       notice; NEW signed with another key gets nothing; uninstall test packages.
 - [x] 9. Rebase on origin/main, push, PR.
+
+## Review fixes (PR #92)
+
+- [ ] B1. Home reads the Providers only after the gate (`Providers.afterHandoff()`); the import and the
+  accounts share one `CredentialStore` per account; encrypted prefs open under one lock (`EncryptedPrefs`).
+- [ ] S1. `pending` mark: an owed import merges later instead of `NOT_PRISTINE`; `OLD_OUTDATED` and the
+  « Mets à jour l'ancienne Replaybox » notice.
+- [ ] S2. `HandoffSigner`: the release certificate by SHA-256 on API 28+, both sides.
+- [ ] S3. Every import write committed before the done flag (`saveNow`, `selectNow`, `saveNow` of the cap).
+- [ ] S4. com.replaybox shows « Replaybox a déménagé » once the new package is installed; Home notice copy.
+- [ ] S5. Tests: ordering, `beforeFirstLoad`, the real pipe, manifest checks at every assemble, stranded
+  scenarios, durability order.
+- [ ] M1-M6. Authority owner, export per account, notice on `ON_START`, gate catches `Error`, payload bytes
+  zeroed, explicit open gate.
+- [ ] AVD: two packages, debug-key-only NEW refused, NEW before OLD 1.1.1, moved screen.
