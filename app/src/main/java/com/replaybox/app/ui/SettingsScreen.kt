@@ -121,7 +121,8 @@ fun SettingsScreen(
         val syncSummary = syncSummary(sync, syncAvailable)
         SettingsRow(
             title = stringResource(R.string.settings_sync),
-            summary = syncSummary.text,
+            // Empty while the account is read: the row keeps its height, nothing jumps.
+            summary = syncSummary.text.orEmpty(),
             summaryColor = if (syncSummary.alert) Rb.error else Rb.textSecondary,
             requester = requesters.getValue(SYNC_ROW),
             onClick = {
