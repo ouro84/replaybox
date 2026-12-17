@@ -55,7 +55,10 @@ class DriveAppDataClient(
     private val tokens: AccessTokens,
     private val http: OkHttpClient = defaultGoogleHttpClient(),
     private val fileName: String = SYNC_FILE_NAME,
-    /** Monotonic milliseconds: how long ago the last `Date` header was read. */
+    /**
+     * Monotonic milliseconds: how long ago the last `Date` header was read. The app passes
+     * `SystemClock.elapsedRealtime`, which runs on in deep sleep (`System.nanoTime` doesn't).
+     */
     private val monotonic: () -> Long = ::monotonicMillis,
 ) : SyncDrive {
 
@@ -69,7 +72,11 @@ class DriveAppDataClient(
      * Google's time now, from the `Date` header of the last Drive answer plus the time elapsed since
      * (second precision); null before any answer. The Sync checks this device's clock against it.
      */
-    override fun serverTime(): Long? = lastDate?.let { it.serverMs + (monotonic() - it.readAtMs) }
+    override fun serverTime(): Long? = lastDate?.let { date ->
+        val elapsed = monotonic() - date.readAtMs
+        // A Sync reads Drive right before it merges: an old date only means a clock that stopped.
+        (date.serverMs + elapsed).takeIf { elapsed in 0..MAX_DATE_AGE_MS }
+    }
 
     /**
      * The sync file, or null when no device has written one yet. Two devices can each create a copy at
@@ -204,6 +211,9 @@ class DriveAppDataClient(
     }
 
     companion object {
+        /** A `Date` header older than this is not extrapolated: [serverTime] answers null. */
+        const val MAX_DATE_AGE_MS = 10 * 60_000L
+
         /** Name of the Synchro's single file in `appDataFolder`. */
         const val SYNC_FILE_NAME = "replaybox-sync.json"
 

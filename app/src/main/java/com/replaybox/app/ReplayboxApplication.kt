@@ -128,7 +128,10 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         }
 
         /** The Synchro's file in the user's Drive `appDataFolder`, with [googleAccount]'s tokens. */
-        val googleDrive: DriveAppDataClient by lazy { DriveAppDataClient(googleAccount) }
+        val googleDrive: DriveAppDataClient by lazy {
+            // Server time extrapolated on a clock that runs on in deep sleep.
+            DriveAppDataClient(googleAccount, monotonic = { android.os.SystemClock.elapsedRealtime() })
+        }
 
         /**
          * `x-auth-device-id` of the M6+ chain: a random UUID made once per install and kept in

@@ -294,4 +294,24 @@ class DriveAppDataClientTest {
         http.enqueue(403, "google_drive_error_service_disabled.json")
         assertThat(failureOf(drive.find())).isEqualTo(GoogleFailure.SETUP)
     }
+
+    @Test
+    fun `serverTime keeps the last Date it saw, error answers included, and forgets an old one`() = runTest {
+        var monotonic = 50_000L
+        val timed = DriveAppDataClient(tokens, http.client, monotonic = { monotonic })
+        // An error answer carries Google's Date too.
+        http.enqueueBody(404, fixture("google_drive_error_not_found.json"), mapOf("Date" to "Wed, 16 Dec 2026 10:00:00 GMT"))
+        timed.download("FAKE-file-id-1")
+        assertThat(timed.serverTime()).isEqualTo(1_797_415_200_000L)
+
+        // An answer without a Date header leaves the last one.
+        http.enqueue(200, "google_drive_files_list_empty.json")
+        timed.find()
+        monotonic += 2_000
+        assertThat(timed.serverTime()).isEqualTo(1_797_415_200_000L + 2_000)
+
+        // Too old to extrapolate (a clock that stopped, a long pause): no server time.
+        monotonic += DriveAppDataClient.MAX_DATE_AGE_MS
+        assertThat(timed.serverTime()).isNull()
+    }
 }
