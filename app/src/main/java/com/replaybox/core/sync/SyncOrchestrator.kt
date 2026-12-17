@@ -116,6 +116,11 @@ class SyncOrchestrator(
     private val status: SyncStatusStore,
     /** Awaited before the first Sync: the Profiles are loaded (after the local handoff, when there is one). */
     private val ready: suspend () -> Unit = {},
+    /**
+     * True when this copy must not sync at all: com.replaybox once its data moved to the new
+     * package (SPEC « Transfert local »), which owns the Synchro from then on. Read off the main thread.
+     */
+    private val retired: () -> Boolean = { false },
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val log: (String) -> Unit = {},
 ) {
@@ -327,6 +332,7 @@ class SyncOrchestrator(
     /** One Sync, under [runLock]. An exception (a database or codec bug) is a failure retried later, never a crash. */
     private suspend fun runOnce(full: Boolean) {
         if (!signedIn() || mutableState.value.paused) return
+        if (runCatching(retired).getOrDefault(false)) return
         val result = try {
             if (!full && fingerprint != null && localDocument() == fingerprint) return
             mutableState.update { it.copy(running = true) }

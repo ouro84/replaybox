@@ -289,6 +289,8 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
                     awaitHandoff()
                     profiles.load()
                 },
+                // Moved to the new package: the old app shows the Moved screen and stays out of the Synchro.
+                retired = { movedToNewPackage() },
                 log = { Log.i("Sync", it) },
             )
         }

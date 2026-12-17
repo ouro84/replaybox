@@ -832,4 +832,29 @@ class SyncOrchestratorTest {
         assertThat(drive.count("find")).isEqualTo(1)
         finish()
     }
+
+    @Test
+    fun `the old package never syncs once its data moved to the new one`() = runTest {
+        var moved = false
+        val sync = SyncOrchestrator(
+            scope = CoroutineScope(coroutineContext + Job().also { job = it }),
+            account = { account },
+            drive = { drive },
+            merge = { _, _ -> SyncOutcome.Merged("doc", LocalChanges(), stale = false) },
+            localDocument = { local },
+            status = status,
+            retired = { moved },
+        ).also { it.start() }
+
+        moved = true
+        sync.request(SyncTrigger.MANUAL)
+        advanceUntilIdle()
+        assertThat(drive.calls).isEmpty()
+
+        moved = false
+        sync.request(SyncTrigger.MANUAL)
+        advanceUntilIdle()
+        assertThat(drive.count("find")).isEqualTo(1)
+        finish()
+    }
 }
