@@ -25,6 +25,7 @@ import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.handoff.HandoffAccess
 import com.replaybox.core.handoff.HandoffPackages
 import org.junit.Assert.assertThrows
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -33,7 +34,9 @@ import org.robolectric.shadows.ShadowBinder
 
 /**
  * The export side refuses every caller but the new package signed like com.replaybox, on top of
- * the manifest's signature permission.
+ * the manifest's signature permission. Robolectric runs as the package under build: the new one by
+ * default, com.replaybox with -Preplaybox.applicationId=com.replaybox. Tests about one package's
+ * manifest or provider run only in that package's build.
  */
 @RunWith(AndroidJUnit4::class)
 class HandoffProviderTest {
@@ -53,9 +56,16 @@ class HandoffProviderTest {
             .setPackagesForUid(uid, *packages)
     }
 
+    private val selfPackage: String
+        get() = ApplicationProvider.getApplicationContext<android.app.Application>().packageName
+
+    private fun assumeOld() = assumeTrue("com.replaybox build only", selfPackage == HandoffPackages.OLD)
+
+    private fun assumeNew() = assumeTrue("new package build only", selfPackage == HandoffPackages.NEW)
+
     @Test
-    fun `the build under test is com_replaybox`() {
-        assertThat(ApplicationProvider.getApplicationContext<android.app.Application>().packageName).isEqualTo(HandoffPackages.OLD)
+    fun `the build under test is one of the two packages`() {
+        assertThat(selfPackage).isAnyOf(HandoffPackages.OLD, HandoffPackages.NEW)
     }
 
     @Test
@@ -112,6 +122,7 @@ class HandoffProviderTest {
 
     @Test
     fun `the new package signed with the release key reaches the export`() {
+        assumeOld()
         var built = 0
         val export = HandoffExport(FakeSyncStore(household), FakeDeviceStore(), emptyMap())
         callAs(10_200, HandoffPackages.NEW)
@@ -123,6 +134,16 @@ class HandoffProviderTest {
         allowed.openFile(uri, "r").close()
 
         assertThat(built).isEqualTo(1)
+    }
+
+    @Test
+    fun `in the new package the provider refuses even the trusted new package`() {
+        assumeNew()
+        callAs(10_202, HandoffPackages.NEW)
+        val provider = provider().apply { callerTrusted = { true } }
+
+        assertThrows(SecurityException::class.java) { provider.openFile(uri, "r") }
+        assertThat(exported).isEqualTo(0)
     }
 
     // The pipe's two ends, as serve() drives them. Robolectric 4.10 shadows a pipe as a temporary
@@ -193,6 +214,7 @@ class HandoffProviderTest {
 
     @Test
     fun `com_replaybox's manifest has the provider behind a signature permission`() {
+        assumeOld()
         val context = ApplicationProvider.getApplicationContext<android.app.Application>()
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PROVIDERS or PackageManager.GET_PERMISSIONS)
 
@@ -205,12 +227,23 @@ class HandoffProviderTest {
     }
 
     @Test
+    fun `the new package's manifest asks the permission but neither defines it nor declares the provider`() {
+        assumeNew()
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PROVIDERS or PackageManager.GET_PERMISSIONS)
+
+        assertThat(info.providers.orEmpty().map { it.authority }).doesNotContain(HandoffPackages.AUTHORITY)
+        assertThat(info.permissions.orEmpty().map { it.name }).doesNotContain(HANDOFF_PERMISSION)
+        assertThat(info.requestedPermissions.orEmpty().toList()).contains(HANDOFF_PERMISSION)
+    }
+
+    @Test
     fun `the update FileProvider authority is the one UpdateInstaller asks for`() {
         val context = ApplicationProvider.getApplicationContext<android.app.Application>()
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PROVIDERS)
 
         assertThat(info.providers.map { it.authority }).contains(UpdateInstaller.authority(context))
-        assertThat(UpdateInstaller.authority(context)).isEqualTo("${HandoffPackages.OLD}.updates")
+        assertThat(UpdateInstaller.authority(context)).isEqualTo("${context.packageName}.updates")
     }
 
     private companion object {
