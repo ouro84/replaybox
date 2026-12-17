@@ -247,6 +247,10 @@ dependencies {
     // last whose dependencies fit compileSdk 33 / Kotlin 1.8.10 / coroutines 1.6.4 (21.6.0+
     // pull coroutines 1.8.0). SPEC « Google (Synchro) ».
     implementation("com.google.android.gms:play-services-auth:20.7.0")
+    // play-services pulls androidx.fragment 1.0.0, which predates the Activity Result API that
+    // MainActivity's account picker launcher relies on (lint InvalidFragmentVersionForActivityResult,
+    // fatal in release). 1.5.7 is the last release that builds with compileSdk 33.
+    implementation("androidx.fragment:fragment:1.5.7")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("com.google.truth:truth:1.1.3")
