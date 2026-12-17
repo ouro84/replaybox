@@ -732,4 +732,19 @@ class SyncOrchestratorTest {
         assertThat(sync.state.value.paused).isTrue()
         finish()
     }
+
+    @Test
+    fun `stale merges in a row re-run a bounded number of times, then wait for an ordinary trigger`() = runTest {
+        repeat(10) { outcomes += SyncOutcome.Merged("doc", LocalChanges(), stale = true) }
+        val sync = orchestrator()
+
+        sync.request(SyncTrigger.FOREGROUND)
+        advanceUntilIdle()
+        assertThat(merges).hasSize(1 + SyncOrchestrator.MAX_STALE_RUNS)
+
+        sync.request(SyncTrigger.MANUAL)
+        advanceUntilIdle()
+        assertThat(merges).hasSize(2 * (1 + SyncOrchestrator.MAX_STALE_RUNS))
+        finish()
+    }
 }

@@ -133,6 +133,7 @@ class SyncOrchestrator(
     private var fullWanted = false
     private var playing = false
     private var failures = 0
+    private var staleRuns = 0
     private var runJob: Job? = null
     private var retryJob: Job? = null
     private val delayed = HashMap<SyncTrigger, Job>()
@@ -326,7 +327,13 @@ class SyncOrchestrator(
                 }
                 mutableState.update { it.copy(lastSyncAt = at, problem = null) }
                 log("sync: done (uploaded=${result.uploaded}, applied=${result.applied}, stale=${result.stale})")
-                if (result.stale) request(SyncTrigger.STALE)
+                // A device that keeps writing during every merge (a Progression every 5 s) would
+                // loop here: after MAX_STALE_RUNS in a row, the next ordinary trigger sends it.
+                val again = synchronized(this) {
+                    staleRuns = if (result.stale && staleRuns < MAX_STALE_RUNS) staleRuns + 1 else 0
+                    staleRuns > 0
+                }
+                if (again) request(SyncTrigger.STALE)
             }
             is Pass.Failed -> {
                 mutableState.update { it.copy(problem = result.problem) }
@@ -417,6 +424,9 @@ class SyncOrchestrator(
         const val PLAYER_EXIT_DELAY_MS = 2_000L
 
         const val STALE_DELAY_MS = 5_000L
+
+        /** [SyncTrigger.STALE] runs in a row at most. */
+        const val MAX_STALE_RUNS = 3
 
         const val FIRST_BACKOFF_MS = 30_000L
         const val MAX_BACKOFF_MS = 30 * 60_000L
