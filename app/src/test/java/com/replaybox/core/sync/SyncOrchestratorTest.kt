@@ -659,6 +659,8 @@ class SyncOrchestratorTest {
         sync.setPlaying(true)
         runCurrent()
         sync.request(SyncTrigger.FOREGROUND) // asked during playback: waits
+        runCurrent()
+        assertThat(drive.calls).isEmpty()
 
         sync.setPlaying(false)
         runCurrent()
