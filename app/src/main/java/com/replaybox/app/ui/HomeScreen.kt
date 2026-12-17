@@ -80,6 +80,7 @@ import com.replaybox.R
 import com.replaybox.core.profile.Profile
 import com.replaybox.provider.api.Provider
 import com.replaybox.app.ReplayboxApplication
+import com.replaybox.app.update.OldAppUpdate
 import com.replaybox.app.update.UpdateInstaller
 import com.replaybox.app.update.UpdateState
 import com.replaybox.core.data.CatalogStore
@@ -218,6 +219,8 @@ fun HomeScreen(
     val catalog = Providers.catalog
     val updates by catalog.updates.collectAsState()
     val updateState by ReplayboxApplication.updater.state.collectAsState()
+    val oldUpdateState by ReplayboxApplication.oldAppUpdate.collectAsState()
+    val syncReconnect by ReplayboxApplication.syncReconnect.collectAsState()
     var data by remember { mutableStateOf(state.data) }
     var refreshing by remember { mutableStateOf(!state.refreshed) }
     var unavailable by remember { mutableStateOf(state.unavailable) }
@@ -287,10 +290,13 @@ fun HomeScreen(
     val syncState by ReplayboxApplication.syncOrchestrator.state.collectAsState()
     val syncAlert = SyncUi.homeAlert(syncState)
     LaunchedEffect(starts) {
-        handoffNotice = withContext(Dispatchers.IO) {
+        val notice = withContext(Dispatchers.IO) {
             ReplayboxApplication.awaitHandoff()
             ReplayboxApplication.handoffNotice()
         }
+        handoffNotice = notice
+        // com.replaybox older than 1.1.1: fetch its v1.1.1 APK for the chip; drop it once not needed.
+        ReplayboxApplication.followOldAppUpdate(notice)
     }
     LaunchedEffect(starts, homeShown) {
         val providers = providers ?: return@LaunchedEffect
@@ -400,24 +406,28 @@ fun HomeScreen(
                 .fillMaxSize()
                 .padding(start = Rb.contentStart - GUTTER),
         ) {
-            val stale = current?.stale
-            val update = updateState as? UpdateState.Ready
+            val oldUpdate = OldAppUpdate.chip(handoffNotice, oldUpdateState)
+            val notices = HomeNotices(
+                stale = current?.stale,
+                handoff = OldAppUpdate.notice(handoffNotice, oldUpdate),
+                syncReconnect = syncReconnect,
+                sync = syncAlert,
+                oldUpdate = oldUpdate,
+                update = updateState as? UpdateState.Ready,
+            )
             // Mobile without a billboard: the rails start at the top, under the notices if any.
-            when (homePanel(mobile, billboard != null, stale != null || update != null || handoffNotice != null || syncAlert != null)) {
+            when (homePanel(mobile, billboard != null, notices.any)) {
                 HomePanel.NONE -> Unit
                 HomePanel.NOTICES -> Box(
                     Modifier
                         .fillMaxWidth()
                         .padding(start = GUTTER, top = Rb.safeVertical, end = Rb.safeHorizontal),
-                ) { PanelNotices(stale, handoffNotice, syncAlert, update, Modifier.align(Alignment.TopEnd)) }
+                ) { PanelNotices(notices, Modifier.align(Alignment.TopEnd)) }
                 HomePanel.FULL -> DetailPanel(
                     featured = shown,
                     billboard = billboard.takeIf { mobile || focused == null },
                     state = state,
-                    stale = stale,
-                    handoff = handoffNotice,
-                    sync = syncAlert,
-                    update = update,
+                    notices = notices,
                     onFocusButton = { key -> track(key, null) },
                     onPlay = { item -> onPlay(item.episodeId, item.episodeTitle, item.toContext()) },
                     onOpenShow = onOpenShow,
@@ -689,10 +699,7 @@ private fun DetailPanel(
     featured: Featured?,
     billboard: Billboard?,
     state: HomeUiState,
-    stale: StaleNotice?,
-    handoff: HandoffNotice?,
-    sync: SyncProblem?,
-    update: UpdateState.Ready?,
+    notices: HomeNotices,
     onFocusButton: (String) -> Unit,
     onPlay: (UpNextItem) -> Unit,
     onOpenShow: (ShowId, String) -> Unit,
@@ -777,35 +784,48 @@ private fun DetailPanel(
                 }
             }
         }
-        PanelNotices(stale, handoff, sync, update, Modifier.align(Alignment.TopEnd))
+        PanelNotices(notices, Modifier.align(Alignment.TopEnd))
     }
 }
 
 /**
- * Top-right of Home: the stale-data notice (Catalogue du …), the handoff notice (data brought
- * over from com.replaybox, which can go now, or com.replaybox to update first), the sync notice
- * (a Synchro problem to fix, in Soft Coral) and the update chip.
+ * What the top right of Home shows (DESIGN.md « Status line and chips »), top to bottom: the
+ * stale-data notice (Catalogue du …), the handoff notice (data brought over from com.replaybox,
+ * which can go now, or com.replaybox to update first), « Reconnecte la Synchro » after the
+ * handoff, the sync notice (a Synchro problem to fix, in Soft Coral), then the chips: the update
+ * of com.replaybox (it takes the « update first » notice's place) and this app's own update.
  */
-@Composable
-private fun PanelNotices(
-    stale: StaleNotice?,
-    handoff: HandoffNotice?,
-    sync: SyncProblem?,
-    update: UpdateState.Ready?,
-    modifier: Modifier,
+private data class HomeNotices(
+    val stale: StaleNotice?,
+    val handoff: HandoffNotice?,
+    val syncReconnect: Boolean,
+    val sync: SyncProblem?,
+    val oldUpdate: UpdateState.Ready?,
+    val update: UpdateState.Ready?,
 ) {
+    val any: Boolean
+        get() = stale != null || handoff != null || syncReconnect || sync != null || oldUpdate != null || update != null
+}
+
+@Composable
+private fun PanelNotices(notices: HomeNotices, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.End) {
-        stale?.let {
+        // Each pill sits 8 dp under the one above it. Under the stale line, two lines at most,
+        // end-aligned within 340 dp: the detail panel's title keeps its 540 dp.
+        var above = false
+        fun next(): Modifier = Modifier.padding(top = if (above) 8.dp else 0.dp).also { above = true }
+        fun twoLines(): Modifier = next().widthIn(max = 340.dp)
+        notices.stale?.let {
             StatusNotice(
                 stringResource(
                     if (it.sourceCount > 1) R.string.catalog_stale_many else R.string.catalog_stale_one,
                     shortDate(it.asOf),
                     it.sources,
                 ),
+                next(),
             )
         }
-        if (handoff != null) {
-            // Two lines at most, end-aligned under the stale notice: the detail panel's title keeps its 540 dp.
+        notices.handoff?.let { handoff ->
             StatusNotice(
                 stringResource(
                     when (handoff) {
@@ -813,18 +833,28 @@ private fun PanelNotices(
                         HandoffNotice.UPDATE_OLD -> R.string.handoff_update_old
                     },
                 ),
-                Modifier.padding(top = if (stale != null) 8.dp else 0.dp).widthIn(max = 340.dp),
+                twoLines(),
             )
         }
-        sync?.let(SyncUi::homeText)?.let { text ->
+        if (notices.syncReconnect) {
+            // Mist like the handoff notice: an invitation, not a problem (Soft Coral stays for those).
+            StatusNotice(stringResource(R.string.sync_home_reconnect), twoLines())
+        }
+        notices.sync?.let(SyncUi::homeText)?.let { text ->
             // Same pill, under the others; Soft Coral like the Paramètres row: the user must act.
-            StatusNotice(
-                stringResource(text),
-                Modifier.padding(top = if (stale != null || handoff != null) 8.dp else 0.dp).widthIn(max = 340.dp),
-                color = Rb.error,
+            StatusNotice(stringResource(text), twoLines(), color = Rb.error)
+        }
+        val context = LocalContext.current
+        // The system installer updates com.replaybox in place (same signers); the next start imports.
+        notices.oldUpdate?.let { old ->
+            ActionChip(stringResource(R.string.handoff_old_update_ready), onClick = { UpdateInstaller.install(context, old.apk) })
+        }
+        notices.update?.let { update ->
+            ActionChip(
+                stringResource(R.string.update_ready, update.version.toString()),
+                onClick = { UpdateInstaller.install(context, update.apk) },
             )
         }
-        update?.let { UpdateChip(it) }
     }
 }
 
@@ -853,9 +883,12 @@ private fun ResumeProgress(item: ResumeItem, inset: Boolean = true) {
     }
 }
 
+/**
+ * A chip of the status line: [label], then « Installer » in Medium, 12 dp apart. Focusable, never
+ * the initial focus; OK or a tap runs [onClick] (DESIGN.md « Status line and chips »).
+ */
 @Composable
-private fun UpdateChip(update: UpdateState.Ready) {
-    val context = LocalContext.current
+private fun ActionChip(label: String, onClick: () -> Unit) {
     var isFocused by remember { mutableStateOf(false) }
     // Focus is never shown by color alone (PRODUCT.md): the white fill also lifts.
     val scale by animateFloatAsState(if (isFocused) Rb.BUTTON_FOCUS_SCALE else 1f, tween(Rb.FOCUS_MS), label = "chip")
@@ -864,13 +897,13 @@ private fun UpdateChip(update: UpdateState.Ready) {
             .padding(top = 8.dp)
             .scale(scale)
             .onFocusChanged { isFocused = it.isFocused }
-            .tvClickable { UpdateInstaller.install(context, update.apk) }
+            .tvClickable(onClick)
             .background(if (isFocused) Rb.focus else Rb.surfaceRaised, Rb.pillShape)
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val color = if (isFocused) Rb.onFocus else Rb.text
-        Text(stringResource(R.string.update_ready, update.version.toString()), style = RbType.meta, color = color)
+        Text(label, style = RbType.meta, color = color)
         Spacer(Modifier.width(12.dp))
         Text(stringResource(R.string.update_install), style = RbType.meta.copy(fontWeight = RbType.bodyStrong.fontWeight), color = color)
     }
