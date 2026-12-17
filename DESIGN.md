@@ -524,7 +524,7 @@ Every screen's initial focus, Back target and focus on return, checked on the Bb
 | Name entry | Key « A » | Leaves without saving (picker on « + », or the Profils page) | — |
 | Delete confirm | « Annuler » | Closes, focus on the row | The Profil row below the deleted one, else the one above |
 | Sous-titres | Saved size | Paramètres | — |
-| Synchronisation (code) | First button: « Se connecter avec Google », « Synchroniser maintenant » or « Se reconnecter »; none without Play services | Paramètres, on « Synchronisation » | Back from the account picker: the page's first button for its new state |
+| Synchronisation | First button: « Se connecter avec Google », « Synchroniser maintenant » or « Se reconnecter »; none without Play services | Paramètres, on « Synchronisation » | Back from the account picker: the page's first button for its new state |
 | Clear confirm (code) | « Annuler » | Closes, focus on « Effacer les données synchronisées » | « Effacer les données synchronisées » |
 | Provider page | « Se connecter » | Paramètres | — |
 | À propos | The single button | Paramètres | — |
