@@ -92,6 +92,7 @@ import com.replaybox.core.data.FreshnessPolicy
 import com.replaybox.core.model.ResumeItem
 import com.replaybox.core.model.ShowId
 import com.replaybox.core.model.UpNextItem
+import com.replaybox.core.sync.SyncProblem
 import com.replaybox.provider.m6.M6Channels
 import com.replaybox.provider.tf1.Tf1Channels
 import kotlinx.coroutines.Dispatchers
@@ -282,6 +283,9 @@ fun HomeScreen(
     // Local handoff (SPEC « Transfert local »): read again each time Home starts, so the notice
     // goes once the old app is uninstalled (or changes once it is updated) without a new process.
     var handoffNotice by remember { mutableStateOf<HandoffNotice?>(null) }
+    // A Synchro problem the user must fix (DESIGN.md « Sync notice »); goes with the next success.
+    val syncState by ReplayboxApplication.syncOrchestrator.state.collectAsState()
+    val syncAlert = SyncUi.homeAlert(syncState)
     LaunchedEffect(starts) {
         handoffNotice = withContext(Dispatchers.IO) {
             ReplayboxApplication.awaitHandoff()
@@ -399,19 +403,20 @@ fun HomeScreen(
             val stale = current?.stale
             val update = updateState as? UpdateState.Ready
             // Mobile without a billboard: the rails start at the top, under the notices if any.
-            when (homePanel(mobile, billboard != null, stale != null || update != null || handoffNotice != null)) {
+            when (homePanel(mobile, billboard != null, stale != null || update != null || handoffNotice != null || syncAlert != null)) {
                 HomePanel.NONE -> Unit
                 HomePanel.NOTICES -> Box(
                     Modifier
                         .fillMaxWidth()
                         .padding(start = GUTTER, top = Rb.safeVertical, end = Rb.safeHorizontal),
-                ) { PanelNotices(stale, handoffNotice, update, Modifier.align(Alignment.TopEnd)) }
+                ) { PanelNotices(stale, handoffNotice, syncAlert, update, Modifier.align(Alignment.TopEnd)) }
                 HomePanel.FULL -> DetailPanel(
                     featured = shown,
                     billboard = billboard.takeIf { mobile || focused == null },
                     state = state,
                     stale = stale,
                     handoff = handoffNotice,
+                    sync = syncAlert,
                     update = update,
                     onFocusButton = { key -> track(key, null) },
                     onPlay = { item -> onPlay(item.episodeId, item.episodeTitle, item.toContext()) },
@@ -686,6 +691,7 @@ private fun DetailPanel(
     state: HomeUiState,
     stale: StaleNotice?,
     handoff: HandoffNotice?,
+    sync: SyncProblem?,
     update: UpdateState.Ready?,
     onFocusButton: (String) -> Unit,
     onPlay: (UpNextItem) -> Unit,
@@ -771,16 +777,23 @@ private fun DetailPanel(
                 }
             }
         }
-        PanelNotices(stale, handoff, update, Modifier.align(Alignment.TopEnd))
+        PanelNotices(stale, handoff, sync, update, Modifier.align(Alignment.TopEnd))
     }
 }
 
 /**
  * Top-right of Home: the stale-data notice (Catalogue du …), the handoff notice (data brought
- * over from com.replaybox, which can go now, or com.replaybox to update first) and the update chip.
+ * over from com.replaybox, which can go now, or com.replaybox to update first), the sync notice
+ * (a Synchro problem to fix, in Soft Coral) and the update chip.
  */
 @Composable
-private fun PanelNotices(stale: StaleNotice?, handoff: HandoffNotice?, update: UpdateState.Ready?, modifier: Modifier) {
+private fun PanelNotices(
+    stale: StaleNotice?,
+    handoff: HandoffNotice?,
+    sync: SyncProblem?,
+    update: UpdateState.Ready?,
+    modifier: Modifier,
+) {
     Column(modifier, horizontalAlignment = Alignment.End) {
         stale?.let {
             StatusNotice(
@@ -803,17 +816,25 @@ private fun PanelNotices(stale: StaleNotice?, handoff: HandoffNotice?, update: U
                 Modifier.padding(top = if (stale != null) 8.dp else 0.dp).widthIn(max = 340.dp),
             )
         }
+        sync?.let(SyncUi::homeText)?.let { text ->
+            // Same pill, under the others; Soft Coral like the Paramètres row: the user must act.
+            StatusNotice(
+                stringResource(text),
+                Modifier.padding(top = if (stale != null || handoff != null) 8.dp else 0.dp).widthIn(max = 340.dp),
+                color = Rb.error,
+            )
+        }
         update?.let { UpdateChip(it) }
     }
 }
 
 /** A status line pill: Meta in Mist on the 85 % ground, never focusable (DESIGN.md « Status line and chips »). */
 @Composable
-private fun StatusNotice(text: String, modifier: Modifier = Modifier) {
+private fun StatusNotice(text: String, modifier: Modifier = Modifier, color: Color = Rb.textSecondary) {
     Text(
         text = text,
         style = RbType.meta,
-        color = Rb.textSecondary,
+        color = color,
         textAlign = TextAlign.End,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,

@@ -236,6 +236,13 @@
     <string name="sync_problem_too_new">Une version plus récente de Replaybox a écrit ces données. Mets à jour Replaybox depuis « À propos ».</string>
     <string name="sync_problem_unreadable">Les données synchronisées sont illisibles. Efface-les, puis synchronise pour repartir de cet appareil.</string>
     <string name="sync_problem_clock">La date ou l’heure de cet appareil semble fausse. Corrige-la dans les réglages, puis synchronise à nouveau.</string>
+    <string name="sync_home_sign_in">Synchro : reconnecte-toi à Google.\nVoir Paramètres > Synchronisation.</string>
+    <string name="sync_home_drive_full">Synchro : ton Google Drive est plein.\nVoir Paramètres > Synchronisation.</string>
+    <string name="sync_home_play_services">Synchro : Google Play ne répond pas.\nVoir Paramètres > Synchronisation.</string>
+    <string name="sync_home_setup">Synchro : pas encore configurée chez Google.\nVoir Paramètres > Synchronisation.</string>
+    <string name="sync_home_too_new">Synchro : mets à jour Replaybox.\nVoir Paramètres > Synchronisation.</string>
+    <string name="sync_home_unreadable">Synchro : données illisibles.\nVoir Paramètres > Synchronisation.</string>
+    <string name="sync_home_clock">Synchro : vérifie la date et l’heure.\nVoir Paramètres > Synchronisation.</string>
     <string name="sync_setup">Replaybox n’est pas encore configurée chez Google. Le souci vient de l’appli, pas de ton compte.</string>
     <string name="sync_signin_cancelled">Connexion annulée.</string>
     <string name="sync_signin_offline">Pas de réseau. Vérifie la connexion, puis réessaie.</string>

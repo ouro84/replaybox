@@ -72,4 +72,28 @@ class SyncUiTest {
         assertThat(SyncUi.clearNotice(GoogleResult.Err(GoogleFailure.OFFLINE, "x"))!!.text).isEqualTo(R.string.sync_clear_failed_offline)
         assertThat(SyncUi.clearNotice(GoogleResult.Err(GoogleFailure.RETRY_LATER, "x"))!!.text).isEqualTo(R.string.sync_clear_failed)
     }
+
+    @Test
+    fun homeShowsOnlyProblemsTheUserMustFix() {
+        assertThat(SyncUi.homeAlert(SyncState())).isNull()
+        assertThat(SyncUi.homeAlert(SyncState(account = GoogleAccountState.SignedOut))).isNull()
+        assertThat(SyncUi.homeAlert(signedIn)).isNull()
+        assertThat(SyncUi.homeAlert(signedIn.copy(problem = SyncProblem.OFFLINE))).isNull()
+        assertThat(SyncUi.homeAlert(signedIn.copy(problem = SyncProblem.RETRY_LATER))).isNull()
+        // The pause after « Effacer » is a choice, not a problem.
+        assertThat(SyncUi.homeAlert(signedIn.copy(paused = true))).isNull()
+        assertThat(SyncUi.homeAlert(signedIn.copy(problem = SyncProblem.DRIVE_FULL))).isEqualTo(SyncProblem.DRIVE_FULL)
+        assertThat(SyncUi.homeAlert(signedIn.copy(problem = SyncProblem.DRIVE_FULL, running = true))).isNull()
+        assertThat(SyncUi.homeAlert(SyncState(account = GoogleAccountState.NeedsSignIn(null)))).isEqualTo(SyncProblem.NEEDS_SIGN_IN)
+    }
+
+    @Test
+    fun everyHomeAlertHasItsOwnText() {
+        val shown = SyncProblem.values().filter(SyncUi::needsAttention)
+        val texts = shown.map { SyncUi.homeText(it) }
+        assertThat(texts).doesNotContain(null)
+        assertThat(texts.toSet()).hasSize(shown.size)
+        assertThat(SyncUi.homeText(SyncProblem.OFFLINE)).isNull()
+        assertThat(SyncUi.homeText(SyncProblem.SETUP)).isEqualTo(R.string.sync_home_setup)
+    }
 }

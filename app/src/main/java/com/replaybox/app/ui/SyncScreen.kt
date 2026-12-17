@@ -114,6 +114,29 @@ internal object SyncUi {
     fun needsAttention(problem: SyncProblem?): Boolean =
         problem != null && problem != SyncProblem.OFFLINE && problem != SyncProblem.RETRY_LATER
 
+    /**
+     * The Home sync notice (DESIGN.md « Sync notice »): a problem only the user fixes, while signed
+     * in or asked to sign in again; null otherwise (offline and « Google busy » heal alone).
+     */
+    fun homeAlert(state: SyncState): SyncProblem? = when (state.account) {
+        is GoogleAccountState.NeedsSignIn -> SyncProblem.NEEDS_SIGN_IN
+        is GoogleAccountState.SignedIn -> state.problem?.takeIf { needsAttention(it) && !state.running }
+        else -> null
+    }
+
+    /** The Home notice's two lines for [problem]; null for the problems that never show there. */
+    @StringRes
+    fun homeText(problem: SyncProblem): Int? = when (problem) {
+        SyncProblem.OFFLINE, SyncProblem.RETRY_LATER -> null
+        SyncProblem.NEEDS_SIGN_IN -> R.string.sync_home_sign_in
+        SyncProblem.DRIVE_FULL -> R.string.sync_home_drive_full
+        SyncProblem.PLAY_SERVICES_UNAVAILABLE -> R.string.sync_home_play_services
+        SyncProblem.SETUP -> R.string.sync_home_setup
+        SyncProblem.REMOTE_TOO_NEW -> R.string.sync_home_too_new
+        SyncProblem.REMOTE_UNREADABLE -> R.string.sync_home_unreadable
+        SyncProblem.CLOCK_SUSPECT -> R.string.sync_home_clock
+    }
+
     /** What a failed sign-in step says; null when it went through. */
     fun signInNotice(result: GoogleResult<*>): SyncNotice? = when (result) {
         is GoogleResult.Ok -> null
