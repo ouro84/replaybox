@@ -592,6 +592,15 @@ Implémentation (`app.update`) :
   téléchargé est réutilisé, le bandeau revient, l'appui ouvre le prompt système « Voulez-vous
   mettre à jour cette application ? ».
 
+Release par tag, mesuré le 2026-12-17 (fixture `github_release_tag_v1.1.1.json`, réduite aux champs
+lus) : `GET /repos/ouro84/replaybox/releases/tags/v1.1.1` répond la même forme que `latest`
+(`tag_name`, `draft`, `prerelease`, `assets[]` {`name`, `state`, `size`, `browser_download_url`}) ;
+`GitHubReleaseParser` la lit telle quelle. Dans cette release l'asset debug vient **avant** le
+release (`replaybox-1.1.1-debug.apk`, 14 820 532 o, puis `replaybox-1.1.1-release.apk`, 11 073 626 o) :
+la règle du suffixe `-release.apk` reste celle qui choisit. Tag inconnu : 404, traité comme « rien
+de publié ». `GitHubUpdateSource(releaseUrl = GitHubUpdateSource.releaseByTag(tag))` sert la seconde
+instance de l'updater du nouveau package (« Transfert local », Interface).
+
 ## Google (Synchro)
 
 Connexion à un compte Google par foyer et fichier unique dans le dossier caché `appDataFolder` du
@@ -928,6 +937,26 @@ pourraient perdre une clé. Au-delà des 15 s, le transfert est abandonné s'il 
   chips »), relue à chaque démarrage de l'accueil (`ON_START`). Transfert fait et ANCIEN encore
   installé : « Tout est repris de l'ancienne Replaybox. / Ouvre-la pour la désinstaller. ». Transfert
   dû mais ANCIEN sans export : « Mets à jour l'ancienne Replaybox / pour tout reprendre ici. ».
+- NOUVEAU, ANCIEN d'avant 1.1.1 (`HandoffNotice.UPDATE_OLD`) : à chaque lecture de la note,
+  `OldAppUpdate.step` décide. Tant que la note est `UPDATE_OLD`, une seconde instance d'`AppUpdater`
+  (source `releases/tags/v1.1.1`, voir « Auto-update » ; version courante = `versionName` d'ANCIEN lu
+  dans le PackageManager à chaque vérification ; dossier `cacheDir/updates/old/`, sous le chemin
+  `updates/` du FileProvider) vérifie une fois par processus (de nouveau après un échec, ou si le
+  système a vidé le cache) et télécharge `replaybox-1.1.1-release.apk` (taille vérifiée, silencieux
+  en cas d'échec). Un ANCIEN déjà en 1.1.1 ou plus, ou de version illisible, n'est jamais touché :
+  aucune requête. Une fois l'APK complet, une puce focalisable « Mettre à jour l'ancienne Replaybox »
+  + « Installer » prend la place de la note ; l'appui passe par `UpdateInstaller.install` : l'installeur
+  système met ANCIEN à jour sur place (mêmes signataires), le prochain démarrage de NOUVEAU importe
+  (marque `pending` conservée). Dès que la note n'est plus `UPDATE_OLD` (ANCIEN à jour, désinstallé,
+  ou transfert fait), le téléchargement est supprimé. Chaque updater ne purge que ses propres
+  fichiers, jamais les sous-dossiers.
+- NOUVEAU, après un transfert fait (`imported_at`) : la connexion Google ne passe pas (accordée par
+  package), donc tant que la Synchro est déconnectée, l'accueil affiche « Reconnecte la Synchro. /
+  Voir Paramètres > Synchronisation. » (`SyncReconnect`, suivi de `SyncOrchestrator.state` après la
+  porte du transfert). Une fois connectée, la marque `sync_reconnected` (prefs `replaybox_handoff`)
+  est posée et la note ne revient plus sur cet appareil, même après une déconnexion. Pas pendant la
+  lecture du compte, pas quand Google demande de se reconnecter (la note Synchro le dit déjà), jamais
+  sur une installation sans transfert ni dans ANCIEN.
 - ANCIEN 1.1.1 : dès que NOUVEAU est installé et signé avec la clé de release, l'app n'affiche plus
   que « Replaybox a déménagé » (DESIGN.md « Moved screen ») : « Ouvrir la nouvelle Replaybox » lance
   NOUVEAU, « Désinstaller celle-ci » ouvre la confirmation système (`ACTION_DELETE`, permission

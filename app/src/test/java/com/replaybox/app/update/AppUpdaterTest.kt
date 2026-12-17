@@ -184,4 +184,64 @@ class AppUpdaterTest {
             assertThat(truncated.state.value).isEqualTo(UpdateState.Idle)
         }
     }
+
+    @Test
+    fun `purges only its own files - another updater's sub-directory stays`() {
+        runBlocking {
+            val old = File(temp.root, "old").apply { mkdirs() }
+            File(old, "replaybox-1.1.1.apk").writeBytes(ByteArray(3))
+            updater(FakeSource(release("v0.3.0"))).check()
+            assertThat(File(old, "replaybox-1.1.1.apk").exists()).isTrue()
+        }
+    }
+
+    @Test
+    fun `discard deletes the downloaded apk and goes back to idle`() {
+        runBlocking {
+            val updater = updater(FakeSource(release("v0.3.1")))
+            updater.check()
+            assertThat(updater.state.value).isInstanceOf(UpdateState.Ready::class.java)
+            updater.discard()
+            assertThat(updater.state.value).isEqualTo(UpdateState.Idle)
+            assertThat(updater.lastCheck.value).isNull()
+            assertThat(temp.root.list()!!.toList()).isEmpty()
+        }
+    }
+
+    @Test
+    fun `no current version - no request, downloads purged, idle`() {
+        runBlocking {
+            File(temp.root, "replaybox-1.1.1.apk").writeBytes(ByteArray(3))
+            val source = FakeSource(release("v1.1.1"))
+            val updater = AppUpdater({ null }, source, temp.root)
+            updater.check()
+            assertThat(source.latestCalls).isEqualTo(0)
+            assertThat(updater.state.value).isEqualTo(UpdateState.Idle)
+            assertThat(updater.lastCheck.value).isEqualTo(CheckOutcome.UP_TO_DATE)
+            assertThat(temp.root.list()!!.toList()).isEmpty()
+        }
+    }
+
+    @Test
+    fun `com_replaybox's updater - reads the version at each check, by tag`() {
+        runBlocking {
+            // The new package's second instance (SPEC « Transfert local »): its source answers the
+            // v1.1.1 tag, its current version is com.replaybox's installed one.
+            var oldVersion: String? = "1.0.1"
+            val source = FakeSource(release("v1.1.1"))
+            val dir = File(temp.root, "old")
+            val updater = AppUpdater({ OldAppUpdate.current(oldVersion) }, source, dir)
+            updater.check()
+            val ready = updater.state.value as UpdateState.Ready
+            assertThat(ready.version).isEqualTo(AppVersion(1, 1, 1))
+            assertThat(ready.apk.parentFile).isEqualTo(dir)
+            assertThat(source.downloads).containsExactly("https://example.invalid/v1.1.1/release.apk")
+
+            oldVersion = "1.1.1"
+            updater.check()
+            assertThat(source.latestCalls).isEqualTo(1)
+            assertThat(updater.state.value).isEqualTo(UpdateState.Idle)
+            assertThat(dir.list()!!.toList()).isEmpty()
+        }
+    }
 }

@@ -12,6 +12,12 @@ import com.replaybox.BuildConfig
 import com.replaybox.app.update.AppUpdater
 import com.replaybox.app.update.AppVersion
 import com.replaybox.app.update.GitHubUpdateSource
+import com.replaybox.app.update.OldAppUpdate
+import com.replaybox.app.update.UpdateState
+import com.replaybox.core.handoff.SyncReconnect
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -79,6 +85,7 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         startHandoff()
         startProfiles()
         startSync()
+        startSyncReconnect()
     }
 
     /** Coil defaults (memory + disk cache honouring HTTP headers); debug builds log image timings. */
@@ -204,6 +211,68 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
             instance.packageName == HandoffPackages.OLD &&
                 runCatching { instance.packageManager.getPackageInfo(HandoffPackages.NEW, 0) }.isSuccess &&
                 AndroidHandoffPeer.signedLikeReplaybox(instance, HandoffPackages.NEW)
+
+        /**
+         * com.replaybox's v1.1.1 APK for an older com.replaybox ([OldAppUpdate]): the v1.1.1 tag,
+         * com.replaybox's installed version read at each check, its own sub-directory of the
+         * updates cache (inside the FileProvider's `updates/` path).
+         */
+        private val oldAppUpdater: AppUpdater by lazy {
+            AppUpdater(
+                current = { OldAppUpdate.current(oldVersionName()) },
+                source = GitHubUpdateSource(
+                    userAgent = "Replaybox/${BuildConfig.VERSION_NAME}",
+                    releaseUrl = GitHubUpdateSource.releaseByTag(OldAppUpdate.TAG),
+                    client = updateClient,
+                ),
+                directory = File(instance.cacheDir, "updates/old"),
+                log = { Log.i("OldAppUpdater", it) },
+            )
+        }
+
+        /** Home's « Mettre à jour l'ancienne Replaybox » chip reads it through [OldAppUpdate.chip]. */
+        val oldAppUpdate: StateFlow<UpdateState> get() = oldAppUpdater.state
+
+        /**
+         * After each read of [handoffNotice] by Home: checks and downloads com.replaybox's update
+         * while the handoff waits for it, deletes the download once it no longer does. New package only.
+         */
+        fun followOldAppUpdate(notice: HandoffNotice?) {
+            if (instance.packageName == HandoffPackages.OLD) return
+            val updater = oldAppUpdater
+            when (OldAppUpdate.step(notice, updater.lastCheck.value, updater.state.value)) {
+                OldAppUpdate.Step.FETCH -> appScope.launch { updater.check() }
+                OldAppUpdate.Step.DISCARD -> appScope.launch { updater.discard() }
+                OldAppUpdate.Step.KEEP -> Unit
+            }
+        }
+
+        /** com.replaybox's versionName, null when it is not installed. Reads the PackageManager. */
+        private fun oldVersionName(): String? = try {
+            instance.packageManager.getPackageInfo(HandoffPackages.OLD, 0).versionName
+        } catch (error: android.content.pm.PackageManager.NameNotFoundException) {
+            null
+        }
+
+        private val syncReconnectState = MutableStateFlow(false)
+
+        /** Home's « Reconnecte la Synchro » ([SyncReconnect]): true while it shows. Always false in com.replaybox. */
+        val syncReconnect: StateFlow<Boolean> = syncReconnectState.asStateFlow()
+
+        /**
+         * Follows the Synchro's account after the handoff gate: the notice shows while signed out
+         * after an import, and its mark is written once signed in. New package only.
+         */
+        private fun startSyncReconnect() {
+            if (instance.packageName == HandoffPackages.OLD) return
+            val reconnect = SyncReconnect(importedAt = handoffFlags::importedAt, store = handoffFlags)
+            appScope.launch {
+                awaitHandoff()
+                syncOrchestrator.state.map { it.account }.distinctUntilChanged().collect { account ->
+                    syncReconnectState.value = reconnect.update(account)
+                }
+            }
+        }
 
         /** The payload builder of com.replaybox's [HandoffProvider]. */
         fun handoffExport(): HandoffExport = HandoffExport(
@@ -334,12 +403,15 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         /** Playhead writes that outlive the player screen (see ProgressRecorder). */
         val progress: ProgressRecorder by lazy { ProgressRecorder(catalog, appScope) }
 
+        /** One HTTP client for both updaters (this app's and com.replaybox's). */
+        private val updateClient by lazy { GitHubUpdateSource.defaultClient() }
+
         /** Self-update from the GitHub Releases (SPEC §Auto-update). */
         val updater: AppUpdater by lazy {
             AppUpdater(
                 current = AppVersion.parse(BuildConfig.VERSION_NAME)
                     ?: error("versionName ${BuildConfig.VERSION_NAME} is not X.Y.Z"),
-                source = GitHubUpdateSource(userAgent = "Replaybox/${BuildConfig.VERSION_NAME}"),
+                source = GitHubUpdateSource(userAgent = "Replaybox/${BuildConfig.VERSION_NAME}", client = updateClient),
                 directory = File(instance.cacheDir, "updates"),
                 log = { Log.i("AppUpdater", it) },
             )
