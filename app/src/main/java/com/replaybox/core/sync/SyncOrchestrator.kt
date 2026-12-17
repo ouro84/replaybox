@@ -171,13 +171,14 @@ class SyncOrchestrator(
         }
     }
 
-    /** The player is on screen: no Sync starts until it closes, which asks for one. */
+    /**
+     * A video plays: no Sync starts until it stops (pause, Home, standby, leaving the player).
+     * Stopping asks for one [PLAYER_EXIT_DELAY_MS] later, never at once: the player's last
+     * Progression write lands first. A Sync asked during playback waits for that one.
+     */
     fun setPlaying(on: Boolean) {
         synchronized(this) { playing = on }
-        if (!on) {
-            request(SyncTrigger.PLAYER_EXIT)
-            wake.trySend(Unit)
-        }
+        if (!on) request(SyncTrigger.PLAYER_EXIT)
     }
 
     /**

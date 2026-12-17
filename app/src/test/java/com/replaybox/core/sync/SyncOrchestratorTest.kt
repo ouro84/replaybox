@@ -645,4 +645,21 @@ class SyncOrchestratorTest {
         assertThat(drive.count("find")).isEqualTo(1)
         finish()
     }
+
+    @Test
+    fun `stopping playback waits for the player's last Progression write`() = runTest {
+        val sync = orchestrator()
+        sync.setPlaying(true)
+        runCurrent()
+        sync.request(SyncTrigger.FOREGROUND) // asked during playback: waits
+
+        sync.setPlaying(false)
+        runCurrent()
+        assertThat(drive.calls).isEmpty()
+
+        advanceTimeBy(SyncOrchestrator.PLAYER_EXIT_DELAY_MS + 1)
+        runCurrent()
+        assertThat(drive.count("find")).isEqualTo(1)
+        finish()
+    }
 }
