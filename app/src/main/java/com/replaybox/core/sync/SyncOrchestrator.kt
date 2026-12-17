@@ -4,7 +4,9 @@ import com.replaybox.core.google.GoogleAccountState
 import com.replaybox.core.google.GoogleFailure
 import com.replaybox.core.google.GoogleResult
 import com.replaybox.core.google.SyncDrive
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -140,17 +142,20 @@ class SyncOrchestrator(
 
     private var started = false
 
+    /** Last guard: nothing the Synchro does may crash the app (a FOREGROUND each start would loop). */
+    private val crashGuard = CoroutineExceptionHandler { _, e -> log("sync: uncaught ${e::class.java.simpleName}") }
+
     /** Starts the worker and the account watcher; idempotent. */
     @Synchronized
     fun start() {
         if (started) return
         started = true
-        scope.launch {
+        scope.launch(crashGuard) {
             val stored = Pair(status.lastSyncAt, status.paused)
             mutableState.update { it.copy(lastSyncAt = stored.first, paused = stored.second) }
             watchAccount()
         }
-        scope.launch { work() }
+        scope.launch(crashGuard) { work() }
     }
 
     /** Asks for a Sync; cheap, any thread. Ignored when signed out or paused (unless [SyncTrigger.MANUAL]). */
@@ -239,7 +244,7 @@ class SyncOrchestrator(
                     wanted = false
                     fullWanted.also { fullWanted = false }
                 } ?: break
-                val job = scope.launch { runLock.withLock { runOnce(full) } }
+                val job = scope.launch(crashGuard) { runLock.withLock { runOnce(full) } }
                 synchronized(this) { runJob = job }
                 job.join()
                 synchronized(this) { if (runJob === job) runJob = null }
@@ -259,7 +264,7 @@ class SyncOrchestrator(
     private fun later(trigger: SyncTrigger, delayMs: Long, full: Boolean) {
         synchronized(this) {
             delayed.remove(trigger)?.cancel()
-            delayed[trigger] = scope.launch {
+            delayed[trigger] = scope.launch(crashGuard) {
                 delay(delayMs)
                 synchronized(this@SyncOrchestrator) { delayed.remove(trigger) }
                 now(full)
@@ -289,13 +294,17 @@ class SyncOrchestrator(
 
     private val accountFlow: StateFlow<GoogleAccountState> by lazy { account() }
 
-    /** One Sync, under [runLock]. */
+    /** One Sync, under [runLock]. An exception (a database or codec bug) is a failure retried later, never a crash. */
     private suspend fun runOnce(full: Boolean) {
         if (!signedIn() || mutableState.value.paused) return
-        if (!full && fingerprint != null && localDocument() == fingerprint) return
-        mutableState.update { it.copy(running = true) }
         val result = try {
+            if (!full && fingerprint != null && localDocument() == fingerprint) return
+            mutableState.update { it.copy(running = true) }
             transfer()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Pass.Failed(SyncProblem.RETRY_LATER, retry = true, "unexpected ${e::class.java.simpleName}")
         } finally {
             mutableState.update { it.copy(running = false) }
         }
@@ -330,7 +339,7 @@ class SyncOrchestrator(
             failures++
             val wait = (FIRST_BACKOFF_MS shl (failures - 1).coerceAtMost(BACKOFF_STEPS)).coerceAtMost(MAX_BACKOFF_MS)
             retryJob?.cancel()
-            retryJob = scope.launch {
+            retryJob = scope.launch(crashGuard) {
                 delay(wait)
                 synchronized(this@SyncOrchestrator) { retryJob = null }
                 request(SyncTrigger.RETRY)

@@ -110,6 +110,9 @@ class SyncOrchestratorTest {
     /** Outcomes the fake merge answers in turn; then « merged, upload "doc" ». */
     private val outcomes = ArrayDeque<SyncOutcome>()
     private var local = "local-1"
+
+    /** The next merge throws (a bug below the Synchro). */
+    private var mergeThrows = false
     private var wallClock = 1_800_000_000_000L
     private lateinit var job: Job
 
@@ -122,6 +125,10 @@ class SyncOrchestratorTest {
             drive = { drive },
             merge = { remote, serverNow ->
                 merges += MergeCall(remote, serverNow)
+                if (mergeThrows) {
+                    mergeThrows = false
+                    throw IllegalStateException("a database bug")
+                }
                 outcomes.removeFirstOrNull() ?: SyncOutcome.Merged("doc", LocalChanges(), stale = false)
             },
             localDocument = { local },
@@ -660,6 +667,24 @@ class SyncOrchestratorTest {
         advanceTimeBy(SyncOrchestrator.PLAYER_EXIT_DELAY_MS + 1)
         runCurrent()
         assertThat(drive.count("find")).isEqualTo(1)
+        finish()
+    }
+
+    @Test
+    fun `an exception during a Sync is a failure retried later, not a crash`() = runTest {
+        mergeThrows = true
+        val sync = orchestrator()
+
+        sync.request(SyncTrigger.FOREGROUND)
+        runCurrent()
+        assertThat(sync.state.value.problem).isEqualTo(SyncProblem.RETRY_LATER)
+        assertThat(sync.state.value.running).isFalse()
+        assertThat(job.isActive).isTrue()
+
+        sync.request(SyncTrigger.MANUAL)
+        runCurrent()
+        assertThat(drive.calls).contains("create")
+        assertThat(sync.state.value.problem).isNull()
         finish()
     }
 }
