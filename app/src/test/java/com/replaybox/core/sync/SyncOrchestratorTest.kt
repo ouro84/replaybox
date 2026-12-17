@@ -116,6 +116,7 @@ class SyncOrchestratorTest {
     /** The next merge throws (a bug below the Synchro). */
     private var mergeThrows = false
     private var wallClock = 1_800_000_000_000L
+    private var emailLookups = 0
     private lateinit var job: Job
 
     private fun TestScope.orchestrator(): SyncOrchestrator {
@@ -135,6 +136,7 @@ class SyncOrchestratorTest {
             },
             localDocument = { local },
             status = status,
+            lookUpMissingEmail = { emailLookups++ },
             clock = { wallClock },
         ).also { it.start() }
     }
@@ -537,6 +539,142 @@ class SyncOrchestratorTest {
         account.value = GoogleAccountState.SignedIn(null)
         advanceUntilIdle()
         assertThat(drive.count("find")).isEqualTo(1)
+        finish()
+    }
+
+    @Test
+    fun `a reconnection makes one Sync though the sign-in flow asks again while it runs`() = runTest {
+        // Seen on the box: the account watcher asks as the account turns signed in, then the
+        // sign-in flow asks again once Drive's `about` answered, while the first Sync still runs.
+        account.value = GoogleAccountState.NeedsSignIn("a@example.invalid")
+        val sync = orchestrator()
+        runCurrent()
+        val held = CompletableDeferred<Unit>().also { drive.gates["find"] = it }
+
+        account.value = GoogleAccountState.SignedIn("a@example.invalid")
+        runCurrent()
+        assertThat(sync.state.value.running).isTrue()
+        sync.request(SyncTrigger.SIGNED_IN)
+        held.complete(Unit)
+        advanceUntilIdle()
+
+        assertThat(drive.count("find")).isEqualTo(1)
+        finish()
+    }
+
+    @Test
+    fun `a first sign-in makes one Sync though the sign-in flow asks again after it finished`() = runTest {
+        account.value = GoogleAccountState.SignedOut
+        val sync = orchestrator()
+        runCurrent()
+
+        account.value = GoogleAccountState.SignedIn(null)
+        advanceUntilIdle()
+        assertThat(drive.count("find")).isEqualTo(1)
+        sync.request(SyncTrigger.SIGNED_IN)
+        advanceUntilIdle()
+
+        assertThat(drive.count("find")).isEqualTo(1)
+        finish()
+    }
+
+    @Test
+    fun `the e-mail arriving after the sign-in does not make a second Sync`() = runTest {
+        // Play services gave no e-mail: the account turns signed in without one, then Drive's
+        // `about` fills it in, then the sign-in flow asks.
+        account.value = GoogleAccountState.NeedsSignIn(null)
+        val sync = orchestrator()
+        runCurrent()
+        val held = CompletableDeferred<Unit>().also { drive.gates["find"] = it }
+
+        account.value = GoogleAccountState.SignedIn(null)
+        runCurrent()
+        account.value = GoogleAccountState.SignedIn("a@example.invalid")
+        runCurrent()
+        sync.request(SyncTrigger.SIGNED_IN)
+        held.complete(Unit)
+        advanceUntilIdle()
+
+        assertThat(drive.count("find")).isEqualTo(1)
+        finish()
+    }
+
+    @Test
+    fun `a Sync that went through looks up an e-mail the sign-in could not read`() = runTest {
+        account.value = GoogleAccountState.SignedIn(null)
+        val sync = orchestrator()
+        drive.failNext("find", GoogleFailure.OFFLINE)
+        sync.request(SyncTrigger.FOREGROUND)
+        runCurrent()
+        assertThat(emailLookups).isEqualTo(0)
+
+        sync.request(SyncTrigger.MANUAL)
+        advanceUntilIdle()
+        assertThat(emailLookups).isEqualTo(1)
+
+        account.value = GoogleAccountState.SignedIn("a@example.invalid")
+        runCurrent()
+        sync.request(SyncTrigger.MANUAL)
+        advanceUntilIdle()
+        assertThat(emailLookups).isEqualTo(1)
+        finish()
+    }
+
+    @Test
+    fun `reconnecting an account that stayed signed in still syncs`() = runTest {
+        // Drive refused the grant (DENIED) without the account turning NeedsSignIn: « Se reconnecter »
+        // keeps the same SignedIn state, only the sign-in flow asks.
+        val sync = orchestrator()
+        sync.request(SyncTrigger.SIGNED_IN)
+        advanceUntilIdle()
+        drive.failNext("find", GoogleFailure.DENIED)
+        sync.request(SyncTrigger.MANUAL)
+        advanceUntilIdle()
+        assertThat(sync.state.value.problem).isEqualTo(SyncProblem.NEEDS_SIGN_IN)
+
+        sync.request(SyncTrigger.SIGNED_IN)
+        advanceUntilIdle()
+
+        assertThat(drive.count("find")).isEqualTo(3)
+        assertThat(sync.state.value.problem).isNull()
+        finish()
+    }
+
+    @Test
+    fun `signing in again after a sign-out syncs again`() = runTest {
+        val sync = orchestrator()
+        runCurrent()
+        account.value = GoogleAccountState.SignedOut
+        runCurrent()
+        account.value = GoogleAccountState.SignedIn(null)
+        advanceUntilIdle()
+        sync.request(SyncTrigger.SIGNED_IN)
+        advanceUntilIdle()
+        assertThat(drive.count("find")).isEqualTo(1)
+
+        account.value = GoogleAccountState.SignedOut
+        runCurrent()
+        account.value = GoogleAccountState.SignedIn(null)
+        advanceUntilIdle()
+
+        assertThat(drive.count("find")).isEqualTo(2)
+        finish()
+    }
+
+    @Test
+    fun `a trigger arriving during the sign-in Sync still runs one more`() = runTest {
+        account.value = GoogleAccountState.SignedOut
+        val sync = orchestrator()
+        runCurrent()
+        val held = CompletableDeferred<Unit>().also { drive.gates["find"] = it }
+        account.value = GoogleAccountState.SignedIn(null)
+        runCurrent()
+
+        sync.request(SyncTrigger.MANUAL)
+        held.complete(Unit)
+        advanceUntilIdle()
+
+        assertThat(drive.count("find")).isEqualTo(2)
         finish()
     }
 

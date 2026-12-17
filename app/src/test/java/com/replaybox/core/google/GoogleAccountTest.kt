@@ -140,6 +140,53 @@ class GoogleAccountTest {
     }
 
     @Test
+    fun `an e-mail Drive could not give at sign-in is read again later`() = runTest {
+        // Seen on the box: the first sign-in met Drive's API still off (403 accessNotConfigured),
+        // the header said « Compte Google connecté » until a reconnect read `about` again.
+        val account = account()
+        picker.answers += granted("token-1", email = null)
+        http.enqueue(503)
+        assertThat(account.signIn()).isEqualTo(GoogleResult.Ok(SignInStep.Done))
+        assertThat(account.state.value).isEqualTo(GoogleAccountState.SignedIn(null))
+
+        http.enqueue(200, "google_drive_about.json")
+        account.lookUpMissingEmail()
+
+        assertThat(http.requests.last().authorization).isEqualTo("Bearer token-1")
+        assertThat(account.state.value).isEqualTo(GoogleAccountState.SignedIn(EMAIL))
+        assertThat(store.session).isEqualTo(StoredGoogleSession(EMAIL, needsSignIn = false))
+        // Known now: no more `about`, and renewals are pinned to it.
+        account.lookUpMissingEmail()
+        assertThat(http.requests).hasSize(2)
+    }
+
+    @Test
+    fun `looking up a missing e-mail asks nothing when signed out or asked to sign in again`() = runTest {
+        val account = account()
+        account.lookUpMissingEmail()
+
+        store.session = StoredGoogleSession(null, needsSignIn = true)
+        account().lookUpMissingEmail()
+
+        assertThat(http.requests).isEmpty()
+        assertThat(picker.accountsAsked).isEmpty()
+    }
+
+    @Test
+    fun `a failed e-mail lookup keeps the account signed in without one`() = runTest {
+        val account = account()
+        picker.answers += granted("token-1", email = null)
+        http.enqueueOffline()
+        account.signIn()
+
+        http.enqueue(403, "google_drive_error_insufficient_scopes.json")
+        account.lookUpMissingEmail()
+
+        assertThat(account.state.value).isEqualTo(GoogleAccountState.SignedIn(null))
+        assertThat(store.session).isEqualTo(StoredGoogleSession(null, needsSignIn = false))
+    }
+
+    @Test
     fun `sign-in goes through the consent screen`() = runTest {
         val account = account()
         val consent = consent()
