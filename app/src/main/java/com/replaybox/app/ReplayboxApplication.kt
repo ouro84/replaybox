@@ -223,6 +223,7 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
                 source = GitHubUpdateSource(
                     userAgent = "Replaybox/${BuildConfig.VERSION_NAME}",
                     releaseUrl = GitHubUpdateSource.releaseByTag(OldAppUpdate.TAG),
+                    client = updateClient,
                 ),
                 directory = File(instance.cacheDir, "updates/old"),
                 log = { Log.i("OldAppUpdater", it) },
@@ -241,7 +242,7 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
             val updater = oldAppUpdater
             when (OldAppUpdate.step(notice, updater.lastCheck.value, updater.state.value)) {
                 OldAppUpdate.Step.FETCH -> appScope.launch { updater.check() }
-                OldAppUpdate.Step.DISCARD -> updater.discard()
+                OldAppUpdate.Step.DISCARD -> appScope.launch { updater.discard() }
                 OldAppUpdate.Step.KEEP -> Unit
             }
         }
@@ -406,12 +407,15 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         /** Playhead writes that outlive the player screen (see ProgressRecorder). */
         val progress: ProgressRecorder by lazy { ProgressRecorder(catalog, appScope) }
 
+        /** One HTTP client for both updaters (this app's and com.replaybox's). */
+        private val updateClient by lazy { GitHubUpdateSource.defaultClient() }
+
         /** Self-update from the GitHub Releases (SPEC §Auto-update). */
         val updater: AppUpdater by lazy {
             AppUpdater(
                 current = AppVersion.parse(BuildConfig.VERSION_NAME)
                     ?: error("versionName ${BuildConfig.VERSION_NAME} is not X.Y.Z"),
-                source = GitHubUpdateSource(userAgent = "Replaybox/${BuildConfig.VERSION_NAME}"),
+                source = GitHubUpdateSource(userAgent = "Replaybox/${BuildConfig.VERSION_NAME}", client = updateClient),
                 directory = File(instance.cacheDir, "updates"),
                 log = { Log.i("AppUpdater", it) },
             )

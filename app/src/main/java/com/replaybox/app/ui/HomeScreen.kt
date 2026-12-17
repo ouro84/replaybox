@@ -399,7 +399,20 @@ fun HomeScreen(
         focused = featured
     }
 
-    Box(Modifier.fillMaxSize().background(Rb.ground)) {
+    // A chip that goes while it has focus takes the focus with it: back from the installer,
+    // com.replaybox's update makes its chip go. Home then focuses again what it remembers.
+    var homeHasFocus by remember { mutableStateOf(false) }
+    val chipCount = listOfNotNull(OldAppUpdate.chip(handoffNotice, oldUpdateState), updateState as? UpdateState.Ready).size
+    val chipsSeen = remember { intArrayOf(chipCount) }
+    LaunchedEffect(chipCount) {
+        val fewer = chipCount < chipsSeen[0]
+        chipsSeen[0] = chipCount
+        if (!fewer || focusLocked) return@LaunchedEffect
+        withFrameNanos { }
+        if (!homeHasFocus) refocus++
+    }
+
+    Box(Modifier.fillMaxSize().background(Rb.ground).onFocusChanged { homeHasFocus = it.hasFocus }) {
         Backdrop(url = shown?.backdropUrl)
         Column(
             Modifier
