@@ -29,7 +29,7 @@ class FakeHttp {
     )
 
     private sealed class Reply {
-        data class Answer(val code: Int, val body: String) : Reply()
+        data class Answer(val code: Int, val body: String, val headers: Map<String, String> = emptyMap()) : Reply()
         object Offline : Reply()
     }
 
@@ -43,8 +43,8 @@ class FakeHttp {
         replies.addLast(Reply.Answer(code, fixtureName?.let(::fixture).orEmpty()))
     }
 
-    fun enqueueBody(code: Int, body: String) {
-        replies.addLast(Reply.Answer(code, body))
+    fun enqueueBody(code: Int, body: String, headers: Map<String, String> = emptyMap()) {
+        replies.addLast(Reply.Answer(code, body, headers))
     }
 
     fun enqueueOffline() {
@@ -73,6 +73,7 @@ class FakeHttp {
                     .protocol(Protocol.HTTP_1_1)
                     .code(reply.code)
                     .message("fake")
+                    .apply { reply.headers.forEach { (name, value) -> header(name, value) } }
                     .body(reply.body.toResponseBody("application/json; charset=utf-8".toMediaType()))
                     .build()
             }

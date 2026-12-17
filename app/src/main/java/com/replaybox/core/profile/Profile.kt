@@ -43,4 +43,15 @@ object Profiles {
 
     /** Avatar colours of the DESIGN.md palette a Profile draws from. */
     const val COLOR_COUNT = 5
+
+    /**
+     * The colour of a new Profile: random among the [COLOR_COUNT] colours no live Profile wears
+     * yet ([taken], any stored index, a Sync may bring one out of range), so the five Profiles a
+     * device allows all differ; random among all of them once each is taken (after a Sync merge).
+     */
+    fun newColor(taken: List<Int>, random: kotlin.random.Random): Int {
+        val used = taken.mapTo(HashSet()) { Math.floorMod(it, COLOR_COUNT) }
+        val free = (0 until COLOR_COUNT).filter { it !in used }
+        return if (free.isEmpty()) random.nextInt(COLOR_COUNT) else free[random.nextInt(free.size)]
+    }
 }

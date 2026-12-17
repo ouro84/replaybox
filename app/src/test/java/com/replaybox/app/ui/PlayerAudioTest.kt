@@ -39,4 +39,15 @@ class PlayerAudioTest {
         assertThat(PlayerAudio.pausesWhenNoisy(mobile = false)).isFalse()
         assertThat(PlayerAudio.pausesWhenNoisy(mobile = true)).isTrue()
     }
+
+    @Test
+    fun theSynchroWaitsOnlyWhileTheVideoIsMeantToPlayOnScreen() {
+        assertThat(PlayerAudio.holdsSync(playWhenReady = true, ended = false, started = true)).isTrue()
+        // Paused and walked away: the Synchro runs, the player screen stays composed.
+        assertThat(PlayerAudio.holdsSync(playWhenReady = false, ended = false, started = true)).isFalse()
+        // Home pressed or standby (ON_STOP) with the intent to play kept.
+        assertThat(PlayerAudio.holdsSync(playWhenReady = true, ended = false, started = false)).isFalse()
+        // The end of the video, waiting on Épisode suivant or leaving.
+        assertThat(PlayerAudio.holdsSync(playWhenReady = true, ended = true, started = true)).isFalse()
+    }
 }

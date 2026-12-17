@@ -624,13 +624,23 @@ l'APK ; les propriétés Gradle `replaybox.oauth.tvClientId` / `tvClientSecret` 
   `AuthorizationRequest` et `AuthorizationResult.getAccessToken()` (absents de 20.6.0, vérifié dans les
   AAR de Google Maven). Dépendances (fragment 1.0.0, play-services-base 18.0.1) compatibles compileSdk 33
   / AGP 7.4.2 ; 21.6.0+ tirent kotlinx-coroutines 1.8.0 et kotlin-stdlib 1.8.21, évitées.
-- Client OAuth **Android** du projet Google Cloud (package `com.replaybox` + SHA-1 de la clé de
-  signature), sans secret. Un APK signé par une clé sans client correspondant échoue avec
-  `DEVELOPER_ERROR` (10) → `SERVICE`.
-- **API 26-27** : ces appareils lisent la signature v2, celle de l'ancienne clé debug (rotation v3 à
-  partir de l'API 28, voir « Releases ») ; Play services y voit le SHA-1 de l'ancienne clé. La Synchro y
-  demande un second client Android pour ce SHA-1. De même, un build debug sans le kit de signature
-  (CI, clone) est signé par la clé debug locale, sans client correspondant : pas de connexion possible.
+- Clients OAuth **Android** du projet Google Cloud, sans secret, un par package (`com.replaybox`,
+  `io.github.ouro84.replaybox`) et par SHA-1. **Le SHA-1 que Play services voit est celui de
+  l'ancienne clé debug** (`6F:E4:…:D9:5F`), sur toutes les versions d'Android : avec la rotation APK
+  Signature Scheme v3 (« Releases »), `PackageManager` (`GET_SIGNATURES`) renvoie le plus ancien
+  signataire de la lignée, pas la clé de release. Mesuré sur la Bbox le 2026-12-17 : avec les seuls
+  clients au SHA-1 de release (`DC:31:…`), le sélecteur échoue en `UNREGISTERED_ON_API_CONSOLE`. Il
+  faut donc les clients à l'ancienne clé pour les deux packages ; ceux à la clé de release restent
+  (docs/setup/google-sync.md). Un build debug sans le kit de signature (CI, clone) est signé par la
+  clé debug locale, sans client : pas de connexion possible.
+- Configuration incomplète → `SETUP`, sans nouvel essai automatique, que la page Synchronisation dit
+  à part (« Replaybox n'est pas encore configurée chez Google », pas un problème du compte) :
+  - un APK sans client correspondant : `DEVELOPER_ERROR` (10), ou un autre code dont le message porte
+    `UNREGISTERED_ON_API_CONSOLE` (le code exact reçu par l'app reste à relever sur la Bbox). Le
+    journal ne garde que le code et ce mot, jamais le message brut de Google ;
+  - l'API Drive non activée dans le projet Cloud : 403 `accessNotConfigured` (`errors[].reason`, vu sur
+    la Bbox le 2026-12-17) ou `SERVICE_DISABLED` (`details[].reason`). Avant, ce 403 tombait en
+    « Google ne répond pas » et se réessayait toutes les 30 s.
 - Disponibilité : `GoogleApiAvailability.isGooglePlayServicesAvailable` ; tout autre code que `SUCCESS`
   (1 absent, 2 trop ancien, 3 désactivé, 9 invalide, 16 API indisponible, 18 mise à jour en cours…)
   → `PLAY_SERVICES_UNAVAILABLE` et `syncAvailable == false` (l'UI masque la Synchro). Un
@@ -701,6 +711,73 @@ et 408 / 429 / 5xx → `RETRY_LATER` ; 403 `insufficientPermissions` / `authErro
 404 → `NOT_FOUND` ; coupure réseau → `OFFLINE` ; le reste → `SERVICE`. Fixtures
 `google_drive_{files_list,files_list_empty,files_list_page1,files_list_page2,files_list_other_first,file,
 about,error_rate_limit,error_storage_quota,error_insufficient_scopes,error_auth,error_not_found}.json`.
+
+Heure du serveur : l'en-tête `Date` de la dernière réponse Drive, plus le temps écoulé depuis (horloge
+monotone), sert de `serverNow` au contrôle d'horloge de la fusion (`DriveAppDataClient.serverTime()`).
+
+### Synchro : déclencheurs et écran
+
+Code : `core.sync.SyncOrchestrator` (une instance, `ReplayboxApplication.syncOrchestrator`, sur le scope
+IO de l'app). Une Synchro = trouver le fichier, le télécharger, fusionner (`Syncer.sync(texte,
+serverNow)`), écrire le résultat s'il diffère. Une seule à la fois ; les demandes reçues pendant qu'une
+tourne se regroupent en **une** Synchro de plus.
+
+| Déclencheur | Quand |
+|---|---|
+| Premier plan | `MainActivity.onStart` : démarrage à froid et chaque retour. La première attend la lecture des Profils (donc le transfert local quand il existe). Sautée si une Synchro a abouti dans ce processus il y a moins d'une minute, sans problème depuis. |
+| Écriture locale | Invalidation Room de `profiles`, `profile_settings`, `progress`, `favorites`, `up_next_dismissals` ; 30 s après la dernière. Sautée sans réseau si le document de l'appareil est celui laissé par la dernière Synchro (les écritures de la Synchro elle-même reviennent par là). |
+| Lecteur | Rien tant qu'une vidéo est censée jouer à l'écran (`playWhenReady`, hors fin de vidéo, entre `ON_START` et `ON_STOP`) : elle écrit la Progression toutes les 5 s. Une pause, la fin, Home, la mise en veille ou la sortie du lecteur : une Synchro complète 2 s plus tard (jamais aussitôt : la dernière écriture de Progression passe d'abord), même sans changement ici, ce qui répare une écriture perdue dans une course entre appareils (Drive n'a pas de précondition d'écriture). |
+| Connexion | Juste après « Se connecter avec Google » ou « Se reconnecter » (première connexion : la fusion n'efface rien). |
+| Fusion périmée | `Merged.stale` (une écriture locale est arrivée pendant la fusion) : une Synchro 5 s plus tard, 3 fois de suite au plus ; ensuite le déclencheur ordinaire suivant s'en charge. |
+| Manuel | « Synchroniser maintenant ». |
+
+Pas de tâche de fond quand l'app ne tourne pas (pas de WorkManager). `com.replaybox` ne synchronise plus
+rien une fois ses données passées au nouveau package (« Transfert local ») : c'est lui qui synchronise.
+
+Le contrôle « rien n'a changé ici » compare au document lu juste avant la fusion, pas après l'envoi :
+une écriture arrivée pendant la Synchro part à la suivante. Une fusion qui a écrit ici l'annule.
+Une exception pendant une Synchro (bug base ou codec) devient « réessaie plus tard », jamais un crash.
+
+Transport : pas de fichier → `sync(null)` puis `create` ; `CONFLICT` à la création (un autre appareil a
+créé le sien avant) → on recommence (télécharger la copie la plus ancienne, fusionner, `update`).
+Fichier trouvé → `download`, fusion, `update(id, texte, version lue)` ; `CONFLICT` (écrit entre-temps)
+ou `NOT_FOUND` (effacé ailleurs entre-temps) → on recommence. 4 passes au plus, puis « réessaie plus
+tard ».
+
+Jamais d'écriture dans Drive après `RemoteTooNew`, `RemoteUnreadable` ou `ClockSuspect` ; pas de nouvel
+essai automatique non plus (le déclencheur suivant réessaie). `OFFLINE`, `RETRY_LATER`, `SERVICE` et les
+conflits à répétition : nouvel essai après 30 s, puis 1 min, 2 min… jusqu'à 30 min, remis à zéro par un
+succès ; le premier plan et « Synchroniser maintenant » essaient tout de suite, une écriture locale
+attend l'essai prévu. Les écritures locales sont déjà dans Room : rien ne se perd, la Synchro suivante
+les envoie. `DRIVE_FULL`, `NEEDS_SIGN_IN`, `PLAY_SERVICES_UNAVAILABLE` et un problème de
+configuration (`SETUP` : appli inconnue de Google, API Drive non activée) : affichés, sans essai
+automatique. Après un échec que seul l'utilisateur corrige (ceux-là, `RemoteTooNew`,
+`RemoteUnreadable`, `ClockSuspect`), les écritures locales et les arrêts de lecture ne relancent rien ;
+le premier plan et « Synchroniser maintenant » réessaient, un succès lève l'arrêt.
+
+Déconnexion pendant une Synchro : elle est annulée (une fusion est une transaction Room, appliquée
+entière ou pas du tout) et aucune écriture Drive ne part une fois déconnecté. Se déconnecter garde les
+données locales et oublie l'heure de la dernière Synchro.
+
+« Effacer les données synchronisées » : confirmation, puis `clear()` supprime toutes les copies, sur le
+scope de l'orchestrateur (quitter la page ne l'interrompt pas). Une fois Drive d'accord, cet
+appareil met sa Synchro **en pause** (il réécrirait aussitôt ses données), sous le verrou des
+Synchros, si bien qu'une Synchro demandée entre-temps n'écrit rien, jusqu'à « Synchroniser
+maintenant », qui repart de ses données : c'est aussi la sortie de `RemoteUnreadable`. Les autres
+appareils connectés réécrivent les leurs à leur prochaine Synchro. Données locales gardées.
+
+État gardé : SharedPreferences `replaybox_sync` (`last_sync_at`, `paused`) ; le problème en cours reste
+en mémoire (la Synchro suivante le retrouve). L'UI ne lit que `SyncOrchestrator.state` : le compte
+Google (lecture Keystore) n'est touché que hors du thread principal.
+
+Écran Paramètres > Synchronisation (DESIGN.md « Paramètres ») : déconnecté, ce que fait la Synchro et
+« Se connecter avec Google » ; connecté, le compte, « Synchronisé il y a … » ou le problème, « Synchroniser
+maintenant », « Se déconnecter », « Effacer les données synchronisées » ; reconnexion nécessaire,
+« Se reconnecter » (aussi quand Drive refuse l'accord d'un compte encore connecté) ; sans Play
+services, la raison seule. Le résultat du sélecteur de compte est reçu par `MainActivity`, pas par la
+page : il arrive même si la page a été quittée ou l'activité recréée pendant le sélecteur. Pas
+d'alerte système : un problème à corriger s'affiche aussi en bandeau sur l'Accueil (DESIGN.md
+« Sync notice »), non focusable, qui renvoie à Paramètres > Synchronisation.
 
 ## Releases
 

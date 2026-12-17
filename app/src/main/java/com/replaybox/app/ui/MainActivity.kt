@@ -10,6 +10,8 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -48,6 +50,7 @@ import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.Genre
 import com.replaybox.core.model.ProgressContext
 import com.replaybox.core.model.ShowId
+import com.replaybox.core.sync.SyncTrigger
 
 sealed interface Screen {
     object Home : Screen
@@ -68,6 +71,8 @@ sealed interface Screen {
     data class GenreGrid(val genre: Genre) : Screen
     /** Paramètres > Profils. */
     object Profiles : Screen
+    /** Paramètres > Synchronisation. */
+    object Sync : Screen
     /** « Nouveau Profil » ([profileId] null) or « Renommer »; [fromPicker] returns to « Qui regarde ? ». */
     data class ProfileName(val profileId: String?, val fromPicker: Boolean) : Screen
 }
@@ -84,6 +89,18 @@ class MainActivity : ComponentActivity() {
 
     /** com.replaybox with the new package installed: only « Replaybox a déménagé » (SPEC « Transfert local »). */
     private var moved = false
+
+    /**
+     * Play services' account picker of the Synchro. Registered here, not in the page, so its answer
+     * still arrives when the page was left or the activity recreated while the picker was open.
+     */
+    private val syncPicker = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        ReplayboxApplication.syncSignIn.complete(result.data)
+    }
+
+    /** Opens the account picker; false when Android refused to start it. */
+    fun launchSyncPicker(sender: android.content.IntentSender): Boolean =
+        runCatching { syncPicker.launch(IntentSenderRequest.Builder(sender).build()) }.isSuccess
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -249,9 +266,11 @@ class MainActivity : ComponentActivity() {
                                 profilesState.focusKey = null
                                 backStack.add(Screen.Profiles)
                             },
+                            onOpenSync = { backStack.add(Screen.Sync) },
                             onOpenProvider = { groupId -> backStack.add(Screen.ProviderDetail(groupId)) },
                             onOpenAbout = { backStack.add(Screen.About) },
                         )
+                        Screen.Sync -> SyncScreen()
                         Screen.About -> AboutScreen()
                         Screen.SubtitleSettings -> SubtitleSettingsScreen()
                         is Screen.ProviderDetail -> key(current.groupId) { ProviderScreen(groupId = current.groupId) }
@@ -365,6 +384,8 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         // The new package was installed or uninstalled while this activity was away.
         if (ReplayboxApplication.movedToNewPackage() != moved) recreate()
+        // The cold start and every return to the foreground read the Synchro's file (ROADMAP 1.1.1).
+        ReplayboxApplication.syncOrchestrator.request(SyncTrigger.FOREGROUND)
     }
 
     @Composable

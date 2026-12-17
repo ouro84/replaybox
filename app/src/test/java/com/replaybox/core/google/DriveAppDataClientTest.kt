@@ -62,6 +62,19 @@ class DriveAppDataClientTest {
     }
 
     @Test
+    fun `serverTime follows the Date header of the last answer`() = runTest {
+        var monotonic = 50_000L
+        val timed = DriveAppDataClient(tokens, http.client, monotonic = { monotonic })
+        assertThat(timed.serverTime()).isNull()
+        http.enqueueBody(200, fixture("google_drive_files_list_empty.json"), mapOf("Date" to "Wed, 16 Dec 2026 10:00:00 GMT"))
+
+        timed.find()
+        monotonic += 1_500
+
+        assertThat(timed.serverTime()).isEqualTo(1_797_415_200_000L + 1_500)
+    }
+
+    @Test
     fun `find answers null when there is no sync file yet`() = runTest {
         http.enqueue(200, "google_drive_files_list_empty.json")
 
@@ -269,5 +282,36 @@ class DriveAppDataClientTest {
         assertThat(err.message).contains("403")
         assertThat(err.message).contains("userRateLimitExceeded")
         assertThat(err.message).doesNotContain("token-1")
+    }
+
+    @Test
+    fun `the Drive API off in the Cloud project is a SETUP problem, not a retry`() = runTest {
+        // Seen on the Bbox, 2026-12-17: files.list answered 403 accessNotConfigured.
+        http.enqueue(403, "google_drive_error_access_not_configured.json")
+        assertThat(failureOf(drive.find())).isEqualTo(GoogleFailure.SETUP)
+
+        // The newer error shape names it in an ErrorInfo detail.
+        http.enqueue(403, "google_drive_error_service_disabled.json")
+        assertThat(failureOf(drive.find())).isEqualTo(GoogleFailure.SETUP)
+    }
+
+    @Test
+    fun `serverTime keeps the last Date it saw, error answers included, and forgets an old one`() = runTest {
+        var monotonic = 50_000L
+        val timed = DriveAppDataClient(tokens, http.client, monotonic = { monotonic })
+        // An error answer carries Google's Date too.
+        http.enqueueBody(404, fixture("google_drive_error_not_found.json"), mapOf("Date" to "Wed, 16 Dec 2026 10:00:00 GMT"))
+        timed.download("FAKE-file-id-1")
+        assertThat(timed.serverTime()).isEqualTo(1_797_415_200_000L)
+
+        // An answer without a Date header leaves the last one.
+        http.enqueue(200, "google_drive_files_list_empty.json")
+        timed.find()
+        monotonic += 2_000
+        assertThat(timed.serverTime()).isEqualTo(1_797_415_200_000L + 2_000)
+
+        // Too old to extrapolate (a clock that stopped, a long pause): no server time.
+        monotonic += DriveAppDataClient.MAX_DATE_AGE_MS
+        assertThat(timed.serverTime()).isNull()
     }
 }

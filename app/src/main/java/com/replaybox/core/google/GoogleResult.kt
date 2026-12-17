@@ -36,7 +36,15 @@ enum class GoogleFailure {
     /** The user backed out of the account picker, or refused (or unticked) the access on the consent screen. */
     DENIED,
 
-    /** Anything else (unexpected answer; no Android OAuth client matching the package and signing SHA-1). */
+    /**
+     * Replaybox isn't set up with Google: no Android OAuth client matches the package and the
+     * signing SHA-1 Play services reads (`DEVELOPER_ERROR`, « UNREGISTERED_ON_API_CONSOLE »), or
+     * the Drive API is off in the Cloud project (403 `accessNotConfigured` / `SERVICE_DISABLED`).
+     * A problem on our side, not the user's account; retrying won't help.
+     */
+    SETUP,
+
+    /** Anything else (an unexpected answer). */
     SERVICE,
 }
 
@@ -56,8 +64,8 @@ inline fun <T, R> GoogleResult<T>.andThen(next: (T) -> GoogleResult<R>): GoogleR
 
 inline fun <T, R> GoogleResult<T>.map(transform: (T) -> R): GoogleResult<R> = andThen { GoogleResult.Ok(transform(it)) }
 
-/** A raw HTTP answer: status and body text. */
-internal data class HttpAnswer(val code: Int, val body: String) {
+/** A raw HTTP answer: status, body text and the server's `Date` header (epoch ms, null when absent). */
+internal data class HttpAnswer(val code: Int, val body: String, val date: Long? = null) {
     val isSuccessful: Boolean get() = code in 200..299
 
     /** The body can hold tokens or the user's sync data: never printed. */
@@ -69,7 +77,9 @@ internal suspend fun OkHttpClient.send(request: Request, step: String): GoogleRe
     withContext(Dispatchers.IO) {
         try {
             newCall(request).execute().use { response ->
-                GoogleResult.Ok(HttpAnswer(response.code, response.body?.string().orEmpty()))
+                GoogleResult.Ok(
+                    HttpAnswer(response.code, response.body?.string().orEmpty(), response.headers.getDate("Date")?.time),
+                )
             }
         } catch (e: IOException) {
             GoogleResult.Err(GoogleFailure.OFFLINE, "$step: network failure (${e.javaClass.simpleName})")

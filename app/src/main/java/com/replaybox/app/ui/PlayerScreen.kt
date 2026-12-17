@@ -635,6 +635,28 @@ private fun PlayerSurface(
         player.addListener(pauseListener)
         onDispose { player.removeListener(pauseListener) }
     }
+    // Synchro (SPEC « Synchro : déclencheurs »): held while the video is meant to play, so its
+    // Progression writes every 5 s don't each make a Sync. A pause, the end, Home or standby
+    // (the player screen stays composed) lets it run; so does leaving the player.
+    var started by remember {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_START -> started = true
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> started = false
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val holdsSync = PlayerAudio.holdsSync(playWhenReady = playIntent, ended = ended, started = started)
+    DisposableEffect(holdsSync) {
+        if (holdsSync) ReplayboxApplication.syncOrchestrator.setPlaying(true)
+        onDispose { if (holdsSync) ReplayboxApplication.syncOrchestrator.setPlaying(false) }
+    }
     LaunchedEffect(controlsVisible) {
         while (controlsVisible) {
             positionMs = player.currentPosition

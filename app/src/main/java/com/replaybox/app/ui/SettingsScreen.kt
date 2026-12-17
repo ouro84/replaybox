@@ -56,27 +56,33 @@ internal const val SUBTITLES_ROW = "subtitles"
 /** Row key of « Profils ». */
 internal const val PROFILES_ROW = "profiles"
 
+/** Row key of « Synchronisation ». */
+internal const val SYNC_ROW = "sync"
+
 /**
- * Paramètres: « Sous-titres », « Profils », one row per Provider with its Santé badge and account
- * summary (ROADMAP M3 « Paramètres par Provider »), then « À propos ». Six rows overflow the 540 dp
- * canvas, so the list scrolls (focus brings each row into view). The CI file is fetched in the
- * background; the list composes at once from what is in memory.
+ * Paramètres: « Sous-titres », « Profils », « Synchronisation », one row per Provider with its Santé
+ * badge and account summary (ROADMAP M3 « Paramètres par Provider »), then « À propos ». Seven rows
+ * overflow the 540 dp canvas, so the list scrolls (focus brings each row into view). The CI file is
+ * fetched in the background; the list composes at once from what is in memory.
  */
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
     onOpenSubtitles: () -> Unit,
     onOpenProfiles: () -> Unit,
+    onOpenSync: () -> Unit,
     onOpenProvider: (String) -> Unit,
     onOpenAbout: () -> Unit,
 ) {
     val groups = ProviderGroups.all
     val ci = rememberCiHealth()
-    val requesters = remember { (listOf(SUBTITLES_ROW, PROFILES_ROW) + groups.map { it.id } + ABOUT_ROW).associateWith { FocusRequester() } }
+    val requesters = remember { (listOf(SUBTITLES_ROW, PROFILES_ROW, SYNC_ROW) + groups.map { it.id } + ABOUT_ROW).associateWith { FocusRequester() } }
     val subtitles by ReplayboxApplication.subtitleStyle.style.collectAsState()
     val update by ReplayboxApplication.updater.state.collectAsState()
     val profiles by ReplayboxApplication.profiles.profiles.collectAsState()
     val currentProfile by ReplayboxApplication.profiles.currentProfile.collectAsState()
+    val sync by ReplayboxApplication.syncOrchestrator.state.collectAsState()
+    val syncAvailable = rememberSyncAvailable()
 
     LaunchedEffect(Unit) {
         val target = state.lastGroupId?.takeIf { it in requesters } ?: SUBTITLES_ROW
@@ -110,6 +116,18 @@ fun SettingsScreen(
             onClick = {
                 state.lastGroupId = PROFILES_ROW
                 onOpenProfiles()
+            },
+        )
+        val syncSummary = syncSummary(sync, syncAvailable)
+        SettingsRow(
+            title = stringResource(R.string.settings_sync),
+            // Empty while the account is read: the row keeps its height, nothing jumps.
+            summary = syncSummary.text.orEmpty(),
+            summaryColor = if (syncSummary.alert) Rb.error else Rb.textSecondary,
+            requester = requesters.getValue(SYNC_ROW),
+            onClick = {
+                state.lastGroupId = SYNC_ROW
+                onOpenSync()
             },
         )
         for (group in groups) {

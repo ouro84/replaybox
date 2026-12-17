@@ -246,9 +246,9 @@ compte Android Developer Console (pas-à-pas dans `docs/setup/google-sync.md`).
   Lecture au démarrage et au retour au premier plan ; écriture en sortant du lecteur, à chaque épingle
   ou retrait et à chaque réglage ; rien pendant la lecture ; hors réseau, l'écriture attend. Première
   connexion = fusion sans rien effacer ; se déconnecter garde les données locales ; bouton « Effacer
-  les données synchronisées ». Box : connexion par code ; téléphone : sélecteur de compte (repli : le
-  code partout). Les identifiants des diffuseurs ne se synchronisent jamais. Supprimer un Profil le
-  supprime aussi dans le Drive.
+  les données synchronisées ». Connexion : sélecteur de compte Google sur tous les appareils, box
+  comprise, avec le même compte. Les identifiants des diffuseurs ne se synchronisent jamais.
+  Supprimer un Profil le supprime aussi dans le Drive.
 - **Transfert local** (décision Q28) : l'app passera de `com.replaybox` à
   `io.github.ouro84.replaybox` (nom pris dans la vérification des développeurs Android). Android y
   voit une autre app, vide. 1.1.1 apprend à l'ancienne à tout passer à la nouvelle, sur l'appareil
@@ -258,7 +258,7 @@ compte Android Developer Console (pas-à-pas dans `docs/setup/google-sync.md`).
   local »).
 
 - [ ] Transfert local vers `io.github.ouro84.replaybox` (permission signature, note sur l'accueil)
-- [ ] Connexion Google (code sur la box, sélecteur de compte sur le téléphone)
+- [ ] Connexion Google (sélecteur de compte Google sur tous les appareils)
 - [ ] Client Drive `appDataFolder`
 - [ ] Moteur de fusion (fixtures de conflits et de suppressions)
 - [ ] Paramètres > Synchronisation

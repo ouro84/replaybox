@@ -61,10 +61,31 @@ interface AccountPicker {
     suspend fun clearToken(accessToken: String)
 }
 
+/** Maps a Play services status (code and message) to a [GoogleFailure]; pure, tested on the JVM. */
+internal object PickerStatus {
+    /** Play services' word when no Android OAuth client matches the package and signing SHA-1. */
+    const val UNREGISTERED = "UNREGISTERED_ON_API_CONSOLE"
+
+    fun failure(statusCode: Int, message: String?): GoogleFailure = when {
+        // DEVELOPER_ERROR (10), or another code carrying the word (Play services logged it on the
+        // Bbox, 2026-12-17; the code the app gets is still to read): no client for the build's
+        // SHA-1, the legacy one under key rotation. See docs/setup/google-sync.md.
+        statusCode == CommonStatusCodes.DEVELOPER_ERROR -> GoogleFailure.SETUP
+        message?.contains(UNREGISTERED) == true -> GoogleFailure.SETUP
+        statusCode == CommonStatusCodes.NETWORK_ERROR -> GoogleFailure.OFFLINE
+        statusCode == CommonStatusCodes.CANCELED -> GoogleFailure.DENIED
+        statusCode == CommonStatusCodes.SIGN_IN_REQUIRED -> GoogleFailure.NEEDS_SIGN_IN
+        statusCode == CommonStatusCodes.API_NOT_CONNECTED ||
+            statusCode == CommonStatusCodes.SERVICE_DISABLED ||
+            statusCode == CommonStatusCodes.SERVICE_VERSION_UPDATE_REQUIRED -> GoogleFailure.PLAY_SERVICES_UNAVAILABLE
+        else -> GoogleFailure.SERVICE
+    }
+}
+
 /**
  * [AccountPicker] over Google Identity Services' `AuthorizationClient` (play-services-auth 20.7.0,
- * the first release with it). It uses the Android OAuth client registered for `com.replaybox` and the
- * signing key's SHA-1: no secret in the app. Needs Google Play services on the device (the Bbox and
+ * the first release with it). It uses the Android OAuth client registered for the package and the
+ * SHA-1 Play services reads, the legacy debug key's under v3 key rotation: no secret in the app. Needs Google Play services on the device (the Bbox and
  * the phones have it).
  */
 class PlayServicesAccountPicker(context: Context) : AccountPicker {
@@ -151,18 +172,11 @@ class PlayServicesAccountPicker(context: Context) : AccountPicker {
     }
 
     private fun apiFailure(e: ApiException): GoogleResult.Err {
-        val failure = when (e.statusCode) {
-            CommonStatusCodes.NETWORK_ERROR -> GoogleFailure.OFFLINE
-            CommonStatusCodes.CANCELED -> GoogleFailure.DENIED
-            CommonStatusCodes.SIGN_IN_REQUIRED -> GoogleFailure.NEEDS_SIGN_IN
-            CommonStatusCodes.API_NOT_CONNECTED,
-            CommonStatusCodes.SERVICE_DISABLED,
-            CommonStatusCodes.SERVICE_VERSION_UPDATE_REQUIRED,
-            -> GoogleFailure.PLAY_SERVICES_UNAVAILABLE
-            // DEVELOPER_ERROR (10): no Android OAuth client matches the package and signing SHA-1.
-            else -> GoogleFailure.SERVICE
-        }
-        return GoogleResult.Err(failure, "account picker: status ${e.statusCode}")
+        val text = listOfNotNull(e.status.statusMessage, e.message).joinToString(" ")
+        val failure = PickerStatus.failure(e.statusCode, text)
+        // Only our own marker goes to the log, never Google's raw message.
+        val marker = if (PickerStatus.UNREGISTERED in text) " (${PickerStatus.UNREGISTERED})" else ""
+        return GoogleResult.Err(failure, "account picker: status ${e.statusCode}$marker")
     }
 
     private companion object {

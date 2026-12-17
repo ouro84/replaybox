@@ -55,21 +55,42 @@ class DriveAppDataClient(
     private val tokens: AccessTokens,
     private val http: OkHttpClient = defaultGoogleHttpClient(),
     private val fileName: String = SYNC_FILE_NAME,
-) {
+    /**
+     * Monotonic milliseconds: how long ago the last `Date` header was read. The app passes
+     * `SystemClock.elapsedRealtime`, which runs on in deep sleep (`System.nanoTime` doesn't).
+     */
+    private val monotonic: () -> Long = ::monotonicMillis,
+) : SyncDrive {
+
+    /** The `Date` header of the last Drive answer that had one, and the monotonic time it was read. */
+    private class ServerDate(val serverMs: Long, val readAtMs: Long)
+
+    @Volatile
+    private var lastDate: ServerDate? = null
+
+    /**
+     * Google's time now, from the `Date` header of the last Drive answer plus the time elapsed since
+     * (second precision); null before any answer. The Sync checks this device's clock against it.
+     */
+    override fun serverTime(): Long? = lastDate?.let { date ->
+        val elapsed = monotonic() - date.readAtMs
+        // A Sync reads Drive right before it merges: an old date only means a clock that stopped.
+        (date.serverMs + elapsed).takeIf { elapsed in 0..MAX_DATE_AGE_MS }
+    }
 
     /**
      * The sync file, or null when no device has written one yet. Two devices can each create a copy at
      * the same time: the oldest (`createdTime`) is the sync file, every device picks the same one, and
      * [create] / [clear] remove the others.
      */
-    suspend fun find(): GoogleResult<DriveFile?> = listAll().map { files -> files.firstOrNull() }
+    override suspend fun find(): GoogleResult<DriveFile?> = listAll().map { files -> files.firstOrNull() }
 
     /**
      * Downloads [fileId]: metadata first, then content. A write landing in between leaves [DriveContent.file]
      * with an older version than the text, so a conditional [update] refuses and the caller merges again:
      * the safe direction.
      */
-    suspend fun download(fileId: String): GoogleResult<DriveContent> =
+    override suspend fun download(fileId: String): GoogleResult<DriveContent> =
         metadata(fileId).andThen { file ->
             authorized("files.get media") { DriveApi.mediaRequest(it, fileId) }
                 .andThen { answer -> DriveApi.expectSuccess(answer, "files.get media") }
@@ -83,7 +104,7 @@ class DriveAppDataClient(
      * If that check can't run (offline right after the upload), answers the new file: the next [find]
      * still settles on the oldest copy and [clear] removes the extra one.
      */
-    suspend fun create(text: String): GoogleResult<DriveFile> {
+    override suspend fun create(text: String): GoogleResult<DriveFile> {
         val created = when (
             val sent = authorized("files.create") { DriveApi.createRequest(it, fileName, text) }
                 .andThen { DriveApi.parseFile(it, "files.create") }
@@ -103,7 +124,7 @@ class DriveAppDataClient(
      * has no write precondition (no If-Match on files.update): this check-then-write narrows the race
      * to the time between the two calls, it does not close it.
      */
-    suspend fun update(fileId: String, text: String, expectedVersion: Long? = null): GoogleResult<DriveFile> {
+    override suspend fun update(fileId: String, text: String, expectedVersion: Long?): GoogleResult<DriveFile> {
         if (expectedVersion != null) {
             when (val current = metadata(fileId)) {
                 is GoogleResult.Err -> return current
@@ -120,7 +141,7 @@ class DriveAppDataClient(
     }
 
     /** « Effacer les données synchronisées »: deletes every copy of the sync file; answers how many went. */
-    suspend fun clear(): GoogleResult<Int> {
+    override suspend fun clear(): GoogleResult<Int> {
         val files = when (val listed = listAll()) {
             is GoogleResult.Err -> return listed
             is GoogleResult.Ok -> listed.value
@@ -177,6 +198,7 @@ class DriveAppDataClient(
                 is GoogleResult.Err -> return sent
                 is GoogleResult.Ok -> sent.value
             }
+            answer.date?.let { lastDate = ServerDate(it, monotonic()) }
             if (answer.code != 401) {
                 if (DriveApi.isGrantRefused(answer)) tokens.markNeedsSignIn("$step: HTTP ${answer.code}")
                 return GoogleResult.Ok(answer)
@@ -189,12 +211,30 @@ class DriveAppDataClient(
     }
 
     companion object {
+        /** A `Date` header older than this is not extrapolated: [serverTime] answers null. */
+        const val MAX_DATE_AGE_MS = 10 * 60_000L
+
         /** Name of the Synchro's single file in `appDataFolder`. */
         const val SYNC_FILE_NAME = "replaybox-sync.json"
 
         /** Pages of [DriveApi.PAGE_SIZE] copies read at most (duplicates are rare: one per racing device). */
         private const val MAX_PAGES = 10
     }
+}
+
+/**
+ * The Synchro's file in Drive as the sync orchestration sees it: [DriveAppDataClient] in the app, a
+ * fake in tests. Same contracts as the client's methods.
+ */
+interface SyncDrive {
+    suspend fun find(): GoogleResult<DriveFile?>
+    suspend fun download(fileId: String): GoogleResult<DriveContent>
+    suspend fun create(text: String): GoogleResult<DriveFile>
+    suspend fun update(fileId: String, text: String, expectedVersion: Long? = null): GoogleResult<DriveFile>
+    suspend fun clear(): GoogleResult<Int>
+
+    /** Google's time now (epoch ms) when an answer told it, else null. */
+    fun serverTime(): Long?
 }
 
 /** A page of `files.list`. */
@@ -222,6 +262,9 @@ internal object DriveApi {
     private val SIGN_IN_REASONS = setOf("insufficientPermissions", "authError")
 
     private const val DRIVE_FULL_REASON = "storageQuotaExceeded"
+
+    /** Reasons of a 403 that mean the Cloud project isn't set up: the Drive API is off. */
+    private val SETUP_REASONS = setOf("accessNotConfigured", "SERVICE_DISABLED")
 
     fun listRequest(token: AccessToken, fileName: String, pageToken: String? = null): Request = get(
         token,
@@ -311,6 +354,7 @@ internal object DriveApi {
         val failure = when {
             answer.code == 401 -> GoogleFailure.NEEDS_SIGN_IN
             answer.code == 403 && DRIVE_FULL_REASON in reasons -> GoogleFailure.DRIVE_FULL
+            answer.code == 403 && reasons.any { it in SETUP_REASONS } -> GoogleFailure.SETUP
             answer.code == 403 && reasons.any { it in RETRY_REASONS } -> GoogleFailure.RETRY_LATER
             answer.code == 403 && reasons.any { it in SIGN_IN_REASONS } -> GoogleFailure.NEEDS_SIGN_IN
             answer.code == 404 -> GoogleFailure.NOT_FOUND
@@ -322,10 +366,12 @@ internal object DriveApi {
         return GoogleResult.Err(failure, "$step: HTTP ${answer.code}$detail")
     }
 
-    private fun reasons(answer: HttpAnswer): List<String> =
-        ((GoogleJson.parseObject(answer.body)?.get("error") as? JsonObject)?.get("errors") as? JsonArray)
-            ?.mapNotNull { GoogleJson.str(it as? JsonObject, "reason") }
-            .orEmpty()
+    /** `error.errors[].reason`, plus `error.details[].reason` (an `ErrorInfo`, e.g. `SERVICE_DISABLED`). */
+    private fun reasons(answer: HttpAnswer): List<String> {
+        val error = GoogleJson.parseObject(answer.body)?.get("error") as? JsonObject ?: return emptyList()
+        fun of(key: String) = (error[key] as? JsonArray)?.mapNotNull { GoogleJson.str(it as? JsonObject, "reason") }.orEmpty()
+        return of("errors") + of("details")
+    }
 
     private fun toFile(obj: JsonObject): DriveFile? {
         val id = GoogleJson.str(obj, "id")?.takeIf { it.isNotEmpty() } ?: return null
