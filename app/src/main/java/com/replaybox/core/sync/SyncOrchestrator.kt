@@ -28,7 +28,7 @@ enum class SyncTrigger {
     /** A Profile, a setting, a Progression, a pin or a dismissal was written here: runs [SyncOrchestrator.LOCAL_DEBOUNCE_MS] later. */
     LOCAL_CHANGE,
 
-    /** The player closed: runs [SyncOrchestrator.PLAYER_EXIT_DELAY_MS] later (its last Progression write lands first). */
+    /** Playback stopped (pause, Home, standby, the player closed): runs [SyncOrchestrator.PLAYER_EXIT_DELAY_MS] later (its last Progression write lands first). */
     PLAYER_EXIT,
 
     /** The account just signed in (first connection, or after « reconnect »). */
@@ -172,7 +172,9 @@ class SyncOrchestrator(
                 if (retryJob?.isActive == true) return
                 later(trigger, LOCAL_DEBOUNCE_MS, full = false)
             }
-            SyncTrigger.PLAYER_EXIT -> later(trigger, PLAYER_EXIT_DELAY_MS, full = false)
+            // Full, not skipped on an unchanged document: Drive has no write precondition, so a
+            // write lost to another device's race heals here, at the next stop, not much later.
+            SyncTrigger.PLAYER_EXIT -> later(trigger, PLAYER_EXIT_DELAY_MS, full = true)
             SyncTrigger.STALE -> later(trigger, STALE_DELAY_MS, full = true)
             else -> now(full = true)
         }

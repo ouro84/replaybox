@@ -747,4 +747,22 @@ class SyncOrchestratorTest {
         assertThat(merges).hasSize(2 * (1 + SyncOrchestrator.MAX_STALE_RUNS))
         finish()
     }
+
+    @Test
+    fun `stopping playback reads Drive even when nothing changed here`() = runTest {
+        // Another device's racing write may have replaced ours: the next stop heals it.
+        val sync = orchestrator()
+        sync.request(SyncTrigger.FOREGROUND)
+        advanceUntilIdle()
+        drive.calls.clear()
+
+        sync.setPlaying(true)
+        runCurrent()
+        sync.setPlaying(false)
+        advanceTimeBy(SyncOrchestrator.PLAYER_EXIT_DELAY_MS + 1)
+        runCurrent()
+
+        assertThat(drive.count("find")).isEqualTo(1)
+        finish()
+    }
 }
