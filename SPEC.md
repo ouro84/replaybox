@@ -624,13 +624,19 @@ l'APK ; les propriétés Gradle `replaybox.oauth.tvClientId` / `tvClientSecret` 
   `AuthorizationRequest` et `AuthorizationResult.getAccessToken()` (absents de 20.6.0, vérifié dans les
   AAR de Google Maven). Dépendances (fragment 1.0.0, play-services-base 18.0.1) compatibles compileSdk 33
   / AGP 7.4.2 ; 21.6.0+ tirent kotlinx-coroutines 1.8.0 et kotlin-stdlib 1.8.21, évitées.
-- Client OAuth **Android** du projet Google Cloud (package `com.replaybox` + SHA-1 de la clé de
-  signature), sans secret. Un APK signé par une clé sans client correspondant échoue avec
-  `DEVELOPER_ERROR` (10) → `SERVICE`.
-- **API 26-27** : ces appareils lisent la signature v2, celle de l'ancienne clé debug (rotation v3 à
-  partir de l'API 28, voir « Releases ») ; Play services y voit le SHA-1 de l'ancienne clé. La Synchro y
-  demande un second client Android pour ce SHA-1. De même, un build debug sans le kit de signature
-  (CI, clone) est signé par la clé debug locale, sans client correspondant : pas de connexion possible.
+- Clients OAuth **Android** du projet Google Cloud, sans secret, un par package (`com.replaybox`,
+  `io.github.ouro84.replaybox`) et par SHA-1. **Le SHA-1 que Play services voit est celui de
+  l'ancienne clé debug** (`6F:E4:…:D9:5F`), sur toutes les versions d'Android : avec la rotation APK
+  Signature Scheme v3 (« Releases »), `PackageManager` (`GET_SIGNATURES`) renvoie le plus ancien
+  signataire de la lignée, pas la clé de release. Mesuré sur la Bbox le 2026-12-17 : avec les seuls
+  clients au SHA-1 de release (`DC:31:…`), le sélecteur échoue en `UNREGISTERED_ON_API_CONSOLE`. Il
+  faut donc les clients à l'ancienne clé pour les deux packages ; ceux à la clé de release restent
+  (docs/setup/google-sync.md). Un build debug sans le kit de signature (CI, clone) est signé par la
+  clé debug locale, sans client : pas de connexion possible.
+- Un APK sans client correspondant : `DEVELOPER_ERROR` (10), ou un autre code dont le message porte
+  `UNREGISTERED_ON_API_CONSOLE` (le code exact reçu par l'app reste à relever sur la Bbox) → `NOT_REGISTERED`, que la page Synchronisation dit à
+  part (« Google ne reconnaît pas cette version de Replaybox », un problème de configuration, pas du
+  compte). Le journal ne garde que le code et ce mot, jamais le message brut de Google.
 - Disponibilité : `GoogleApiAvailability.isGooglePlayServicesAvailable` ; tout autre code que `SUCCESS`
   (1 absent, 2 trop ancien, 3 désactivé, 9 invalide, 16 API indisponible, 18 mise à jour en cours…)
   → `PLAY_SERVICES_UNAVAILABLE` et `syncAvailable == false` (l'UI masque la Synchro). Un

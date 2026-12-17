@@ -18,6 +18,17 @@ La clé de release a été créée le 2026-12-15 (`scripts/create-signing-key.ps
 
 Pour les relire : `keytool -list -v -keystore %USERPROFILE%\.replaybox\signing\replaybox-release.jks -alias replaybox`.
 
+L'ancienne clé debug (`debug-legacy.keystore`, alias `androiddebugkey`), qui signait jusqu'à 1.0.1 et
+reste la première de la lignée de rotation :
+
+- SHA-1 : `6F:E4:B3:BD:62:DC:EC:2E:0E:48:EB:03:6D:6E:62:15:26:35:D9:5F`
+
+**C'est elle que Google voit.** Avec la rotation APK Signature Scheme v3, `PackageManager`
+(`GET_SIGNATURES`), que Play services lit pour retrouver le client OAuth, renvoie le **plus ancien**
+signataire de la lignée, pas la clé de release. Mesuré sur la Bbox le 2026-12-17 : avec les seuls
+clients au SHA-1 de release, le sélecteur échoue en `UNREGISTERED_ON_API_CONSOLE` (« This android
+application is not registered to use OAuth2.0 »).
+
 ## 1. Projet Google Cloud
 
 1. Sur https://console.cloud.google.com, crée un projet « Replaybox » avec ton compte Google personnel.
@@ -45,9 +56,20 @@ OAuth ») :
    **Plus utilisé depuis le 2026-12-15** : Google refuse le scope `drive.appdata` à la connexion par
    code (mesure dans `SPEC.md` « Google (Synchro) ») ; la box utilise aussi le sélecteur de compte. Le
    client peut être supprimé, et les propriétés `replaybox.oauth.*` de ton `gradle.properties` aussi.
-2. **Android**, nommé « Replaybox Android » : package `com.replaybox`, empreinte SHA-1 ci-dessus. Il
-   sert au sélecteur de compte, sur la box et le téléphone. Les appareils en Android 8.0 / 8.1 (API
-   26-27) voient l'ancienne clé debug : pour eux, un second client Android avec le SHA-1 de cette clé.
+2. **Android** : il sert au sélecteur de compte, sur la box et le téléphone. Il en faut **quatre**, un
+   par couple package × empreinte SHA-1 :
+
+   | Client | Package | SHA-1 |
+   |---|---|---|
+   | « Replaybox Android (ancienne clé) » | `com.replaybox` | `6F:E4:…:D9:5F` (ancienne clé debug) |
+   | « Replaybox Android » | `com.replaybox` | `DC:31:…:D1:DE` (release) |
+   | « Replaybox Android io (ancienne clé) » | `io.github.ouro84.replaybox` | `6F:E4:…:D9:5F` (ancienne clé debug) |
+   | « Replaybox Android io » | `io.github.ouro84.replaybox` | `DC:31:…:D1:DE` (release) |
+
+   Les clients à l'ancienne clé sont ceux qui servent aujourd'hui (voir plus haut) : le SHA-1 de
+   release seul ne suffit pas. Ceux à la clé de release restent pour le jour où Play services lirait
+   le signataire courant. Sans client correspondant, la page Synchronisation affiche « Google ne
+   reconnaît pas cette version de Replaybox » (`NOT_REGISTERED`).
 
 ## 4. Passage « En production »
 

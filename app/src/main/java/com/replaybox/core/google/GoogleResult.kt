@@ -36,7 +36,14 @@ enum class GoogleFailure {
     /** The user backed out of the account picker, or refused (or unticked) the access on the consent screen. */
     DENIED,
 
-    /** Anything else (unexpected answer; no Android OAuth client matching the package and signing SHA-1). */
+    /**
+     * Google doesn't know this build: no Android OAuth client matches its package and the signing
+     * SHA-1 Play services reads (`DEVELOPER_ERROR`, « UNREGISTERED_ON_API_CONSOLE »). A setup
+     * problem on our side, not the user's account; retrying won't help.
+     */
+    NOT_REGISTERED,
+
+    /** Anything else (an unexpected answer). */
     SERVICE,
 }
 

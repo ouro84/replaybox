@@ -61,6 +61,9 @@ enum class SyncProblem {
     /** Play services can't run here. */
     PLAY_SERVICES_UNAVAILABLE,
 
+    /** Google doesn't know this build (no OAuth client for its signing key): a setup problem, not the account. */
+    NOT_REGISTERED,
+
     /** The file was written by a newer Replaybox: update the app; the file is never overwritten. */
     REMOTE_TOO_NEW,
 
@@ -447,6 +450,7 @@ class SyncOrchestrator(
         GoogleFailure.DRIVE_FULL -> Pass.Failed(SyncProblem.DRIVE_FULL, retry = false, err.message)
         GoogleFailure.NEEDS_SIGN_IN, GoogleFailure.DENIED -> Pass.Failed(SyncProblem.NEEDS_SIGN_IN, retry = false, err.message)
         GoogleFailure.PLAY_SERVICES_UNAVAILABLE -> Pass.Failed(SyncProblem.PLAY_SERVICES_UNAVAILABLE, retry = false, err.message)
+        GoogleFailure.NOT_REGISTERED -> Pass.Failed(SyncProblem.NOT_REGISTERED, retry = false, err.message)
         GoogleFailure.RETRY_LATER, GoogleFailure.SERVICE, GoogleFailure.NOT_FOUND, GoogleFailure.CONFLICT ->
             Pass.Failed(SyncProblem.RETRY_LATER, retry = true, err.message)
     }
