@@ -205,9 +205,9 @@
     <string name="sync_sign_out">Se déconnecter</string>
     <string name="sync_now">Synchroniser maintenant</string>
     <string name="sync_clear">Effacer les données synchronisées</string>
-    <string name="sync_clear_hint">Supprime la copie de ton Google Drive. Les données de cet appareil restent.</string>
+    <string name="sync_clear_hint">Supprime la copie de ton Google Drive ; cet appareil garde ses données. Tes autres appareils connectés la recréent à leur prochaine Synchro : déconnecte-les d’abord pour tout retirer.</string>
     <string name="sync_clear_title">Effacer les données synchronisées ?</string>
-    <string name="sync_clear_dialog_hint">La copie de ton Google Drive est supprimée. Cet appareil garde ses données.</string>
+    <string name="sync_clear_dialog_hint">Cet appareil garde ses données. Tes autres appareils connectés recréeront la copie.</string>
     <string name="sync_clear_confirm">Effacer</string>
     <string name="sync_account">Compte : %1$s</string>
     <string name="sync_account_unknown">Compte Google connecté</string>
@@ -230,9 +230,9 @@
     <string name="sync_unavailable">Les services Google Play manquent ou sont désactivés sur cet appareil : la Synchro n’y fonctionne pas.</string>
     <string name="sync_needs_sign_in">Google demande de te reconnecter. Tes données restent sur cet appareil.</string>
     <string name="sync_problem_offline">Pas de réseau pour l’instant. La Synchro réessaie toute seule.</string>
-    <string name="sync_problem_retry">Google ne répond pas pour l’instant. La Synchro réessaie toute seule.</string>
+    <string name="sync_problem_retry">Google ne répond pas, ou tes appareils écrivent en même temps. La Synchro réessaie toute seule.</string>
     <string name="sync_problem_drive_full">Ton Google Drive est plein. Libère de la place, puis synchronise à nouveau.</string>
-    <string name="sync_problem_play_services">Les services Google Play ne répondent pas sur cet appareil.</string>
+    <string name="sync_problem_play_services">Les services Google Play ne répondent pas sur cet appareil. Mets-les à jour ou réactive-les dans les paramètres Android, puis synchronise à nouveau.</string>
     <string name="sync_problem_too_new">Une version plus récente de Replaybox a écrit ces données. Mets à jour Replaybox depuis « À propos ».</string>
     <string name="sync_problem_unreadable">Les données synchronisées sont illisibles. Efface-les, puis synchronise pour repartir de cet appareil.</string>
     <string name="sync_problem_clock">La date ou l’heure de cet appareil semble fausse. Corrige-la dans les réglages, puis synchronise à nouveau.</string>
@@ -244,10 +244,10 @@
     <string name="sync_home_unreadable">Synchro : données illisibles.\nVoir Paramètres > Synchronisation.</string>
     <string name="sync_home_clock">Synchro : vérifie la date et l’heure.\nVoir Paramètres > Synchronisation.</string>
     <string name="sync_setup">Replaybox n’est pas encore configurée chez Google. Le souci vient de l’appli, pas de ton compte.</string>
-    <string name="sync_signin_cancelled">Connexion annulée.</string>
+    <string name="sync_signin_cancelled">La connexion n’a pas abouti. Si Google redemande le mot de passe du compte, saisis-le dans les paramètres Android de l’appareil (Comptes), puis réessaie.</string>
     <string name="sync_signin_offline">Pas de réseau. Vérifie la connexion, puis réessaie.</string>
-    <string name="sync_signin_failed">Google a refusé la connexion. Réessaie plus tard.</string>
+    <string name="sync_signin_failed">La connexion n’a pas abouti. Réessaie plus tard.</string>
     <string name="sync_signout_not_revoked">Déconnecté de cet appareil, mais Google n’a pas pu être prévenu. Tu peux retirer l’accès de Replaybox depuis ton compte Google.</string>
-    <string name="sync_clear_failed_offline">Pas de réseau : rien n’a été effacé.</string>
+    <string name="sync_clear_failed_offline">Pas de réseau : la copie n’a peut-être pas été effacée en entier. Réessaie une fois connecté.</string>
     <string name="sync_clear_failed">Google n’a pas pu effacer la copie. Réessaie plus tard.</string>
 </resources>
