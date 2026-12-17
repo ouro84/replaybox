@@ -67,10 +67,15 @@ internal data class SyncSummary(val text: String?, val alert: Boolean)
 /** Pure rules of the Synchronisation row and page (tested in SyncUiTest). */
 internal object SyncUi {
 
-    /** [available] null while Play services is asked. A signed-in device keeps its page even if Play services went away. */
+    /**
+     * [available] null while Play services is asked. A signed-in device keeps its page even if Play
+     * services went away. Drive refusing the grant of a signed-in account (a 403 without a token
+     * refresh, DENIED) asks for a new sign-in too: the page offers « Se reconnecter ».
+     */
     fun page(state: SyncState, available: Boolean?): SyncPage = when (state.account) {
         null -> SyncPage.LOADING
-        is GoogleAccountState.SignedIn -> SyncPage.SIGNED_IN
+        is GoogleAccountState.SignedIn ->
+            if (state.problem == SyncProblem.NEEDS_SIGN_IN && !state.running) SyncPage.NEEDS_SIGN_IN else SyncPage.SIGNED_IN
         is GoogleAccountState.NeedsSignIn -> SyncPage.NEEDS_SIGN_IN
         GoogleAccountState.SignedOut -> when (available) {
             null -> SyncPage.LOADING

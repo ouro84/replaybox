@@ -119,7 +119,12 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
 
         /** « Se connecter avec Google »: outlives the Synchronisation page, answered by MainActivity's launcher. */
         internal val syncSignIn by lazy {
-            com.replaybox.app.ui.SyncSignInFlow(appScope, { googleAccount.signIn() }, { googleAccount.completeSignIn(it) })
+            com.replaybox.app.ui.SyncSignInFlow(
+                appScope,
+                { googleAccount.signIn() },
+                { googleAccount.completeSignIn(it) },
+                onSignedIn = { syncOrchestrator.request(com.replaybox.core.sync.SyncTrigger.SIGNED_IN) },
+            )
         }
 
         /** The Synchro's file in the user's Drive `appDataFolder`, with [googleAccount]'s tokens. */

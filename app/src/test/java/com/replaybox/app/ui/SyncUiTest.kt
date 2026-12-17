@@ -23,6 +23,8 @@ class SyncUiTest {
         assertThat(SyncUi.page(SyncState(account = GoogleAccountState.NeedsSignIn(null)), available = true)).isEqualTo(SyncPage.NEEDS_SIGN_IN)
         // Signed in, the page stays even if Play services went away (sign-out still works).
         assertThat(SyncUi.page(signedIn, available = false)).isEqualTo(SyncPage.SIGNED_IN)
+        // Drive refused the grant of a signed-in account: « Se reconnecter », not a dead end.
+        assertThat(SyncUi.page(signedIn.copy(problem = SyncProblem.NEEDS_SIGN_IN), available = true)).isEqualTo(SyncPage.NEEDS_SIGN_IN)
     }
 
     @Test

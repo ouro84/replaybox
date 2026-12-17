@@ -32,10 +32,13 @@ class SyncSignInFlowTest {
     @Test
     fun `an account already granted signs in without the picker`() = runTest {
         val scope = CoroutineScope(coroutineContext + Job())
-        val flow = SyncSignInFlow(scope, { GoogleResult.Ok(SignInStep.Done) }, { GoogleResult.Ok(Unit) })
+        var synced = 0
+        val flow = SyncSignInFlow(scope, { GoogleResult.Ok(SignInStep.Done) }, { GoogleResult.Ok(Unit) }, onSignedIn = { synced++ })
 
         flow.begin { error("no picker") }
 
+        // Signed in again over a signed-in account (« Se reconnecter »): the Sync runs at once.
+        assertThat(synced).isEqualTo(1)
         assertThat(flow.notice.value).isNull()
         assertThat(flow.busy.value).isFalse()
         scope.cancel()

@@ -23,6 +23,8 @@ internal class SyncSignInFlow(
     private val scope: CoroutineScope,
     private val signIn: suspend () -> GoogleResult<SignInStep>,
     private val completeSignIn: suspend (Intent?) -> GoogleResult<*>,
+    /** A sign-in went through: sync now. Needed when the account was already signed in (« Se reconnecter »). */
+    private val onSignedIn: () -> Unit = {},
 ) {
     private val mutableBusy = MutableStateFlow(false)
 
@@ -47,7 +49,7 @@ internal class SyncSignInFlow(
                 is GoogleResult.Ok -> when (val next = step.value) {
                     is SignInStep.NeedsConsent ->
                         if (!launch(next.intentSender)) finish(SyncNotice(R.string.sync_signin_failed, error = true))
-                    else -> finish(null)
+                    else -> done()
                 }
             }
         } catch (e: CancellationException) {
@@ -59,11 +61,19 @@ internal class SyncSignInFlow(
     /** The picker's answer, from [MainActivity]; also after the activity or the process was recreated. */
     fun complete(data: Intent?) {
         mutableBusy.value = true
-        scope.launch { finish(SyncUi.signInNotice(completeSignIn(data))) }
+        scope.launch {
+            val result = completeSignIn(data)
+            if (result is GoogleResult.Ok) done() else finish(SyncUi.signInNotice(result))
+        }
     }
 
     fun clearNotice() {
         mutableNotice.value = null
+    }
+
+    private fun done() {
+        finish(null)
+        onSignedIn()
     }
 
     private fun finish(notice: SyncNotice?) {
