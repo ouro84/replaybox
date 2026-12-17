@@ -4,8 +4,10 @@ import androidx.room.withTransaction
 import com.replaybox.core.data.ReplayboxDatabase
 import com.replaybox.core.data.RoomRawDao
 import com.replaybox.core.profile.Profiles
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * This device's side of the Sync: Room in the app ([RoomSyncStore]), an in-memory fake in unit
@@ -85,7 +87,9 @@ class RoomSyncStore(
                 },
             )
         }
-        if (!written.isEmpty) onApplied(written)
+        // The rows are in Room: the in-memory state must follow even if the Sync was cancelled
+        // meanwhile (a sign-out), or the Profiles shown would lag the database.
+        if (!written.isEmpty) withContext(NonCancellable) { onApplied(written) }
         return written
     }
 

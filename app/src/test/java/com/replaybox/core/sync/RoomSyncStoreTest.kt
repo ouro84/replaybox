@@ -12,6 +12,9 @@ import com.replaybox.core.data.ReplayboxDatabase
 import com.replaybox.core.data.RoomCatalogDao
 import com.replaybox.core.data.RoomProfileDao
 import com.replaybox.core.data.UpNextDismissalEntity
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Test
@@ -258,5 +261,22 @@ class RoomSyncStoreTest {
 
         assertThat(profiles.settings("foyer")).isEqualTo(settings)
         assertThat(store.snapshot().profile("foyer").dismissals).containsExactly(SyncDismissal("s1", "e1", 43, 43))
+    }
+
+    @Test
+    fun `the in-memory state follows a write even when the Sync is cancelled meanwhile`() = runBlocking<Unit> {
+        seed()
+        var followed = false
+        lateinit var sync: Job
+        val cancelling = RoomSyncStore(db, db.rawDao()) {
+            sync.cancel() // a sign-out lands while the app catches up with the rows written
+            delay(1)
+            followed = true
+        }
+
+        sync = launch { cancelling.apply(LocalChanges(favorites = listOf(Change(null, FavoriteEntity("foyer", "s7", 500, 500))))) }
+        sync.join()
+
+        assertThat(followed).isTrue()
     }
 }
