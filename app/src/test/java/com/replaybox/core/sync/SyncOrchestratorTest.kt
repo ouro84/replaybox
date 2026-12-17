@@ -765,4 +765,40 @@ class SyncOrchestratorTest {
         assertThat(drive.count("find")).isEqualTo(1)
         finish()
     }
+
+    @Test
+    fun `coming back within a minute of a Sync reads nothing, later it does`() = runTest {
+        val sync = orchestrator()
+        sync.request(SyncTrigger.FOREGROUND)
+        advanceUntilIdle()
+        drive.calls.clear()
+
+        wallClock += 30_000
+        sync.request(SyncTrigger.FOREGROUND)
+        advanceUntilIdle()
+        assertThat(drive.calls).isEmpty()
+
+        wallClock += SyncOrchestrator.FOREGROUND_FRESH_MS
+        sync.request(SyncTrigger.FOREGROUND)
+        advanceUntilIdle()
+        assertThat(drive.count("find")).isEqualTo(1)
+        finish()
+    }
+
+    @Test
+    fun `coming back after a failed Sync tries again at once`() = runTest {
+        val sync = orchestrator()
+        sync.request(SyncTrigger.FOREGROUND)
+        advanceUntilIdle()
+        drive.failNext("find", GoogleFailure.DRIVE_FULL)
+        sync.request(SyncTrigger.MANUAL)
+        advanceUntilIdle()
+        drive.calls.clear()
+
+        wallClock += 10_000
+        sync.request(SyncTrigger.FOREGROUND)
+        advanceUntilIdle()
+        assertThat(drive.count("find")).isEqualTo(1)
+        finish()
+    }
 }

@@ -134,6 +134,9 @@ class SyncOrchestrator(
     private var playing = false
     private var failures = 0
     private var staleRuns = 0
+
+    /** [clock] time of the last Sync that finished in this process; a cold start has none. */
+    private var lastDoneAt: Long? = null
     private var runJob: Job? = null
     private var retryJob: Job? = null
     private val delayed = HashMap<SyncTrigger, Job>()
@@ -176,6 +179,9 @@ class SyncOrchestrator(
             // write lost to another device's race heals here, at the next stop, not much later.
             SyncTrigger.PLAYER_EXIT -> later(trigger, PLAYER_EXIT_DELAY_MS, full = true)
             SyncTrigger.STALE -> later(trigger, STALE_DELAY_MS, full = true)
+            // Back from the player's settings, the account picker or a notification shade: the
+            // last Sync is a few seconds old, no need to read Drive again.
+            SyncTrigger.FOREGROUND -> if (!recentlyDone()) now(full = true)
             else -> now(full = true)
         }
     }
@@ -225,7 +231,10 @@ class SyncOrchestrator(
             if (next !is GoogleAccountState.SignedIn) {
                 synchronized(this) { runJob }?.cancel()
                 cancelScheduled()
-                synchronized(this) { failures = 0 }
+                synchronized(this) {
+                    failures = 0
+                    lastDoneAt = null
+                }
                 if (next is GoogleAccountState.SignedOut && before != null && before !is GoogleAccountState.SignedOut) {
                     // Signed out: local data stays; the next sign-in starts afresh.
                     fingerprint = null
@@ -289,6 +298,12 @@ class SyncOrchestrator(
         }
     }
 
+    private fun recentlyDone(): Boolean {
+        val at = synchronized(this) { lastDoneAt } ?: return false
+        val age = clock() - at
+        return mutableState.value.problem == null && age in 0 until FOREGROUND_FRESH_MS
+    }
+
     private fun setPaused(paused: Boolean) {
         if (mutableState.value.paused == paused) return
         status.paused = paused
@@ -324,6 +339,7 @@ class SyncOrchestrator(
                 fingerprint = result.localBefore.takeIf { result.applied == 0 }
                 synchronized(this) {
                     failures = 0
+                    lastDoneAt = at
                     retryJob?.cancel()
                     retryJob = null
                 }
@@ -426,6 +442,9 @@ class SyncOrchestrator(
         const val PLAYER_EXIT_DELAY_MS = 2_000L
 
         const val STALE_DELAY_MS = 5_000L
+
+        /** A [SyncTrigger.FOREGROUND] this soon after a Sync that finished reads nothing. */
+        const val FOREGROUND_FRESH_MS = 60_000L
 
         /** [SyncTrigger.STALE] runs in a row at most. */
         const val MAX_STALE_RUNS = 3
