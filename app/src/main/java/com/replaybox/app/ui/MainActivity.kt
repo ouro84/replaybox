@@ -10,6 +10,8 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -87,6 +89,18 @@ class MainActivity : ComponentActivity() {
 
     /** com.replaybox with the new package installed: only « Replaybox a déménagé » (SPEC « Transfert local »). */
     private var moved = false
+
+    /**
+     * Play services' account picker of the Synchro. Registered here, not in the page, so its answer
+     * still arrives when the page was left or the activity recreated while the picker was open.
+     */
+    private val syncPicker = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        ReplayboxApplication.syncSignIn.complete(result.data)
+    }
+
+    /** Opens the account picker; false when Android refused to start it. */
+    fun launchSyncPicker(sender: android.content.IntentSender): Boolean =
+        runCatching { syncPicker.launch(IntentSenderRequest.Builder(sender).build()) }.isSuccess
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

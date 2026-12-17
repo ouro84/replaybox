@@ -1,8 +1,5 @@
 package com.replaybox.app.ui
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.IntentSenderRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -26,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -34,7 +33,6 @@ import com.replaybox.app.ReplayboxApplication
 import com.replaybox.core.google.GoogleAccountState
 import com.replaybox.core.google.GoogleFailure
 import com.replaybox.core.google.GoogleResult
-import com.replaybox.core.google.SignInStep
 import com.replaybox.core.sync.SyncProblem
 import com.replaybox.core.sync.SyncState
 import com.replaybox.core.sync.SyncTrigger
@@ -197,43 +195,28 @@ fun SyncScreen() {
         }
     }
 
-    // The account picker and the consent screen: Play services' activity, then back here.
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        scope.launch {
-            val done = withContext(Dispatchers.IO) { ReplayboxApplication.googleAccount.completeSignIn(result.data) }
-            notice = SyncUi.signInNotice(done)
-            busy = false
-        }
+    // The account picker and the consent screen: Play services' activity, answered to MainActivity
+    // (SyncSignInFlow), so a page left or an activity recreated meanwhile loses nothing.
+    val signInFlow = ReplayboxApplication.syncSignIn
+    val signingIn by signInFlow.busy.collectAsState()
+    val signInNotice by signInFlow.notice.collectAsState()
+    val activity = LocalContext.current as? MainActivity
+    DisposableEffect(Unit) {
+        // Shown once back on the page; not days later.
+        onDispose { if (!signInFlow.busy.value) signInFlow.clearNotice() }
     }
 
     fun signIn() {
-        if (busy) return
-        busy = true
+        if (busy || signingIn) return
         notice = null
-        scope.launch {
-            when (val step = withContext(Dispatchers.IO) { ReplayboxApplication.googleAccount.signIn() }) {
-                is GoogleResult.Err -> {
-                    notice = SyncUi.signInNotice(step)
-                    busy = false
-                }
-                is GoogleResult.Ok -> when (val next = step.value) {
-                    is SignInStep.NeedsConsent -> {
-                        val launched = runCatching { picker.launch(IntentSenderRequest.Builder(next.intentSender).build()) }
-                        if (launched.isFailure) {
-                            notice = SyncNotice(R.string.sync_signin_failed, error = true)
-                            busy = false
-                        }
-                    }
-                    else -> busy = false
-                }
-            }
-        }
+        scope.launch { signInFlow.begin { sender -> activity?.launchSyncPicker(sender) ?: false } }
     }
 
     fun signOutNow() {
-        if (busy) return
+        if (busy || signingIn) return
         busy = true
         notice = null
+        signInFlow.clearNotice()
         scope.launch {
             val result = withContext(Dispatchers.IO) { ReplayboxApplication.googleAccount.signOut() }
             if (result is GoogleResult.Err) notice = SyncNotice(R.string.sync_signout_not_revoked, error = false)
@@ -242,9 +225,10 @@ fun SyncScreen() {
     }
 
     fun clearNow() {
-        if (busy) return
+        if (busy || signingIn) return
         busy = true
         notice = null
+        signInFlow.clearNotice()
         scope.launch {
             notice = SyncUi.clearNotice(withContext(Dispatchers.IO) { orchestrator.clearRemote() })
             busy = false
@@ -291,8 +275,10 @@ fun SyncScreen() {
                     Text(stringResource(R.string.sync_needs_sign_in), style = RbType.body, color = Rb.error)
                 }
             }
-            notice?.let { Text(stringResource(it.text), style = RbType.body, color = if (it.error) Rb.error else Rb.textSecondary) }
-            if (busy) Text(stringResource(R.string.loading), style = RbType.body, color = Rb.textSecondary)
+            (notice ?: signInNotice)?.let {
+                Text(stringResource(it.text), style = RbType.body, color = if (it.error) Rb.error else Rb.textSecondary)
+            }
+            if (busy || signingIn) Text(stringResource(R.string.loading), style = RbType.body, color = Rb.textSecondary)
         }
         if (page == SyncPage.SIGNED_OUT || page == SyncPage.SIGNED_IN || page == SyncPage.NEEDS_SIGN_IN) {
             Row(Modifier.padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

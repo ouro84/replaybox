@@ -117,6 +117,11 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
             GoogleAccount(EncryptedGoogleTokenStore(instance), PlayServicesAccountPicker(instance))
         }
 
+        /** « Se connecter avec Google »: outlives the Synchronisation page, answered by MainActivity's launcher. */
+        internal val syncSignIn by lazy {
+            com.replaybox.app.ui.SyncSignInFlow(appScope, { googleAccount.signIn() }, { googleAccount.completeSignIn(it) })
+        }
+
         /** The Synchro's file in the user's Drive `appDataFolder`, with [googleAccount]'s tokens. */
         val googleDrive: DriveAppDataClient by lazy { DriveAppDataClient(googleAccount) }
 
