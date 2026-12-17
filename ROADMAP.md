@@ -227,7 +227,7 @@ Décisions :
   focus.
 
 - [x] Clé de signature de release, rotation depuis la clé debug, mise à jour sans désinstaller sur la
-  box et le Pixel (box vérifiée le 2026-12-15 ; Pixel à confirmer en installant la 1.1.0)
+  box et le Pixel (box vérifiée le 2026-12-15, Pixel le 2026-12-17)
 - [x] Données des Profils et migration Room (Profil « Foyer »)
 - [x] Écran de choix du Profil et Paramètres > Profils (focus D-pad vérifié sur la box)
 
@@ -257,11 +257,11 @@ compte Android Developer Console (pas-à-pas dans `docs/setup/google-sync.md`).
   appareil doit donc passer par 1.1.1 ou plus avant d'installer le nouveau package (SPEC « Transfert
   local »).
 
-- [ ] Transfert local vers `io.github.ouro84.replaybox` (permission signature, note sur l'accueil)
-- [ ] Connexion Google (sélecteur de compte Google sur tous les appareils)
-- [ ] Client Drive `appDataFolder`
-- [ ] Moteur de fusion (fixtures de conflits et de suppressions)
-- [ ] Paramètres > Synchronisation
+- [x] Transfert local vers `io.github.ouro84.replaybox` (permission signature, note sur l'accueil)
+- [x] Connexion Google (sélecteur de compte Google sur tous les appareils)
+- [x] Client Drive `appDataFolder`
+- [x] Moteur de fusion (fixtures de conflits et de suppressions)
+- [x] Paramètres > Synchronisation (box et Pixel vérifiés le 2026-12-17)
 
 **Critère** : un Épisode commencé sur la box reprend à la bonne position sur le Pixel, et inversement,
 dans deux Profils distincts qui ne se mélangent pas.
