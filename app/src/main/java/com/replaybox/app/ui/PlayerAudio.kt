@@ -22,6 +22,13 @@ object PlayerAudio {
      */
     fun playing(playWhenReady: Boolean, transientFocusLoss: Boolean): Boolean = playWhenReady || transientFocusLoss
 
+    /**
+     * Whether the Synchro waits ([com.replaybox.core.sync.SyncOrchestrator.setPlaying]): the video
+     * is meant to play (a stall or a call keeps it so) and the app is on screen. A pause, the end
+     * of the video or Home / standby (ON_STOP, the player stays composed) lets a Sync run.
+     */
+    fun holdsSync(playWhenReady: Boolean, ended: Boolean, started: Boolean): Boolean = playWhenReady && !ended && started
+
     /** A call starts (transient focus loss): the controls show, under the same rules as a pause. */
     fun callReveals(transientFocusLoss: Boolean, resumePrompt: Boolean, nextUp: Boolean, optionsOpen: Boolean): Boolean =
         transientFocusLoss &&

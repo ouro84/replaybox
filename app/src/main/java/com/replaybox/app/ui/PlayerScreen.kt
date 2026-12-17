@@ -125,11 +125,6 @@ fun PlayerScreen(
     var state by remember { mutableStateOf<PlayerState>(PlayerState.Resolving) }
     var attempt by remember { mutableStateOf(0) }
     val recovery = remember { PlaybackRecovery() }
-    // No Synchro while the player is on screen (it writes Progression every few seconds); leaving it syncs.
-    DisposableEffect(Unit) {
-        ReplayboxApplication.syncOrchestrator.setPlaying(true)
-        onDispose { ReplayboxApplication.syncOrchestrator.setPlaying(false) }
-    }
 
     // Épisode suivant, looked up while the Flux resolves and plays (the next Saison's
     // Épisodes load now), so the panel never waits on the network. Needs the Programme.
@@ -639,6 +634,28 @@ private fun PlayerSurface(
         }
         player.addListener(pauseListener)
         onDispose { player.removeListener(pauseListener) }
+    }
+    // Synchro (SPEC « Synchro : déclencheurs »): held while the video is meant to play, so its
+    // Progression writes every 5 s don't each make a Sync. A pause, the end, Home or standby
+    // (the player screen stays composed) lets it run; so does leaving the player.
+    var started by remember {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_START -> started = true
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> started = false
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val holdsSync = PlayerAudio.holdsSync(playWhenReady = playIntent, ended = ended, started = started)
+    DisposableEffect(holdsSync) {
+        if (holdsSync) ReplayboxApplication.syncOrchestrator.setPlaying(true)
+        onDispose { if (holdsSync) ReplayboxApplication.syncOrchestrator.setPlaying(false) }
     }
     LaunchedEffect(controlsVisible) {
         while (controlsVisible) {
