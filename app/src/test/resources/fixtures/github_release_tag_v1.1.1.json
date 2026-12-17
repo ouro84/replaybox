@@ -1,0 +1,25 @@
+{
+  "url": "https://api.github.com/repos/ouro84/replaybox/releases/486157862",
+  "html_url": "https://github.com/ouro84/replaybox/releases/tag/v1.1.1",
+  "tag_name": "v1.1.1",
+  "name": "Replaybox 1.1.1",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-17T10:01:32Z",
+  "assets": [
+    {
+      "name": "replaybox-1.1.1-debug.apk",
+      "content_type": "application/vnd.android.package-archive",
+      "state": "uploaded",
+      "size": 14820532,
+      "browser_download_url": "https://github.com/ouro84/replaybox/releases/download/v1.1.1/replaybox-1.1.1-debug.apk"
+    },
+    {
+      "name": "replaybox-1.1.1-release.apk",
+      "content_type": "application/vnd.android.package-archive",
+      "state": "uploaded",
+      "size": 11073626,
+      "browser_download_url": "https://github.com/ouro84/replaybox/releases/download/v1.1.1/replaybox-1.1.1-release.apk"
+    }
+  ]
+}

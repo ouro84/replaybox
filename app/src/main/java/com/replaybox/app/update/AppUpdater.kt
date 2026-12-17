@@ -33,13 +33,21 @@ enum class CheckOutcome { UP_TO_DATE, READY, FAILED }
  * and reused if a complete copy is already on disk. Every failure is silent
  * (logged): an update must never get in the way of an evening.
  * The install intent is never fired from here — only on a user press (Home banner).
+ *
+ * The new package runs a second instance for com.replaybox older than 1.1.1 ([OldAppUpdate]):
+ * its source answers the v1.1.1 tag, [current] reads com.replaybox's installed version, and it
+ * keeps its downloads in a sub-directory of this one's (each purges only its own files).
  */
 class AppUpdater(
-    private val current: AppVersion,
+    /** Read at each check; null: nothing to update (no request, downloads purged). */
+    private val current: () -> AppVersion?,
     private val source: UpdateSource,
     private val directory: File,
     private val log: (String) -> Unit = {},
 ) {
+    constructor(current: AppVersion, source: UpdateSource, directory: File, log: (String) -> Unit = {}) :
+        this({ current }, source, directory, log)
+
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
 
@@ -72,8 +80,28 @@ class AppUpdater(
         }
     }
 
+    /**
+     * Deletes the download and forgets the last check: the next [check] starts over. Skipped while
+     * a check runs (its result is not shown then; the next caller discards it).
+     */
+    fun discard() {
+        if (!mutex.tryLock()) return
+        try {
+            purge(keep = null)
+            _state.value = UpdateState.Idle
+            _lastCheck.value = null
+        } finally {
+            mutex.unlock()
+        }
+    }
+
     /** Idle when up to date, null when the download could not be completed. */
     private suspend fun resolve(): UpdateState? {
+        val current = current()
+        if (current == null) {
+            purge(keep = null)
+            return UpdateState.Idle
+        }
         val release = source.latestRelease()?.let(GitHubReleaseParser::parse)
         if (release == null || release.version <= current) {
             purge(keep = null)
@@ -101,8 +129,8 @@ class AppUpdater(
         return UpdateState.Ready(release.version, apk)
     }
 
-    /** Deletes every downloaded or partial APK except [keep]. */
+    /** Deletes every downloaded or partial APK except [keep]; sub-directories belong to another instance. */
     private fun purge(keep: File?) {
-        directory.listFiles()?.forEach { file -> if (file != keep) file.delete() }
+        directory.listFiles()?.forEach { file -> if (file.isFile && file != keep) file.delete() }
     }
 }

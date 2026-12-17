@@ -12,6 +12,7 @@ import com.replaybox.core.handoff.HandoffFlags
 import com.replaybox.core.handoff.HandoffPackages
 import com.replaybox.core.handoff.HandoffPeer
 import com.replaybox.core.handoff.HandoffSigner
+import com.replaybox.core.handoff.SyncReconnectStore
 import com.replaybox.core.profile.SharedPrefsProfileSelection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -63,8 +64,11 @@ class SharedPrefsHandoffDeviceStore(context: Context, private val m6Device: M6De
     }
 }
 
-/** The import's marks, in their own plain prefs file (`replaybox_handoff`): dates and a boolean, nothing sensitive. */
-class SharedPrefsHandoffFlags(context: Context) : HandoffFlags {
+/**
+ * The import's marks and the « Reconnecte la Synchro » one, in their own plain prefs file
+ * (`replaybox_handoff`): dates and booleans, nothing sensitive.
+ */
+class SharedPrefsHandoffFlags(context: Context) : HandoffFlags, SyncReconnectStore {
     private val prefs = context.getSharedPreferences("replaybox_handoff", Context.MODE_PRIVATE)
 
     override fun importedAt(): Long? = prefs.getLong(KEY_IMPORTED_AT, 0L).takeIf { it > 0 }
@@ -86,10 +90,19 @@ class SharedPrefsHandoffFlags(context: Context) : HandoffFlags {
         check(prefs.edit().putLong(KEY_IMPORTED_AT, at).commit()) { "done flag not written" }
     }
 
+    override fun syncReconnected(): Boolean = prefs.getBoolean(KEY_SYNC_RECONNECTED, false)
+
+    // apply(): the prefs read it back from memory at once; a write lost to a crash costs at most
+    // one more notice, after a sign-out.
+    override fun markSyncReconnected() {
+        prefs.edit().putBoolean(KEY_SYNC_RECONNECTED, true).apply()
+    }
+
     private companion object {
         const val KEY_STARTED = "started"
         const val KEY_PENDING = "pending"
         const val KEY_IMPORTED_AT = "imported_at"
+        const val KEY_SYNC_RECONNECTED = "sync_reconnected"
     }
 }
 
