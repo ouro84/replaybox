@@ -6,11 +6,14 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.junit.Test
 
-/** Fixture: GET /repos/ouro84/replaybox/releases/latest recorded 2026-11-06 (v0.2.0). */
+/**
+ * Fixtures: GET /repos/ouro84/replaybox/releases/latest recorded 2026-11-06 (v0.2.0), and
+ * GET /repos/ouro84/replaybox/releases/tags/v1.1.1 recorded 2026-12-17 (trimmed to the fields read).
+ */
 class GitHubReleaseParserTest {
 
-    private fun fixture(): JsonObject {
-        val stream = javaClass.getResourceAsStream("/fixtures/github_release_latest.json")
+    private fun fixture(name: String = "github_release_latest.json"): JsonObject {
+        val stream = javaClass.getResourceAsStream("/fixtures/$name")
             ?: throw AssertionError("fixture not found")
         return Json.parseToJsonElement(stream.readBytes().decodeToString()).jsonObject
     }
@@ -22,6 +25,16 @@ class GitHubReleaseParserTest {
         assertThat(release.apkUrl)
             .isEqualTo("https://github.com/ouro84/replaybox/releases/download/v0.2.0/replaybox-0.2.0-release.apk")
         assertThat(release.apkSize).isEqualTo(9664598L)
+    }
+
+    @Test
+    fun `the release by tag has the latest's shape - picks com_replaybox 1_1_1's release apk`() {
+        // The debug asset comes first in that release: the -release.apk rule still skips it.
+        val release = GitHubReleaseParser.parse(fixture("github_release_tag_v1.1.1.json"))!!
+        assertThat(release.version).isEqualTo(AppVersion(1, 1, 1))
+        assertThat(release.apkUrl)
+            .isEqualTo("https://github.com/ouro84/replaybox/releases/download/v1.1.1/replaybox-1.1.1-release.apk")
+        assertThat(release.apkSize).isEqualTo(11073626L)
     }
 
     @Test
