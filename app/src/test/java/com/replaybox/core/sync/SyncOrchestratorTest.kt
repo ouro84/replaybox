@@ -12,6 +12,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -687,6 +689,47 @@ class SyncOrchestratorTest {
         runCurrent()
         assertThat(drive.calls).contains("create")
         assertThat(sync.state.value.problem).isNull()
+        finish()
+    }
+
+    @Test
+    fun `a clear left behind by its page still ends, and pauses only once Drive answered`() = runTest {
+        drive.files += FakeDrive.Stored("f9", 4, "remote")
+        val sync = orchestrator()
+        runCurrent()
+        val gate = CompletableDeferred<Unit>().also { drive.gates["clear"] = it }
+
+        val page = launch { sync.clearRemote() }
+        runCurrent()
+        assertThat(sync.state.value.paused).isFalse() // nothing cleared yet
+        page.cancel() // Back, or the page went away
+
+        gate.complete(Unit)
+        runCurrent()
+        assertThat(drive.files).isEmpty()
+        assertThat(sync.state.value.paused).isTrue()
+        assertThat(status.paused).isTrue()
+        finish()
+    }
+
+    @Test
+    fun `a manual Sync asked during a clear does not undo it`() = runTest {
+        drive.files += FakeDrive.Stored("f9", 4, "remote")
+        val sync = orchestrator()
+        runCurrent()
+        val gate = CompletableDeferred<Unit>().also { drive.gates["clear"] = it }
+
+        val cleared = async { sync.clearRemote() }
+        runCurrent()
+        sync.request(SyncTrigger.MANUAL)
+        runCurrent()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertThat(cleared.await()).isEqualTo(GoogleResult.Ok(1))
+        assertThat(drive.files).isEmpty()
+        assertThat(drive.calls).doesNotContain("create")
+        assertThat(sync.state.value.paused).isTrue()
         finish()
     }
 }

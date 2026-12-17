@@ -9,6 +9,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -191,11 +192,16 @@ class SyncOrchestrator(
      * then pauses its Sync (it would write its data back at once) until [SyncTrigger.MANUAL]; other
      * signed-in devices write theirs at their next Sync. Local data is untouched. Waits for a
      * running Sync to end first. On a failure nothing is paused.
+     *
+     * Runs on [scope]: leaving the page mid-clear doesn't cancel it. The pause is set under
+     * [runLock], once Drive answered: a Sync queued meanwhile (« Synchroniser maintenant ») finds
+     * it and writes nothing, and a clear that never finished leaves no pause behind.
      */
-    suspend fun clearRemote(): GoogleResult<Int> {
+    suspend fun clearRemote(): GoogleResult<Int> = scope.async {
         cancelScheduled()
-        setPaused(true)
-        val result = runLock.withLock { drive().clear() }
+        val result = runLock.withLock {
+            drive().clear().also { if (it is GoogleResult.Ok) setPaused(true) }
+        }
         when (result) {
             is GoogleResult.Ok -> {
                 fingerprint = null
@@ -203,13 +209,10 @@ class SyncOrchestrator(
                 status.lastSyncAt = null
                 log("sync: remote cleared (${result.value} file(s))")
             }
-            is GoogleResult.Err -> {
-                setPaused(false)
-                log("sync: clear failed, ${result.message}")
-            }
+            is GoogleResult.Err -> log("sync: clear failed, ${result.message}")
         }
-        return result
-    }
+        result
+    }.await()
 
     private suspend fun watchAccount() {
         accountFlow.collect { next ->

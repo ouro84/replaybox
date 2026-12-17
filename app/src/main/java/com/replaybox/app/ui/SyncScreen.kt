@@ -302,8 +302,11 @@ fun SyncScreen() {
                             icon = null,
                             requester = primary,
                             onClick = {
-                                notice = null
-                                orchestrator.request(SyncTrigger.MANUAL)
+                                // Not during a clear: the clear pauses this device when it ends.
+                                if (!busy) {
+                                    notice = null
+                                    orchestrator.request(SyncTrigger.MANUAL)
+                                }
                             },
                         )
                         PanelButton(stringResource(R.string.sync_sign_out), icon = null, requester = signOut, onClick = ::signOutNow)
