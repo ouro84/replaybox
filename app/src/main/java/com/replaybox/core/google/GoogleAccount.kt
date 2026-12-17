@@ -99,6 +99,8 @@ class GoogleAccount(
         return picker.fromConsentResult(data).andThen { signedIn(picker, it) }
     }
 
+    suspend fun lookUpMissingEmail() {}
+
     /**
      * A valid access token: the cached one until [EXPIRY_MARGIN_MS] before its expiry, else a fresh one
      * from Play services, silently, pinned to the signed-in account. [refusedToken] after a 401: renewed

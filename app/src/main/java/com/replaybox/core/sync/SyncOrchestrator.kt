@@ -31,7 +31,10 @@ enum class SyncTrigger {
     /** Playback stopped (pause, Home, standby, the player closed): runs [SyncOrchestrator.PLAYER_EXIT_DELAY_MS] later (its last Progression write lands first). */
     PLAYER_EXIT,
 
-    /** The account just signed in (first connection, or after « reconnect »). */
+    /**
+     * The account just signed in (first connection, or after « reconnect »). Asked twice per sign-in
+     * (the account watcher, then the sign-in flow): one Sync per sign-in, see [SyncOrchestrator.request].
+     */
     SIGNED_IN,
 
     /** A merge skipped a change for a newer local write: runs [SyncOrchestrator.STALE_DELAY_MS] later to send it. */
@@ -98,6 +101,9 @@ interface SyncStatusStore {
  * with this device ([merge], the [Syncer]) and writes the result back, when a [SyncTrigger] asks.
  *
  * - One Sync at a time; triggers arriving meanwhile coalesce into one more run after it.
+ * - One Sync per sign-in: [SyncTrigger.SIGNED_IN] comes from the account turning signed in and
+ *   from the sign-in flow once it ends; the second is dropped while the first is queued, runs or
+ *   went through (not after a failure: « Se reconnecter » on an account that stayed signed in).
  * - Nothing runs while the player is on screen ([setPlaying]); leaving it runs one Sync.
  * - [SyncTrigger.LOCAL_CHANGE] is debounced, and skips the network when this device's document
  *   ([localDocument]) is still the one the last Sync left: the Sync's own Room writes echo here.
@@ -124,6 +130,7 @@ class SyncOrchestrator(
      * package (SPEC « Transfert local »), which owns the Synchro from then on. Read off the main thread.
      */
     private val retired: () -> Boolean = { false },
+    private val lookUpMissingEmail: suspend () -> Unit = {},
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val log: (String) -> Unit = {},
 ) {
@@ -142,6 +149,13 @@ class SyncOrchestrator(
     private var playing = false
     private var failures = 0
     private var staleRuns = 0
+
+    /**
+     * A [SyncTrigger.SIGNED_IN] Sync was asked for this sign-in and has not failed: a second one
+     * would read and write the same file again a second later. Reset when the account changes and
+     * by a failed Sync.
+     */
+    private var signInCovered = false
 
     /**
      * The last Sync failed on something only the user fixes (Drive full, a newer Replaybox, the
@@ -185,6 +199,13 @@ class SyncOrchestrator(
         if (trigger == SyncTrigger.MANUAL && mutableState.value.paused) setPaused(false)
         if (mutableState.value.paused) return
         if (trigger in QUIET_TRIGGERS && synchronized(this) { stopped }) return
+        if (trigger == SyncTrigger.SIGNED_IN) {
+            val covered = synchronized(this) { signInCovered.also { signInCovered = true } }
+            if (covered) {
+                log("sync: sign-in already synced")
+                return
+            }
+        }
         when (trigger) {
             SyncTrigger.LOCAL_CHANGE -> synchronized(this) {
                 // A retry is scheduled: it carries this change, no extra attempt while offline.
@@ -242,6 +263,11 @@ class SyncOrchestrator(
     private suspend fun watchAccount() {
         accountFlow.collect { next ->
             val before = mutableState.value.account
+            // Before the state moves: the sign-in flow may ask as soon as it reads signed in. Not
+            // when only the e-mail arrives (Drive's `about`, read after the sign-in was saved).
+            if ((next is GoogleAccountState.SignedIn) != (before is GoogleAccountState.SignedIn)) {
+                synchronized(this) { signInCovered = false }
+            }
             mutableState.update { it.copy(account = next, problem = if (next == before) it.problem else null) }
             accountKnown.complete(Unit)
             if (next !is GoogleAccountState.SignedIn) {
@@ -373,7 +399,10 @@ class SyncOrchestrator(
                 if (again) request(SyncTrigger.STALE)
             }
             is Pass.Failed -> {
-                synchronized(this) { stopped = !result.retry }
+                synchronized(this) {
+                    stopped = !result.retry
+                    signInCovered = false
+                }
                 mutableState.update { it.copy(problem = result.problem) }
                 log("sync: ${result.problem}, ${result.message}")
                 if (result.retry) scheduleRetry()
