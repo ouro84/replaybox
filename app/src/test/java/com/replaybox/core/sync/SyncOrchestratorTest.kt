@@ -1,6 +1,7 @@
 package com.replaybox.core.sync
 
 import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.data.FavoriteEntity
 import com.replaybox.core.google.DriveContent
 import com.replaybox.core.google.DriveFile
 import com.replaybox.core.google.GoogleAccountState
@@ -608,6 +609,40 @@ class SyncOrchestratorTest {
         ready.complete(Unit)
         advanceUntilIdle()
         assertThat(drive.calls).containsExactly("find", "create").inOrder()
+        finish()
+    }
+
+    @Test
+    fun `a local write landing during a Sync is still sent by the next local change`() = runTest {
+        // The Progression moves while the file is written: the document after the Sync is not the one it sent.
+        drive.onCall = { if (it == "create") local = "local-2" }
+        val sync = orchestrator()
+        sync.request(SyncTrigger.FOREGROUND)
+        advanceUntilIdle()
+        drive.calls.clear()
+        drive.onCall = {}
+
+        sync.request(SyncTrigger.LOCAL_CHANGE)
+        advanceTimeBy(SyncOrchestrator.LOCAL_DEBOUNCE_MS + 1)
+        runCurrent()
+
+        assertThat(drive.count("find")).isEqualTo(1)
+        finish()
+    }
+
+    @Test
+    fun `a merge that wrote rows here does not let the next local change skip the network`() = runTest {
+        outcomes += SyncOutcome.Merged("doc", LocalChanges(favorites = listOf(Change(null, FavoriteEntity("foyer", "s1", 1, 1)))), stale = false)
+        val sync = orchestrator()
+        sync.request(SyncTrigger.FOREGROUND)
+        advanceUntilIdle()
+        drive.calls.clear()
+
+        sync.request(SyncTrigger.LOCAL_CHANGE)
+        advanceTimeBy(SyncOrchestrator.LOCAL_DEBOUNCE_MS + 1)
+        runCurrent()
+
+        assertThat(drive.count("find")).isEqualTo(1)
         finish()
     }
 }

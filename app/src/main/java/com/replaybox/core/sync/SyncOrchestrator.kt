@@ -302,7 +302,10 @@ class SyncOrchestrator(
             is Pass.Done -> {
                 val at = clock()
                 status.lastSyncAt = at
-                fingerprint = localDocument()
+                // The document the merge read, not one read now: a write landing during the Sync
+                // must still look new to the next LOCAL_CHANGE. A merge that wrote rows here
+                // changed the document, so no fingerprint until the next Sync.
+                fingerprint = result.localBefore.takeIf { result.applied == 0 }
                 synchronized(this) {
                     failures = 0
                     retryJob?.cancel()
@@ -335,7 +338,8 @@ class SyncOrchestrator(
     }
 
     private sealed interface Pass {
-        data class Done(val uploaded: Boolean, val applied: Int, val stale: Boolean) : Pass
+        /** [localBefore]: this device's document read just before the merge. */
+        data class Done(val uploaded: Boolean, val applied: Int, val stale: Boolean, val localBefore: String) : Pass
         data class Failed(val problem: SyncProblem, val retry: Boolean, val message: String) : Pass
         object SignedOut : Pass
     }
@@ -358,6 +362,7 @@ class SyncOrchestrator(
                     is GoogleResult.Ok -> d.value
                 }
             }
+            val before = localDocument()
             val merged = when (val outcome = merge(content?.text, drive.serverTime())) {
                 is SyncOutcome.Merged -> outcome
                 is SyncOutcome.RemoteTooNew ->
@@ -368,11 +373,11 @@ class SyncOrchestrator(
                     return Pass.Failed(SyncProblem.CLOCK_SUSPECT, retry = false, outcome.reason)
             }
             val applied = merged.applied.count()
-            val upload = merged.upload ?: return Pass.Done(uploaded = false, applied, merged.stale)
+            val upload = merged.upload ?: return Pass.Done(uploaded = false, applied, merged.stale, before)
             if (!signedIn()) return Pass.SignedOut
             val written = if (content == null) drive.create(upload) else drive.update(content.file.id, upload, content.file.version)
             when (written) {
-                is GoogleResult.Ok -> return Pass.Done(uploaded = true, applied, merged.stale)
+                is GoogleResult.Ok -> return Pass.Done(uploaded = true, applied, merged.stale, before)
                 is GoogleResult.Err -> when (written.failure) {
                     GoogleFailure.CONFLICT, GoogleFailure.NOT_FOUND -> log("sync: ${written.message}, merging again")
                     else -> return failed(written)
