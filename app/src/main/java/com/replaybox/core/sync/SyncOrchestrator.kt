@@ -135,6 +135,13 @@ class SyncOrchestrator(
     private var failures = 0
     private var staleRuns = 0
 
+    /**
+     * The last Sync failed on something only the user fixes (Drive full, a newer Replaybox, the
+     * clock…): local writes and playback stops don't ask again, the next return to the app or
+     * « Synchroniser maintenant » does.
+     */
+    private var stopped = false
+
     /** [clock] time of the last Sync that finished in this process; a cold start has none. */
     private var lastDoneAt: Long? = null
     private var runJob: Job? = null
@@ -169,6 +176,7 @@ class SyncOrchestrator(
         if (known != null && known !is GoogleAccountState.SignedIn) return
         if (trigger == SyncTrigger.MANUAL && mutableState.value.paused) setPaused(false)
         if (mutableState.value.paused) return
+        if (trigger in QUIET_TRIGGERS && synchronized(this) { stopped }) return
         when (trigger) {
             SyncTrigger.LOCAL_CHANGE -> synchronized(this) {
                 // A retry is scheduled: it carries this change, no extra attempt while offline.
@@ -233,6 +241,7 @@ class SyncOrchestrator(
                 cancelScheduled()
                 synchronized(this) {
                     failures = 0
+                    stopped = false
                     lastDoneAt = null
                 }
                 if (next is GoogleAccountState.SignedOut && before != null && before !is GoogleAccountState.SignedOut) {
@@ -339,6 +348,7 @@ class SyncOrchestrator(
                 fingerprint = result.localBefore.takeIf { result.applied == 0 }
                 synchronized(this) {
                     failures = 0
+                    stopped = false
                     lastDoneAt = at
                     retryJob?.cancel()
                     retryJob = null
@@ -354,6 +364,7 @@ class SyncOrchestrator(
                 if (again) request(SyncTrigger.STALE)
             }
             is Pass.Failed -> {
+                synchronized(this) { stopped = !result.retry }
                 mutableState.update { it.copy(problem = result.problem) }
                 log("sync: ${result.problem}, ${result.message}")
                 if (result.retry) scheduleRetry()
@@ -442,6 +453,9 @@ class SyncOrchestrator(
         const val PLAYER_EXIT_DELAY_MS = 2_000L
 
         const val STALE_DELAY_MS = 5_000L
+
+        /** Triggers ignored while [stopped]: they would only meet the same failure again. */
+        private val QUIET_TRIGGERS = setOf(SyncTrigger.LOCAL_CHANGE, SyncTrigger.PLAYER_EXIT, SyncTrigger.STALE)
 
         /** A [SyncTrigger.FOREGROUND] this soon after a Sync that finished reads nothing. */
         const val FOREGROUND_FRESH_MS = 60_000L

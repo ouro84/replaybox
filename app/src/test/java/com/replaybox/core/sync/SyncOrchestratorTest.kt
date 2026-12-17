@@ -801,4 +801,35 @@ class SyncOrchestratorTest {
         assertThat(drive.count("find")).isEqualTo(1)
         finish()
     }
+
+    @Test
+    fun `after a failure only the user fixes, local changes wait for a return or a manual Sync`() = runTest {
+        outcomes += SyncOutcome.RemoteTooNew(99)
+        val sync = orchestrator()
+        sync.request(SyncTrigger.FOREGROUND)
+        advanceUntilIdle()
+        assertThat(sync.state.value.problem).isEqualTo(SyncProblem.REMOTE_TOO_NEW)
+        drive.calls.clear()
+
+        local = "local-2"
+        sync.request(SyncTrigger.LOCAL_CHANGE)
+        sync.setPlaying(true)
+        runCurrent()
+        sync.setPlaying(false)
+        advanceUntilIdle()
+        assertThat(drive.calls).isEmpty()
+
+        sync.request(SyncTrigger.FOREGROUND)
+        advanceUntilIdle()
+        assertThat(drive.count("find")).isEqualTo(1)
+        assertThat(sync.state.value.problem).isNull()
+
+        // Healed: local changes sync again.
+        drive.calls.clear()
+        local = "local-3"
+        sync.request(SyncTrigger.LOCAL_CHANGE)
+        advanceUntilIdle()
+        assertThat(drive.count("find")).isEqualTo(1)
+        finish()
+    }
 }
