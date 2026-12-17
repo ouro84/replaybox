@@ -78,7 +78,9 @@ OAuth ») :
 
    Les clients à l'ancienne clé sont ceux qui servent aujourd'hui (voir plus haut) : le SHA-1 de
    release seul ne suffit pas. Ceux à la clé de release restent pour le jour où Play services lirait
-   le signataire courant. Sans client correspondant, la page Synchronisation affiche « Replaybox n'est pas encore
+   le signataire courant. Depuis 1.1.2, l'app publiée est `io.github.ouro84.replaybox` : ce sont les
+   clients « io » qui servent. Les clients `com.replaybox` servent encore à l'ancienne app 1.1.1 tant
+   qu'un appareil ne l'a pas remplacée par la nouvelle. Sans client correspondant, la page Synchronisation affiche « Replaybox n'est pas encore
    configurée chez Google » (`SETUP`).
 
 ## 5. Passage « En production »
@@ -92,7 +94,9 @@ mode Test, les jetons expirent au bout de 7 jours et la Synchro se déconnectera
 1. Crée un compte « distribution limitée » (gratuit) sur la console de vérification des
    développeurs Android : validation en deux étapes et profil de paiement Google, sans pièce
    d'identité.
-2. Enregistre le package `com.replaybox` avec l'empreinte **SHA-256** ci-dessus.
+2. Enregistre le package `io.github.ouro84.replaybox` avec l'empreinte **SHA-256** ci-dessus
+   (`com.replaybox` est déjà enregistré par quelqu'un d'autre : c'est la raison du changement de
+   package en 1.1.2).
 3. Ajoute la box, le Pixel et les autres appareils du foyer (QR code). Vérifie au moment de
    l'inscription le nombre d'appareils autorisés (20 ou 50 selon les pages de Google).
 
