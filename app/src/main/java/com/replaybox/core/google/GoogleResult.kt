@@ -37,11 +37,12 @@ enum class GoogleFailure {
     DENIED,
 
     /**
-     * Google doesn't know this build: no Android OAuth client matches its package and the signing
-     * SHA-1 Play services reads (`DEVELOPER_ERROR`, « UNREGISTERED_ON_API_CONSOLE »). A setup
-     * problem on our side, not the user's account; retrying won't help.
+     * Replaybox isn't set up with Google: no Android OAuth client matches the package and the
+     * signing SHA-1 Play services reads (`DEVELOPER_ERROR`, « UNREGISTERED_ON_API_CONSOLE »), or
+     * the Drive API is off in the Cloud project (403 `accessNotConfigured` / `SERVICE_DISABLED`).
+     * A problem on our side, not the user's account; retrying won't help.
      */
-    NOT_REGISTERED,
+    SETUP,
 
     /** Anything else (an unexpected answer). */
     SERVICE,

@@ -101,7 +101,7 @@ internal object SyncUi {
         SyncProblem.DRIVE_FULL -> R.string.sync_problem_drive_full
         SyncProblem.NEEDS_SIGN_IN -> R.string.sync_needs_sign_in
         SyncProblem.PLAY_SERVICES_UNAVAILABLE -> R.string.sync_problem_play_services
-        SyncProblem.NOT_REGISTERED -> R.string.sync_not_registered
+        SyncProblem.SETUP -> R.string.sync_setup
         SyncProblem.REMOTE_TOO_NEW -> R.string.sync_problem_too_new
         SyncProblem.REMOTE_UNREADABLE -> R.string.sync_problem_unreadable
         SyncProblem.CLOCK_SUSPECT -> R.string.sync_problem_clock
@@ -118,7 +118,7 @@ internal object SyncUi {
             GoogleFailure.DENIED -> SyncNotice(R.string.sync_signin_cancelled, error = false)
             GoogleFailure.OFFLINE -> SyncNotice(R.string.sync_signin_offline, error = true)
             GoogleFailure.PLAY_SERVICES_UNAVAILABLE -> SyncNotice(R.string.sync_unavailable, error = true)
-            GoogleFailure.NOT_REGISTERED -> SyncNotice(R.string.sync_not_registered, error = true)
+            GoogleFailure.SETUP -> SyncNotice(R.string.sync_setup, error = true)
             else -> SyncNotice(R.string.sync_signin_failed, error = true)
         }
     }

@@ -31,10 +31,20 @@ application is not registered to use OAuth2.0 »).
 
 ## 1. Projet Google Cloud
 
-1. Sur https://console.cloud.google.com, crée un projet « Replaybox » avec ton compte Google personnel.
-2. Dans « API et services » > « Bibliothèque », active **Google Drive API**.
+Sur https://console.cloud.google.com, crée un projet « Replaybox » avec ton compte Google personnel.
 
-## 2. Écran de consentement (Google Auth Platform)
+## 2. Activer l'API Google Drive
+
+**À faire avant de créer les identifiants.** Sans elle, la connexion passe mais chaque Synchro
+échoue : Drive répond `403 accessNotConfigured` (vu sur la Bbox le 2026-12-17) et la page
+Synchronisation dit que Replaybox n'est pas encore configurée chez Google.
+
+1. Dans le projet « Replaybox », ouvre « API et services » > « Bibliothèque ».
+2. Cherche **Google Drive API**, ouvre-la et clique **Activer**.
+3. Vérifie dans « API et services » > « API et services activés » qu'elle y figure. Une activation
+   toute fraîche peut mettre quelques minutes à prendre effet.
+
+## 3. Écran de consentement (Google Auth Platform)
 
 1. Ouvre « Google Auth Platform » (ou « Écran de consentement OAuth ») et configure-le.
 2. **Branding** : nom « Replaybox », ton adresse e-mail d'assistance et de contact. Pas de logo : un
@@ -45,7 +55,7 @@ application is not registered to use OAuth2.0 »).
 5. Si la console demande une page d'accueil ou une page de politique de confidentialité, note-le : je
    rédigerai la page pour GitHub Pages dans la première PR de la Synchro.
 
-## 3. Identifiants OAuth
+## 4. Identifiants OAuth
 
 Crée deux clients dans « Clients » (ou « Identifiants » > « Créer des identifiants » > « ID client
 OAuth ») :
@@ -68,16 +78,16 @@ OAuth ») :
 
    Les clients à l'ancienne clé sont ceux qui servent aujourd'hui (voir plus haut) : le SHA-1 de
    release seul ne suffit pas. Ceux à la clé de release restent pour le jour où Play services lirait
-   le signataire courant. Sans client correspondant, la page Synchronisation affiche « Google ne
-   reconnaît pas cette version de Replaybox » (`NOT_REGISTERED`).
+   le signataire courant. Sans client correspondant, la page Synchronisation affiche « Replaybox n'est pas encore
+   configurée chez Google » (`SETUP`).
 
-## 4. Passage « En production »
+## 5. Passage « En production »
 
 Dans « Audience », clique **Publier l'application** pour passer de « Test » à « En production ». En
 mode Test, les jetons expirent au bout de 7 jours et la Synchro se déconnecterait chaque semaine
 (ADR 0003). Avec le seul scope non sensible, la publication se fait sans revue.
 
-## 5. Vérification des développeurs Android
+## 6. Vérification des développeurs Android
 
 1. Crée un compte « distribution limitée » (gratuit) sur la console de vérification des
    développeurs Android : validation en deux étapes et profil de paiement Google, sans pièce
@@ -90,4 +100,4 @@ L'obligation s'applique en 2027. Cette étape ne bloque ni 1.1.0 ni 1.1.1.
 
 ## Quand c'est fait
 
-Dis-le dans l'issue #70 ou à Claude : la Synchro (1.1.1) démarre dès que les étapes 1 à 4 sont faites.
+Dis-le dans l'issue #70 ou à Claude : la Synchro (1.1.1) démarre dès que les étapes 1 à 5 sont faites.

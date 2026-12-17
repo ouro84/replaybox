@@ -253,6 +253,9 @@ internal object DriveApi {
 
     private const val DRIVE_FULL_REASON = "storageQuotaExceeded"
 
+    /** Reasons of a 403 that mean the Cloud project isn't set up: the Drive API is off. */
+    private val SETUP_REASONS = setOf("accessNotConfigured", "SERVICE_DISABLED")
+
     fun listRequest(token: AccessToken, fileName: String, pageToken: String? = null): Request = get(
         token,
         FILES_URL.toHttpUrl().newBuilder()
@@ -341,6 +344,7 @@ internal object DriveApi {
         val failure = when {
             answer.code == 401 -> GoogleFailure.NEEDS_SIGN_IN
             answer.code == 403 && DRIVE_FULL_REASON in reasons -> GoogleFailure.DRIVE_FULL
+            answer.code == 403 && reasons.any { it in SETUP_REASONS } -> GoogleFailure.SETUP
             answer.code == 403 && reasons.any { it in RETRY_REASONS } -> GoogleFailure.RETRY_LATER
             answer.code == 403 && reasons.any { it in SIGN_IN_REASONS } -> GoogleFailure.NEEDS_SIGN_IN
             answer.code == 404 -> GoogleFailure.NOT_FOUND
@@ -352,10 +356,12 @@ internal object DriveApi {
         return GoogleResult.Err(failure, "$step: HTTP ${answer.code}$detail")
     }
 
-    private fun reasons(answer: HttpAnswer): List<String> =
-        ((GoogleJson.parseObject(answer.body)?.get("error") as? JsonObject)?.get("errors") as? JsonArray)
-            ?.mapNotNull { GoogleJson.str(it as? JsonObject, "reason") }
-            .orEmpty()
+    /** `error.errors[].reason`, plus `error.details[].reason` (an `ErrorInfo`, e.g. `SERVICE_DISABLED`). */
+    private fun reasons(answer: HttpAnswer): List<String> {
+        val error = GoogleJson.parseObject(answer.body)?.get("error") as? JsonObject ?: return emptyList()
+        fun of(key: String) = (error[key] as? JsonArray)?.mapNotNull { GoogleJson.str(it as? JsonObject, "reason") }.orEmpty()
+        return of("errors") + of("details")
+    }
 
     private fun toFile(obj: JsonObject): DriveFile? {
         val id = GoogleJson.str(obj, "id")?.takeIf { it.isNotEmpty() } ?: return null

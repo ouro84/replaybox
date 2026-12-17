@@ -236,7 +236,7 @@
     <string name="sync_problem_too_new">Une version plus récente de Replaybox a écrit ces données. Mets à jour Replaybox depuis « À propos ».</string>
     <string name="sync_problem_unreadable">Les données synchronisées sont illisibles. Efface-les, puis synchronise pour repartir de cet appareil.</string>
     <string name="sync_problem_clock">La date ou l’heure de cet appareil semble fausse. Corrige-la dans les réglages, puis synchronise à nouveau.</string>
-    <string name="sync_not_registered">Google ne reconnaît pas cette version de Replaybox. Le souci vient de la configuration de l’appli, pas de ton compte.</string>
+    <string name="sync_setup">Replaybox n’est pas encore configurée chez Google. Le souci vient de l’appli, pas de ton compte.</string>
     <string name="sync_signin_cancelled">Connexion annulée.</string>
     <string name="sync_signin_offline">Pas de réseau. Vérifie la connexion, puis réessaie.</string>
     <string name="sync_signin_failed">Google a refusé la connexion. Réessaie plus tard.</string>

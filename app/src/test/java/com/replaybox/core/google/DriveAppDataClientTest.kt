@@ -283,4 +283,15 @@ class DriveAppDataClientTest {
         assertThat(err.message).contains("userRateLimitExceeded")
         assertThat(err.message).doesNotContain("token-1")
     }
+
+    @Test
+    fun `the Drive API off in the Cloud project is a SETUP problem, not a retry`() = runTest {
+        // Seen on the Bbox, 2026-12-17: files.list answered 403 accessNotConfigured.
+        http.enqueue(403, "google_drive_error_access_not_configured.json")
+        assertThat(failureOf(drive.find())).isEqualTo(GoogleFailure.SETUP)
+
+        // The newer error shape names it in an ErrorInfo detail.
+        http.enqueue(403, "google_drive_error_service_disabled.json")
+        assertThat(failureOf(drive.find())).isEqualTo(GoogleFailure.SETUP)
+    }
 }

@@ -63,9 +63,9 @@ class SyncUiTest {
         assertThat(SyncUi.signInNotice(GoogleResult.Err(GoogleFailure.OFFLINE, "x"))!!.text).isEqualTo(R.string.sync_signin_offline)
         assertThat(SyncUi.signInNotice(GoogleResult.Err(GoogleFailure.SERVICE, "x"))!!.text).isEqualTo(R.string.sync_signin_failed)
         // A build Google doesn't know (signing SHA-1 without a client): said apart, it's not the account.
-        assertThat(SyncUi.signInNotice(GoogleResult.Err(GoogleFailure.NOT_REGISTERED, "x")))
-            .isEqualTo(SyncNotice(R.string.sync_not_registered, error = true))
-        assertThat(SyncUi.problemText(SyncProblem.NOT_REGISTERED)).isEqualTo(R.string.sync_not_registered)
+        assertThat(SyncUi.signInNotice(GoogleResult.Err(GoogleFailure.SETUP, "x")))
+            .isEqualTo(SyncNotice(R.string.sync_setup, error = true))
+        assertThat(SyncUi.problemText(SyncProblem.SETUP)).isEqualTo(R.string.sync_setup)
         assertThat(SyncUi.clearNotice(GoogleResult.Ok(1))).isNull()
         assertThat(SyncUi.clearNotice(GoogleResult.Err(GoogleFailure.OFFLINE, "x"))!!.text).isEqualTo(R.string.sync_clear_failed_offline)
         assertThat(SyncUi.clearNotice(GoogleResult.Err(GoogleFailure.RETRY_LATER, "x"))!!.text).isEqualTo(R.string.sync_clear_failed)

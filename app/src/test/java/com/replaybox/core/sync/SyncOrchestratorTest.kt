@@ -857,4 +857,17 @@ class SyncOrchestratorTest {
         assertThat(drive.count("find")).isEqualTo(1)
         finish()
     }
+
+    @Test
+    fun `a setup problem is shown and not retried every 30 s`() = runTest {
+        drive.failNext("find", GoogleFailure.SETUP)
+        val sync = orchestrator()
+
+        sync.request(SyncTrigger.FOREGROUND)
+        advanceUntilIdle()
+
+        assertThat(sync.state.value.problem).isEqualTo(SyncProblem.SETUP)
+        assertThat(drive.count("find")).isEqualTo(1)
+        finish()
+    }
 }

@@ -9,9 +9,9 @@ class PickerStatusTest {
     @Test
     fun `a build Google doesn't know is told apart from the account`() {
         // DEVELOPER_ERROR (10): no Android OAuth client for the package and signing SHA-1.
-        assertThat(PickerStatus.failure(10, null)).isEqualTo(GoogleFailure.NOT_REGISTERED)
+        assertThat(PickerStatus.failure(10, null)).isEqualTo(GoogleFailure.SETUP)
         // The same cause under another code (INTERNAL_ERROR here), named in the message.
-        assertThat(PickerStatus.failure(8, "8: UNREGISTERED_ON_API_CONSOLE")).isEqualTo(GoogleFailure.NOT_REGISTERED)
+        assertThat(PickerStatus.failure(8, "8: UNREGISTERED_ON_API_CONSOLE")).isEqualTo(GoogleFailure.SETUP)
         assertThat(PickerStatus.failure(8, "8: internal error")).isEqualTo(GoogleFailure.SERVICE)
     }
 

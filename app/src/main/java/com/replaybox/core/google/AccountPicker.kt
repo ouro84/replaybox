@@ -70,8 +70,8 @@ internal object PickerStatus {
         // DEVELOPER_ERROR (10), or another code carrying the word (Play services logged it on the
         // Bbox, 2026-12-17; the code the app gets is still to read): no client for the build's
         // SHA-1, the legacy one under key rotation. See docs/setup/google-sync.md.
-        statusCode == CommonStatusCodes.DEVELOPER_ERROR -> GoogleFailure.NOT_REGISTERED
-        message?.contains(UNREGISTERED) == true -> GoogleFailure.NOT_REGISTERED
+        statusCode == CommonStatusCodes.DEVELOPER_ERROR -> GoogleFailure.SETUP
+        message?.contains(UNREGISTERED) == true -> GoogleFailure.SETUP
         statusCode == CommonStatusCodes.NETWORK_ERROR -> GoogleFailure.OFFLINE
         statusCode == CommonStatusCodes.CANCELED -> GoogleFailure.DENIED
         statusCode == CommonStatusCodes.SIGN_IN_REQUIRED -> GoogleFailure.NEEDS_SIGN_IN
