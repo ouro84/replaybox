@@ -1,0 +1,30 @@
+{
+  "generatedAt": "2026-12-19T07:23:28Z",
+  "runUrl": "https://github.com/ouro84/replaybox/actions/runs/50459394049",
+  "providers": [
+    {
+      "provider": "tf1",
+      "label": "TF1+ — Le 20h (anonyme)",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-19T07:23:15Z"
+    },
+    {
+      "provider": "francetv",
+      "label": "France TV — france-2 (anonyme)",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-19T07:23:18Z"
+    },
+    {
+      "provider": "m6",
+      "label": "M6+ (anonyme)",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-19T07:23:26Z"
+    }
+  ]
+}
