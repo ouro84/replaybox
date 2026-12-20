@@ -64,7 +64,7 @@ Ensuite l'app se met à jour toute seule. À chaque lancement, elle regarde s'il
 
 Depuis 1.1.2, l'app s'appelle `io.github.ouro84.replaybox` pour Android, au lieu de `com.replaybox`. Android la voit comme une autre app et l'installe à côté de l'ancienne. Dès que la nouvelle est installée, l'ancienne n'affiche plus que « Replaybox a déménagé », avec un bouton pour la désinstaller. Ouvre la nouvelle avant : à son premier lancement, elle reprend tout de l'ancienne, sur l'appareil même (Profils, Progression, épingles, réglages et comptes TF1+ et M6+). Seule la Synchro est à reconnecter, dans Paramètres > Synchronisation.
 
-L'ancienne doit être en 1.1.1 ou plus pour passer ses données. Si elle est plus ancienne, installe d'abord par-dessus le fichier `replaybox-1.1.1-release.apk` de la [version 1.1.1](https://github.com/ouro84/replaybox/releases/tag/v1.1.1), puis relance la nouvelle.
+L'ancienne doit être en 1.1.1 ou plus pour passer ses données. Si elle est plus ancienne, la nouvelle s'en charge : son accueil affiche « Pour tout reprendre ici : » et un bouton « Mettre à jour l'ancienne Replaybox · Installer ». Appuie dessus et accepte la mise à jour : la nouvelle reprend tout aussitôt et redémarre. Si le bouton n'apparaît pas (pas de réseau, par exemple), installe à la main par-dessus l'ancienne le fichier `replaybox-1.1.1-release.apk` de la [version 1.1.1](https://github.com/ouro84/replaybox/releases/tag/v1.1.1), puis rouvre la nouvelle.
 
 ### Avec un agent IA
 
