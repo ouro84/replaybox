@@ -99,7 +99,23 @@ class GoogleAccount(
         return picker.fromConsentResult(data).andThen { signedIn(picker, it) }
     }
 
-    suspend fun lookUpMissingEmail() {}
+    /**
+     * Reads the e-mail from Drive's `about` when the sign-in could not ([signedIn]: Play services gave
+     * none and `about` failed, e.g. Drive's API still off). Called after a Sync went through: Drive
+     * answers then. Does nothing when signed out, asked to sign in again, or the e-mail is known; a
+     * failure keeps the account signed in without one, the next Sync asks again. The e-mail is never
+     * logged.
+     */
+    suspend fun lookUpMissingEmail() {
+        val current = mutex.withLock { session }
+        if (current == null || current.needsSignIn || current.email != null) return
+        val token = when (val asked = accessToken(null)) {
+            is GoogleResult.Ok -> asked.value
+            is GoogleResult.Err -> return
+        }
+        val email = aboutEmail(token) ?: return
+        saveEmail(current, email)
+    }
 
     /**
      * A valid access token: the cached one until [EXPIRY_MARGIN_MS] before its expiry, else a fresh one
@@ -196,19 +212,29 @@ class GoogleAccount(
         }
         if (!stored) return GoogleResult.Err(GoogleFailure.SERVICE, "sign-in: token store unavailable")
         if (saved.email != null) return GoogleResult.Ok(Unit)
-        val email = when (val about = http.send(DriveApi.aboutRequest(token), "about")) {
+        aboutEmail(token)?.let { saveEmail(saved, it) }
+        return GoogleResult.Ok(Unit)
+    }
+
+    /** The account's e-mail from Drive's `about`, null when Drive did not answer or did not say it. */
+    private suspend fun aboutEmail(token: AccessToken): String? =
+        when (val about = http.send(DriveApi.aboutRequest(token), "about")) {
             is GoogleResult.Ok -> DriveApi.parseAboutEmail(about.value)
             is GoogleResult.Err -> null
-        } ?: return GoogleResult.Ok(Unit)
-        mutex.withLock {
-            if (session === saved) {
-                val withEmail = saved.copy(email = email)
-                persist { store.save(withEmail) }
-                session = withEmail
-                mutableState.value = stateOf(withEmail)
-            }
         }
-        return GoogleResult.Ok(Unit)
+
+    /**
+     * Saves [email] into [expected], only if it is still the session: a sign-out, a new sign-in or a
+     * withdrawn grant while `about` was asked wins.
+     */
+    private suspend fun saveEmail(expected: StoredGoogleSession, email: String) {
+        mutex.withLock {
+            if (session !== expected) return
+            val withEmail = expected.copy(email = email)
+            persist { store.save(withEmail) }
+            session = withEmail
+            mutableState.value = stateOf(withEmail)
+        }
     }
 
     /** Called under [mutex]: the grant is gone, keep the e-mail for the « reconnect » prompt. */

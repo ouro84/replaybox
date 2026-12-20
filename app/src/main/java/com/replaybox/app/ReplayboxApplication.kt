@@ -304,6 +304,7 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
                 },
                 // Moved to the new package: the old app shows the Moved screen and stays out of the Synchro.
                 retired = { movedToNewPackage() },
+                lookUpMissingEmail = { googleAccount.lookUpMissingEmail() },
                 log = { Log.i("Sync", it) },
             )
         }

@@ -110,6 +110,8 @@ interface SyncStatusStore {
  * - Offline or Google busy: backoff from [FIRST_BACKOFF_MS] doubling to [MAX_BACKOFF_MS]; local
  *   writes are in Room already, the next Sync sends them. Never an upload after
  *   [SyncOutcome.RemoteTooNew], [SyncOutcome.RemoteUnreadable] or [SyncOutcome.ClockSuspect].
+ * - A Sync that went through on an account signed in without an e-mail (Drive's `about` failed at
+ *   sign-in) calls [lookUpMissingEmail], so Paramètres > Synchronisation shows it without a reconnect.
  * - A sign-out cancels the running Sync (a merge is one Room transaction: applied whole or not
  *   at all) and no Drive write starts once signed out.
  *
@@ -130,6 +132,10 @@ class SyncOrchestrator(
      * package (SPEC « Transfert local »), which owns the Synchro from then on. Read off the main thread.
      */
     private val retired: () -> Boolean = { false },
+    /**
+     * Reads the account's e-mail when the sign-in could not
+     * ([com.replaybox.core.google.GoogleAccount.lookUpMissingEmail]).
+     */
     private val lookUpMissingEmail: suspend () -> Unit = {},
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val log: (String) -> Unit = {},
@@ -397,6 +403,16 @@ class SyncOrchestrator(
                     staleRuns > 0
                 }
                 if (again) request(SyncTrigger.STALE)
+                // Drive answers now: read the e-mail the sign-in could not (its `about` failed).
+                if ((accountFlow.value as? GoogleAccountState.SignedIn)?.let { it.email == null } == true) {
+                    try {
+                        lookUpMissingEmail()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        log("sync: e-mail lookup failed (${e::class.java.simpleName})")
+                    }
+                }
             }
             is Pass.Failed -> {
                 synchronized(this) {
