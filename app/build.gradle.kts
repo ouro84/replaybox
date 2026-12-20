@@ -21,11 +21,16 @@ val replayboxVersionCode: Int = replayboxVersionName.split(".").let { parts ->
 // part of the unit test suite (AGENTS.md: zero network in unit tests).
 val healthCheck: Boolean = providers.gradleProperty("healthCheck").isPresent
 
-// Package of the build (SPEC « Transfert local »): com.replaybox today; a later release moves to
-// io.github.ouro84.replaybox, which -Preplaybox.applicationId=io.github.ouro84.replaybox builds for
-// tests. The namespace (R, BuildConfig, code) stays com.replaybox either way.
+// Package of the build (SPEC « Transfert local »): io.github.ouro84.replaybox from 1.1.2 on.
+// -Preplaybox.applicationId=com.replaybox still builds the old package, frozen at 1.1.1 on devices,
+// with the handoff export side: for an emergency patch of the old app only. The namespace (R,
+// BuildConfig, code) stays com.replaybox either way.
 val legacyApplicationId = "com.replaybox"
-val replayboxApplicationId: String = providers.gradleProperty("replaybox.applicationId").orNull ?: legacyApplicationId
+val newApplicationId = "io.github.ouro84.replaybox"
+val replayboxApplicationId: String = providers.gradleProperty("replaybox.applicationId").orNull ?: newApplicationId
+require(replayboxApplicationId == newApplicationId || replayboxApplicationId == legacyApplicationId) {
+    "replaybox.applicationId must be $newApplicationId (default) or $legacyApplicationId, got $replayboxApplicationId"
+}
 
 android {
     namespace = "com.replaybox"

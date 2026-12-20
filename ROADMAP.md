@@ -266,6 +266,25 @@ compte Android Developer Console (pas-à-pas dans `docs/setup/google-sync.md`).
 **Critère** : un Épisode commencé sur la box reprend à la bonne position sur le Pixel, et inversement,
 dans deux Profils distincts qui ne se mélangent pas.
 
+## Bascule vers io.github.ouro84.replaybox (1.1.2)
+
+Grilling du 2026-12-17. À partir de 1.1.2, les APK publiés sont `io.github.ouro84.replaybox`.
+L'auto-update de `com.replaybox` 1.1.1 télécharge le `-release.apk` de 1.1.2, qu'Android installe à
+côté de l'ancienne app. Dès que la nouvelle est installée, l'ancienne n'affiche plus que « Replaybox
+a déménagé » et se désinstalle depuis cet écran ; la nouvelle reprend tout à son premier lancement
+(transfert local). Le code du transfert
+reste dans l'app jusqu'à 2.0 (SPEC « Transfert local »).
+
+- [ ] Release de bascule : build par défaut `io.github.ouro84.replaybox`, contrôle du package dans
+  `release.ps1`
+- [ ] Ancienne → nouvelle par l'auto-update (transfert local et « Replaybox a déménagé » vérifiés sur
+  la box et le Pixel)
+- [ ] Repli dans la nouvelle pour une ancienne app d'avant 1.1.1 (proposer sa mise à jour en 1.1.1)
+- [ ] Note « Reconnecte la Synchro » après le transfert
+
+**Critère** : sur la box et le Pixel, la nouvelle app garde les comptes TF1+ et M6+, les Profils et la
+Progression, la Synchro repart sur le nouveau package, et l'ancienne se désinstalle depuis la télé.
+
 ## Arte et Direct (1.2.0)
 
 Issue #89, grilling du 2026-12-15. Après la Synchro (1.1.1). Promesse : zéro pub ajoutée au replay ;

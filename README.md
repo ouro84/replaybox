@@ -60,6 +60,12 @@ Il te faut un appareil Android 8.0 ou plus récent, TV, téléphone ou tablette 
 
 Ensuite l'app se met à jour toute seule. À chaque lancement, elle regarde s'il existe une version plus récente et la télécharge. Un bandeau « Mise à jour X.Y.Z prête » apparaît alors en haut de l'accueil, avec un bouton « Installer ». La première fois, Android te demande d'autoriser Replaybox à installer des applications : accepte, relance l'app (Android la ferme à ce moment-là) et appuie à nouveau sur « Installer ».
 
+### Si tu avais déjà Replaybox avant 1.1.2
+
+Depuis 1.1.2, l'app s'appelle `io.github.ouro84.replaybox` pour Android, au lieu de `com.replaybox`. Android la voit comme une autre app et l'installe à côté de l'ancienne. Dès que la nouvelle est installée, l'ancienne n'affiche plus que « Replaybox a déménagé », avec un bouton pour la désinstaller. Ouvre la nouvelle avant : à son premier lancement, elle reprend tout de l'ancienne, sur l'appareil même (Profils, Progression, épingles, réglages et comptes TF1+ et M6+). Seule la Synchro est à reconnecter, dans Paramètres > Synchronisation.
+
+L'ancienne doit être en 1.1.1 ou plus pour passer ses données. Si elle est plus ancienne, installe d'abord par-dessus le fichier `replaybox-1.1.1-release.apk` de la [version 1.1.1](https://github.com/ouro84/replaybox/releases/tag/v1.1.1), puis relance la nouvelle.
+
 ### Avec un agent IA
 
 Si tu as un agent de code sur ton ordinateur (Claude Code, Codex, Gemini CLI...), il peut faire l'installation sur ta TV à ta place avec adb. Il ne peut pas toucher la TV, donc cette partie-là est pour toi. Sur un téléphone, l'installation à la main va plus vite.
@@ -86,7 +92,7 @@ Installe l'application Android TV Replaybox sur ma TV.
   https://api.github.com/repos/ouro84/replaybox/releases/latest
   Télécharge l'asset dont le nom finit par "-release.apk".
 - Installe-le : adb install -r <fichier téléchargé>
-- Lance l'app : adb shell monkey -p com.replaybox -c android.intent.category.LEANBACK_LAUNCHER 1
+- Lance l'app : adb shell monkey -p io.github.ouro84.replaybox -c android.intent.category.LEANBACK_LAUNCHER 1
 - Ne modifie rien d'autre sur la TV.
 ```
 

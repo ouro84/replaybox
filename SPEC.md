@@ -583,7 +583,8 @@ Implémentation (`app.update`) :
   vérifiée contre `size`, réutilisé s'il est déjà complet) → état `Ready`.
 - « Notification » = **bandeau in-app** en tête de la Home (« Mise à jour X.Y.Z prête » +
   « Installer ») : les launchers TV n'affichent pas les notifications système. L'intent
-  d'installation (`ACTION_VIEW` sur un `content://` du `FileProvider` `com.replaybox.updates`)
+  d'installation (`ACTION_VIEW` sur un `content://` du `FileProvider` `<applicationId>.updates` :
+  `io.github.ouro84.replaybox.updates` depuis 1.1.2, `com.replaybox.updates` avant)
   ne part **que** sur appui. Si « sources inconnues » n'est pas encore accordé à Replaybox,
   l'appui ouvre d'abord `ACTION_MANAGE_UNKNOWN_APP_SOURCES` ; l'utilisateur ré-appuie ensuite.
 - Mesuré sur la Bbox (06/11) : l'écran système est `com.android.tv.settings/…ExternalSourcesActivity`
@@ -788,6 +789,17 @@ stade — décision du 06/11) : tests + `assembleDebug assembleRelease`, tag ann
 Release avec deux assets `replaybox-X.Y.Z-release.apk` (celui que l'auto-update télécharge) et
 `replaybox-X.Y.Z-debug.apk`. `-DryRun` construit sans taguer ni publier.
 
+Depuis 1.1.2, les deux APK sont NOUVEAU (`io.github.ouro84.replaybox`, « Transfert local ») :
+l'auto-update d'ANCIEN 1.1.1 prend le `-release.apk` de `releases/latest`, qu'Android installe à côté
+d'ANCIEN. Après le build, `release.ps1` lit le package et la `versionName` de chaque APK
+(`aapt2 dump badging`, build-tools 33.0.0) et échoue si ce n'est pas `io.github.ouro84.replaybox`
+X.Y.Z ; `-LegacyPackage` construit et attend `com.replaybox`, pour un correctif d'urgence d'ANCIEN
+seulement. Une telle release sort quand même en `--latest`, la seule que lit l'auto-update d'ANCIEN :
+les deux apps la voient. L'auto-update de NOUVEAU écarte un APK dont le package n'est pas le sien,
+mais une release ANCIEN doit être suivie aussitôt d'une release NOUVEAU de version supérieure ; le
+script l'affiche en rouge. `-NotesFile <fichier>` met le texte du fichier en tête des notes générées depuis les PR
+(`gh release create --notes-file <fichier> --generate-notes`) ; sans lui, notes générées seules.
+
 Signature (depuis 1.1.0) : clé de release avec rotation APK Signature Scheme v3 depuis la clé debug
 qui signait jusqu'à 1.0.1, pour que les appareils installés se mettent à jour sans désinstaller. Le
 kit vit hors du repo, dans `%USERPROFILE%\.replaybox\signing\` : `replaybox-release.jks` (alias
@@ -809,7 +821,7 @@ valides, lineage à deux certificats) avant de taguer.
 
 ## Transfert local (1.1.1)
 
-Une release à venir change l'applicationId de `com.replaybox` (ANCIEN) en `io.github.ouro84.replaybox`
+La release 1.1.2 change l'applicationId de `com.replaybox` (ANCIEN) en `io.github.ouro84.replaybox`
 (NOUVEAU) : `com.replaybox` est enregistré par quelqu'un d'autre dans la vérification des
 développeurs Android. Le namespace (code, `R`, `BuildConfig`) reste `com.replaybox`. Pour Android,
 c'est une autre app : stockage vide, aucun accès au Keystore de l'ancienne. Le transfert local, livré
@@ -817,8 +829,10 @@ dans ANCIEN 1.1.1, lui passe tout sur l'appareil même, sans Google Drive (déci
 identifiants des diffuseurs ne quittent jamais l'appareil). Tous les appareils passent donc par
 1.1.1 ou plus avant d'installer NOUVEAU. La Synchro n'y joue aucun rôle.
 
-**Build.** `-Preplaybox.applicationId=io.github.ouro84.replaybox` construit NOUVEAU (par défaut
-`com.replaybox`). Ce qui dépend du package suit `${applicationId}` : l'autorité du FileProvider des
+**Build.** Depuis 1.1.2, le build par défaut est NOUVEAU. `-Preplaybox.applicationId=com.replaybox`
+construit encore ANCIEN, côté export compris, pour un correctif d'urgence seulement ; toute autre
+valeur est refusée. L'export, l'écran « Replaybox a déménagé » et l'import restent dans le code
+jusqu'à 2.0. Ce qui dépend du package suit `${applicationId}` : l'autorité du FileProvider des
 mises à jour (`${applicationId}.updates`, `UpdateInstaller.authority(context)`). Base Room, prefs et
 fichiers chiffrés ont des noms privés à l'app, inchangés. Chaque `assemble` vérifie le manifeste
 fusionné (tâche `check<Variante>HandoffManifest`) : ANCIEN définit HANDOFF en `signature` et déclare
