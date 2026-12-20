@@ -21,7 +21,10 @@
   From 1.1.2 on, releases ship io.github.ouro84.replaybox (SPEC.md "Transfert
   local"). -LegacyPackage builds com.replaybox instead
   (-Preplaybox.applicationId=com.replaybox): for an emergency patch of the old
-  app only.
+  app only. It is still published as the latest release, the only one the old
+  app's updater reads, so both apps see it: the new app's updater discards an
+  APK whose package is not its own, but a legacy release must be followed right
+  away by a new-package release with a higher version.
 
   Both APKs are signed with the release key and its lineage from the signing
   kit (%USERPROFILE%\.replaybox\signing, scripts/create-signing-key.ps1,
@@ -31,7 +34,7 @@
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -DryRun
   powershell -ExecutionPolicy Bypass -File scripts\release.ps1
-  powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -NotesFile notes.md
+  powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -NotesFile docs\superpowers\plans\2026-12-17-release-notes-1.1.2.md
 #>
 param(
     [switch]$DryRun,
@@ -41,12 +44,20 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-Set-Location $root
 
 function Fail([string]$message) {
     Write-Host "release: $message" -ForegroundColor Red
     exit 1
 }
+
+# Resolved against the caller's directory, before moving to the repo root. A notes file kept
+# untracked inside the repo fails the clean-tree check below: commit it or keep it outside.
+if ($NotesFile) {
+    if (-not (Test-Path -LiteralPath $NotesFile -PathType Leaf)) { Fail "notes file not found: $NotesFile" }
+    $NotesFile = (Resolve-Path -LiteralPath $NotesFile).Path
+}
+
+Set-Location $root
 
 if (-not $env:JAVA_HOME) {
     $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jre'
@@ -61,10 +72,9 @@ Write-Host "release: version $version (tag $tag)"
 
 $expectedPackage = if ($LegacyPackage) { 'com.replaybox' } else { 'io.github.ouro84.replaybox' }
 Write-Host "release: package $expectedPackage"
-
-if ($NotesFile) {
-    if (-not (Test-Path -PathType Leaf $NotesFile)) { Fail "notes file not found: $NotesFile" }
-    $NotesFile = (Resolve-Path $NotesFile).Path
+if ($LegacyPackage) {
+    Write-Host ('release: WARNING -LegacyPackage: this com.replaybox release becomes the latest release for both apps. ' +
+        'Publish a new-package (io.github.ouro84.replaybox) release with a higher version right after it.') -ForegroundColor Red
 }
 
 if (-not $DryRun) {

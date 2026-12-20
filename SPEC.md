@@ -794,7 +794,10 @@ l'auto-update d'ANCIEN 1.1.1 prend le `-release.apk` de `releases/latest`, qu'An
 d'ANCIEN. Après le build, `release.ps1` lit le package et la `versionName` de chaque APK
 (`aapt2 dump badging`, build-tools 33.0.0) et échoue si ce n'est pas `io.github.ouro84.replaybox`
 X.Y.Z ; `-LegacyPackage` construit et attend `com.replaybox`, pour un correctif d'urgence d'ANCIEN
-seulement. `-NotesFile <fichier>` met le texte du fichier en tête des notes générées depuis les PR
+seulement. Une telle release sort quand même en `--latest`, la seule que lit l'auto-update d'ANCIEN :
+les deux apps la voient. L'auto-update de NOUVEAU écarte un APK dont le package n'est pas le sien,
+mais une release ANCIEN doit être suivie aussitôt d'une release NOUVEAU de version supérieure ; le
+script l'affiche en rouge. `-NotesFile <fichier>` met le texte du fichier en tête des notes générées depuis les PR
 (`gh release create --notes-file <fichier> --generate-notes`) ; sans lui, notes générées seules.
 
 Signature (depuis 1.1.0) : clé de release avec rotation APK Signature Scheme v3 depuis la clé debug
