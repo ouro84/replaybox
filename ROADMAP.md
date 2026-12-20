@@ -270,8 +270,9 @@ dans deux Profils distincts qui ne se mélangent pas.
 
 Grilling du 2026-12-17. À partir de 1.1.2, les APK publiés sont `io.github.ouro84.replaybox`.
 L'auto-update de `com.replaybox` 1.1.1 télécharge le `-release.apk` de 1.1.2, qu'Android installe à
-côté de l'ancienne app. La nouvelle reprend tout au premier lancement (transfert local) ; l'ancienne
-n'affiche plus que « Replaybox a déménagé » et se désinstalle depuis cet écran. Le code du transfert
+côté de l'ancienne app. Dès que la nouvelle est installée, l'ancienne n'affiche plus que « Replaybox
+a déménagé » et se désinstalle depuis cet écran ; la nouvelle reprend tout à son premier lancement
+(transfert local). Le code du transfert
 reste dans l'app jusqu'à 2.0 (SPEC « Transfert local »).
 
 - [ ] Release de bascule : build par défaut `io.github.ouro84.replaybox`, contrôle du package dans

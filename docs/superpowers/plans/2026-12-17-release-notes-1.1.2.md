@@ -4,7 +4,7 @@
 
 Quand tu appuies sur « Installer » dans le bandeau « Mise à jour 1.1.2 prête », Android te propose d'installer une nouvelle app, pas de mettre à jour l'actuelle. Accepte : la nouvelle Replaybox se place à côté de l'ancienne.
 
-Ouvre ensuite la nouvelle. Elle récupère sur l'appareil tout ce que contenait l'ancienne : Profils, Progression, épingles, réglages et comptes TF1+ et M6+. L'ancienne n'affiche plus que « Replaybox a déménagé », avec un bouton « Désinstaller celle-ci » pour la retirer quand tu veux, sans rien perdre.
+Ouvre ensuite la nouvelle. Elle récupère sur l'appareil tout ce que contenait l'ancienne : Profils, Progression, épingles, réglages et comptes TF1+ et M6+. Dès que la nouvelle est installée, l'ancienne n'affiche plus que « Replaybox a déménagé », avec un bouton « Désinstaller celle-ci » pour la retirer quand tu veux, sans rien perdre.
 
 La Synchro, elle, est à reconnecter dans Paramètres > Synchronisation. Un bandeau te le rappelle sur l'accueil de la nouvelle app. Sur la télé, pense aussi à ajouter la nouvelle Replaybox à tes favoris.
 

@@ -80,8 +80,8 @@ OAuth ») :
    release seul ne suffit pas. Ceux à la clé de release restent pour le jour où Play services lirait
    le signataire courant. Depuis 1.1.2, l'app publiée est `io.github.ouro84.replaybox` : ce sont les
    clients « io » qui servent. Les clients `com.replaybox` servent encore à l'ancienne app 1.1.1 tant
-   qu'un appareil ne l'a pas remplacée par la nouvelle. Sans client correspondant, la page Synchronisation affiche « Replaybox n'est pas encore
-   configurée chez Google » (`SETUP`).
+   qu'un appareil ne l'a pas remplacée par la nouvelle. Sans client correspondant, la page
+   Synchronisation affiche « Replaybox n'est pas encore configurée chez Google » (`SETUP`).
 
 ## 5. Passage « En production »
 
