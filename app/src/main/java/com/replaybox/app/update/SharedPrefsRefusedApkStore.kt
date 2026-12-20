@@ -14,6 +14,7 @@ class SharedPrefsRefusedApkStore(context: Context, private val name: String) : R
             prefs.getLong("${name}_refused_size", -1L) == size
 
     override fun markRefused(version: AppVersion, size: Long) {
+        // apply(): a write lost to a kill costs one more download of that release, no more.
         prefs.edit()
             .putString("${name}_refused_version", version.toString())
             .putLong("${name}_refused_size", size)

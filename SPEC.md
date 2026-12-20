@@ -587,9 +587,10 @@ Implémentation (`app.update`) :
   chaque APK, téléchargé ou réutilisé, est lu par `PackageManager.getPackageArchiveInfo` avant d'être
   proposé. L'updater de l'app n'accepte que son propre package (ANCIEN accepte aussi NOUVEAU : c'est
   ainsi que ses utilisateurs passent) ; une release de secours d'ANCIEN publiée en `latest` n'est donc
-  jamais proposée à NOUVEAU. Refusé ou illisible : supprimé, vérification en échec, et la release
-  (version et taille, prefs `replaybox_update`, une paire de clés par updater) n'est plus jamais
-  téléchargée : sans cela, chaque démarrage de NOUVEAU téléchargerait ~11 Mo pour les refuser. Une
+  jamais proposée à NOUVEAU. Refusé ou illisible : supprimé, vérification en échec. Refusé (lu, mais
+  pas le bon package ou la bonne version) : la release (version et taille, prefs `replaybox_update`,
+  une paire de clés par updater) n'est plus jamais téléchargée ; illisible : rien n'est retenu, la
+  vérification suivante retélécharge (l'updater d'ANCIEN, 10 min après) : sans cela, chaque démarrage de NOUVEAU téléchargerait ~11 Mo pour les refuser. Une
   autre release, ou la même republiée avec une autre taille, est essayée. La signature n'est
   pas vérifiée ici : l'installeur refuse une mise à jour signée autrement que le package installé.
 - Échec de la vérification (réseau, GitHub) : un APK complet déjà sur le disque, plus récent que la

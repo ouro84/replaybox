@@ -74,8 +74,11 @@ class AppUpdater(
     private val source: UpdateSource,
     private val directory: File,
     private val log: (String) -> Unit = {},
-    /** Whether a complete APK may be offered (PackageManager in the app, a fake in tests). */
-    private val accept: (File) -> Boolean = { true },
+    /**
+     * Whether a complete APK may be offered (PackageManager in the app, a fake in tests); null when
+     * it could not be read: the check fails and is tried again, the release is not refused.
+     */
+    private val accept: (File) -> Boolean? = { true },
     /** Monotonic ms for [lastCheckAt]. */
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
     private val refused: RefusedApkStore = RefusedApkStore.InMemory(),
@@ -85,7 +88,7 @@ class AppUpdater(
         source: UpdateSource,
         directory: File,
         log: (String) -> Unit = {},
-        accept: (File) -> Boolean = { true },
+        accept: (File) -> Boolean? = { true },
         refused: RefusedApkStore = RefusedApkStore.InMemory(),
     ) : this({ current }, source, directory, log, accept, refused = refused)
 
@@ -178,10 +181,12 @@ class AppUpdater(
                 partial.delete()
             }
         }
-        if (!accept(apk)) {
-            log("update ${release.version}: not an APK this updater may offer, discarded")
+        val accepted = accept(apk)
+        if (accepted != true) {
+            log("update ${release.version}: ${if (accepted == null) "unreadable" else "not an APK this updater may offer"}, discarded")
             apk.delete()
-            refused.markRefused(release.version, release.apkSize)
+            // Only an APK read and rejected is refused for good; an unreadable one is tried again.
+            if (accepted == false) refused.markRefused(release.version, release.apkSize)
             return null
         }
         log("update ${release.version} ready")
@@ -196,7 +201,7 @@ class AppUpdater(
             .mapNotNull { file -> APK_NAME.matchEntire(file.name)?.let { AppVersion.parse(it.groupValues[1]) }?.let { it to file } }
             .filter { (version, _) -> version > current }
             .sortedByDescending { (version, _) -> version }
-            .firstOrNull { (_, file) -> accept(file) }
+            .firstOrNull { (_, file) -> accept(file) == true }
             ?.let { (version, file) ->
                 log("update $version: offline, the complete APK on disk is offered")
                 UpdateState.Ready(version, file)

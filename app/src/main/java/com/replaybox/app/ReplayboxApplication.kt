@@ -315,7 +315,8 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
             ),
             directory = oldUpdatesDir,
             log = { Log.i("OldAppUpdater", it) },
-            accept = { ApkCheck.oldAppUpdate(ApkCheck.read(instance.packageManager, it)) },
+            // Unreadable (null): the check only fails, retried later; read and rejected: refused.
+            accept = { ApkCheck.read(instance.packageManager, it)?.let(ApkCheck::oldAppUpdate) },
             clock = SystemClock::elapsedRealtime,
             refused = SharedPrefsRefusedApkStore(instance, "old"),
         ).also { updater ->
@@ -391,10 +392,6 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
             }
         }
 
-        /**
-         * A Home opening (MainActivity started from the background or cold, on Home): one of the
-         * three that may show « Reconnecte la Synchro ». New package only.
-         */
         /** `elapsedRealtime` of MainActivity's last stop in this process; null before (a cold start). */
         @Volatile
         private var stoppedAt: Long? = null
@@ -411,6 +408,10 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
          */
         fun startIsOpening(): Boolean = SyncReconnect.isOpening(stoppedAt, SystemClock.elapsedRealtime())
 
+        /**
+         * A Home opening (MainActivity started from the background or cold, on Home): one of the
+         * three that may show « Reconnecte la Synchro ». New package only.
+         */
         fun homeOpened() {
             if (instance.packageName == HandoffPackages.OLD) return
             appScope.launch {
@@ -574,7 +575,7 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
                 log = { Log.i("AppUpdater", it) },
                 // Only this package (com.replaybox also takes the new one): never an emergency
                 // com.replaybox release published as the latest, offered forever to the new package.
-                accept = { ApkCheck.selfUpdate(ApkCheck.read(instance.packageManager, it), instance.packageName) },
+                accept = { ApkCheck.read(instance.packageManager, it)?.let { info -> ApkCheck.selfUpdate(info, instance.packageName) } },
                 // Refused once, never downloaded again at the next starts.
                 refused = SharedPrefsRefusedApkStore(instance, "self"),
             )

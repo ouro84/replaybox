@@ -288,6 +288,21 @@ class AppUpdaterTest {
     }
 
     @Test
+    fun `an unreadable apk fails the check but is not refused - the next check downloads again`() {
+        runBlocking {
+            val store = RefusedApkStore.InMemory()
+            val source = FakeSource(release("v0.3.1"))
+            val updater = AppUpdater(AppVersion(0, 3, 0), source, temp.root, accept = { null }, refused = store)
+            updater.check()
+            assertThat(updater.lastCheck.value).isEqualTo(CheckOutcome.FAILED)
+            assertThat(temp.root.list()!!.toList()).isEmpty()
+            assertThat(store.refused(AppVersion(0, 3, 1), APK_SIZE.toLong())).isFalse()
+            updater.check()
+            assertThat(source.downloads).hasSize(2)
+        }
+    }
+
+    @Test
     fun `a complete apk reused from disk passes the same check`() {
         runBlocking {
             File(temp.root, "replaybox-0.3.1.apk").writeBytes(ByteArray(APK_SIZE))

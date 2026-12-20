@@ -387,6 +387,8 @@ fun HomeScreen(
         withFrameNanos { }
         // Let a bring-into-view the focus started end first: never cut it short.
         snapshotFlow { state.rails.isScrollInProgress }.first { !it }
+        // The viewer moved on meanwhile (DOWN at once): never pull the list back.
+        if (!stillRestored(restored, state.focusedKey)) return@LaunchedEffect
         val info = state.rails.layoutInfo
         val item = info.visibleItemsInfo.firstOrNull { it.key == rail }
         if (railClipped(item?.offset, item?.size, info.viewportStartOffset, info.viewportEndOffset)) {
@@ -732,6 +734,12 @@ private const val RAILS_PIVOT = 0.16f
  * pivot ([pivot]), raised as needed to keep the whole rail ([rail] px) in the [viewport], never above 0.
  */
 internal fun restoredRailTop(pivot: Int, viewport: Int, rail: Int): Int = minOf(pivot, viewport - rail).coerceAtLeast(0)
+
+/**
+ * Whether the focus restored on [restored] is still there ([focusKey], the last focused key): the
+ * restored rail may then be scrolled into view; once the viewer moved, the list stays theirs.
+ */
+internal fun stillRestored(restored: String?, focusKey: String?): Boolean = restored != null && restored == focusKey
 
 /** Whether a rail laid out at [offset] with [size] is cut by the viewport, or not laid out at all (null). */
 internal fun railClipped(offset: Int?, size: Int?, viewportStart: Int, viewportEnd: Int): Boolean =

@@ -506,7 +506,7 @@ Every screen's initial focus, Back target and focus on return, checked on the Bb
 
 | Screen | Initial focus | Back | Focus on return |
 |---|---|---|---|
-| Home | Billboard primary (« Reprendre » / « Lecture »), else the first card | Scrolled down: back to the top; at the top: « Quitter Replaybox ? » | The card or button that opened the next screen; if an edge cut its rail, the rail scrolls fully into view, its top at the list's 16 % pivot or higher to stay whole, once any focus scroll has ended (code) |
+| Home | Billboard primary (« Reprendre » / « Lecture »), else the first card | Scrolled down: back to the top; at the top: « Quitter Replaybox ? » | The card or button that opened the next screen; if an edge cut its rail, the rail scrolls fully into view, its top at the list's 16 % pivot or higher to stay whole, once any focus scroll has ended, and only if the focus is still on that card (code) |
 | Nav rail | Current destination (entering it) | As Home (on Home); elsewhere on mobile, the screen's own Back | — |
 | Genres | First tile (Séries) | Home | The tile that opened the grid |
 | Tout voir | First poster (selected chip when empty) | Genres page (tile) or Home (« Tout voir » card) | The poster, filter and scroll |

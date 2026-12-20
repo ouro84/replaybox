@@ -58,4 +58,12 @@ class HomeRailsTest {
         assertThat(restoredRailTop(pivot = 92, viewport = 576, rail = 520)).isEqualTo(56)
         assertThat(restoredRailTop(pivot = 92, viewport = 576, rail = 700)).isEqualTo(0)
     }
+
+    @Test
+    fun `the restored rail scrolls into view only while the focus is still on the restored card`() {
+        assertThat(stillRestored("genre:SERIES:abc", "genre:SERIES:abc")).isTrue()
+        // DOWN at once: the viewer moved, the list stays theirs.
+        assertThat(stillRestored("genre:SERIES:abc", "genre:DOCS:xyz")).isFalse()
+        assertThat(stillRestored(null, "fav:abc")).isFalse()
+    }
 }
