@@ -621,11 +621,11 @@ class SyncOrchestratorTest {
         runCurrent()
         assertThat(emailLookups).isEqualTo(0)
 
-        lookup = { EmailLookup.Http(403) }
+        lookup = { EmailLookup.Http(403, GoogleFailure.NEEDS_SIGN_IN) }
         sync.request(SyncTrigger.MANUAL)
         advanceUntilIdle()
         assertThat(emailLookups).isEqualTo(1)
-        assertThat(logs).contains("sync: e-mail lookup, HTTP 403")
+        assertThat(logs).contains("sync: e-mail lookup, HTTP 403 (NEEDS_SIGN_IN)")
 
         account.value = GoogleAccountState.SignedIn("a@example.invalid")
         runCurrent()
@@ -777,6 +777,20 @@ class SyncOrchestratorTest {
         account.value = GoogleAccountState.SignedIn("b@example.invalid")
         runCurrent()
         assertThat(sync.state.value.problem).isNull()
+        finish()
+    }
+
+    @Test
+    fun `a skipped e-mail lookup is not logged`() = runTest {
+        account.value = GoogleAccountState.SignedIn(null)
+        val sync = orchestrator()
+        lookup = { EmailLookup.Skipped }
+
+        sync.request(SyncTrigger.FOREGROUND)
+        advanceUntilIdle()
+
+        assertThat(emailLookups).isEqualTo(1)
+        assertThat(logs.filter { it.startsWith("sync: e-mail lookup") }).isEmpty()
         finish()
     }
 

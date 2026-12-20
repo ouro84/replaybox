@@ -307,7 +307,7 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
                 lookUpMissingEmail = { googleAccount.lookUpMissingEmail() },
                 signInCount = { googleAccount.signInCount },
                 // Back from the account picker, the sign-in flow asks for its own Sync.
-                signingIn = { syncSignIn.busy.value },
+                signingIn = { syncSignIn.signingIn },
                 log = { Log.i("Sync", it) },
             )
         }

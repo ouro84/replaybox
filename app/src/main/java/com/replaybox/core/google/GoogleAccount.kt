@@ -70,12 +70,12 @@ sealed class EmailLookup(val final: Boolean) {
     }
 
     /**
-     * Drive answered [code]. Final for a refusal that does not go away by itself (403 and the other
-     * 4xx); not for 401 (token), 408, 429 and 5xx (busy).
+     * Drive answered [code], read as [failure] (`DriveApi.failure`). Final for a 4xx refusal that
+     * does not go away by itself; not for 401 (token), 408, 429, 5xx, and not for a
+     * [GoogleFailure.RETRY_LATER] (a rate-limited 403) or [GoogleFailure.SERVICE] (unexpected) answer.
      */
-    data class Http(val code: Int) :
-        EmailLookup(final = code in 400..499 && code != 401 && code != 408 && code != 429) {
-        override fun toString() = "HTTP $code"
+    data class Http(val code: Int, val failure: GoogleFailure) : EmailLookup(final = isFinal(code, failure)) {
+        override fun toString() = "HTTP $code ($failure)"
     }
 
     /** A 2xx without an e-mail: Drive won't say it for this account. */
@@ -88,6 +88,10 @@ sealed class EmailLookup(val final: Boolean) {
         override fun toString() = "superseded"
     }
 }
+
+private fun isFinal(code: Int, failure: GoogleFailure): Boolean =
+    code in 400..499 && code != 401 && code != 408 && code != 429 &&
+        failure != GoogleFailure.RETRY_LATER && failure != GoogleFailure.SERVICE
 
 /**
  * One Google account per household, scope `drive.appdata` only (ADR 0003), signed in through the Play
@@ -294,7 +298,10 @@ class GoogleAccount(
         when (val about = http.send(DriveApi.aboutRequest(token), "about")) {
             is GoogleResult.Err -> AboutAnswer(null, EmailLookup.Offline)
             is GoogleResult.Ok -> when {
-                !about.value.isSuccessful -> AboutAnswer(null, EmailLookup.Http(about.value.code))
+                !about.value.isSuccessful -> AboutAnswer(
+                    null,
+                    EmailLookup.Http(about.value.code, DriveApi.failure(about.value, "about").failure),
+                )
                 else -> DriveApi.parseAboutEmail(about.value)
                     ?.let { AboutAnswer(it, EmailLookup.Found) }
                     ?: AboutAnswer(null, EmailLookup.NoEmail)

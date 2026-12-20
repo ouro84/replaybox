@@ -173,7 +173,8 @@ class SyncOrchestrator(
      * The [signInCount] whose [SyncTrigger.SIGNED_IN] Sync was asked: a second one would read and
      * write the same file again a second later. Reset when the account turns signed in or out, and
      * by a [SyncProblem.NEEDS_SIGN_IN] failure (« Se reconnecter » must sync even if the count
-     * stayed).
+     * stayed). With [signInCount] wired both resets are redundant: a safety net kept on purpose,
+     * and what keeps the default count (always 0) correct.
      */
     private var signInAsked: Long? = null
 
@@ -357,14 +358,17 @@ class SyncOrchestrator(
         if (!lookingUp.compareAndSet(false, true)) return
         val job = scope.launch(crashGuard) {
             try {
-                log("sync: e-mail lookup, ${lookUpMissingEmail()}")
+                val outcome = lookUpMissingEmail()
+                if (outcome != EmailLookup.Skipped) log("sync: e-mail lookup, $outcome")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 log("sync: e-mail lookup failed (${e::class.java.simpleName})")
             }
         }
-        // Also when cancelled before it started (its finally would not run).
+        // Also when cancelled before it started (its finally would not run). A lookup cancelled
+        // inside OkHttp's blocking execute() completes only when the call ends (up to ~45 s of
+        // timeouts) and holds the flag until then: harmless, the next Sync looks up again.
         job.invokeOnCompletion { lookingUp.set(false) }
         synchronized(this) { lookupJob = job }
         // A sign-out that landed meanwhile: its watcher may have missed this job.

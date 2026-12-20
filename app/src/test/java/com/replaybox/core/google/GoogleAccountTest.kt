@@ -189,7 +189,7 @@ class GoogleAccountTest {
         account.signIn()
 
         http.enqueue(403, "google_drive_error_insufficient_scopes.json")
-        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Http(403))
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Http(403, GoogleFailure.NEEDS_SIGN_IN))
 
         assertThat(http.requests).hasSize(2)
         assertThat(http.requests.last().url.encodedPath).isEqualTo("/drive/v3/about")
@@ -206,7 +206,7 @@ class GoogleAccountTest {
         account.signIn()
 
         http.enqueue(403, "google_drive_error_insufficient_scopes.json")
-        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Http(403))
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Http(403, GoogleFailure.NEEDS_SIGN_IN))
         assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Skipped)
         assertThat(http.requests).hasSize(2)
 
@@ -221,7 +221,7 @@ class GoogleAccountTest {
     }
 
     @Test
-    fun `offline, a refused token or a busy Drive keep the e-mail lookups going`() = runTest {
+    fun `offline, a refused token, a busy or rate-limited Drive keep the e-mail lookups going`() = runTest {
         val account = account()
         picker.answers += granted("token-1", email = null)
         http.enqueueOffline()
@@ -230,15 +230,17 @@ class GoogleAccountTest {
         http.enqueueOffline()
         assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Offline)
         http.enqueue(401, "google_drive_error_auth.json")
-        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Http(401))
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Http(401, GoogleFailure.NEEDS_SIGN_IN))
         http.enqueue(503)
-        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Http(503))
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Http(503, GoogleFailure.RETRY_LATER))
         http.enqueue(429, "google_drive_error_rate_limit.json")
-        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Http(429))
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Http(429, GoogleFailure.RETRY_LATER))
+        http.enqueue(403, "google_drive_error_rate_limit.json")
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Http(403, GoogleFailure.RETRY_LATER))
         http.enqueue(200, "google_drive_about.json")
         assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Found)
 
-        assertThat(http.requests).hasSize(6)
+        assertThat(http.requests).hasSize(7)
         assertThat(account.state.value).isEqualTo(GoogleAccountState.SignedIn(EMAIL))
     }
 
