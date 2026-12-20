@@ -674,8 +674,11 @@ Non mesuré : rien n'a tourné sur un appareil dans la PR E.
 
 Celui que donne Play services (`toGoogleSignInAccount().email`), sinon
 `GET https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)` — `about.get` accepte le
-scope `drive.appdata` : l'e-mail s'affiche **sans** ajouter `openid email`. Lu une fois à la connexion,
-après l'enregistrement de celle-ci ; en échec, connecté sans e-mail (et sans épinglage du compte).
+scope `drive.appdata` : l'e-mail s'affiche **sans** ajouter `openid email`. Lu à la connexion, après
+l'enregistrement de celle-ci ; en échec (API Drive pas encore activée, hors réseau), connecté sans
+e-mail (et sans épinglage du compte), et `about` est relu après la prochaine Synchro qui aboutit
+(`GoogleAccount.lookUpMissingEmail`), jusqu'à ce qu'il réponde : l'en-tête de Paramètres >
+Synchronisation affiche alors l'e-mail sans reconnexion.
 Documenté, pas encore mesuré (`google_drive_about.json`).
 
 ### Déconnexion
@@ -728,7 +731,7 @@ tourne se regroupent en **une** Synchro de plus.
 | Premier plan | `MainActivity.onStart` : démarrage à froid et chaque retour. La première attend la lecture des Profils (donc le transfert local quand il existe). Sautée si une Synchro a abouti dans ce processus il y a moins d'une minute, sans problème depuis. |
 | Écriture locale | Invalidation Room de `profiles`, `profile_settings`, `progress`, `favorites`, `up_next_dismissals` ; 30 s après la dernière. Sautée sans réseau si le document de l'appareil est celui laissé par la dernière Synchro (les écritures de la Synchro elle-même reviennent par là). |
 | Lecteur | Rien tant qu'une vidéo est censée jouer à l'écran (`playWhenReady`, hors fin de vidéo, entre `ON_START` et `ON_STOP`) : elle écrit la Progression toutes les 5 s. Une pause, la fin, Home, la mise en veille ou la sortie du lecteur : une Synchro complète 2 s plus tard (jamais aussitôt : la dernière écriture de Progression passe d'abord), même sans changement ici, ce qui répare une écriture perdue dans une course entre appareils (Drive n'a pas de précondition d'écriture). |
-| Connexion | Juste après « Se connecter avec Google » ou « Se reconnecter » (première connexion : la fusion n'efface rien). |
+| Connexion | Juste après « Se connecter avec Google » ou « Se reconnecter » (première connexion : la fusion n'efface rien). Demandée deux fois (le compte qui passe connecté, puis la fin du parcours de connexion) : **une** Synchro par connexion. La seconde demande est ignorée tant que la première attend, tourne ou a abouti ; pas après un échec (« Se reconnecter » sur un compte resté connecté synchronise). |
 | Fusion périmée | `Merged.stale` (une écriture locale est arrivée pendant la fusion) : une Synchro 5 s plus tard, 3 fois de suite au plus ; ensuite le déclencheur ordinaire suivant s'en charge. |
 | Manuel | « Synchroniser maintenant ». |
 
