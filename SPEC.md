@@ -989,7 +989,17 @@ pourraient perdre une clé. Au-delà des 15 s, le transfert est abandonné s'il 
   Un ANCIEN déjà en 1.1.1 ou plus, ou de version illisible, n'est jamais touché : aucune requête.
   Une fois l'APK complet, une puce focalisable « Mettre à jour l'ancienne Replaybox » + « Installer »
   apparaît sous la note, réduite à « Pour tout reprendre ici : » ; l'appui passe par
-  `UpdateInstaller.install` : l'installeur système met ANCIEN à jour sur place (mêmes signataires).
+  `UpdateInstaller.installReturning` : l'installeur système met ANCIEN à jour sur place (mêmes
+  signataires), lancé par `MainActivity` avec un résultat (`ACTION_INSTALL_PACKAGE` +
+  `EXTRA_RETURN_RESULT`, URI `content://` lisible, sans nouvelle tâche) : il revient à NOUVEAU
+  (`RESULT_OK` ou `RESULT_CANCELED`) au lieu de finir sur son écran « Ouvrir / Terminé », et ce retour
+  relance le transfert (`rerunHandoffIfDue`, le `onStart` qui suit aussi ; un seul import). Pourquoi :
+  mesuré sur l'émulateur API 34 le 2026-12-21, NOUVEAU au premier plan importe 1,1 s après
+  `install -r` d'ANCIEN, mais NOUVEAU en cache (gelé) ne reçoit jamais `PACKAGE_REPLACED` (diffusion
+  différée indéfiniment, `INFINITE_DEFER state:FRZ`, 107 s) ; et « Ouvrir » mènerait à l'écran
+  « Replaybox a déménagé » d'ANCIEN et à son bouton de désinstallation. Sans activité pour
+  `ACTION_INSTALL_PACKAGE` : le chemin `ACTION_VIEW` habituel (journalisé). L'autorisation « sources
+  inconnues » passe d'abord, comme pour la mise à jour de l'app, qui ne change pas.
   Dès que la note n'est plus `UPDATE_OLD` (ANCIEN à jour, désinstallé, ou transfert fait), le
   téléchargement est supprimé, aussi celui laissé par un processus précédent. Chaque updater ne purge
   que ses propres fichiers, jamais les sous-dossiers.
@@ -1012,9 +1022,10 @@ pourraient perdre une clé. Au-delà des 15 s, le transfert est abandonné s'il 
   ou démarrage, même recréée pendant `RUNNING`. Un rechargement sur place
   devrait atteindre chaque mémoire qui a lu les données vierges (Profils, réglages du Profil,
   Providers et leurs comptes, identifiant d'appareil M6+, caches du catalogue) : le redémarrage les
-  atteint toutes. Reste un risque, du côté d'ANCIEN figé : si le processus de NOUVEAU est mort quand
-  ANCIEN est mis à jour (il l'a lancé, il vit d'ordinaire), et que l'utilisateur ouvre ANCIEN et le
-  désinstalle sans repasser par NOUVEAU, rien n'est importé.
+  atteint toutes. Mise à jour par la puce, l'installeur revient à NOUVEAU : le transfert
+  repart dans le processus, ou au démarrage d'un processus neuf s'il était mort. Reste un risque, du
+  côté d'ANCIEN figé : ANCIEN mis à jour à la main (ou l'installeur quitté par Accueil), puis ouvert et
+  désinstallé sans repasser par NOUVEAU : rien n'est importé.
 - NOUVEAU, après un transfert fait (`imported_at`) : la connexion Google ne passe pas (accordée par
   package), donc tant que la Synchro est déconnectée, l'accueil affiche « Reconnecte la Synchro. /
   Voir Paramètres > Synchronisation. » (`SyncReconnect`, suivi de `SyncOrchestrator.state` après la

@@ -938,11 +938,15 @@ private fun PanelNotices(notices: HomeNotices, modifier: Modifier) {
                 HomeLine.SyncReconnect -> StatusNotice(stringResource(R.string.sync_home_reconnect), twoLines)
                 // Soft Coral like the Paramètres row: the user must act.
                 is HomeLine.Sync -> SyncUi.homeText(line.problem)?.let { StatusNotice(stringResource(it), twoLines, color = Rb.error) }
-                // The system installer updates com.replaybox in place (same signers); the import then runs again.
+                // The system installer updates com.replaybox in place (same signers) and comes back
+                // here with a result, never to com.replaybox; the import then runs again.
                 is HomeLine.OldAppChip -> ActionChip(
                     stringResource(R.string.handoff_old_update_ready),
                     gap,
-                    onClick = { UpdateInstaller.install(context, line.ready.apk) },
+                    onClick = {
+                        (context as? MainActivity)?.installOldApp(line.ready.apk)
+                            ?: UpdateInstaller.install(context, line.ready.apk)
+                    },
                 )
                 is HomeLine.AppUpdateChip -> ActionChip(
                     stringResource(R.string.update_ready, line.ready.version.toString()),

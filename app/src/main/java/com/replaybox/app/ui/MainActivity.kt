@@ -59,6 +59,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.first
 import kotlin.system.exitProcess
+import com.replaybox.app.update.UpdateInstaller
 
 sealed interface Screen {
     object Home : Screen
@@ -111,6 +112,20 @@ class MainActivity : ComponentActivity() {
      */
     private val syncPicker = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         ReplayboxApplication.syncSignIn.complete(result.data)
+    }
+
+    /**
+     * The system installer updating com.replaybox from Home's old-app chip, with a result: back on
+     * this activity whatever the answer, the import runs at once if com.replaybox now exports
+     * (the start that follows asks too; one import runs).
+     */
+    private val oldAppInstall = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        ReplayboxApplication.rerunHandoffIfDue()
+    }
+
+    /** Home's old-app chip: com.replaybox's update, back to this app after the installer. */
+    fun installOldApp(apk: java.io.File) {
+        UpdateInstaller.installReturning(this, apk) { oldAppInstall.launch(it) }
     }
 
     /** Opens the account picker; false when Android refused to start it. */
