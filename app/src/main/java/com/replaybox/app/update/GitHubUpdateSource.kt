@@ -13,7 +13,9 @@ import java.util.concurrent.TimeUnit
 
 /**
  * GitHub Releases over the public REST API, unauthenticated (public repo,
- * 60 requests/h/IP — one per app launch). No token ever lives on the box.
+ * 60 requests/h/IP): one per app launch, plus, in the new package while the handoff waits for
+ * com.replaybox's update, one per process for the v1.1.1 tag (spaced by [OldAppUpdate.RETRY_AFTER_MS]
+ * after a failure). No token ever lives on the box.
  * [releaseUrl] is the latest release, or one release by tag ([releaseByTag]): same JSON shape.
  */
 class GitHubUpdateSource(

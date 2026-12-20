@@ -90,12 +90,29 @@ class SharedPrefsHandoffFlags(context: Context) : HandoffFlags, SyncReconnectSto
         check(prefs.edit().putLong(KEY_IMPORTED_AT, at).commit()) { "done flag not written" }
     }
 
+    // The « Reconnecte la Synchro » marks: apply(), the prefs read them back from memory at once;
+    // a write lost to a crash costs at most one more showing of the notice.
     override fun syncReconnected(): Boolean = prefs.getBoolean(KEY_SYNC_RECONNECTED, false)
 
-    // apply(): the prefs read it back from memory at once; a write lost to a crash costs at most
-    // one more notice, after a sign-out.
     override fun markSyncReconnected() {
         prefs.edit().putBoolean(KEY_SYNC_RECONNECTED, true).apply()
+    }
+
+    override fun oldOutdatedSeen(): Boolean = prefs.getBoolean(KEY_OLD_OUTDATED_SEEN, false)
+
+    override fun markOldOutdatedSeen() {
+        prefs.edit().putBoolean(KEY_OLD_OUTDATED_SEEN, true).apply()
+    }
+
+    override fun reconnectFirstShownAt(): Long? = prefs.getLong(KEY_RECONNECT_FIRST_SHOWN_AT, 0L).takeIf { it > 0 }
+
+    override fun reconnectShownCount(): Int = prefs.getInt(KEY_RECONNECT_SHOWN_COUNT, 0)
+
+    override fun markReconnectShown(at: Long) {
+        prefs.edit()
+            .putLong(KEY_RECONNECT_FIRST_SHOWN_AT, reconnectFirstShownAt() ?: at)
+            .putInt(KEY_RECONNECT_SHOWN_COUNT, reconnectShownCount() + 1)
+            .apply()
     }
 
     private companion object {
@@ -103,6 +120,9 @@ class SharedPrefsHandoffFlags(context: Context) : HandoffFlags, SyncReconnectSto
         const val KEY_PENDING = "pending"
         const val KEY_IMPORTED_AT = "imported_at"
         const val KEY_SYNC_RECONNECTED = "sync_reconnected"
+        const val KEY_OLD_OUTDATED_SEEN = "old_outdated_seen"
+        const val KEY_RECONNECT_FIRST_SHOWN_AT = "sync_reconnect_first_shown_at"
+        const val KEY_RECONNECT_SHOWN_COUNT = "sync_reconnect_shown_count"
     }
 }
 

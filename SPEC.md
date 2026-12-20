@@ -572,7 +572,9 @@ notification → téléchargement APK → intent d'installation. Silencieux si �
 Mesuré le 2026-11-06 (fixture `github_release_latest.json`) : `tag_name` `vX.Y.Z`, `draft`,
 `prerelease`, `assets[]` {`name`, `state` (`uploaded`), `size`, `browser_download_url`}. Le repo
 doit être **public** : en privé, l'API et `browser_download_url` répondent 404 sans token (aucun
-token ne vit sur la box). Appel non authentifié (60 req/h/IP), un seul par lancement d'Activity.
+token ne vit sur la box). Appel non authentifié (60 req/h/IP), un seul par lancement d'Activity ;
+dans NOUVEAU, tant que le transfert attend la mise à jour d'ANCIEN, un second par processus pour le
+tag v1.1.1 (espacé de 10 min après un échec, « Transfert local »).
 
 Implémentation (`app.update`) :
 - Asset retenu : celui qui finit par `-release.apk` et `state == uploaded` ; release ignorée si
@@ -581,6 +583,17 @@ Implémentation (`app.update`) :
   téléchargés précédemment sont purgés. Toute erreur est silencieuse (log `AppUpdater`).
 - Plus récente : téléchargement dans `cacheDir/updates/replaybox-X.Y.Z.apk` (via `.part`, taille
   vérifiée contre `size`, réutilisé s'il est déjà complet) → état `Ready`.
+- Contrôle du package (`ApkCheck`, derrière la fonction `accept` de l'`AppUpdater` : tests purs) :
+  chaque APK, téléchargé ou réutilisé, est lu par `PackageManager.getPackageArchiveInfo` avant d'être
+  proposé. L'updater de l'app n'accepte que son propre package (ANCIEN accepte aussi NOUVEAU : c'est
+  ainsi que ses utilisateurs passent) ; une release de secours d'ANCIEN publiée en `latest` n'est donc
+  jamais proposée à NOUVEAU. Refusé ou illisible : supprimé, vérification en échec. La signature n'est
+  pas vérifiée ici : l'installeur refuse une mise à jour signée autrement que le package installé.
+- Échec de la vérification (réseau, GitHub) : un APK complet déjà sur le disque, plus récent que la
+  version courante et accepté, est proposé quand même (l'autorisation « sources inconnues » tue le
+  processus ; le suivant ne doit pas perdre le téléchargement). `MainActivity` relance la vérification
+  dans une activité neuve **ou** dans un processus neuf (`lastCheck` encore nul), pas seulement sans
+  état sauvegardé.
 - « Notification » = **bandeau in-app** en tête de la Home (« Mise à jour X.Y.Z prête » +
   « Installer ») : les launchers TV n'affichent pas les notifications système. L'intent
   d'installation (`ACTION_VIEW` sur un `content://` du `FileProvider` `<applicationId>.updates` :
@@ -590,8 +603,8 @@ Implémentation (`app.update`) :
 - Mesuré sur la Bbox (06/11) : l'écran système est `com.android.tv.settings/…ExternalSourcesActivity`
   (liste, Replaybox « Non autorisé » à basculer). Basculer le droit **tue le processus**
   Replaybox (comportement Android) : après l'autorisation unique, relancer l'app ; l'APK déjà
-  téléchargé est réutilisé, le bandeau revient, l'appui ouvre le prompt système « Voulez-vous
-  mettre à jour cette application ? ».
+  téléchargé est réutilisé (même hors ligne, voir plus haut), le bandeau revient, l'appui ouvre le
+  prompt système « Voulez-vous mettre à jour cette application ? ».
 
 Release par tag, mesuré le 2026-12-17 (fixture `github_release_tag_v1.1.1.json`, réduite aux champs
 lus) : `GET /repos/ouro84/replaybox/releases/tags/v1.1.1` répond la même forme que `latest`
@@ -960,26 +973,56 @@ pourraient perdre une clé. Au-delà des 15 s, le transfert est abandonné s'il 
   chips »), relue à chaque démarrage de l'accueil (`ON_START`). Transfert fait et ANCIEN encore
   installé : « Tout est repris de l'ancienne Replaybox. / Ouvre-la pour la désinstaller. ». Transfert
   dû mais ANCIEN sans export : « Mets à jour l'ancienne Replaybox / pour tout reprendre ici. ».
+  Pendant un transfert relancé dans le processus : « Transfert depuis l'ancienne Replaybox… ».
 - NOUVEAU, ANCIEN d'avant 1.1.1 (`HandoffNotice.UPDATE_OLD`) : à chaque lecture de la note,
   `OldAppUpdate.step` décide. Tant que la note est `UPDATE_OLD`, une seconde instance d'`AppUpdater`
   (source `releases/tags/v1.1.1`, voir « Auto-update » ; version courante = `versionName` d'ANCIEN lu
   dans le PackageManager à chaque vérification ; dossier `cacheDir/updates/old/`, sous le chemin
-  `updates/` du FileProvider) vérifie une fois par processus (de nouveau après un échec, ou si le
-  système a vidé le cache) et télécharge `replaybox-1.1.1-release.apk` (taille vérifiée, silencieux
-  en cas d'échec). Un ANCIEN déjà en 1.1.1 ou plus, ou de version illisible, n'est jamais touché :
-  aucune requête. Une fois l'APK complet, une puce focalisable « Mettre à jour l'ancienne Replaybox »
-  + « Installer » prend la place de la note ; l'appui passe par `UpdateInstaller.install` : l'installeur
-  système met ANCIEN à jour sur place (mêmes signataires), le prochain démarrage de NOUVEAU importe
-  (marque `pending` conservée). Dès que la note n'est plus `UPDATE_OLD` (ANCIEN à jour, désinstallé,
-  ou transfert fait), le téléchargement est supprimé. Chaque updater ne purge que ses propres
-  fichiers, jamais les sous-dossiers.
+  `updates/` du FileProvider ; construite hors du thread principal, seulement quand le transfert
+  l'attend) vérifie une fois par processus (de nouveau 10 min après un échec, ou si le système a vidé
+  le cache) et télécharge `replaybox-1.1.1-release.apk` (taille vérifiée, silencieux en cas d'échec).
+  N'est proposé qu'un APK `com.replaybox` en 1.1.1 ou plus (`ApkCheck.oldAppUpdate`) ; sinon supprimé.
+  Un ANCIEN déjà en 1.1.1 ou plus, ou de version illisible, n'est jamais touché : aucune requête.
+  Une fois l'APK complet, une puce focalisable « Mettre à jour l'ancienne Replaybox » + « Installer »
+  apparaît sous la note, réduite à « Pour tout reprendre ici : » ; l'appui passe par
+  `UpdateInstaller.install` : l'installeur système met ANCIEN à jour sur place (mêmes signataires).
+  Dès que la note n'est plus `UPDATE_OLD` (ANCIEN à jour, désinstallé, ou transfert fait), le
+  téléchargement est supprimé, aussi celui laissé par un processus précédent. Chaque updater ne purge
+  que ses propres fichiers, jamais les sous-dossiers.
+- NOUVEAU, transfert relancé (`HandoffRerun`) : sans lui, après la mise à jour d'ANCIEN, rien ne
+  serait importé avant un démarrage à froid de NOUVEAU, dont le processus vit des jours sur la box ;
+  ANCIEN 1.1.1 n'affiche plus que « Replaybox a déménagé » et son bouton de désinstallation : tout
+  serait perdu. Tant que le transfert n'est pas fait, l'Application enregistre au démarrage un
+  receiver (`ACTION_PACKAGE_ADDED` et `ACTION_PACKAGE_REPLACED`, schéma `package`, partie spécifique
+  `com.replaybox` littérale, non exporté : diffusions système) ; chaque retour au premier plan
+  (`MainActivity.onStart`) demande aussi, au cas où la diffusion serait manquée. Règle
+  (`HandoffRerun.due`, testée) : relancer quand le dernier résultat de ce processus est
+  `OLD_OUTDATED`, que le transfert est dû (`pending`) et pas fait, et qu'ANCIEN exporte maintenant.
+  Un `HandoffImport` neuf tourne alors aussitôt sur le scope de l'app (idempotent ; `pending` saute
+  le contrôle de virginité), un à la fois ; un échec reste dû. Pendant ce temps l'accueil dit
+  « Transfert depuis l'ancienne Replaybox… ». `IMPORTED` dans un processus qui a déjà lu les données
+  vierges : la tâche redémarre (`Intent.makeRestartActivityTask` + `exitProcess(0)`) au retour au
+  premier plan qui suit, ou aussitôt si c'est ce retour qui l'a lancé. Un rechargement sur place
+  devrait atteindre chaque mémoire qui a lu les données vierges (Profils, réglages du Profil,
+  Providers et leurs comptes, identifiant d'appareil M6+, caches du catalogue) : le redémarrage les
+  atteint toutes. Reste un risque, du côté d'ANCIEN figé : si le processus de NOUVEAU est mort quand
+  ANCIEN est mis à jour (il l'a lancé, il vit d'ordinaire), et que l'utilisateur ouvre ANCIEN et le
+  désinstalle sans repasser par NOUVEAU, rien n'est importé.
 - NOUVEAU, après un transfert fait (`imported_at`) : la connexion Google ne passe pas (accordée par
   package), donc tant que la Synchro est déconnectée, l'accueil affiche « Reconnecte la Synchro. /
   Voir Paramètres > Synchronisation. » (`SyncReconnect`, suivi de `SyncOrchestrator.state` après la
-  porte du transfert). Une fois connectée, la marque `sync_reconnected` (prefs `replaybox_handoff`)
-  est posée et la note ne revient plus sur cet appareil, même après une déconnexion. Pas pendant la
-  lecture du compte, pas quand Google demande de se reconnecter (la note Synchro le dit déjà), jamais
-  sur une installation sans transfert ni dans ANCIEN.
+  porte du transfert). Elle s'affiche aux trois premières ouvertures de l'accueil (app au premier
+  plan sur l'accueil : démarrage à froid ou retour de l'arrière-plan, comptés par `MainActivity.onStart`
+  quand l'accueil est en haut de la pile, pas une recréation dans le même processus ni un retour
+  d'un Programme, du lecteur ou de Paramètres), comptées quand elle s'affiche vraiment
+  (`sync_reconnect_shown_count`), et jamais plus de 7 jours après sa première apparition
+  (`sync_reconnect_first_shown_at`), au premier des deux termes (décision du 2026-12-20). Une fois
+  connectée, la marque `sync_reconnected` est posée et la note ne revient plus sur cet appareil, même
+  après une déconnexion. Jamais pour un foyer venu d'un ANCIEN d'avant 1.1.1 : le premier résultat
+  `OLD_OUTDATED` pose `old_outdated_seen` (ce foyer n'a jamais eu la Synchro, apparue en 1.1.1). Toutes
+  ces marques sont dans les prefs `replaybox_handoff`. Pas pendant la lecture du compte, pas quand
+  Google demande de se reconnecter (la note Synchro le dit déjà), jamais sur une installation sans
+  transfert ni dans ANCIEN.
 - ANCIEN 1.1.1 : dès que NOUVEAU est installé et signé avec la clé de release, l'app n'affiche plus
   que « Replaybox a déménagé » (DESIGN.md « Moved screen ») : « Ouvrir la nouvelle Replaybox » lance
   NOUVEAU, « Désinstaller celle-ci » ouvre la confirmation système (`ACTION_DELETE`, permission

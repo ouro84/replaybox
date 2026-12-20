@@ -51,6 +51,13 @@ import com.replaybox.core.model.Genre
 import com.replaybox.core.model.ProgressContext
 import com.replaybox.core.model.ShowId
 import com.replaybox.core.sync.SyncTrigger
+import com.replaybox.core.handoff.HandoffOutcome
+import com.replaybox.core.handoff.HandoffRerun
+import android.content.ComponentName
+import androidx.compose.runtime.SideEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlin.system.exitProcess
 
 sealed interface Screen {
     object Home : Screen
@@ -90,6 +97,12 @@ class MainActivity : ComponentActivity() {
     /** com.replaybox with the new package installed: only « Replaybox a déménagé » (SPEC « Transfert local »). */
     private var moved = false
 
+    /** Home is the screen on top (the back stack starts on it): a start then is a Home opening. */
+    private var homeOnTop = true
+
+    /** This instance was recreated from a saved state: its first start is no opening if the process is the same. */
+    private var restored = false
+
     /**
      * Play services' account picker of the Synchro. Registered here, not in the page, so its answer
      * still arrives when the page was left or the activity recreated while the picker was open.
@@ -109,7 +122,12 @@ class MainActivity : ComponentActivity() {
             setContent { MovedContent() }
             return
         }
-        if (savedInstanceState == null) ReplayboxApplication.checkForUpdate()
+        restored = savedInstanceState != null
+        // A new activity, or the same one in a new process (the unknown-sources grant kills it):
+        // the update chip must not wait for the next cold start.
+        if (savedInstanceState == null || ReplayboxApplication.updater.lastCheck.value == null) {
+            ReplayboxApplication.checkForUpdate()
+        }
         if (mobile) {
             WindowCompat.setDecorFitsSystemWindows(window, false)
             // Android 8-10 only report the IME inset to Compose with adjustResize (Search hides
@@ -200,6 +218,7 @@ class MainActivity : ComponentActivity() {
                 // One Box for every screen: the mobile rail draws over any of them.
                 Box(Modifier.fillMaxSize()) {
                     val current = backStack.last()
+                    SideEffect { homeOnTop = current is Screen.Home }
                     // From the rail the picker replaces the screen (each screen restores its focus
                     // when it comes back), so no focus is left underneath for a D-pad move to find.
                     // At a cold start Home stays underneath to load, focus-locked.
@@ -384,8 +403,39 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         // The new package was installed or uninstalled while this activity was away.
         if (ReplayboxApplication.movedToNewPackage() != moved) recreate()
+        if (!moved) followHandoff()
         // The cold start and every return to the foreground read the Synchro's file (ROADMAP 1.1.1).
         ReplayboxApplication.syncOrchestrator.request(SyncTrigger.FOREGROUND)
+    }
+
+    /**
+     * New package (SPEC « Transfert local »): an import that ran again in this process wrote
+     * everything, so the task restarts and every store reads the imported data; else the import
+     * runs again if com.replaybox gained its export (missed broadcast), and a start on Home counts
+     * as a Home opening for « Reconnecte la Synchro ».
+     */
+    private fun followHandoff() {
+        if (ReplayboxApplication.handoffTransfer.value == HandoffRerun.State.RESTART) {
+            restartTask()
+            return
+        }
+        // A recreation in the same process (configuration) is no opening; a new process is.
+        if (homeOnTop && !(restored && ReplayboxApplication.pickerDecided)) ReplayboxApplication.homeOpened()
+        restored = false
+        lifecycleScope.launch {
+            val outcome = ReplayboxApplication.rerunHandoff()
+            if (outcome == HandoffOutcome.IMPORTED && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) restartTask()
+        }
+    }
+
+    /**
+     * A fresh process on the imported data. Reloading in place would have to reach every store that
+     * read the pristine data (Profiles, the current Profile's settings, the Providers and their
+     * accounts, the M6+ device id, the catalogue caches): a restart reaches them all.
+     */
+    private fun restartTask() {
+        startActivity(Intent.makeRestartActivityTask(ComponentName(this, MainActivity::class.java)))
+        exitProcess(0)
     }
 
     @Composable

@@ -34,6 +34,12 @@ enum class CheckOutcome { UP_TO_DATE, READY, FAILED }
  * (logged): an update must never get in the way of an evening.
  * The install intent is never fired from here — only on a user press (Home banner).
  *
+ * Every APK, downloaded or reused, passes [accept] (its package and version, [ApkCheck]) before
+ * it is offered; a refused one is deleted and the check fails. When the check fails (offline, a
+ * GitHub error), a complete APK already on disk that is newer than [current] and accepted is
+ * offered all the same: the unknown-sources grant kills the process, and the next start must
+ * not lose the download it made.
+ *
  * The new package runs a second instance for com.replaybox older than 1.1.1 ([OldAppUpdate]):
  * its source answers the v1.1.1 tag, [current] reads com.replaybox's installed version, and it
  * keeps its downloads in a sub-directory of this one's (each purges only its own files).
@@ -44,9 +50,18 @@ class AppUpdater(
     private val source: UpdateSource,
     private val directory: File,
     private val log: (String) -> Unit = {},
+    /** Whether a complete APK may be offered (PackageManager in the app, a fake in tests). */
+    private val accept: (File) -> Boolean = { true },
+    /** Monotonic ms for [lastCheckAt]. */
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
 ) {
-    constructor(current: AppVersion, source: UpdateSource, directory: File, log: (String) -> Unit = {}) :
-        this({ current }, source, directory, log)
+    constructor(
+        current: AppVersion,
+        source: UpdateSource,
+        directory: File,
+        log: (String) -> Unit = {},
+        accept: (File) -> Boolean = { true },
+    ) : this({ current }, source, directory, log, accept)
 
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
@@ -59,6 +74,11 @@ class AppUpdater(
     private val _checking = MutableStateFlow(false)
     val checking: StateFlow<Boolean> = _checking.asStateFlow()
 
+    /** [clock] time of the last finished check, null before: callers space out retries with it. */
+    @Volatile
+    var lastCheckAt: Long? = null
+        private set
+
     private val mutex = Mutex()
 
     suspend fun check() {
@@ -68,6 +88,8 @@ class AppUpdater(
             val resolved = runCatching { resolve() }
                 .onFailure { log("update check failed: $it") }
                 .getOrNull()
+                ?: runCatching { onDisk() }.getOrNull()
+            lastCheckAt = clock()
             _state.value = resolved ?: UpdateState.Idle
             _lastCheck.value = when (resolved) {
                 null -> CheckOutcome.FAILED
@@ -125,8 +147,33 @@ class AppUpdater(
                 partial.delete()
             }
         }
+        if (!accept(apk)) {
+            log("update ${release.version}: not an APK this updater may offer, discarded")
+            apk.delete()
+            return null
+        }
         log("update ${release.version} ready")
         return UpdateState.Ready(release.version, apk)
+    }
+
+    /** After a failed check: the newest complete, accepted APK on disk newer than [current], if any. */
+    private fun onDisk(): UpdateState.Ready? {
+        val current = current() ?: return null
+        return directory.listFiles().orEmpty()
+            .filter { it.isFile }
+            .mapNotNull { file -> APK_NAME.matchEntire(file.name)?.let { AppVersion.parse(it.groupValues[1]) }?.let { it to file } }
+            .filter { (version, _) -> version > current }
+            .sortedByDescending { (version, _) -> version }
+            .firstOrNull { (_, file) -> accept(file) }
+            ?.let { (version, file) ->
+                log("update $version: offline, the complete APK on disk is offered")
+                UpdateState.Ready(version, file)
+            }
+    }
+
+    private companion object {
+        /** A complete download (partials end in `.part`). */
+        val APK_NAME = Regex("""^replaybox-(\d+\.\d+\.\d+)\.apk$""")
     }
 
     /** Deletes every downloaded or partial APK except [keep]; sub-directories belong to another instance. */

@@ -1,7 +1,10 @@
 package com.replaybox.app.update
 
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -21,12 +24,15 @@ class AppUpdaterTest {
         val payload: ByteArray = ByteArray(APK_SIZE) { 7 },
         val failLatest: Boolean = false,
         val failDownload: Boolean = false,
+        /** Holds latestRelease() until completed: a check that is still running. */
+        val latestGate: CompletableDeferred<Unit>? = null,
     ) : UpdateSource {
         var latestCalls = 0
         val downloads = mutableListOf<String>()
 
         override suspend fun latestRelease(): JsonObject? {
             latestCalls++
+            latestGate?.await()
             if (failLatest) throw IOException("offline")
             return release
         }
@@ -242,6 +248,95 @@ class AppUpdaterTest {
             assertThat(source.latestCalls).isEqualTo(1)
             assertThat(updater.state.value).isEqualTo(UpdateState.Idle)
             assertThat(dir.list()!!.toList()).isEmpty()
+        }
+    }
+
+    @Test
+    fun `an apk the updater may not offer is deleted and the check fails`() {
+        runBlocking {
+            val source = FakeSource(release("v0.3.1"))
+            val updater = AppUpdater(AppVersion(0, 3, 0), source, temp.root, accept = { false })
+            updater.check()
+            assertThat(updater.state.value).isEqualTo(UpdateState.Idle)
+            assertThat(updater.lastCheck.value).isEqualTo(CheckOutcome.FAILED)
+            assertThat(temp.root.list()!!.toList()).isEmpty()
+        }
+    }
+
+    @Test
+    fun `a complete apk reused from disk passes the same check`() {
+        runBlocking {
+            File(temp.root, "replaybox-0.3.1.apk").writeBytes(ByteArray(APK_SIZE))
+            val source = FakeSource(release("v0.3.1"))
+            val checked = mutableListOf<String>()
+            val updater = AppUpdater(AppVersion(0, 3, 0), source, temp.root, accept = { checked += it.name; false })
+            updater.check()
+            assertThat(source.downloads).isEmpty()
+            assertThat(checked).contains("replaybox-0.3.1.apk")
+            assertThat(updater.state.value).isEqualTo(UpdateState.Idle)
+            assertThat(temp.root.list()!!.toList()).isEmpty()
+        }
+    }
+
+    @Test
+    fun `offline - a complete accepted apk on disk newer than the running version is offered`() {
+        runBlocking {
+            // The unknown-sources grant killed the process; the new one cannot reach GitHub.
+            File(temp.root, "replaybox-0.3.1.apk").writeBytes(ByteArray(APK_SIZE))
+            File(temp.root, "replaybox-0.3.2.apk.part").writeBytes(ByteArray(3))
+            val updater = updater(FakeSource(release("v0.3.1"), failLatest = true))
+            updater.check()
+            val ready = updater.state.value as UpdateState.Ready
+            assertThat(ready.version).isEqualTo(AppVersion(0, 3, 1))
+            assertThat(ready.apk.name).isEqualTo("replaybox-0.3.1.apk")
+            assertThat(updater.lastCheck.value).isEqualTo(CheckOutcome.READY)
+        }
+    }
+
+    @Test
+    fun `offline - nothing older, nothing refused, no partial is offered`() {
+        runBlocking {
+            File(temp.root, "replaybox-0.2.9.apk").writeBytes(ByteArray(APK_SIZE))
+            File(temp.root, "replaybox-0.3.1.apk.part").writeBytes(ByteArray(APK_SIZE))
+            val older = updater(FakeSource(null, failLatest = true))
+            older.check()
+            assertThat(older.state.value).isEqualTo(UpdateState.Idle)
+            assertThat(older.lastCheck.value).isEqualTo(CheckOutcome.FAILED)
+
+            File(temp.root, "replaybox-0.3.1.apk").writeBytes(ByteArray(APK_SIZE))
+            val refused = AppUpdater(AppVersion(0, 3, 0), FakeSource(null, failLatest = true), temp.root, accept = { false })
+            refused.check()
+            assertThat(refused.state.value).isEqualTo(UpdateState.Idle)
+        }
+    }
+
+    @Test
+    fun `discard while a check runs is a no-op`() {
+        runBlocking {
+            val gate = CompletableDeferred<Unit>()
+            val updater = updater(FakeSource(release("v0.3.1"), latestGate = gate))
+            val running = async { updater.check() }
+            yield()
+            assertThat(updater.checking.value).isTrue()
+            updater.discard()
+            gate.complete(Unit)
+            running.await()
+            assertThat(updater.state.value).isInstanceOf(UpdateState.Ready::class.java)
+            assertThat(updater.lastCheck.value).isEqualTo(CheckOutcome.READY)
+        }
+    }
+
+    @Test
+    fun `the last check time comes from the clock`() {
+        runBlocking {
+            var now = 42L
+            val updater = AppUpdater({ AppVersion(0, 3, 0) }, FakeSource(release("v0.3.0")), temp.root, clock = { now })
+            assertThat(updater.lastCheckAt).isNull()
+            updater.check()
+            assertThat(updater.lastCheckAt).isEqualTo(42L)
+            now = 99L
+            updater.check()
+            assertThat(updater.lastCheckAt).isEqualTo(99L)
         }
     }
 }

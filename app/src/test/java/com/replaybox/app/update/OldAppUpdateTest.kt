@@ -10,25 +10,44 @@ class OldAppUpdateTest {
 
     private val apk = File("replaybox-1.1.1.apk")
     private val ready = UpdateState.Ready(AppVersion(1, 1, 1), apk)
+    private val now = 100_000_000L
+    private val present: (File) -> Boolean = { true }
+    private val gone: (File) -> Boolean = { false }
+
+    private fun step(
+        notice: HandoffNotice?,
+        lastCheck: CheckOutcome?,
+        state: UpdateState,
+        lastCheckAt: Long? = now - 1_000,
+        exists: (File) -> Boolean = present,
+    ) = OldAppUpdate.step(notice, lastCheck, lastCheckAt, now, state, exists)
 
     @Test
     fun `fetches only while the handoff waits for com_replaybox to update`() {
-        assertThat(OldAppUpdate.step(HandoffNotice.UPDATE_OLD, null, UpdateState.Idle)).isEqualTo(Step.FETCH)
+        assertThat(step(HandoffNotice.UPDATE_OLD, null, UpdateState.Idle, lastCheckAt = null)).isEqualTo(Step.FETCH)
         // Done, or com.replaybox gone or updated (no notice): the download goes.
-        assertThat(OldAppUpdate.step(HandoffNotice.DONE, CheckOutcome.READY, ready)).isEqualTo(Step.DISCARD)
-        assertThat(OldAppUpdate.step(null, CheckOutcome.READY, ready)).isEqualTo(Step.DISCARD)
-        assertThat(OldAppUpdate.step(null, null, UpdateState.Idle)).isEqualTo(Step.DISCARD)
+        assertThat(step(HandoffNotice.DONE, CheckOutcome.READY, ready)).isEqualTo(Step.DISCARD)
+        assertThat(step(null, CheckOutcome.READY, ready)).isEqualTo(Step.DISCARD)
+        assertThat(step(null, null, UpdateState.Idle, lastCheckAt = null)).isEqualTo(Step.DISCARD)
     }
 
     @Test
-    fun `one check per process unless it failed or the apk went away`() {
-        val present: (File) -> Boolean = { true }
-        val gone: (File) -> Boolean = { false }
-        assertThat(OldAppUpdate.step(HandoffNotice.UPDATE_OLD, CheckOutcome.READY, ready, present)).isEqualTo(Step.KEEP)
-        assertThat(OldAppUpdate.step(HandoffNotice.UPDATE_OLD, CheckOutcome.UP_TO_DATE, UpdateState.Idle)).isEqualTo(Step.KEEP)
-        assertThat(OldAppUpdate.step(HandoffNotice.UPDATE_OLD, CheckOutcome.FAILED, UpdateState.Idle)).isEqualTo(Step.FETCH)
+    fun `one check per process unless the apk went away`() {
+        assertThat(step(HandoffNotice.UPDATE_OLD, CheckOutcome.READY, ready)).isEqualTo(Step.KEEP)
+        assertThat(step(HandoffNotice.UPDATE_OLD, CheckOutcome.UP_TO_DATE, UpdateState.Idle)).isEqualTo(Step.KEEP)
         // The system cleared the cache: download again rather than hand the installer nothing.
-        assertThat(OldAppUpdate.step(HandoffNotice.UPDATE_OLD, CheckOutcome.READY, ready, gone)).isEqualTo(Step.FETCH)
+        assertThat(step(HandoffNotice.UPDATE_OLD, CheckOutcome.READY, ready, exists = gone)).isEqualTo(Step.FETCH)
+    }
+
+    @Test
+    fun `after a failure, no new request before the retry delay`() {
+        val justFailed = now - 1_000
+        val longAgo = now - OldAppUpdate.RETRY_AFTER_MS
+        assertThat(step(HandoffNotice.UPDATE_OLD, CheckOutcome.FAILED, UpdateState.Idle, lastCheckAt = justFailed)).isEqualTo(Step.KEEP)
+        assertThat(step(HandoffNotice.UPDATE_OLD, CheckOutcome.FAILED, UpdateState.Idle, lastCheckAt = longAgo)).isEqualTo(Step.FETCH)
+        assertThat(step(HandoffNotice.UPDATE_OLD, CheckOutcome.FAILED, UpdateState.Idle, lastCheckAt = null)).isEqualTo(Step.FETCH)
+        // The retry delay never holds back the discard.
+        assertThat(step(null, CheckOutcome.FAILED, UpdateState.Idle, lastCheckAt = justFailed)).isEqualTo(Step.DISCARD)
     }
 
     @Test
@@ -40,18 +59,10 @@ class OldAppUpdateTest {
     }
 
     @Test
-    fun `the chip takes the update notice's place, the done notice stays`() {
-        assertThat(OldAppUpdate.notice(HandoffNotice.UPDATE_OLD, chip = ready)).isNull()
-        assertThat(OldAppUpdate.notice(HandoffNotice.UPDATE_OLD, chip = null)).isEqualTo(HandoffNotice.UPDATE_OLD)
-        assertThat(OldAppUpdate.notice(HandoffNotice.DONE, chip = null)).isEqualTo(HandoffNotice.DONE)
-        assertThat(OldAppUpdate.notice(null, chip = null)).isNull()
-    }
-
-    @Test
     fun `current version - only a com_replaybox older than 1_1_1 is updated`() {
         assertThat(OldAppUpdate.current("1.0.1")).isEqualTo(AppVersion(1, 0, 1))
         assertThat(OldAppUpdate.current("1.1.0")).isEqualTo(AppVersion(1, 1, 0))
-        // Already 1.1.1 or newer: never touched (it exports; the import reads it at the next start).
+        // Already 1.1.1 or newer: never touched (it exports; the import runs again).
         assertThat(OldAppUpdate.current("1.1.1")).isNull()
         assertThat(OldAppUpdate.current("1.2.0")).isNull()
         // Not installed, or a version name the updater cannot compare: nothing fetched.
@@ -62,6 +73,7 @@ class OldAppUpdateTest {
     @Test
     fun `asks for the release that brought the export`() {
         assertThat(OldAppUpdate.TAG).isEqualTo("v1.1.1")
+        assertThat(OldAppUpdate.EXPORT_VERSION).isEqualTo(AppVersion(1, 1, 1))
         assertThat(GitHubUpdateSource.releaseByTag(OldAppUpdate.TAG))
             .isEqualTo("https://api.github.com/repos/ouro84/replaybox/releases/tags/v1.1.1")
     }
