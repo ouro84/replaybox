@@ -13,6 +13,7 @@ import com.replaybox.app.update.AppUpdater
 import com.replaybox.app.update.AppVersion
 import com.replaybox.app.update.GitHubUpdateSource
 import com.replaybox.app.update.ApkCheck
+import com.replaybox.app.update.SharedPrefsRefusedApkStore
 import com.replaybox.app.update.OldAppUpdate
 import com.replaybox.core.handoff.HandoffRerun
 import com.replaybox.core.handoff.HandoffOutcome
@@ -228,21 +229,12 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
             if (instance.packageName == HandoffPackages.OLD) return
             appScope.launch {
                 awaitHandoff()
-                handoffRerun.runIfDue()
+                if (handoffRerun.runIfDue() == HandoffOutcome.IMPORTED) stopWatchingOldPackage()
             }
         }
 
-        /**
-         * [rerunHandoffIfDue] for a caller that waits for the outcome (null: nothing ran). The import
-         * runs on the app's scope: a caller that stops waiting never cuts it.
-         */
-        suspend fun rerunHandoff(): HandoffOutcome? {
-            if (instance.packageName == HandoffPackages.OLD) return null
-            return appScope.async {
-                awaitHandoff()
-                handoffRerun.runIfDue()
-            }.await()
-        }
+        /** The receiver of [watchOldPackage], until the import is done. */
+        private var oldPackageReceiver: BroadcastReceiver? = null
 
         /**
          * While the import is not done: com.replaybox installed or updated in place (Home's chip, or
@@ -261,6 +253,13 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
             }
             // Package broadcasts come from the system: a non-exported receiver gets them.
             ContextCompat.registerReceiver(instance, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            synchronized(this) { oldPackageReceiver = receiver }
+        }
+
+        /** The import is done: com.replaybox's broadcasts no longer matter to this process. */
+        private fun stopWatchingOldPackage() {
+            val receiver = synchronized(this) { oldPackageReceiver.also { oldPackageReceiver = null } } ?: return
+            runCatching { instance.unregisterReceiver(receiver) }
         }
 
         /** Past this, the first screen stops waiting for the import, which tries again at the next launch. */
@@ -318,6 +317,7 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
             log = { Log.i("OldAppUpdater", it) },
             accept = { ApkCheck.oldAppUpdate(ApkCheck.read(instance.packageManager, it)) },
             clock = SystemClock::elapsedRealtime,
+            refused = SharedPrefsRefusedApkStore(instance, "old"),
         ).also { updater ->
             oldAppUpdater = updater
             appScope.launch { updater.state.collect { oldAppUpdateState.value = it } }
@@ -338,8 +338,11 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
             appScope.launch {
                 val built = oldAppUpdater
                 if (built == null && notice != HandoffNotice.UPDATE_OLD) {
-                    // A download left by an earlier process (com.replaybox updated since).
-                    oldUpdatesDir.listFiles()?.forEach { if (it.isFile) it.delete() }
+                    // A download left by an earlier process (com.replaybox updated since). Under the
+                    // build's lock: once an updater exists, only its discard() touches its files.
+                    synchronized(this@Companion) {
+                        if (oldAppUpdater == null) oldUpdatesDir.listFiles()?.forEach { if (it.isFile) it.delete() }
+                    }
                     return@launch
                 }
                 val updater = built ?: buildOldAppUpdater()
@@ -392,6 +395,22 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
          * A Home opening (MainActivity started from the background or cold, on Home): one of the
          * three that may show « Reconnecte la Synchro ». New package only.
          */
+        /** `elapsedRealtime` of MainActivity's last stop in this process; null before (a cold start). */
+        @Volatile
+        private var stoppedAt: Long? = null
+
+        /** MainActivity stopped: the background stay that makes the next start an opening begins. */
+        fun activityStopped() {
+            stoppedAt = SystemClock.elapsedRealtime()
+        }
+
+        /**
+         * Whether this start of MainActivity is an opening ([SyncReconnect.isOpening]): a cold start,
+         * or back after more than 30 s in the background. Back from the installer, the unknown-sources
+         * screen or a recreation is not.
+         */
+        fun startIsOpening(): Boolean = SyncReconnect.isOpening(stoppedAt, SystemClock.elapsedRealtime())
+
         fun homeOpened() {
             if (instance.packageName == HandoffPackages.OLD) return
             appScope.launch {
@@ -556,6 +575,8 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
                 // Only this package (com.replaybox also takes the new one): never an emergency
                 // com.replaybox release published as the latest, offered forever to the new package.
                 accept = { ApkCheck.selfUpdate(ApkCheck.read(instance.packageManager, it), instance.packageName) },
+                // Refused once, never downloaded again at the next starts.
+                refused = SharedPrefsRefusedApkStore(instance, "self"),
             )
         }
 

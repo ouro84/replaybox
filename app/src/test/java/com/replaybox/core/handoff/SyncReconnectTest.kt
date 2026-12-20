@@ -32,10 +32,15 @@ class SyncReconnectTest {
             if (firstShownAt == null) firstShownAt = at
             count++
         }
+
+        override fun restampReconnectFirstShown(at: Long) {
+            firstShownAt = at
+        }
     }
 
     private val signedIn = GoogleAccountState.SignedIn("a@example.invalid")
-    private var now = 1_000_000L
+    // 2026-12-20, a set wall clock.
+    private var now = 1_797_724_800_000L
     private val day = 24 * 60 * 60 * 1000L
 
     private fun reconnect(store: FakeStore, importedAt: Long? = 5L) = SyncReconnect({ importedAt }, store, clock = { now })
@@ -160,5 +165,42 @@ class SyncReconnectTest {
         val rule = reconnect(FakeStore(reconnected = true))
         rule.account(GoogleAccountState.SignedOut)
         assertThat(rule.opening()).isFalse()
+    }
+
+    @Test
+    fun `a start is an opening when cold, or after more than 30 s in the background`() {
+        assertThat(SyncReconnect.isOpening(null, 5_000)).isTrue()
+        assertThat(SyncReconnect.isOpening(1_000, 31_001)).isTrue()
+        // Back from the installer, the unknown-sources screen, a recreation.
+        assertThat(SyncReconnect.isOpening(1_000, 31_000)).isFalse()
+        assertThat(SyncReconnect.isOpening(1_000, 1_200)).isFalse()
+    }
+
+    @Test
+    fun `a first-shown time in the future is stamped again, the seven days count from now`() {
+        val store = FakeStore(firstShownAt = now + 30 * day, count = 1)
+        val rule = reconnect(store)
+        rule.account(GoogleAccountState.SignedOut)
+        assertThat(rule.opening()).isTrue()
+        assertThat(store.firstShownAt).isEqualTo(now)
+        now += 7 * day
+        assertThat(rule.refresh()).isFalse()
+    }
+
+    @Test
+    fun `stamped before the clock was set - stamped again once it is, never expired at once`() {
+        val boot = 946_684_800_000L // 2000-01-01, a box before its network time
+        val store = FakeStore()
+        val rule = SyncReconnect({ 5L }, store, clock = { now })
+        val early = SyncReconnect({ 5L }, store, clock = { boot })
+        early.account(GoogleAccountState.SignedOut)
+        assertThat(early.opening()).isTrue()
+        assertThat(store.firstShownAt).isEqualTo(boot)
+        // No age while the clock is not set.
+        assertThat(early.refresh()).isTrue()
+        rule.account(GoogleAccountState.SignedOut)
+        assertThat(rule.opening()).isTrue()
+        assertThat(store.firstShownAt).isEqualTo(now)
+        assertThat(store.count).isEqualTo(2)
     }
 }

@@ -31,7 +31,10 @@ class HandoffRerun(
         /** A re-run import is reading or writing: Home says so instead of looking empty. */
         RUNNING,
 
-        /** It wrote everything in this process: restart the task at the next foreground start. */
+        /**
+         * It wrote everything in this process: the activity restarts the task as soon as it is
+         * started (it watches for this state, whoever ran the import).
+         */
         RESTART,
     }
 
@@ -55,12 +58,14 @@ class HandoffRerun(
         mutableState.value = State.RUNNING
         val outcome = try {
             runImport()
-        } finally {
+        } catch (error: Throwable) {
             mutableState.value = State.IDLE
+            throw error
         }
         // A failed or cut attempt stays due: the next foreground start or broadcast tries again.
         if (outcome != HandoffOutcome.FAILED && outcome != HandoffOutcome.ABANDONED) record(outcome)
-        if (outcome == HandoffOutcome.IMPORTED) mutableState.value = State.RESTART
+        // Straight from RUNNING to RESTART: no IDLE in between (Home would flash its chip back).
+        mutableState.value = if (outcome == HandoffOutcome.IMPORTED) State.RESTART else State.IDLE
         outcome
     }
 

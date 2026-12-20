@@ -25,6 +25,9 @@ interface SyncReconnectStore {
 
     /** One more Home opening showed it; sets the first-shown time when there is none yet. */
     fun markReconnectShown(at: Long)
+
+    /** Replaces a first-shown time written while the wall clock was wrong ([SyncReconnect.sane]). */
+    fun restampReconnectFirstShown(at: Long)
 }
 
 /**
@@ -88,6 +91,10 @@ class SyncReconnect(
             null -> return false
         }
         val now = clock()
+        // A first-shown time from a wrong wall clock (the box before its network time, or set back
+        // since): stamped again now, so the seven days count from a real time.
+        val first = store.reconnectFirstShownAt()
+        if (first != null && clockSet(now) && !sane(first, now)) store.restampReconnectFirstShown(now)
         if (openingPending) {
             openingPending = false
             if (allowed(store.reconnectFirstShownAt(), store.reconnectShownCount(), now)) {
@@ -105,11 +112,32 @@ class SyncReconnect(
         /** Seven days after it was first shown, it stops for good. */
         const val MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000
 
+        /** Out of the background for more than this, MainActivity's start is a Home opening. */
+        const val OPENING_AFTER_MS = 30_000L
+
+        /**
+         * Before this (2026-01-01 UTC), the wall clock is not set yet: no age is counted, and a
+         * first-shown time stamped then is replaced once it is.
+         */
+        const val CLOCK_SET_AFTER_MS = 1_767_225_600_000L
+
+        /**
+         * Whether MainActivity's start is a Home opening: a cold start ([stoppedAt] null), or back
+         * after more than [OPENING_AFTER_MS] in the background. Back from the installer, the
+         * unknown-sources screen or a recreation (moments later) is not. Monotonic ms.
+         */
+        fun isOpening(stoppedAt: Long?, now: Long): Boolean = stoppedAt == null || now - stoppedAt > OPENING_AFTER_MS
+
         /** Whether one more opening may show it. */
         fun allowed(firstShownAt: Long?, shownCount: Int, now: Long): Boolean =
             shownCount < MAX_OPENINGS && withinAge(firstShownAt, now)
 
+        fun clockSet(now: Long): Boolean = now >= CLOCK_SET_AFTER_MS
+
+        /** A first-shown time stamped by a set clock, and not in the future. */
+        fun sane(firstShownAt: Long, now: Long): Boolean = firstShownAt >= CLOCK_SET_AFTER_MS && firstShownAt <= now
+
         private fun withinAge(firstShownAt: Long?, now: Long): Boolean =
-            firstShownAt == null || now - firstShownAt < MAX_AGE_MS
+            firstShownAt == null || !clockSet(now) || !sane(firstShownAt, now) || now - firstShownAt < MAX_AGE_MS
     }
 }

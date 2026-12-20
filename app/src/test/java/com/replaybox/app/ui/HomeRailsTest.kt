@@ -51,4 +51,11 @@ class HomeRailsTest {
         assertThat(railClipped(-20, 200, 0, 576)).isTrue()
         assertThat(railClipped(null, null, 0, 576)).isTrue()
     }
+
+    @Test
+    fun `a restored rail sits at the pivot, raised to stay whole, never above the top`() {
+        assertThat(restoredRailTop(pivot = 92, viewport = 576, rail = 300)).isEqualTo(92)
+        assertThat(restoredRailTop(pivot = 92, viewport = 576, rail = 520)).isEqualTo(56)
+        assertThat(restoredRailTop(pivot = 92, viewport = 576, rail = 700)).isEqualTo(0)
+    }
 }

@@ -264,6 +264,30 @@ class AppUpdaterTest {
     }
 
     @Test
+    fun `a refused release is never downloaded again, at the next starts either`() {
+        runBlocking {
+            val store = RefusedApkStore.InMemory()
+            val source = FakeSource(release("v0.3.1"))
+            AppUpdater(AppVersion(0, 3, 0), source, temp.root, accept = { false }, refused = store).check()
+            assertThat(source.downloads).hasSize(1)
+            // A new process, same store (prefs in the app): no download, nothing to offer.
+            val next = AppUpdater(AppVersion(0, 3, 0), source, temp.root, accept = { false }, refused = store)
+            next.check()
+            assertThat(source.downloads).hasSize(1)
+            assertThat(next.state.value).isEqualTo(UpdateState.Idle)
+            assertThat(next.lastCheck.value).isEqualTo(CheckOutcome.UP_TO_DATE)
+            // Another release (or the same version re-uploaded with another size) is tried.
+            source.release = release("v0.3.2")
+            next.check()
+            assertThat(source.downloads).hasSize(2)
+            source.release = release("v0.3.2", size = APK_SIZE + 1)
+            AppUpdater(AppVersion(0, 3, 0), FakeSource(source.release, payload = ByteArray(APK_SIZE + 1)), temp.root, refused = store)
+                .also { it.check() }
+                .let { assertThat(it.state.value).isInstanceOf(UpdateState.Ready::class.java) }
+        }
+    }
+
+    @Test
     fun `a complete apk reused from disk passes the same check`() {
         runBlocking {
             File(temp.root, "replaybox-0.3.1.apk").writeBytes(ByteArray(APK_SIZE))

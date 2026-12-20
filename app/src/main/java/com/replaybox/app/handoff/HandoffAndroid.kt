@@ -115,6 +115,10 @@ class SharedPrefsHandoffFlags(context: Context) : HandoffFlags, SyncReconnectSto
             .apply()
     }
 
+    override fun restampReconnectFirstShown(at: Long) {
+        prefs.edit().putLong(KEY_RECONNECT_FIRST_SHOWN_AT, at).apply()
+    }
+
     private companion object {
         const val KEY_STARTED = "started"
         const val KEY_PENDING = "pending"

@@ -8,6 +8,9 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -382,10 +385,19 @@ fun HomeScreen(
         // its whole rail into view, title at the top.
         val rail = railOf(restored) ?: return@LaunchedEffect
         withFrameNanos { }
+        // Let a bring-into-view the focus started end first: never cut it short.
+        snapshotFlow { state.rails.isScrollInProgress }.first { !it }
         val info = state.rails.layoutInfo
         val item = info.visibleItemsInfo.firstOrNull { it.key == rail }
         if (railClipped(item?.offset, item?.size, info.viewportStartOffset, info.viewportEndOffset)) {
-            railKeys.indexOf(rail).takeIf { it >= 0 }?.let { state.rails.scrollToItem(it) }
+            val index = railKeys.indexOf(rail).takeIf { it >= 0 } ?: return@LaunchedEffect
+            state.rails.scrollToItem(index)
+            // Down to the list's pivot (16 %), as far as keeps the whole rail in view.
+            val laid = state.rails.layoutInfo
+            val size = laid.visibleItemsInfo.firstOrNull { it.key == rail }?.size ?: return@LaunchedEffect
+            val viewport = laid.viewportEndOffset - laid.viewportStartOffset
+            val top = restoredRailTop((viewport * RAILS_PIVOT).toInt(), viewport, size)
+            if (top > 0) state.rails.scrollBy(-top.toFloat())
         }
     }
 
@@ -507,7 +519,7 @@ fun HomeScreen(
                     state = state.rails,
                     modifier = Modifier.fillMaxWidth().weight(1f).touchScroll(state.rails, Orientation.Vertical),
                     // Focused card sits ~45 dp below the top so its rail title stays visible.
-                    pivotOffsets = PivotOffsets(parentFraction = 0.16f),
+                    pivotOffsets = PivotOffsets(parentFraction = RAILS_PIVOT),
                     contentPadding = PaddingValues(bottom = Rb.safeVertical),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -712,6 +724,15 @@ internal fun returnToTopOnInsert(previousFirst: String?, rails: List<String>, fi
     return focusRail == null || focusRail == previousFirst
 }
 
+/** Where the focus pivot places the focused card in Home's list: ~45 dp below the top. */
+private const val RAILS_PIVOT = 0.16f
+
+/**
+ * The top (px from the viewport's) of a rail scrolled into view after a focus restore: the list's
+ * pivot ([pivot]), raised as needed to keep the whole rail ([rail] px) in the [viewport], never above 0.
+ */
+internal fun restoredRailTop(pivot: Int, viewport: Int, rail: Int): Int = minOf(pivot, viewport - rail).coerceAtLeast(0)
+
 /** Whether a rail laid out at [offset] with [size] is cut by the viewport, or not laid out at all (null). */
 internal fun railClipped(offset: Int?, size: Int?, viewportStart: Int, viewportEnd: Int): Boolean =
     offset == null || size == null || offset < viewportStart || offset + size > viewportEnd
@@ -881,7 +902,9 @@ private fun PanelNotices(notices: HomeNotices, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.End) {
         notices.lines.forEachIndexed { index, line ->
             val gap = Modifier.padding(top = if (index > 0) 8.dp else 0.dp)
-            val twoLines = gap.widthIn(max = 340.dp)
+            // Grown by the compact canvas's text ratio like every text width sized for TV: on a phone
+            // each copy line still fits on its own line (two lines, never an ellipsis).
+            val twoLines = gap.widthIn(max = 340.dp * LocalTextRatio.current)
             when (line) {
                 is HomeLine.Stale -> StatusNotice(
                     stringResource(
@@ -969,7 +992,8 @@ private fun ActionChip(label: String, modifier: Modifier, onClick: () -> Unit) {
             .onFocusChanged { isFocused = it.isFocused }
             .tvClickable(onClick)
             .then(touch),
-        contentAlignment = Alignment.CenterEnd,
+        // The pill at the top of its target: the 8 dp above it stay the visible gap.
+        contentAlignment = Alignment.TopEnd,
     ) {
         Row(
             modifier = Modifier

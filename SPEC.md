@@ -587,7 +587,10 @@ Implémentation (`app.update`) :
   chaque APK, téléchargé ou réutilisé, est lu par `PackageManager.getPackageArchiveInfo` avant d'être
   proposé. L'updater de l'app n'accepte que son propre package (ANCIEN accepte aussi NOUVEAU : c'est
   ainsi que ses utilisateurs passent) ; une release de secours d'ANCIEN publiée en `latest` n'est donc
-  jamais proposée à NOUVEAU. Refusé ou illisible : supprimé, vérification en échec. La signature n'est
+  jamais proposée à NOUVEAU. Refusé ou illisible : supprimé, vérification en échec, et la release
+  (version et taille, prefs `replaybox_update`, une paire de clés par updater) n'est plus jamais
+  téléchargée : sans cela, chaque démarrage de NOUVEAU téléchargerait ~11 Mo pour les refuser. Une
+  autre release, ou la même republiée avec une autre taille, est essayée. La signature n'est
   pas vérifiée ici : l'installeur refuse une mise à jour signée autrement que le package installé.
 - Échec de la vérification (réseau, GitHub) : un APK complet déjà sur le disque, plus récent que la
   version courante et accepté, est proposé quand même (l'autorisation « sources inconnues » tue le
@@ -994,15 +997,18 @@ pourraient perdre une clé. Au-delà des 15 s, le transfert est abandonné s'il 
   ANCIEN 1.1.1 n'affiche plus que « Replaybox a déménagé » et son bouton de désinstallation : tout
   serait perdu. Tant que le transfert n'est pas fait, l'Application enregistre au démarrage un
   receiver (`ACTION_PACKAGE_ADDED` et `ACTION_PACKAGE_REPLACED`, schéma `package`, partie spécifique
-  `com.replaybox` littérale, non exporté : diffusions système) ; chaque retour au premier plan
+  `com.replaybox` littérale, non exporté : diffusions système ; désenregistré après `IMPORTED`) ;
+  chaque retour au premier plan
   (`MainActivity.onStart`) demande aussi, au cas où la diffusion serait manquée. Règle
   (`HandoffRerun.due`, testée) : relancer quand le dernier résultat de ce processus est
   `OLD_OUTDATED`, que le transfert est dû (`pending`) et pas fait, et qu'ANCIEN exporte maintenant.
   Un `HandoffImport` neuf tourne alors aussitôt sur le scope de l'app (idempotent ; `pending` saute
   le contrôle de virginité), un à la fois ; un échec reste dû. Pendant ce temps l'accueil dit
   « Transfert depuis l'ancienne Replaybox… ». `IMPORTED` dans un processus qui a déjà lu les données
-  vierges : la tâche redémarre (`Intent.makeRestartActivityTask` + `exitProcess(0)`) au retour au
-  premier plan qui suit, ou aussitôt si c'est ce retour qui l'a lancé. Un rechargement sur place
+  vierges : l'état passe de `RUNNING` à `RESTART` sans repasser par `IDLE`, et la tâche redémarre
+  (`Intent.makeRestartActivityTask` + `exitProcess(0)`) dès que `MainActivity` est démarrée : elle
+  guette cet état (`repeatOnLifecycle(STARTED)`) quel que soit le lanceur de l'import, diffusion
+  ou démarrage, même recréée pendant `RUNNING`. Un rechargement sur place
   devrait atteindre chaque mémoire qui a lu les données vierges (Profils, réglages du Profil,
   Providers et leurs comptes, identifiant d'appareil M6+, caches du catalogue) : le redémarrage les
   atteint toutes. Reste un risque, du côté d'ANCIEN figé : si le processus de NOUVEAU est mort quand
@@ -1012,11 +1018,15 @@ pourraient perdre une clé. Au-delà des 15 s, le transfert est abandonné s'il 
   package), donc tant que la Synchro est déconnectée, l'accueil affiche « Reconnecte la Synchro. /
   Voir Paramètres > Synchronisation. » (`SyncReconnect`, suivi de `SyncOrchestrator.state` après la
   porte du transfert). Elle s'affiche aux trois premières ouvertures de l'accueil (app au premier
-  plan sur l'accueil : démarrage à froid ou retour de l'arrière-plan, comptés par `MainActivity.onStart`
-  quand l'accueil est en haut de la pile, pas une recréation dans le même processus ni un retour
-  d'un Programme, du lecteur ou de Paramètres), comptées quand elle s'affiche vraiment
+  plan sur l'accueil : démarrage à froid, ou `MainActivity.onStart` plus de 30 s après son dernier
+  `onStop` dans le processus, l'accueil en haut de la pile ; pas un retour de l'installeur, de l'écran
+  « sources inconnues » ni une recréation, ni un retour d'un Programme, du lecteur ou de Paramètres ;
+  `SyncReconnect.isOpening`), comptées quand elle s'affiche vraiment
   (`sync_reconnect_shown_count`), et jamais plus de 7 jours après sa première apparition
-  (`sync_reconnect_first_shown_at`), au premier des deux termes (décision du 2026-12-20). Une fois
+  (`sync_reconnect_first_shown_at`, heure murale), au premier des deux termes (décision du
+  2026-12-20). Heure murale pas encore réglée (avant le 2026-01-01, la box avant son heure réseau) :
+  aucun âge compté ; une première apparition datée alors, ou dans le futur, est redatée dès que
+  l'heure est juste. Une fois
   connectée, la marque `sync_reconnected` est posée et la note ne revient plus sur cet appareil, même
   après une déconnexion. Jamais pour un foyer venu d'un ANCIEN d'avant 1.1.1 : le premier résultat
   `OLD_OUTDATED` pose `old_outdated_seen` (ce foyer n'a jamais eu la Synchro, apparue en 1.1.1). Toutes

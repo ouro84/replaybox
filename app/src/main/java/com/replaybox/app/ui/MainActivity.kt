@@ -51,12 +51,13 @@ import com.replaybox.core.model.Genre
 import com.replaybox.core.model.ProgressContext
 import com.replaybox.core.model.ShowId
 import com.replaybox.core.sync.SyncTrigger
-import com.replaybox.core.handoff.HandoffOutcome
 import com.replaybox.core.handoff.HandoffRerun
 import android.content.ComponentName
 import androidx.compose.runtime.SideEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.first
 import kotlin.system.exitProcess
 
 sealed interface Screen {
@@ -97,11 +98,12 @@ class MainActivity : ComponentActivity() {
     /** com.replaybox with the new package installed: only « Replaybox a déménagé » (SPEC « Transfert local »). */
     private var moved = false
 
-    /** Home is the screen on top (the back stack starts on it): a start then is a Home opening. */
+    /**
+     * Home is the screen on top: a start then may be a Home opening. True before the first
+     * composition, a cold start and a restore included: the back stack is not saved, every new
+     * instance starts on [Screen.Home].
+     */
     private var homeOnTop = true
-
-    /** This instance was recreated from a saved state: its first start is no opening if the process is the same. */
-    private var restored = false
 
     /**
      * Play services' account picker of the Synchro. Registered here, not in the page, so its answer
@@ -122,7 +124,14 @@ class MainActivity : ComponentActivity() {
             setContent { MovedContent() }
             return
         }
-        restored = savedInstanceState != null
+        // An import run again in this process wrote everything: a fresh process on its data, as
+        // soon as this activity is started, whoever ran the import (the broadcast, a start).
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                ReplayboxApplication.handoffTransfer.first { it == HandoffRerun.State.RESTART }
+                restartTask()
+            }
+        }
         // A new activity, or the same one in a new process (the unknown-sources grant kills it):
         // the update chip must not wait for the next cold start.
         if (savedInstanceState == null || ReplayboxApplication.updater.lastCheck.value == null) {
@@ -408,24 +417,20 @@ class MainActivity : ComponentActivity() {
         ReplayboxApplication.syncOrchestrator.request(SyncTrigger.FOREGROUND)
     }
 
+    override fun onStop() {
+        super.onStop()
+        ReplayboxApplication.activityStopped()
+    }
+
     /**
-     * New package (SPEC « Transfert local »): an import that ran again in this process wrote
-     * everything, so the task restarts and every store reads the imported data; else the import
-     * runs again if com.replaybox gained its export (missed broadcast), and a start on Home counts
-     * as a Home opening for « Reconnecte la Synchro ».
+     * New package (SPEC « Transfert local »): the import runs again if com.replaybox gained its
+     * export (missed broadcast; the restart that follows is watched from [onCreate]), and a start
+     * on Home after a real stay in the background, or a cold start, counts as a Home opening for
+     * « Reconnecte la Synchro ».
      */
     private fun followHandoff() {
-        if (ReplayboxApplication.handoffTransfer.value == HandoffRerun.State.RESTART) {
-            restartTask()
-            return
-        }
-        // A recreation in the same process (configuration) is no opening; a new process is.
-        if (homeOnTop && !(restored && ReplayboxApplication.pickerDecided)) ReplayboxApplication.homeOpened()
-        restored = false
-        lifecycleScope.launch {
-            val outcome = ReplayboxApplication.rerunHandoff()
-            if (outcome == HandoffOutcome.IMPORTED && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) restartTask()
-        }
+        if (homeOnTop && ReplayboxApplication.startIsOpening()) ReplayboxApplication.homeOpened()
+        ReplayboxApplication.rerunHandoffIfDue()
     }
 
     /**

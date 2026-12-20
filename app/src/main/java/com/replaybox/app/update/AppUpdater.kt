@@ -16,6 +16,28 @@ interface UpdateSource {
     suspend fun download(url: String, target: File)
 }
 
+/**
+ * The last release whose APK [AppUpdater.accept] refused (version and size): never downloaded
+ * again. SharedPreferences in the app, memory in tests.
+ */
+interface RefusedApkStore {
+    fun refused(version: AppVersion, size: Long): Boolean
+
+    fun markRefused(version: AppVersion, size: Long)
+
+    /** Remembers for the process only. */
+    class InMemory : RefusedApkStore {
+        @Volatile
+        private var last: Pair<AppVersion, Long>? = null
+
+        override fun refused(version: AppVersion, size: Long): Boolean = last == version to size
+
+        override fun markRefused(version: AppVersion, size: Long) {
+            last = version to size
+        }
+    }
+}
+
 sealed interface UpdateState {
     /** Up to date, offline, or nothing usable published: show nothing. */
     object Idle : UpdateState
@@ -35,7 +57,9 @@ enum class CheckOutcome { UP_TO_DATE, READY, FAILED }
  * The install intent is never fired from here — only on a user press (Home banner).
  *
  * Every APK, downloaded or reused, passes [accept] (its package and version, [ApkCheck]) before
- * it is offered; a refused one is deleted and the check fails. When the check fails (offline, a
+ * it is offered; a refused one is deleted and the check fails, and that release (version and size,
+ * [RefusedApkStore]) is never downloaded again: an emergency com.replaybox release published as
+ * the latest would otherwise cost the new package ~11 MB at each start. When the check fails (offline, a
  * GitHub error), a complete APK already on disk that is newer than [current] and accepted is
  * offered all the same: the unknown-sources grant kills the process, and the next start must
  * not lose the download it made.
@@ -54,6 +78,7 @@ class AppUpdater(
     private val accept: (File) -> Boolean = { true },
     /** Monotonic ms for [lastCheckAt]. */
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
+    private val refused: RefusedApkStore = RefusedApkStore.InMemory(),
 ) {
     constructor(
         current: AppVersion,
@@ -61,7 +86,8 @@ class AppUpdater(
         directory: File,
         log: (String) -> Unit = {},
         accept: (File) -> Boolean = { true },
-    ) : this({ current }, source, directory, log, accept)
+        refused: RefusedApkStore = RefusedApkStore.InMemory(),
+    ) : this({ current }, source, directory, log, accept, refused = refused)
 
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
@@ -129,6 +155,11 @@ class AppUpdater(
             purge(keep = null)
             return UpdateState.Idle
         }
+        if (refused.refused(release.version, release.apkSize)) {
+            // Refused before: nothing this updater may offer is published.
+            purge(keep = null)
+            return UpdateState.Idle
+        }
         directory.mkdirs()
         val apk = File(directory, "replaybox-${release.version}.apk")
         purge(keep = apk)
@@ -150,6 +181,7 @@ class AppUpdater(
         if (!accept(apk)) {
             log("update ${release.version}: not an APK this updater may offer, discarded")
             apk.delete()
+            refused.markRefused(release.version, release.apkSize)
             return null
         }
         log("update ${release.version} ready")
