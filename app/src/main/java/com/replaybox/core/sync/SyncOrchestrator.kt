@@ -1,5 +1,6 @@
 package com.replaybox.core.sync
 
+import com.replaybox.core.google.EmailLookup
 import com.replaybox.core.google.GoogleAccountState
 import com.replaybox.core.google.GoogleFailure
 import com.replaybox.core.google.GoogleResult
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** What asks for a Sync (SPEC « Synchro : déclencheurs »). */
 enum class SyncTrigger {
@@ -31,7 +33,11 @@ enum class SyncTrigger {
     /** Playback stopped (pause, Home, standby, the player closed): runs [SyncOrchestrator.PLAYER_EXIT_DELAY_MS] later (its last Progression write lands first). */
     PLAYER_EXIT,
 
-    /** The account just signed in (first connection, or after « reconnect »). */
+    /**
+     * The account just signed in (first connection, or after « reconnect »). Asked twice per sign-in
+     * (the account watcher, then the sign-in flow), only by the sign-in flow on a reconnect of an
+     * account that stayed signed in: one Sync per sign-in, see [SyncOrchestrator.request].
+     */
     SIGNED_IN,
 
     /** A merge skipped a change for a newer local write: runs [SyncOrchestrator.STALE_DELAY_MS] later to send it. */
@@ -98,12 +104,20 @@ interface SyncStatusStore {
  * with this device ([merge], the [Syncer]) and writes the result back, when a [SyncTrigger] asks.
  *
  * - One Sync at a time; triggers arriving meanwhile coalesce into one more run after it.
+ * - One Sync per sign-in ([signInCount]): [SyncTrigger.SIGNED_IN] comes from the account turning
+ *   signed in and from the sign-in flow once it ends; the second is dropped, even after a failed
+ *   Sync, except [SyncProblem.NEEDS_SIGN_IN] (« Se reconnecter » on an account that stayed signed in).
+ * - [SyncTrigger.FOREGROUND] is skipped while the sign-in flow runs ([signingIn]): back from the
+ *   account picker, its own [SyncTrigger.SIGNED_IN] follows.
  * - Nothing runs while the player is on screen ([setPlaying]); leaving it runs one Sync.
  * - [SyncTrigger.LOCAL_CHANGE] is debounced, and skips the network when this device's document
  *   ([localDocument]) is still the one the last Sync left: the Sync's own Room writes echo here.
  * - Offline or Google busy: backoff from [FIRST_BACKOFF_MS] doubling to [MAX_BACKOFF_MS]; local
  *   writes are in Room already, the next Sync sends them. Never an upload after
  *   [SyncOutcome.RemoteTooNew], [SyncOutcome.RemoteUnreadable] or [SyncOutcome.ClockSuspect].
+ * - After a Sync that went through on an account signed in without an e-mail (Drive's `about`
+ *   failed at sign-in), [lookUpMissingEmail] runs beside the Syncs (not under [runLock]), one at a
+ *   time, so Paramètres > Synchronisation shows it without a reconnect. A sign-out cancels it.
  * - A sign-out cancels the running Sync (a merge is one Room transaction: applied whole or not
  *   at all) and no Drive write starts once signed out.
  *
@@ -124,6 +138,18 @@ class SyncOrchestrator(
      * package (SPEC « Transfert local »), which owns the Synchro from then on. Read off the main thread.
      */
     private val retired: () -> Boolean = { false },
+    /**
+     * Reads the account's e-mail when the sign-in could not
+     * ([com.replaybox.core.google.GoogleAccount.lookUpMissingEmail]); its outcome is logged.
+     */
+    private val lookUpMissingEmail: suspend () -> EmailLookup = { EmailLookup.Skipped },
+    /**
+     * Sign-ins so far ([com.replaybox.core.google.GoogleAccount.signInCount]): tells a sign-in from
+     * the next one where [account] cannot (a reconnect that stays signed in, a conflated sign-out).
+     */
+    private val signInCount: () -> Long = { 0L },
+    /** The sign-in flow runs (« Se connecter avec Google » until Play services answered). */
+    private val signingIn: () -> Boolean = { false },
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val log: (String) -> Unit = {},
 ) {
@@ -142,6 +168,22 @@ class SyncOrchestrator(
     private var playing = false
     private var failures = 0
     private var staleRuns = 0
+
+    /**
+     * The [signInCount] whose [SyncTrigger.SIGNED_IN] Sync was asked: a second one would read and
+     * write the same file again a second later. Reset when the account turns signed in or out, and
+     * by a [SyncProblem.NEEDS_SIGN_IN] failure (« Se reconnecter » must sync even if the count
+     * stayed). With [signInCount] wired both resets are redundant: a safety net kept on purpose,
+     * and what keeps the default count (always 0) correct.
+     */
+    private var signInAsked: Long? = null
+
+    /** A [lookUpMissingEmail] runs: never two at once. */
+    private val lookingUp = AtomicBoolean(false)
+    private var lookupJob: Job? = null
+
+    /** The last Sync went through: [work] looks up a missing e-mail once it ended. */
+    private var emailCheckDue = false
 
     /**
      * The last Sync failed on something only the user fixes (Drive full, a newer Replaybox, the
@@ -185,6 +227,14 @@ class SyncOrchestrator(
         if (trigger == SyncTrigger.MANUAL && mutableState.value.paused) setPaused(false)
         if (mutableState.value.paused) return
         if (trigger in QUIET_TRIGGERS && synchronized(this) { stopped }) return
+        if (trigger == SyncTrigger.SIGNED_IN) {
+            val count = signInCount()
+            val covered = synchronized(this) { (signInAsked == count).also { signInAsked = count } }
+            if (covered) {
+                log("sync: sign-in Sync already asked")
+                return
+            }
+        }
         when (trigger) {
             SyncTrigger.LOCAL_CHANGE -> synchronized(this) {
                 // A retry is scheduled: it carries this change, no extra attempt while offline.
@@ -195,9 +245,10 @@ class SyncOrchestrator(
             // write lost to another device's race heals here, at the next stop, not much later.
             SyncTrigger.PLAYER_EXIT -> later(trigger, PLAYER_EXIT_DELAY_MS, full = true)
             SyncTrigger.STALE -> later(trigger, STALE_DELAY_MS, full = true)
-            // Back from the player's settings, the account picker or a notification shade: the
-            // last Sync is a few seconds old, no need to read Drive again.
-            SyncTrigger.FOREGROUND -> if (!recentlyDone()) now(full = true)
+            // Back from the player's settings or a notification shade: the last Sync is a few
+            // seconds old, no need to read Drive again. Back from the account picker: the sign-in
+            // flow asks for its own once Play services answered.
+            SyncTrigger.FOREGROUND -> if (!recentlyDone() && !signingIn()) now(full = true)
             else -> now(full = true)
         }
     }
@@ -242,10 +293,18 @@ class SyncOrchestrator(
     private suspend fun watchAccount() {
         accountFlow.collect { next ->
             val before = mutableState.value.account
-            mutableState.update { it.copy(account = next, problem = if (next == before) it.problem else null) }
+            // Before the state moves: the sign-in flow may ask as soon as it reads signed in. Not
+            // when only the e-mail arrives (Drive's `about`, read after the sign-in was saved).
+            if ((next is GoogleAccountState.SignedIn) != (before is GoogleAccountState.SignedIn)) {
+                synchronized(this) { signInAsked = null }
+            }
+            // The problem stays too when only the e-mail arrived: it says nothing about Drive.
+            val kept = before != null && sameAccount(before, next)
+            mutableState.update { it.copy(account = next, problem = if (kept) it.problem else null) }
             accountKnown.complete(Unit)
             if (next !is GoogleAccountState.SignedIn) {
                 synchronized(this) { runJob }?.cancel()
+                synchronized(this) { lookupJob }?.cancel()
                 cancelScheduled()
                 synchronized(this) {
                     failures = 0
@@ -279,10 +338,41 @@ class SyncOrchestrator(
                 val job = scope.launch(crashGuard) { runLock.withLock { runOnce(full) } }
                 synchronized(this) { runJob = job }
                 job.join()
-                synchronized(this) { if (runJob === job) runJob = null }
+                val emailDue = synchronized(this) {
+                    if (runJob === job) runJob = null
+                    emailCheckDue.also { emailCheckDue = false }
+                }
                 if (job.isCancelled) mutableState.update { it.copy(running = false) }
+                if (emailDue && !job.isCancelled) lookUpEmailIfMissing()
             }
         }
+    }
+
+    /**
+     * Drive answered a Sync: read the e-mail the sign-in could not (its `about` failed). Outside
+     * [runLock], so the next Sync does not wait for it; one at a time.
+     */
+    private fun lookUpEmailIfMissing() {
+        val current = accountFlow.value
+        if (current !is GoogleAccountState.SignedIn || current.email != null) return
+        if (!lookingUp.compareAndSet(false, true)) return
+        val job = scope.launch(crashGuard) {
+            try {
+                val outcome = lookUpMissingEmail()
+                if (outcome != EmailLookup.Skipped) log("sync: e-mail lookup, $outcome")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log("sync: e-mail lookup failed (${e::class.java.simpleName})")
+            }
+        }
+        // Also when cancelled before it started (its finally would not run). A lookup cancelled
+        // inside OkHttp's blocking execute() completes only when the call ends (up to ~45 s of
+        // timeouts) and holds the flag until then: harmless, the next Sync looks up again.
+        job.invokeOnCompletion { lookingUp.set(false) }
+        synchronized(this) { lookupJob = job }
+        // A sign-out that landed meanwhile: its watcher may have missed this job.
+        if (!signedIn()) job.cancel()
     }
 
     private fun now(full: Boolean) {
@@ -325,6 +415,14 @@ class SyncOrchestrator(
         if (mutableState.value.paused == paused) return
         status.paused = paused
         mutableState.update { it.copy(paused = paused) }
+    }
+
+    /** Same state, or only its e-mail arrived (Drive's `about` after the sign-in was saved). */
+    private fun sameAccount(before: GoogleAccountState, next: GoogleAccountState): Boolean = when {
+        before == next -> true
+        before is GoogleAccountState.SignedIn && next is GoogleAccountState.SignedIn -> before.email == null
+        before is GoogleAccountState.NeedsSignIn && next is GoogleAccountState.NeedsSignIn -> before.email == null
+        else -> false
     }
 
     /** Read from the account itself, not [state]: a sign-out lands here before its watcher runs. */
@@ -371,9 +469,15 @@ class SyncOrchestrator(
                     staleRuns > 0
                 }
                 if (again) request(SyncTrigger.STALE)
+                synchronized(this) { emailCheckDue = true }
             }
             is Pass.Failed -> {
-                synchronized(this) { stopped = !result.retry }
+                synchronized(this) {
+                    stopped = !result.retry
+                    // « Se reconnecter » shows for this problem only: its SIGNED_IN must run. Any
+                    // other failure would only meet the same answer a second later.
+                    if (result.problem == SyncProblem.NEEDS_SIGN_IN) signInAsked = null
+                }
                 mutableState.update { it.copy(problem = result.problem) }
                 log("sync: ${result.problem}, ${result.message}")
                 if (result.retry) scheduleRetry()
