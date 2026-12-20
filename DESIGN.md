@@ -338,7 +338,7 @@ The first rail of Home, replacing « Reprendre ».
 - **Focus line:** the card keeps its focus when its content changes (one key per Programme, so an Épisode in progress that becomes the next one stays focused); after a dialog action takes the card off, focus returns to the billboard.
 
 ### Detail panel (billboard)
-The top of Home always describes something. On launch it shows the first « À suivre » item with its primary action focused, plus "Épisodes": "Reprendre" (play icon) then the remaining time and a 120 x 4 dp progress bar for an Épisode in progress; "Lecture" (play icon) for a new Épisode, whose metadata line reads « Chaîne · S2 E4 · Titre » over its synopsis. With no « À suivre » item, it falls back to the most recently pinned favourite with a single "Épisodes" button. When a card has focus, the panel shows that card instead: the synopsis for a Programme, the remaining time and progress for an Épisode in progress, the label and synopsis for a new Épisode. In that state the panel has no buttons. With nothing to show, the panel is empty and focus starts on the first card.
+The top of Home always describes something. On launch it shows the first « À suivre » item with its primary action focused, plus "Épisodes": "Reprendre" (play icon) then the remaining time and a 120 x 4 dp progress bar for an Épisode in progress; "Lecture" (play icon) for a new Épisode, whose metadata line reads « Chaîne · S2 E4 · Titre » over its synopsis. With no « À suivre » item, it falls back to the most recently pinned favourite with a single "Épisodes" button. When a card has focus, the panel shows that card instead: the synopsis for a Programme, the remaining time and progress for an Épisode in progress, the label and synopsis for a new Épisode. In that state the panel has no buttons. With nothing to show, the panel is empty and focus starts on the first card. When « À suivre » arrives after Home is on screen (first launch after the local handoff: it waits for the Épisode lists) while the viewer is still at the top (focus on the billboard or in the first rail, list not scrolled), Home returns to the top so the new rail shows and the billboard follows it; the focused primary button keeps the focus through the switch. Never once the viewer scrolled down or went deeper.
 
 ### Progress bar
 A 4 dp pill, amber fill over the track, always paired with the remaining time in words ("34 min restantes", "1 h 05 restantes", "Moins d'une minute"). Progression is never coded by the bar alone.
@@ -506,7 +506,7 @@ Every screen's initial focus, Back target and focus on return, checked on the Bb
 
 | Screen | Initial focus | Back | Focus on return |
 |---|---|---|---|
-| Home | Billboard primary (« Reprendre » / « Lecture »), else the first card | Scrolled down: back to the top; at the top: « Quitter Replaybox ? » | The card or button that opened the next screen |
+| Home | Billboard primary (« Reprendre » / « Lecture »), else the first card | Scrolled down: back to the top; at the top: « Quitter Replaybox ? » | The card or button that opened the next screen; its rail scrolls fully into view, title at the top, if it was cut by an edge (code) |
 | Nav rail | Current destination (entering it) | As Home (on Home); elsewhere on mobile, the screen's own Back | — |
 | Genres | First tile (Séries) | Home | The tile that opened the grid |
 | Tout voir | First poster (selected chip when empty) | Genres page (tile) or Home (« Tout voir » card) | The poster, filter and scroll |

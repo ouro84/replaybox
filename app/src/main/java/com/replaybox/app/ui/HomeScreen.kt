@@ -372,11 +372,35 @@ fun HomeScreen(
     // else the billboard's primary action, else the first card. A key whose
     // card is gone (removed, delisted) falls through to the next candidate.
     val firstCardKey = current?.let { firstCardKey(it) }
+    val railKeys = current?.let(::railKeys).orEmpty()
     LaunchedEffect(current != null, billboard != null, refocus, focusLocked) {
         if (current == null || focusLocked) return@LaunchedEffect
         withFrameNanos { }
         val candidates = listOfNotNull(state.focusedKey, KEY_PRIMARY.takeIf { billboard != null }, firstCardKey)
-        candidates.firstOrNull { key -> runCatching { state.requester(key).requestFocus() }.isSuccess }
+        val restored = candidates.firstOrNull { key -> runCatching { state.requester(key).requestFocus() }.isSuccess }
+        // A card restored half under the bottom edge (back from Paramètres) shows no ring: bring
+        // its whole rail into view, title at the top.
+        val rail = railOf(restored) ?: return@LaunchedEffect
+        withFrameNanos { }
+        val info = state.rails.layoutInfo
+        val item = info.visibleItemsInfo.firstOrNull { it.key == rail }
+        if (railClipped(item?.offset, item?.size, info.viewportStartOffset, info.viewportEndOffset)) {
+            railKeys.indexOf(rail).takeIf { it >= 0 }?.let { state.rails.scrollToItem(it) }
+        }
+    }
+
+    // A rail inserted above the first one while the viewer is still at the top (first launch after
+    // the handoff: « À suivre » arrives with the Épisode lists, above Favoris) would land above the
+    // viewport, the list keeping its anchor on the old first rail: back to the top, so it shows and
+    // the billboard follows it. Never when the viewer scrolled down or went deeper.
+    val firstRail = railKeys.firstOrNull()
+    val firstRailSeen = remember { arrayOfNulls<String>(1) }
+    LaunchedEffect(firstRail) {
+        val before = firstRailSeen[0]
+        firstRailSeen[0] = firstRail
+        withFrameNanos { }
+        val firstVisible = state.rails.layoutInfo.visibleItemsInfo.firstOrNull()?.key
+        if (returnToTopOnInsert(before, railKeys, firstVisible, state.focusedKey)) state.rails.scrollToItem(0)
     }
 
     // Back: from anywhere but the top of Home, return to the top; from the top, ask
@@ -488,7 +512,7 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (current.upNext.isNotEmpty()) {
-                        item(key = "rail:upnext") {
+                        item(key = RAIL_UP_NEXT) {
                             Rail(title = stringResource(R.string.rail_up_next), rowState = state.row("upnext")) {
                                 items(current.upNext, key = { it.showId.value }) { item ->
                                     val key = upNextKey(item)
@@ -505,7 +529,7 @@ fun HomeScreen(
                         }
                     }
                     if (current.favorites.isNotEmpty()) {
-                        item(key = "rail:favorites") {
+                        item(key = RAIL_FAVORITES) {
                             Rail(title = stringResource(R.string.favorites_row), rowState = state.row("favorites")) {
                                 items(current.favorites, key = { it.show.id.value }) { entry ->
                                     val key = "fav:${entry.show.id.value}"
@@ -656,6 +680,42 @@ private fun firstCardKey(data: HomeData): String? =
         ?: data.favorites.firstOrNull()?.let { "fav:${it.show.id.value}" }
         ?: data.genres.firstOrNull()?.let { rail -> "genre:${rail.genre.name}:${rail.shows.first().show.id.value}" }
 
+/** The LazyColumn item keys of Home's rails, in order. */
+private fun railKeys(data: HomeData): List<String> = listOfNotNull(
+    RAIL_UP_NEXT.takeIf { data.upNext.isNotEmpty() },
+    RAIL_FAVORITES.takeIf { data.favorites.isNotEmpty() },
+) + data.genres.map { "rail:${it.genre.name}" }
+
+private const val RAIL_UP_NEXT = "rail:upnext"
+private const val RAIL_FAVORITES = "rail:favorites"
+
+/** The rail (its LazyColumn item key) a Home focus key belongs to; null for the billboard buttons. */
+internal fun railOf(focusKey: String?): String? = when {
+    focusKey == null -> null
+    focusKey.startsWith("upnext:") -> RAIL_UP_NEXT
+    focusKey.startsWith("fav:") -> RAIL_FAVORITES
+    focusKey.startsWith("genre:") -> "rail:" + focusKey.removePrefix("genre:").substringBefore(':')
+    focusKey.startsWith("more:") -> "rail:" + focusKey.removePrefix("more:")
+    else -> null
+}
+
+/**
+ * Whether Home scrolls back to the top after its first rail changed from [previousFirst]: a rail
+ * was inserted above it ([rails] now holds it lower), the list still starts on it
+ * ([firstVisibleKey], the anchor it kept: the viewer did not scroll down), and the focus is on the
+ * billboard or in that rail ([focusKey]), not deeper.
+ */
+internal fun returnToTopOnInsert(previousFirst: String?, rails: List<String>, firstVisibleKey: Any?, focusKey: String?): Boolean {
+    if (previousFirst == null || rails.indexOf(previousFirst) <= 0) return false
+    if (firstVisibleKey != previousFirst) return false
+    val focusRail = railOf(focusKey)
+    return focusRail == null || focusRail == previousFirst
+}
+
+/** Whether a rail laid out at [offset] with [size] is cut by the viewport, or not laid out at all (null). */
+internal fun railClipped(offset: Int?, size: Int?, viewportStart: Int, viewportEnd: Int): Boolean =
+    offset == null || size == null || offset < viewportStart || offset + size > viewportEnd
+
 /** Home focus key of the « Tout voir » card of a Genre rail: Back from the grid lands on it. */
 private fun seeAllKey(genre: Genre): String = "more:${genre.name}"
 
@@ -770,34 +830,37 @@ private fun DetailPanel(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    when (billboard) {
-                        is Billboard.UpNext -> {
-                            val item = billboard.item
-                            PanelButton(
-                                label = stringResource(
-                                    if (item is UpNextItem.InProgress) R.string.action_resume else R.string.action_play,
-                                ),
-                                icon = Icons.Filled.PlayArrow,
-                                requester = state.requester(KEY_PRIMARY),
-                                onFocused = { onFocusButton(KEY_PRIMARY) },
-                                onClick = { onPlay(item) },
-                            )
-                            PanelButton(
-                                label = stringResource(R.string.action_episodes),
-                                icon = null,
-                                requester = state.requester(KEY_SECONDARY),
-                                onFocused = { onFocusButton(KEY_SECONDARY) },
-                                onClick = { onOpenShow(item.showId, item.showTitle) },
-                            )
-                            if (item is UpNextItem.InProgress) ResumeProgress(item.resume)
-                        }
-                        is Billboard.Favorite -> PanelButton(
+                    // One call site for the primary whatever the billboard shows: when « À suivre »
+                    // arrives above a favourite (first launch after the handoff), the focused
+                    // primary stays the same node and keeps the focus.
+                    val upNext = (billboard as? Billboard.UpNext)?.item
+                    PanelButton(
+                        label = stringResource(
+                            when (upNext) {
+                                is UpNextItem.InProgress -> R.string.action_resume
+                                is UpNextItem.NewEpisode -> R.string.action_play
+                                null -> R.string.action_episodes
+                            },
+                        ),
+                        icon = if (upNext != null) Icons.Filled.PlayArrow else null,
+                        requester = state.requester(KEY_PRIMARY),
+                        onFocused = { onFocusButton(KEY_PRIMARY) },
+                        onClick = {
+                            when (billboard) {
+                                is Billboard.UpNext -> onPlay(billboard.item)
+                                is Billboard.Favorite -> onOpenShow(billboard.entry.show.id, billboard.entry.show.title)
+                            }
+                        },
+                    )
+                    if (upNext != null) {
+                        PanelButton(
                             label = stringResource(R.string.action_episodes),
                             icon = null,
-                            requester = state.requester(KEY_PRIMARY),
-                            onFocused = { onFocusButton(KEY_PRIMARY) },
-                            onClick = { onOpenShow(billboard.entry.show.id, billboard.entry.show.title) },
+                            requester = state.requester(KEY_SECONDARY),
+                            onFocused = { onFocusButton(KEY_SECONDARY) },
+                            onClick = { onOpenShow(upNext.showId, upNext.showTitle) },
                         )
+                        if (upNext is UpNextItem.InProgress) ResumeProgress(upNext.resume)
                     }
                 }
             }
