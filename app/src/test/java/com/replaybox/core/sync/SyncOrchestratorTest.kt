@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.data.FavoriteEntity
 import com.replaybox.core.google.DriveContent
 import com.replaybox.core.google.DriveFile
+import com.replaybox.core.google.EmailLookup
 import com.replaybox.core.google.GoogleAccountState
 import com.replaybox.core.google.GoogleFailure
 import com.replaybox.core.google.GoogleResult
@@ -117,6 +118,12 @@ class SyncOrchestratorTest {
     private var mergeThrows = false
     private var wallClock = 1_800_000_000_000L
     private var emailLookups = 0
+
+    /** What the e-mail lookup does; counts in [emailLookups] first. */
+    private var lookup: suspend () -> EmailLookup = { EmailLookup.Found }
+    private var signIns = 0L
+    private var signingIn = false
+    private val logs = mutableListOf<String>()
     private lateinit var job: Job
 
     private fun TestScope.orchestrator(): SyncOrchestrator {
@@ -136,8 +143,14 @@ class SyncOrchestratorTest {
             },
             localDocument = { local },
             status = status,
-            lookUpMissingEmail = { emailLookups++ },
+            lookUpMissingEmail = {
+                emailLookups++
+                lookup()
+            },
+            signInCount = { signIns },
+            signingIn = { signingIn },
             clock = { wallClock },
+            log = { logs += it },
         ).also { it.start() }
     }
 
@@ -600,7 +613,7 @@ class SyncOrchestratorTest {
     }
 
     @Test
-    fun `a Sync that went through looks up an e-mail the sign-in could not read`() = runTest {
+    fun `a Sync that went through looks up an e-mail the sign-in could not read, and logs how it ended`() = runTest {
         account.value = GoogleAccountState.SignedIn(null)
         val sync = orchestrator()
         drive.failNext("find", GoogleFailure.OFFLINE)
@@ -608,9 +621,11 @@ class SyncOrchestratorTest {
         runCurrent()
         assertThat(emailLookups).isEqualTo(0)
 
+        lookup = { EmailLookup.Http(403) }
         sync.request(SyncTrigger.MANUAL)
         advanceUntilIdle()
         assertThat(emailLookups).isEqualTo(1)
+        assertThat(logs).contains("sync: e-mail lookup, HTTP 403")
 
         account.value = GoogleAccountState.SignedIn("a@example.invalid")
         runCurrent()
@@ -623,10 +638,15 @@ class SyncOrchestratorTest {
     @Test
     fun `reconnecting an account that stayed signed in still syncs`() = runTest {
         // Drive refused the grant (DENIED) without the account turning NeedsSignIn: « Se reconnecter »
-        // keeps the same SignedIn state, only the sign-in flow asks.
+        // keeps the same SignedIn state, only the sign-in flow asks. The count stays here: the
+        // NEEDS_SIGN_IN failure alone lets it through.
         val sync = orchestrator()
+        runCurrent()
         sync.request(SyncTrigger.SIGNED_IN)
         advanceUntilIdle()
+        sync.request(SyncTrigger.SIGNED_IN)
+        advanceUntilIdle()
+        assertThat(drive.count("find")).isEqualTo(1)
         drive.failNext("find", GoogleFailure.DENIED)
         sync.request(SyncTrigger.MANUAL)
         advanceUntilIdle()
@@ -637,6 +657,7 @@ class SyncOrchestratorTest {
 
         assertThat(drive.count("find")).isEqualTo(3)
         assertThat(sync.state.value.problem).isNull()
+        assertThat(logs).contains("sync: sign-in Sync already asked")
         finish()
     }
 
@@ -675,6 +696,168 @@ class SyncOrchestratorTest {
         advanceUntilIdle()
 
         assertThat(drive.count("find")).isEqualTo(2)
+        finish()
+    }
+
+    @Test
+    fun `a first sign-in whose Sync failed does not sync again when the sign-in flow asks`() = runTest {
+        // Drive's API still off: the watcher's Sync fails on SETUP, the flow's request would meet
+        // the same answer a second later.
+        account.value = GoogleAccountState.SignedOut
+        val sync = orchestrator()
+        runCurrent()
+        drive.failNext("find", GoogleFailure.SETUP)
+
+        signIns++
+        account.value = GoogleAccountState.SignedIn(null)
+        advanceUntilIdle()
+        assertThat(sync.state.value.problem).isEqualTo(SyncProblem.SETUP)
+        sync.request(SyncTrigger.SIGNED_IN)
+        advanceUntilIdle()
+
+        assertThat(drive.count("find")).isEqualTo(1)
+        finish()
+    }
+
+    @Test
+    fun `a sign-out and a sign-in the watcher saw as one change still sync`() = runTest {
+        // StateFlow conflation: SignedIn(a), SignedOut, SignedIn(b) can reach the watcher as
+        // SignedIn(a) then SignedIn(b). The sign-in count tells the new sign-in apart.
+        val sync = orchestrator()
+        runCurrent()
+        sync.request(SyncTrigger.SIGNED_IN)
+        advanceUntilIdle()
+
+        signIns++
+        account.value = GoogleAccountState.SignedIn("b@example.invalid")
+        runCurrent()
+        sync.request(SyncTrigger.SIGNED_IN)
+        advanceUntilIdle()
+
+        assertThat(drive.count("find")).isEqualTo(2)
+        finish()
+    }
+
+    @Test
+    fun `coming back from the account picker waits for the sign-in flow`() = runTest {
+        // MainActivity.onStart asks before the picker's answer reaches the sign-in flow.
+        val sync = orchestrator()
+        drive.failNext("find", GoogleFailure.DENIED)
+        sync.request(SyncTrigger.FOREGROUND)
+        advanceUntilIdle()
+        assertThat(sync.state.value.problem).isEqualTo(SyncProblem.NEEDS_SIGN_IN)
+
+        signingIn = true
+        sync.request(SyncTrigger.FOREGROUND)
+        advanceUntilIdle()
+        assertThat(drive.count("find")).isEqualTo(1)
+        signingIn = false
+        signIns++
+        sync.request(SyncTrigger.SIGNED_IN)
+        advanceUntilIdle()
+
+        assertThat(drive.count("find")).isEqualTo(2)
+        assertThat(sync.state.value.problem).isNull()
+        finish()
+    }
+
+    @Test
+    fun `an e-mail arriving keeps the problem shown`() = runTest {
+        account.value = GoogleAccountState.SignedIn(null)
+        val sync = orchestrator()
+        drive.failNext("find", GoogleFailure.DENIED)
+        sync.request(SyncTrigger.FOREGROUND)
+        advanceUntilIdle()
+        assertThat(sync.state.value.problem).isEqualTo(SyncProblem.NEEDS_SIGN_IN)
+
+        account.value = GoogleAccountState.SignedIn("a@example.invalid")
+        runCurrent()
+        assertThat(sync.state.value.problem).isEqualTo(SyncProblem.NEEDS_SIGN_IN)
+
+        account.value = GoogleAccountState.SignedIn("b@example.invalid")
+        runCurrent()
+        assertThat(sync.state.value.problem).isNull()
+        finish()
+    }
+
+    @Test
+    fun `a failing e-mail lookup does not fail the Sync`() = runTest {
+        account.value = GoogleAccountState.SignedIn(null)
+        val sync = orchestrator()
+        lookup = { throw IllegalStateException("a bug") }
+
+        sync.request(SyncTrigger.FOREGROUND)
+        advanceUntilIdle()
+
+        assertThat(emailLookups).isEqualTo(1)
+        assertThat(sync.state.value.problem).isNull()
+        assertThat(sync.state.value.lastSyncAt).isEqualTo(wallClock)
+        assertThat(logs).contains("sync: e-mail lookup failed (IllegalStateException)")
+        finish()
+    }
+
+    @Test
+    fun `the e-mail lookup runs beside the next Sync, one at a time`() = runTest {
+        account.value = GoogleAccountState.SignedIn(null)
+        val sync = orchestrator()
+        val held = CompletableDeferred<EmailLookup>()
+        lookup = { held.await() }
+        sync.request(SyncTrigger.FOREGROUND)
+        advanceUntilIdle()
+        assertThat(emailLookups).isEqualTo(1)
+
+        // The lookup is still waiting for Drive: the next Sync runs, and starts no second lookup.
+        sync.request(SyncTrigger.MANUAL)
+        advanceUntilIdle()
+        assertThat(drive.count("find")).isEqualTo(2)
+        assertThat(emailLookups).isEqualTo(1)
+
+        held.complete(EmailLookup.Offline)
+        advanceUntilIdle()
+        sync.request(SyncTrigger.MANUAL)
+        advanceUntilIdle()
+        assertThat(emailLookups).isEqualTo(2)
+        finish()
+    }
+
+    @Test
+    fun `a sign-out cancels a running e-mail lookup`() = runTest {
+        account.value = GoogleAccountState.SignedIn(null)
+        val sync = orchestrator()
+        var cancelled = false
+        lookup = {
+            try {
+                CompletableDeferred<EmailLookup>().await()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                cancelled = true
+                throw e
+            }
+        }
+        sync.request(SyncTrigger.FOREGROUND)
+        advanceUntilIdle()
+        assertThat(emailLookups).isEqualTo(1)
+
+        account.value = GoogleAccountState.SignedOut
+        advanceUntilIdle()
+        assertThat(cancelled).isTrue()
+        finish()
+    }
+
+    @Test
+    fun `no e-mail lookup after a Sync the sign-out cut short`() = runTest {
+        account.value = GoogleAccountState.SignedIn(null)
+        val sync = orchestrator()
+        runCurrent()
+        val held = CompletableDeferred<Unit>().also { drive.gates["find"] = it }
+        sync.request(SyncTrigger.FOREGROUND)
+        runCurrent()
+
+        account.value = GoogleAccountState.SignedOut
+        runCurrent()
+        held.complete(Unit)
+        advanceUntilIdle()
+
+        assertThat(emailLookups).isEqualTo(0)
         finish()
     }
 

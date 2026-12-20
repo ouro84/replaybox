@@ -6,6 +6,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -142,31 +144,38 @@ class GoogleAccountTest {
     @Test
     fun `an e-mail Drive could not give at sign-in is read again later`() = runTest {
         // Seen on the box: the first sign-in met Drive's API still off (403 accessNotConfigured),
-        // the header said « Compte Google connecté » until a reconnect read `about` again.
+        // the header said « Compte Google connecté » until a reconnect read `about` again. Not a
+        // final answer at sign-in: no Sync went through yet.
         val account = account()
         picker.answers += granted("token-1", email = null)
-        http.enqueue(503)
+        http.enqueue(403, "google_drive_error_access_not_configured.json")
         assertThat(account.signIn()).isEqualTo(GoogleResult.Ok(SignInStep.Done))
         assertThat(account.state.value).isEqualTo(GoogleAccountState.SignedIn(null))
 
         http.enqueue(200, "google_drive_about.json")
-        account.lookUpMissingEmail()
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Found)
 
+        assertThat(http.requests.last().url.encodedPath).isEqualTo("/drive/v3/about")
         assertThat(http.requests.last().authorization).isEqualTo("Bearer token-1")
         assertThat(account.state.value).isEqualTo(GoogleAccountState.SignedIn(EMAIL))
         assertThat(store.session).isEqualTo(StoredGoogleSession(EMAIL, needsSignIn = false))
-        // Known now: no more `about`, and renewals are pinned to it.
-        account.lookUpMissingEmail()
+        // Known now: no more `about`.
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Skipped)
         assertThat(http.requests).hasSize(2)
+        // Renewals are pinned to it.
+        clock += GoogleAccount.PICKER_TOKEN_LIFETIME_MS
+        picker.answers += granted("token-2", email = null)
+        assertThat(account.accessToken()).isEqualTo(GoogleResult.Ok(AccessToken("token-2")))
+        assertThat(picker.accountsAsked.last()).isEqualTo(EMAIL)
     }
 
     @Test
     fun `looking up a missing e-mail asks nothing when signed out or asked to sign in again`() = runTest {
         val account = account()
-        account.lookUpMissingEmail()
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Skipped)
 
         store.session = StoredGoogleSession(null, needsSignIn = true)
-        account().lookUpMissingEmail()
+        assertThat(account().lookUpMissingEmail()).isEqualTo(EmailLookup.Skipped)
 
         assertThat(http.requests).isEmpty()
         assertThat(picker.accountsAsked).isEmpty()
@@ -180,10 +189,127 @@ class GoogleAccountTest {
         account.signIn()
 
         http.enqueue(403, "google_drive_error_insufficient_scopes.json")
-        account.lookUpMissingEmail()
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Http(403))
 
+        assertThat(http.requests).hasSize(2)
+        assertThat(http.requests.last().url.encodedPath).isEqualTo("/drive/v3/about")
         assertThat(account.state.value).isEqualTo(GoogleAccountState.SignedIn(null))
         assertThat(store.session).isEqualTo(StoredGoogleSession(null, needsSignIn = false))
+    }
+
+    @Test
+    fun `a final answer stops the e-mail lookups until the next sign-in`() = runTest {
+        // After a Sync went through, a 403 or a 2xx without an e-mail is about `about` itself.
+        val account = account()
+        picker.answers += granted("token-1", email = null)
+        http.enqueueOffline()
+        account.signIn()
+
+        http.enqueue(403, "google_drive_error_insufficient_scopes.json")
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Http(403))
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Skipped)
+        assertThat(http.requests).hasSize(2)
+
+        picker.answers += granted("token-2", email = null)
+        http.enqueueOffline()
+        account.signIn()
+        http.enqueueBody(200, "{\"user\":{}}")
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.NoEmail)
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Skipped)
+        assertThat(http.requests).hasSize(4)
+        assertThat(account.state.value).isEqualTo(GoogleAccountState.SignedIn(null))
+    }
+
+    @Test
+    fun `offline, a refused token or a busy Drive keep the e-mail lookups going`() = runTest {
+        val account = account()
+        picker.answers += granted("token-1", email = null)
+        http.enqueueOffline()
+        account.signIn()
+
+        http.enqueueOffline()
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Offline)
+        http.enqueue(401, "google_drive_error_auth.json")
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Http(401))
+        http.enqueue(503)
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Http(503))
+        http.enqueue(429, "google_drive_error_rate_limit.json")
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Http(429))
+        http.enqueue(200, "google_drive_about.json")
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Found)
+
+        assertThat(http.requests).hasSize(6)
+        assertThat(account.state.value).isEqualTo(GoogleAccountState.SignedIn(EMAIL))
+    }
+
+    @Test
+    fun `an e-mail lookup without a token says why and asks Drive nothing`() = runTest {
+        val account = account()
+        picker.answers += granted("token-1", email = null)
+        http.enqueueOffline()
+        account.signIn()
+        clock += GoogleAccount.PICKER_TOKEN_LIFETIME_MS
+        picker.answers += GoogleResult.Err(GoogleFailure.OFFLINE, "account picker: offline")
+
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.NoToken(GoogleFailure.OFFLINE))
+        assertThat(http.requests).hasSize(1)
+    }
+
+    @Test
+    fun `a new sign-in while Drive answers the lookup wins`() = runTest {
+        val account = account()
+        picker.answers += granted("token-1", email = null)
+        http.enqueueOffline()
+        account.signIn()
+
+        picker.answers += granted("token-2", email = OTHER_EMAIL)
+        http.enqueue(200, "google_drive_about.json")
+        http.onRequest = {
+            http.onRequest = null
+            runBlocking { account.signIn() }
+        }
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Superseded)
+
+        assertThat(account.state.value).isEqualTo(GoogleAccountState.SignedIn(OTHER_EMAIL))
+        assertThat(store.session).isEqualTo(StoredGoogleSession(OTHER_EMAIL, needsSignIn = false))
+    }
+
+    @Test
+    fun `a sign-out while Drive answers the lookup wins`() = runTest {
+        val account = account()
+        picker.answers += granted("token-1", email = null)
+        http.enqueueOffline()
+        account.signIn()
+
+        // The revocation is asked from inside the `about` call: it takes the first answer.
+        http.enqueue(200)
+        http.enqueue(200, "google_drive_about.json")
+        http.onRequest = {
+            http.onRequest = null
+            runBlocking { account.signOut() }
+        }
+        assertThat(account.lookUpMissingEmail()).isEqualTo(EmailLookup.Superseded)
+
+        assertThat(account.state.value).isEqualTo(GoogleAccountState.SignedOut)
+        assertThat(store.session).isNull()
+    }
+
+    @Test
+    fun `each saved sign-in counts, before the state shows it`() = runTest {
+        val account = account()
+        assertThat(account.signInCount).isEqualTo(0L)
+        var countWhenSignedIn = -1L
+        val watcher = backgroundScope.launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) {
+            account.state.collect { if (it is GoogleAccountState.SignedIn) countWhenSignedIn = account.signInCount }
+        }
+
+        picker.answers += granted("token-1")
+        account.signIn()
+        assertThat(countWhenSignedIn).isEqualTo(1L)
+        picker.answers += granted("token-2")
+        account.signIn()
+        assertThat(account.signInCount).isEqualTo(2L)
+        watcher.cancel()
     }
 
     @Test
@@ -363,5 +489,6 @@ class GoogleAccountTest {
     private companion object {
         const val SCOPE = GoogleOAuthApi.SCOPE_DRIVE_APPDATA
         const val EMAIL = "foyer@example.com"
+        const val OTHER_EMAIL = "autre@example.com"
     }
 }

@@ -11,6 +11,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import java.util.concurrent.atomic.AtomicLong
 
 /** The household's Google account on this device, as Paramètres > Synchronisation shows it. */
 sealed class GoogleAccountState {
@@ -44,6 +45,51 @@ sealed class SignInStep {
 }
 
 /**
+ * How [GoogleAccount.lookUpMissingEmail] ended, for the log: never the e-mail. [final] answers stop
+ * the lookups until the next sign-in; the others are asked again after the next Sync.
+ */
+sealed class EmailLookup(val final: Boolean) {
+    /** Read and saved: known from now on, nothing more to ask. */
+    object Found : EmailLookup(final = false) {
+        override fun toString() = "found"
+    }
+
+    /** Nothing asked: signed out, sign-in needed, e-mail known, or a final answer this session. */
+    object Skipped : EmailLookup(final = false) {
+        override fun toString() = "skipped"
+    }
+
+    /** No access token ([GoogleAccount.accessToken] failed with [failure]). */
+    data class NoToken(val failure: GoogleFailure) : EmailLookup(final = false) {
+        override fun toString() = "no token ($failure)"
+    }
+
+    /** No network. */
+    object Offline : EmailLookup(final = false) {
+        override fun toString() = "offline"
+    }
+
+    /**
+     * Drive answered [code]. Final for a refusal that does not go away by itself (403 and the other
+     * 4xx); not for 401 (token), 408, 429 and 5xx (busy).
+     */
+    data class Http(val code: Int) :
+        EmailLookup(final = code in 400..499 && code != 401 && code != 408 && code != 429) {
+        override fun toString() = "HTTP $code"
+    }
+
+    /** A 2xx without an e-mail: Drive won't say it for this account. */
+    object NoEmail : EmailLookup(final = true) {
+        override fun toString() = "no e-mail in the answer"
+    }
+
+    /** The session changed while Drive answered (sign-out, new sign-in, grant withdrawn): nothing saved. */
+    object Superseded : EmailLookup(final = false) {
+        override fun toString() = "superseded"
+    }
+}
+
+/**
  * One Google account per household, scope `drive.appdata` only (ADR 0003), signed in through the Play
  * services account picker on every device, box included (owner decision of 2026-12-15: Google refuses
  * `drive.appdata` to the device authorization grant, SPEC « Google (Synchro) »). Play services keeps the
@@ -70,8 +116,21 @@ class GoogleAccount(
     private var session: StoredGoogleSession? = runCatching { store.read() }.getOrNull()
     private var cached: CachedToken? = null
 
+    /** The session Drive gave a final `about` answer for ([EmailLookup.final]): no more lookups for it. */
+    private var emailGivenUp: StoredGoogleSession? = null
+
+    /** Sign-ins saved in this process, see [signInCount]. */
+    private val signIns = AtomicLong()
+
     private val mutableState = MutableStateFlow(stateOf(session))
     val state: StateFlow<GoogleAccountState> = mutableState.asStateFlow()
+
+    /**
+     * Sign-ins saved in this process, raised before [state] shows the new one. Tells two sign-ins
+     * apart where [state] cannot: a reconnect that keeps [GoogleAccountState.SignedIn], or a sign-out
+     * and a sign-in close enough for a [StateFlow] collector to miss the sign-out in between.
+     */
+    val signInCount: Long get() = signIns.get()
 
     /** Whether Play services can run the account picker here. False: the UI hides the Synchro. */
     val syncAvailable: Boolean get() = picker?.availability() is GoogleResult.Ok
@@ -102,19 +161,27 @@ class GoogleAccount(
     /**
      * Reads the e-mail from Drive's `about` when the sign-in could not ([signedIn]: Play services gave
      * none and `about` failed, e.g. Drive's API still off). Called after a Sync went through: Drive
-     * answers then. Does nothing when signed out, asked to sign in again, or the e-mail is known; a
-     * failure keeps the account signed in without one, the next Sync asks again. The e-mail is never
-     * logged.
+     * answers then, so a refusal now ([EmailLookup.final]) is about `about` itself and stops the
+     * lookups until the next sign-in. Does nothing when signed out, asked to sign in again, or the
+     * e-mail is known. Any other failure keeps the account signed in without one; the next Sync asks
+     * again. Once saved, token renewals are pinned to the e-mail. The answer never carries it.
      */
-    suspend fun lookUpMissingEmail() {
-        val current = mutex.withLock { session }
-        if (current == null || current.needsSignIn || current.email != null) return
+    suspend fun lookUpMissingEmail(): EmailLookup {
+        val current = mutex.withLock { session.takeUnless { it === emailGivenUp } }
+        if (current == null || current.needsSignIn || current.email != null) return EmailLookup.Skipped
         val token = when (val asked = accessToken(null)) {
             is GoogleResult.Ok -> asked.value
-            is GoogleResult.Err -> return
+            is GoogleResult.Err -> return EmailLookup.NoToken(asked.failure)
         }
-        val email = aboutEmail(token) ?: return
-        saveEmail(current, email)
+        val answer = aboutEmail(token)
+        val outcome = when {
+            answer.email != null -> if (saveEmail(current, answer.email)) EmailLookup.Found else EmailLookup.Superseded
+            else -> answer.outcome
+        }
+        if (outcome.final) {
+            mutex.withLock { if (session === current) emailGivenUp = current }
+        }
+        return outcome
     }
 
     /**
@@ -206,36 +273,47 @@ class GoogleAccount(
                 if (!persist { store.save(saved) }) return@withLock false
                 session = saved
                 cached = CachedToken(token, now() + PICKER_TOKEN_LIFETIME_MS)
+                signIns.incrementAndGet()
                 mutableState.value = stateOf(saved)
                 true
             }
         }
         if (!stored) return GoogleResult.Err(GoogleFailure.SERVICE, "sign-in: token store unavailable")
         if (saved.email != null) return GoogleResult.Ok(Unit)
-        aboutEmail(token)?.let { saveEmail(saved, it) }
+        // Not a final answer here: before any Sync went through, Drive's API may still be off.
+        aboutEmail(token).email?.let { saveEmail(saved, it) }
         return GoogleResult.Ok(Unit)
     }
 
-    /** The account's e-mail from Drive's `about`, null when Drive did not answer or did not say it. */
-    private suspend fun aboutEmail(token: AccessToken): String? =
+    /** Drive's `about`: the e-mail, or why there is none ([outcome], null with an e-mail). */
+    private class AboutAnswer(val email: String?, val outcome: EmailLookup) {
+        override fun toString() = "AboutAnswer(email=${if (email != null) "yes" else "no"}, $outcome)"
+    }
+
+    private suspend fun aboutEmail(token: AccessToken): AboutAnswer =
         when (val about = http.send(DriveApi.aboutRequest(token), "about")) {
-            is GoogleResult.Ok -> DriveApi.parseAboutEmail(about.value)
-            is GoogleResult.Err -> null
+            is GoogleResult.Err -> AboutAnswer(null, EmailLookup.Offline)
+            is GoogleResult.Ok -> when {
+                !about.value.isSuccessful -> AboutAnswer(null, EmailLookup.Http(about.value.code))
+                else -> DriveApi.parseAboutEmail(about.value)
+                    ?.let { AboutAnswer(it, EmailLookup.Found) }
+                    ?: AboutAnswer(null, EmailLookup.NoEmail)
+            }
         }
 
     /**
      * Saves [email] into [expected], only if it is still the session: a sign-out, a new sign-in or a
-     * withdrawn grant while `about` was asked wins.
+     * withdrawn grant while `about` was asked wins (false).
      */
-    private suspend fun saveEmail(expected: StoredGoogleSession, email: String) {
+    private suspend fun saveEmail(expected: StoredGoogleSession, email: String): Boolean =
         mutex.withLock {
-            if (session !== expected) return
+            if (session !== expected) return@withLock false
             val withEmail = expected.copy(email = email)
             persist { store.save(withEmail) }
             session = withEmail
             mutableState.value = stateOf(withEmail)
+            true
         }
-    }
 
     /** Called under [mutex]: the grant is gone, keep the e-mail for the « reconnect » prompt. */
     private suspend fun needsSignIn(current: StoredGoogleSession, message: String): GoogleResult.Err {

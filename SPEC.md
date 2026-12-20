@@ -676,9 +676,15 @@ Celui que donne Play services (`toGoogleSignInAccount().email`), sinon
 `GET https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)` — `about.get` accepte le
 scope `drive.appdata` : l'e-mail s'affiche **sans** ajouter `openid email`. Lu à la connexion, après
 l'enregistrement de celle-ci ; en échec (API Drive pas encore activée, hors réseau), connecté sans
-e-mail (et sans épinglage du compte), et `about` est relu après la prochaine Synchro qui aboutit
-(`GoogleAccount.lookUpMissingEmail`), jusqu'à ce qu'il réponde : l'en-tête de Paramètres >
-Synchronisation affiche alors l'e-mail sans reconnexion.
+e-mail (et sans épinglage du compte). `about` est alors relu après chaque Synchro qui aboutit
+(`GoogleAccount.lookUpMissingEmail`, à côté de la Synchro, une lecture à la fois), jusqu'à ce qu'il
+donne l'e-mail : l'en-tête de Paramètres > Synchronisation l'affiche sans reconnexion, et les
+renouvellements du jeton sont dès lors épinglés au compte. Coût : une requête `about` de plus par
+Synchro tant que l'e-mail manque. Hors réseau, 401, 408, 429 et 5xx : relu à la Synchro suivante. Une
+réponse définitive (2xx sans e-mail, 403 ou autre 4xx) arrête les lectures jusqu'à la connexion
+suivante (mémoire seulement) : après une Synchro qui a abouti, elle vise `about` lui-même. Pas à la
+connexion : l'API Drive peut ne pas encore être activée. Le log dit comment la lecture a fini
+(`sync: e-mail lookup, HTTP 403`), jamais l'e-mail.
 Documenté, pas encore mesuré (`google_drive_about.json`).
 
 ### Déconnexion
@@ -728,10 +734,10 @@ tourne se regroupent en **une** Synchro de plus.
 
 | Déclencheur | Quand |
 |---|---|
-| Premier plan | `MainActivity.onStart` : démarrage à froid et chaque retour. La première attend la lecture des Profils (donc le transfert local quand il existe). Sautée si une Synchro a abouti dans ce processus il y a moins d'une minute, sans problème depuis. |
+| Premier plan | `MainActivity.onStart` : démarrage à froid et chaque retour. La première attend la lecture des Profils (donc le transfert local quand il existe). Sautée si une Synchro a abouti dans ce processus il y a moins d'une minute, sans problème depuis, et pendant le parcours de connexion (retour du sélecteur de compte Play services avant que sa réponse n'arrive) : la Connexion demande la sienne. |
 | Écriture locale | Invalidation Room de `profiles`, `profile_settings`, `progress`, `favorites`, `up_next_dismissals` ; 30 s après la dernière. Sautée sans réseau si le document de l'appareil est celui laissé par la dernière Synchro (les écritures de la Synchro elle-même reviennent par là). |
 | Lecteur | Rien tant qu'une vidéo est censée jouer à l'écran (`playWhenReady`, hors fin de vidéo, entre `ON_START` et `ON_STOP`) : elle écrit la Progression toutes les 5 s. Une pause, la fin, Home, la mise en veille ou la sortie du lecteur : une Synchro complète 2 s plus tard (jamais aussitôt : la dernière écriture de Progression passe d'abord), même sans changement ici, ce qui répare une écriture perdue dans une course entre appareils (Drive n'a pas de précondition d'écriture). |
-| Connexion | Juste après « Se connecter avec Google » ou « Se reconnecter » (première connexion : la fusion n'efface rien). Demandée deux fois (le compte qui passe connecté, puis la fin du parcours de connexion) : **une** Synchro par connexion. La seconde demande est ignorée tant que la première attend, tourne ou a abouti ; pas après un échec (« Se reconnecter » sur un compte resté connecté synchronise). |
+| Connexion | Juste après « Se connecter avec Google » ou « Se reconnecter » (première connexion : la fusion n'efface rien). Demandée deux fois (le compte qui passe connecté, puis la fin du parcours de connexion ; seulement la seconde quand « Se reconnecter » garde le compte connecté) : **une** Synchro par connexion, reconnue au compteur de connexions de `GoogleAccount` (une déconnexion suivie d'une connexion reste deux connexions même si l'état ne montre que la dernière). La seconde demande est ignorée, même après un échec, qui se reproduirait une seconde plus tard ; sauf après « reconnexion nécessaire », le seul problème qui propose « Se reconnecter ». |
 | Fusion périmée | `Merged.stale` (une écriture locale est arrivée pendant la fusion) : une Synchro 5 s plus tard, 3 fois de suite au plus ; ensuite le déclencheur ordinaire suivant s'en charge. |
 | Manuel | « Synchroniser maintenant ». |
 
