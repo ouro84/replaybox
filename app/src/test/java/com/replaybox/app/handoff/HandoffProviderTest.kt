@@ -35,8 +35,9 @@ import org.robolectric.shadows.ShadowBinder
 /**
  * The export side refuses every caller but the new package signed like com.replaybox, on top of
  * the manifest's signature permission. Robolectric runs as the package under build: the new one by
- * default, com.replaybox with -Preplaybox.applicationId=com.replaybox. Tests about one package's
- * manifest or provider run only in that package's build.
+ * default, com.replaybox with -Preplaybox.applicationId=com.replaybox. The provider tests set the
+ * provider's own package to com.replaybox so they run in both builds; only the manifest tests are
+ * tied to one package's build.
  */
 @RunWith(AndroidJUnit4::class)
 class HandoffProviderTest {
@@ -48,7 +49,10 @@ class HandoffProviderTest {
         Robolectric.buildContentProvider(HandoffProvider::class.java)
             .create(ProviderInfo().apply { authority = HandoffPackages.AUTHORITY })
             .get()
-            .apply { exporter = { exported++; error("the payload must not be built for this caller") } }
+            .apply {
+                selfPackage = { HandoffPackages.OLD }
+                exporter = { exported++; error("the payload must not be built for this caller") }
+            }
 
     private fun callAs(uid: Int, vararg packages: String) {
         ShadowBinder.setCallingUid(uid)
@@ -122,7 +126,6 @@ class HandoffProviderTest {
 
     @Test
     fun `the new package signed with the release key reaches the export`() {
-        assumeOld()
         var built = 0
         val export = HandoffExport(FakeSyncStore(household), FakeDeviceStore(), emptyMap())
         callAs(10_200, HandoffPackages.NEW)
@@ -137,10 +140,12 @@ class HandoffProviderTest {
     }
 
     @Test
-    fun `in the new package the provider refuses even the trusted new package`() {
-        assumeNew()
+    fun `a provider outside com_replaybox refuses even the trusted new package`() {
         callAs(10_202, HandoffPackages.NEW)
-        val provider = provider().apply { callerTrusted = { true } }
+        val provider = provider().apply {
+            selfPackage = { HandoffPackages.NEW }
+            callerTrusted = { true }
+        }
 
         assertThrows(SecurityException::class.java) { provider.openFile(uri, "r") }
         assertThat(exported).isEqualTo(0)

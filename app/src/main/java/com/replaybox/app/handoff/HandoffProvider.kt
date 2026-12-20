@@ -33,6 +33,9 @@ import kotlin.concurrent.thread
  */
 class HandoffProvider : ContentProvider() {
 
+    /** This app's package; the context's by default, set in tests so they run in either build. */
+    internal var selfPackage: () -> String = { context!!.packageName }
+
     /** The exporter; the app's own by default, a fake in tests. */
     internal var exporter: () -> HandoffExport = { ReplayboxApplication.handoffExport() }
 
@@ -56,7 +59,7 @@ class HandoffProvider : ContentProvider() {
         val callingUid = Binder.getCallingUid()
         val packages = context.packageManager
         val allowed = HandoffAccess.allowed(
-            selfPackage = context.packageName,
+            selfPackage = selfPackage(),
             callerPackages = packages.getPackagesForUid(callingUid),
             sameSigner = { callerTrusted(callingUid) },
         )
