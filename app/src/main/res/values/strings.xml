@@ -78,6 +78,12 @@
     <string name="moved_uninstall_elsewhere">Désinstalle-la depuis les réglages d\'Android, dans Applications.</string>
     <!-- The import is owed but com.replaybox is older than 1.1.1 (no export yet). -->
     <string name="handoff_update_old">Mets à jour l\'ancienne Replaybox\npour tout reprendre ici.</string>
+    <!-- Home chip once com.replaybox's v1.1.1 APK is downloaded; handoff_update_old_lead replaces handoff_update_old above it. -->
+    <string name="handoff_old_update_ready">Mettre à jour l\'ancienne Replaybox</string>
+    <!-- Above that chip: handoff_update_old's « why », the chip names the action. -->
+    <string name="handoff_update_old_lead">Pour tout reprendre ici :</string>
+    <!-- The import runs again in this process once com.replaybox gained its export; a restart follows. -->
+    <string name="handoff_transferring">Transfert depuis l\'ancienne Replaybox…</string>
     <string name="catalog_stale_many">Catalogue du %1$s · %2$s injoignables</string>
     <string name="catalog_empty">Aucun Programme pour l\'instant. Le catalogue se met à jour.</string>
     <string name="remove_up_next">Retirer d\'À suivre</string>
@@ -243,6 +249,8 @@
     <string name="sync_home_too_new">Synchro : mets à jour Replaybox.\nVoir Paramètres > Synchronisation.</string>
     <string name="sync_home_unreadable">Synchro : données illisibles.\nVoir Paramètres > Synchronisation.</string>
     <string name="sync_home_clock">Synchro : vérifie la date et l’heure.\nVoir Paramètres > Synchronisation.</string>
+    <!-- New package after the local handoff: the Google connection never comes over (SPEC « Transfert local »). -->
+    <string name="sync_home_reconnect">Reconnecte la Synchro.\nVoir Paramètres > Synchronisation.</string>
     <string name="sync_setup">Replaybox n’est pas encore configurée chez Google. Le souci vient de l’appli, pas de ton compte.</string>
     <string name="sync_signin_cancelled">La connexion n’a pas abouti. Si Google redemande le mot de passe du compte, saisis-le dans les paramètres Android de l’appareil (Comptes), puis réessaie.</string>
     <string name="sync_signin_offline">Pas de réseau. Vérifie la connexion, puis réessaie.</string>

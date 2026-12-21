@@ -8,6 +8,9 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -24,6 +27,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalConfiguration
+import kotlin.math.ceil
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -80,6 +85,7 @@ import com.replaybox.R
 import com.replaybox.core.profile.Profile
 import com.replaybox.provider.api.Provider
 import com.replaybox.app.ReplayboxApplication
+import com.replaybox.core.handoff.HandoffRerun
 import com.replaybox.app.update.UpdateInstaller
 import com.replaybox.app.update.UpdateState
 import com.replaybox.core.data.CatalogStore
@@ -218,6 +224,10 @@ fun HomeScreen(
     val catalog = Providers.catalog
     val updates by catalog.updates.collectAsState()
     val updateState by ReplayboxApplication.updater.state.collectAsState()
+    val oldUpdateState by ReplayboxApplication.oldAppUpdate.collectAsState()
+    val syncReconnect by ReplayboxApplication.syncReconnect.collectAsState()
+    // The import running again in this process (com.replaybox just gained its export).
+    val transfer by ReplayboxApplication.handoffTransfer.collectAsState()
     var data by remember { mutableStateOf(state.data) }
     var refreshing by remember { mutableStateOf(!state.refreshed) }
     var unavailable by remember { mutableStateOf(state.unavailable) }
@@ -287,10 +297,14 @@ fun HomeScreen(
     val syncState by ReplayboxApplication.syncOrchestrator.state.collectAsState()
     val syncAlert = SyncUi.homeAlert(syncState)
     LaunchedEffect(starts) {
-        handoffNotice = withContext(Dispatchers.IO) {
+        val notice = withContext(Dispatchers.IO) {
             ReplayboxApplication.awaitHandoff()
             ReplayboxApplication.handoffNotice()
         }
+        handoffNotice = notice
+        // com.replaybox older than 1.1.1: fetch its v1.1.1 APK for the chip; drop it once not needed.
+        ReplayboxApplication.followOldAppUpdate(notice)
+        ReplayboxApplication.refreshSyncReconnect()
     }
     LaunchedEffect(starts, homeShown) {
         val providers = providers ?: return@LaunchedEffect
@@ -361,11 +375,46 @@ fun HomeScreen(
     // else the billboard's primary action, else the first card. A key whose
     // card is gone (removed, delisted) falls through to the next candidate.
     val firstCardKey = current?.let { firstCardKey(it) }
+    val railKeys = current?.let(::railKeys).orEmpty()
     LaunchedEffect(current != null, billboard != null, refocus, focusLocked) {
         if (current == null || focusLocked) return@LaunchedEffect
         withFrameNanos { }
         val candidates = listOfNotNull(state.focusedKey, KEY_PRIMARY.takeIf { billboard != null }, firstCardKey)
-        candidates.firstOrNull { key -> runCatching { state.requester(key).requestFocus() }.isSuccess }
+        val restored = candidates.firstOrNull { key -> runCatching { state.requester(key).requestFocus() }.isSuccess }
+        // A card restored half under the bottom edge (back from Paramètres) shows no ring: bring
+        // its whole rail into view, title at the top.
+        val rail = railOf(restored) ?: return@LaunchedEffect
+        withFrameNanos { }
+        // Let a bring-into-view the focus started end first: never cut it short.
+        snapshotFlow { state.rails.isScrollInProgress }.first { !it }
+        // The viewer moved on meanwhile (DOWN at once): never pull the list back.
+        if (!stillRestored(restored, state.focusedKey)) return@LaunchedEffect
+        val info = state.rails.layoutInfo
+        val item = info.visibleItemsInfo.firstOrNull { it.key == rail }
+        if (railClipped(item?.offset, item?.size, info.viewportStartOffset, info.viewportEndOffset)) {
+            val index = railKeys.indexOf(rail).takeIf { it >= 0 } ?: return@LaunchedEffect
+            state.rails.scrollToItem(index)
+            // Down to the list's pivot (16 %), as far as keeps the whole rail in view.
+            val laid = state.rails.layoutInfo
+            val size = laid.visibleItemsInfo.firstOrNull { it.key == rail }?.size ?: return@LaunchedEffect
+            val viewport = laid.viewportEndOffset - laid.viewportStartOffset
+            val top = restoredRailTop((viewport * RAILS_PIVOT).toInt(), viewport, size)
+            if (top > 0) state.rails.scrollBy(-top.toFloat())
+        }
+    }
+
+    // A rail inserted above the first one while the viewer is still at the top (first launch after
+    // the handoff: « À suivre » arrives with the Épisode lists, above Favoris) would land above the
+    // viewport, the list keeping its anchor on the old first rail: back to the top, so it shows and
+    // the billboard follows it. Never when the viewer scrolled down or went deeper.
+    val firstRail = railKeys.firstOrNull()
+    val firstRailSeen = remember { arrayOfNulls<String>(1) }
+    LaunchedEffect(firstRail) {
+        val before = firstRailSeen[0]
+        firstRailSeen[0] = firstRail
+        withFrameNanos { }
+        val firstVisible = state.rails.layoutInfo.visibleItemsInfo.firstOrNull()?.key
+        if (returnToTopOnInsert(before, railKeys, firstVisible, state.focusedKey)) state.rails.scrollToItem(0)
     }
 
     // Back: from anywhere but the top of Home, return to the top; from the top, ask
@@ -393,31 +442,48 @@ fun HomeScreen(
         focused = featured
     }
 
-    Box(Modifier.fillMaxSize().background(Rb.ground)) {
+    // A chip that goes while it has focus takes the focus with it: back from the installer,
+    // com.replaybox's update makes its chip go. Home then focuses again what it remembers.
+    var homeHasFocus by remember { mutableStateOf(false) }
+    val notices = homeNotices(
+        stale = current?.stale,
+        handoff = handoffNotice,
+        transferring = transfer != HandoffRerun.State.IDLE,
+        syncReconnect = syncReconnect,
+        sync = syncAlert,
+        oldUpdate = oldUpdateState,
+        update = updateState,
+    )
+    val chipCount = notices.chips
+    val chipsSeen = remember { intArrayOf(chipCount) }
+    LaunchedEffect(chipCount) {
+        val fewer = chipCount < chipsSeen[0]
+        chipsSeen[0] = chipCount
+        if (!fewer || focusLocked) return@LaunchedEffect
+        withFrameNanos { }
+        if (!homeHasFocus) refocus++
+    }
+
+    Box(Modifier.fillMaxSize().background(Rb.ground).onFocusChanged { homeHasFocus = it.hasFocus }) {
         Backdrop(url = shown?.backdropUrl)
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(start = Rb.contentStart - GUTTER),
         ) {
-            val stale = current?.stale
-            val update = updateState as? UpdateState.Ready
             // Mobile without a billboard: the rails start at the top, under the notices if any.
-            when (homePanel(mobile, billboard != null, stale != null || update != null || handoffNotice != null || syncAlert != null)) {
+            when (homePanel(mobile, billboard != null, notices.any)) {
                 HomePanel.NONE -> Unit
                 HomePanel.NOTICES -> Box(
                     Modifier
                         .fillMaxWidth()
                         .padding(start = GUTTER, top = Rb.safeVertical, end = Rb.safeHorizontal),
-                ) { PanelNotices(stale, handoffNotice, syncAlert, update, Modifier.align(Alignment.TopEnd)) }
+                ) { PanelNotices(notices, Modifier.align(Alignment.TopEnd)) }
                 HomePanel.FULL -> DetailPanel(
                     featured = shown,
                     billboard = billboard.takeIf { mobile || focused == null },
                     state = state,
-                    stale = stale,
-                    handoff = handoffNotice,
-                    sync = syncAlert,
-                    update = update,
+                    notices = notices,
                     onFocusButton = { key -> track(key, null) },
                     onPlay = { item -> onPlay(item.episodeId, item.episodeTitle, item.toContext()) },
                     onOpenShow = onOpenShow,
@@ -455,12 +521,12 @@ fun HomeScreen(
                     state = state.rails,
                     modifier = Modifier.fillMaxWidth().weight(1f).touchScroll(state.rails, Orientation.Vertical),
                     // Focused card sits ~45 dp below the top so its rail title stays visible.
-                    pivotOffsets = PivotOffsets(parentFraction = 0.16f),
+                    pivotOffsets = PivotOffsets(parentFraction = RAILS_PIVOT),
                     contentPadding = PaddingValues(bottom = Rb.safeVertical),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (current.upNext.isNotEmpty()) {
-                        item(key = "rail:upnext") {
+                        item(key = RAIL_UP_NEXT) {
                             Rail(title = stringResource(R.string.rail_up_next), rowState = state.row("upnext")) {
                                 items(current.upNext, key = { it.showId.value }) { item ->
                                     val key = upNextKey(item)
@@ -477,7 +543,7 @@ fun HomeScreen(
                         }
                     }
                     if (current.favorites.isNotEmpty()) {
-                        item(key = "rail:favorites") {
+                        item(key = RAIL_FAVORITES) {
                             Rail(title = stringResource(R.string.favorites_row), rowState = state.row("favorites")) {
                                 items(current.favorites, key = { it.show.id.value }) { entry ->
                                     val key = "fav:${entry.show.id.value}"
@@ -628,6 +694,57 @@ private fun firstCardKey(data: HomeData): String? =
         ?: data.favorites.firstOrNull()?.let { "fav:${it.show.id.value}" }
         ?: data.genres.firstOrNull()?.let { rail -> "genre:${rail.genre.name}:${rail.shows.first().show.id.value}" }
 
+/** The LazyColumn item keys of Home's rails, in order. */
+private fun railKeys(data: HomeData): List<String> = listOfNotNull(
+    RAIL_UP_NEXT.takeIf { data.upNext.isNotEmpty() },
+    RAIL_FAVORITES.takeIf { data.favorites.isNotEmpty() },
+) + data.genres.map { "rail:${it.genre.name}" }
+
+private const val RAIL_UP_NEXT = "rail:upnext"
+private const val RAIL_FAVORITES = "rail:favorites"
+
+/** The rail (its LazyColumn item key) a Home focus key belongs to; null for the billboard buttons. */
+internal fun railOf(focusKey: String?): String? = when {
+    focusKey == null -> null
+    focusKey.startsWith("upnext:") -> RAIL_UP_NEXT
+    focusKey.startsWith("fav:") -> RAIL_FAVORITES
+    focusKey.startsWith("genre:") -> "rail:" + focusKey.removePrefix("genre:").substringBefore(':')
+    focusKey.startsWith("more:") -> "rail:" + focusKey.removePrefix("more:")
+    else -> null
+}
+
+/**
+ * Whether Home scrolls back to the top after its first rail changed from [previousFirst]: a rail
+ * was inserted above it ([rails] now holds it lower), the list still starts on it
+ * ([firstVisibleKey], the anchor it kept: the viewer did not scroll down), and the focus is on the
+ * billboard or in that rail ([focusKey]), not deeper.
+ */
+internal fun returnToTopOnInsert(previousFirst: String?, rails: List<String>, firstVisibleKey: Any?, focusKey: String?): Boolean {
+    if (previousFirst == null || rails.indexOf(previousFirst) <= 0) return false
+    if (firstVisibleKey != previousFirst) return false
+    val focusRail = railOf(focusKey)
+    return focusRail == null || focusRail == previousFirst
+}
+
+/** Where the focus pivot places the focused card in Home's list: ~45 dp below the top. */
+private const val RAILS_PIVOT = 0.16f
+
+/**
+ * The top (px from the viewport's) of a rail scrolled into view after a focus restore: the list's
+ * pivot ([pivot]), raised as needed to keep the whole rail ([rail] px) in the [viewport], never above 0.
+ */
+internal fun restoredRailTop(pivot: Int, viewport: Int, rail: Int): Int = minOf(pivot, viewport - rail).coerceAtLeast(0)
+
+/**
+ * Whether the focus restored on [restored] is still there ([focusKey], the last focused key): the
+ * restored rail may then be scrolled into view; once the viewer moved, the list stays theirs.
+ */
+internal fun stillRestored(restored: String?, focusKey: String?): Boolean = restored != null && restored == focusKey
+
+/** Whether a rail laid out at [offset] with [size] is cut by the viewport, or not laid out at all (null). */
+internal fun railClipped(offset: Int?, size: Int?, viewportStart: Int, viewportEnd: Int): Boolean =
+    offset == null || size == null || offset < viewportStart || offset + size > viewportEnd
+
 /** Home focus key of the « Tout voir » card of a Genre rail: Back from the grid lands on it. */
 private fun seeAllKey(genre: Genre): String = "more:${genre.name}"
 
@@ -689,10 +806,7 @@ private fun DetailPanel(
     featured: Featured?,
     billboard: Billboard?,
     state: HomeUiState,
-    stale: StaleNotice?,
-    handoff: HandoffNotice?,
-    sync: SyncProblem?,
-    update: UpdateState.Ready?,
+    notices: HomeNotices,
     onFocusButton: (String) -> Unit,
     onPlay: (UpNextItem) -> Unit,
     onOpenShow: (ShowId, String) -> Unit,
@@ -745,86 +859,102 @@ private fun DetailPanel(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    when (billboard) {
-                        is Billboard.UpNext -> {
-                            val item = billboard.item
-                            PanelButton(
-                                label = stringResource(
-                                    if (item is UpNextItem.InProgress) R.string.action_resume else R.string.action_play,
-                                ),
-                                icon = Icons.Filled.PlayArrow,
-                                requester = state.requester(KEY_PRIMARY),
-                                onFocused = { onFocusButton(KEY_PRIMARY) },
-                                onClick = { onPlay(item) },
-                            )
-                            PanelButton(
-                                label = stringResource(R.string.action_episodes),
-                                icon = null,
-                                requester = state.requester(KEY_SECONDARY),
-                                onFocused = { onFocusButton(KEY_SECONDARY) },
-                                onClick = { onOpenShow(item.showId, item.showTitle) },
-                            )
-                            if (item is UpNextItem.InProgress) ResumeProgress(item.resume)
-                        }
-                        is Billboard.Favorite -> PanelButton(
+                    // One call site for the primary whatever the billboard shows: when « À suivre »
+                    // arrives above a favourite (first launch after the handoff), the focused
+                    // primary stays the same node and keeps the focus.
+                    val upNext = (billboard as? Billboard.UpNext)?.item
+                    PanelButton(
+                        label = stringResource(
+                            when (upNext) {
+                                is UpNextItem.InProgress -> R.string.action_resume
+                                is UpNextItem.NewEpisode -> R.string.action_play
+                                null -> R.string.action_episodes
+                            },
+                        ),
+                        icon = if (upNext != null) Icons.Filled.PlayArrow else null,
+                        requester = state.requester(KEY_PRIMARY),
+                        onFocused = { onFocusButton(KEY_PRIMARY) },
+                        onClick = {
+                            when (billboard) {
+                                is Billboard.UpNext -> onPlay(billboard.item)
+                                is Billboard.Favorite -> onOpenShow(billboard.entry.show.id, billboard.entry.show.title)
+                            }
+                        },
+                    )
+                    if (upNext != null) {
+                        PanelButton(
                             label = stringResource(R.string.action_episodes),
                             icon = null,
-                            requester = state.requester(KEY_PRIMARY),
-                            onFocused = { onFocusButton(KEY_PRIMARY) },
-                            onClick = { onOpenShow(billboard.entry.show.id, billboard.entry.show.title) },
+                            requester = state.requester(KEY_SECONDARY),
+                            onFocused = { onFocusButton(KEY_SECONDARY) },
+                            onClick = { onOpenShow(upNext.showId, upNext.showTitle) },
                         )
+                        if (upNext is UpNextItem.InProgress) ResumeProgress(upNext.resume)
                     }
                 }
             }
         }
-        PanelNotices(stale, handoff, sync, update, Modifier.align(Alignment.TopEnd))
+        PanelNotices(notices, Modifier.align(Alignment.TopEnd))
     }
 }
 
 /**
- * Top-right of Home: the stale-data notice (Catalogue du …), the handoff notice (data brought
- * over from com.replaybox, which can go now, or com.replaybox to update first), the sync notice
- * (a Synchro problem to fix, in Soft Coral) and the update chip.
+ * Top right of Home, [HomeNotices] in order (DESIGN.md « Status line and chips »): the pills that
+ * only inform, then the chips nearest the content. Each element sits 8 dp under the one above it.
+ * Under the stale line, pills hold two lines at most, end-aligned within 340 dp: the detail
+ * panel's title keeps its 540 dp.
  */
 @Composable
-private fun PanelNotices(
-    stale: StaleNotice?,
-    handoff: HandoffNotice?,
-    sync: SyncProblem?,
-    update: UpdateState.Ready?,
-    modifier: Modifier,
-) {
+private fun PanelNotices(notices: HomeNotices, modifier: Modifier) {
+    val context = LocalContext.current
     Column(modifier, horizontalAlignment = Alignment.End) {
-        stale?.let {
-            StatusNotice(
-                stringResource(
-                    if (it.sourceCount > 1) R.string.catalog_stale_many else R.string.catalog_stale_one,
-                    shortDate(it.asOf),
-                    it.sources,
-                ),
-            )
-        }
-        if (handoff != null) {
-            // Two lines at most, end-aligned under the stale notice: the detail panel's title keeps its 540 dp.
-            StatusNotice(
-                stringResource(
-                    when (handoff) {
-                        HandoffNotice.DONE -> R.string.handoff_done
-                        HandoffNotice.UPDATE_OLD -> R.string.handoff_update_old
+        notices.lines.forEachIndexed { index, line ->
+            val gap = Modifier.padding(top = if (index > 0) 8.dp else 0.dp)
+            // Grown by the compact canvas's text ratio like every text width sized for TV: on a phone
+            // each copy line still fits on its own line (two lines, never an ellipsis).
+            val twoLines = gap.widthIn(max = 340.dp * LocalTextRatio.current)
+            when (line) {
+                is HomeLine.Stale -> StatusNotice(
+                    stringResource(
+                        if (line.notice.sourceCount > 1) R.string.catalog_stale_many else R.string.catalog_stale_one,
+                        shortDate(line.notice.asOf),
+                        line.notice.sources,
+                    ),
+                    gap,
+                )
+                is HomeLine.Handoff -> StatusNotice(
+                    stringResource(
+                        when (line.line) {
+                            HandoffLine.DONE -> R.string.handoff_done
+                            HandoffLine.UPDATE_OLD -> R.string.handoff_update_old
+                            // The chip right under it names the action: this line keeps the « why ».
+                            HandoffLine.UPDATE_OLD_LEAD -> R.string.handoff_update_old_lead
+                            HandoffLine.TRANSFERRING -> R.string.handoff_transferring
+                        },
+                    ),
+                    twoLines,
+                )
+                // Mist like the handoff notice: an invitation, not a problem (Soft Coral stays for those).
+                HomeLine.SyncReconnect -> StatusNotice(stringResource(R.string.sync_home_reconnect), twoLines)
+                // Soft Coral like the Paramètres row: the user must act.
+                is HomeLine.Sync -> SyncUi.homeText(line.problem)?.let { StatusNotice(stringResource(it), twoLines, color = Rb.error) }
+                // The system installer updates com.replaybox in place (same signers) and comes back
+                // here with a result, never to com.replaybox; the import then runs again.
+                is HomeLine.OldAppChip -> ActionChip(
+                    stringResource(R.string.handoff_old_update_ready),
+                    gap,
+                    onClick = {
+                        (context as? MainActivity)?.installOldApp(line.ready.apk)
+                            ?: UpdateInstaller.install(context, line.ready.apk)
                     },
-                ),
-                Modifier.padding(top = if (stale != null) 8.dp else 0.dp).widthIn(max = 340.dp),
-            )
+                )
+                is HomeLine.AppUpdateChip -> ActionChip(
+                    stringResource(R.string.update_ready, line.ready.version.toString()),
+                    gap,
+                    onClick = { UpdateInstaller.install(context, line.ready.apk) },
+                )
+            }
         }
-        sync?.let(SyncUi::homeText)?.let { text ->
-            // Same pill, under the others; Soft Coral like the Paramètres row: the user must act.
-            StatusNotice(
-                stringResource(text),
-                Modifier.padding(top = if (stale != null || handoff != null) 8.dp else 0.dp).widthIn(max = 340.dp),
-                color = Rb.error,
-            )
-        }
-        update?.let { UpdateChip(it) }
     }
 }
 
@@ -853,26 +983,41 @@ private fun ResumeProgress(item: ResumeItem, inset: Boolean = true) {
     }
 }
 
+/**
+ * A chip of the status line: [label], then « Installer » in Medium, 12 dp apart. Focusable, never
+ * the initial focus; OK or a tap runs [onClick] (DESIGN.md « Status line and chips »). On mobile
+ * the tap target reaches 48 real dp in height around the pill, which keeps its look.
+ */
 @Composable
-private fun UpdateChip(update: UpdateState.Ready) {
-    val context = LocalContext.current
+private fun ActionChip(label: String, modifier: Modifier, onClick: () -> Unit) {
     var isFocused by remember { mutableStateOf(false) }
     // Focus is never shown by color alone (PRODUCT.md): the white fill also lifts.
     val scale by animateFloatAsState(if (isFocused) Rb.BUTTON_FOCUS_SCALE else 1f, tween(Rb.FOCUS_MS), label = "chip")
-    Row(
-        modifier = Modifier
-            .padding(top = 8.dp)
+    val touch = if (LocalMobile.current) {
+        Modifier.heightIn(min = ceil(CompactCanvas.canvasDp(RailMetrics.MIN_TOUCH_DP, true, LocalConfiguration.current.screenHeightDp)).dp)
+    } else {
+        Modifier
+    }
+    Box(
+        modifier = modifier
             .scale(scale)
             .onFocusChanged { isFocused = it.isFocused }
-            .tvClickable { UpdateInstaller.install(context, update.apk) }
-            .background(if (isFocused) Rb.focus else Rb.surfaceRaised, Rb.pillShape)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .tvClickable(onClick)
+            .then(touch),
+        // The pill at the top of its target: the 8 dp above it stay the visible gap.
+        contentAlignment = Alignment.TopEnd,
     ) {
-        val color = if (isFocused) Rb.onFocus else Rb.text
-        Text(stringResource(R.string.update_ready, update.version.toString()), style = RbType.meta, color = color)
-        Spacer(Modifier.width(12.dp))
-        Text(stringResource(R.string.update_install), style = RbType.meta.copy(fontWeight = RbType.bodyStrong.fontWeight), color = color)
+        Row(
+            modifier = Modifier
+                .background(if (isFocused) Rb.focus else Rb.surfaceRaised, Rb.pillShape)
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val color = if (isFocused) Rb.onFocus else Rb.text
+            Text(label, style = RbType.meta, color = color)
+            Spacer(Modifier.width(12.dp))
+            Text(stringResource(R.string.update_install), style = RbType.meta.copy(fontWeight = RbType.bodyStrong.fontWeight), color = color)
+        }
     }
 }
 
