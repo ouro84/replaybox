@@ -2,6 +2,7 @@ package com.replaybox.core.health
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.replaybox.core.model.LiveChannelId
 
 /**
  * Santé observed on this box, per Provider group (`tf1`, `francetv`). Fed by
@@ -12,20 +13,35 @@ import android.content.SharedPreferences
  * its latest refresh: every refresh pass rewrites every Chaîne, so this is
  * « KO if any Chaîne failed in the last pass » (one Chaîne down is a real
  * problem), and a Chaîne's success replaces its own previous failure.
+ *
+ * The Direct ([Kind.LIVE]) is kept per Chaîne, out of [read]: see [readLive].
  */
 interface LocalHealthStore {
 
-    enum class Kind { CATALOGUE, STREAM }
+    enum class Kind { CATALOGUE, STREAM, LIVE }
 
     fun record(groupId: String, kind: Kind, ok: Boolean, error: String?, at: Long, source: String)
 
     fun read(groupId: String): LocalHealth
 
+    /** A Chaîne in Direct has one id whichever group carries it. */
+    fun readLive(channel: LiveChannelId): LiveHealth
+
     companion object {
         internal fun key(groupId: String, kind: Kind, source: String): String = when (kind) {
             Kind.CATALOGUE -> "$groupId|catalogue|$source"
             Kind.STREAM -> "$groupId|stream"
+            Kind.LIVE -> liveKey(source)
         }
+
+        internal fun liveKey(source: String) = "live|$source"
+
+        /** Same encoding as [liveKey]: the latest successful outcome. */
+        internal fun liveSuccessKey(source: String) = "live-success|$source"
+
+        /** Every key one outcome is written under. */
+        internal fun keys(groupId: String, kind: Kind, ok: Boolean, source: String): List<String> =
+            listOfNotNull(key(groupId, kind, source), liveSuccessKey(source).takeIf { kind == Kind.LIVE && ok })
 
         internal fun catalogPrefix(groupId: String) = "$groupId|catalogue|"
 
@@ -54,7 +70,7 @@ class InMemoryLocalHealthStore : LocalHealthStore {
 
     @Synchronized
     override fun record(groupId: String, kind: LocalHealthStore.Kind, ok: Boolean, error: String?, at: Long, source: String) {
-        outcomes[LocalHealthStore.key(groupId, kind, source)] = Outcome(ok, at, error)
+        LocalHealthStore.keys(groupId, kind, ok, source).forEach { outcomes[it] = Outcome(ok, at, error) }
     }
 
     @Synchronized
@@ -65,6 +81,12 @@ class InMemoryLocalHealthStore : LocalHealthStore {
             stream = outcomes[LocalHealthStore.streamKey(groupId)],
         )
     }
+
+    @Synchronized
+    override fun readLive(channel: LiveChannelId): LiveHealth = LiveHealth(
+        latest = outcomes[LocalHealthStore.liveKey(channel.value)],
+        lastSuccessAt = outcomes[LocalHealthStore.liveSuccessKey(channel.value)]?.at,
+    )
 }
 
 /** Device store: plain SharedPreferences file `replaybox_health` (no secret in it). */
@@ -75,8 +97,9 @@ class SharedPrefsLocalHealthStore(context: Context) : LocalHealthStore {
     }
 
     override fun record(groupId: String, kind: LocalHealthStore.Kind, ok: Boolean, error: String?, at: Long, source: String) {
+        val outcome = LocalHealthStore.encode(Outcome(ok, at, error))
         prefs.edit()
-            .putString(LocalHealthStore.key(groupId, kind, source), LocalHealthStore.encode(Outcome(ok, at, error)))
+            .apply { LocalHealthStore.keys(groupId, kind, ok, source).forEach { putString(it, outcome) } }
             .apply()
     }
 
@@ -90,4 +113,11 @@ class SharedPrefsLocalHealthStore(context: Context) : LocalHealthStore {
             stream = (all[LocalHealthStore.streamKey(groupId)] as? String)?.let(LocalHealthStore::decode),
         )
     }
+
+    override fun readLive(channel: LiveChannelId): LiveHealth = LiveHealth(
+        latest = outcome(LocalHealthStore.liveKey(channel.value)),
+        lastSuccessAt = outcome(LocalHealthStore.liveSuccessKey(channel.value))?.at,
+    )
+
+    private fun outcome(key: String): Outcome? = prefs.getString(key, null)?.let(LocalHealthStore::decode)
 }

@@ -54,18 +54,8 @@ class FtvProvider(
     override suspend fun search(query: String): List<Show> =
         localSearch?.invoke(query) ?: emptyList()
 
-    override suspend fun stream(episode: EpisodeId): Stream {
-        val siId = FtvParsers.siIdOf(episode)
-        val flux = FtvParsers.streamFromK7(http.k7(siId))
-        val hdfauth = http.sign(flux.manifestUrl, flux.signBase)
-        val signed = FtvParsers.signedUrl(hdfauth) ?: flux.manifestUrl
-        return Stream(
-            manifestUrl = signed,
-            type = flux.type,
-            subtitleUrl = flux.subtitleUrl,
-            subtitleLanguage = flux.subtitleLanguage,
-        )
-    }
+    override suspend fun stream(episode: EpisodeId): Stream =
+        http.resolveFlux(FtvParsers.siIdOf(episode), unsignedFallback = true)
 
     private suspend fun programDetail(path: String): JsonObject {
         programCache.get(path)?.let { return it }

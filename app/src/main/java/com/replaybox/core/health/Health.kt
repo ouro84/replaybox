@@ -17,6 +17,12 @@ data class Outcome(val ok: Boolean, val at: Long, val error: String?)
 /** What this box saw of a Provider: last catalogue refresh and last Flux resolution. */
 data class LocalHealth(val catalogue: Outcome?, val stream: Outcome?)
 
+/**
+ * What this box saw of one Chaîne in Direct: its latest Flux resolution, and when one last worked
+ * (kept through later failures). Not part of [LocalHealth]: the Provider badge ignores the Direct.
+ */
+data class LiveHealth(val latest: Outcome?, val lastSuccessAt: Long?)
+
 object Health {
 
     /**

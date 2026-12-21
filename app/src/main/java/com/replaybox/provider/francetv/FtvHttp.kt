@@ -1,5 +1,6 @@
 package com.replaybox.provider.francetv
 
+import com.replaybox.core.model.Stream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.DeserializationStrategy
@@ -51,6 +52,9 @@ open class FtvHttp(
 
     fun programMetaUrl(programPath: String): String = "$YATTA/apps/program/meta/$programPath?platform=apps"
 
+    /** Every live channel with its current programme, in one request (SPEC « Direct France TV »). */
+    suspend fun directs(): JsonObject = get("$YATTA/generic/directs?platform=apps")
+
     suspend fun k7(siId: String): JsonObject = get(k7Url(siId))
 
     fun k7Url(siId: String): String =
@@ -59,6 +63,23 @@ open class FtvHttp(
     /** Signs a manifest at the hdfauth base (k7 gives it in video.token). */
     suspend fun sign(manifestUrl: String, tokenBase: String): JsonObject =
         get("$tokenBase&url=${encode(manifestUrl)}")
+
+    /**
+     * The signed Flux of [siId], an Épisode or a Chaîne in Direct. When hdfauth gives no URL, the
+     * manifest is used unsigned if [unsignedFallback], else the resolution fails.
+     */
+    suspend fun resolveFlux(siId: String, unsignedFallback: Boolean): Stream {
+        val flux = FtvParsers.streamFromK7(k7(siId))
+        val signed = FtvParsers.signedUrl(sign(flux.manifestUrl, flux.signBase))
+            ?: flux.manifestUrl.takeIf { unsignedFallback }
+            ?: throw FtvHttpException("hdfauth response has no url")
+        return Stream(
+            manifestUrl = signed,
+            type = flux.type,
+            subtitleUrl = flux.subtitleUrl,
+            subtitleLanguage = flux.subtitleLanguage,
+        )
+    }
 
     private suspend fun get(url: String): JsonObject = withContext(Dispatchers.IO) {
         fetch(url, JsonObject.serializer(), jsonMaxBytes)

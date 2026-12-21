@@ -102,6 +102,13 @@ open class Tf1Http(private val client: OkHttpClient = defaultClient()) {
         put("slug", slug)
     }
 
+    /** `DIGITAL` (themed channels) and `EVENT` are left out: Replaybox shows TNT Chaînes only. */
+    fun livesVariables(): JsonObject = buildJsonObject {
+        put("offset", 0)
+        put("limit", 200)
+        put("ofChannelTypes", buildJsonArray { add("TV"); add("PARTNER") })
+    }
+
     companion object {
         const val GRAPHQL = "https://www.tf1.fr/graphql/web"
         const val MEDIAINFO = "https://mediainfo.tf1.fr/mediainfocombo"

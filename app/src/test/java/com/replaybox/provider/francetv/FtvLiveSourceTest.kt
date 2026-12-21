@@ -1,0 +1,136 @@
+package com.replaybox.provider.francetv
+
+import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.data.blocking
+import com.replaybox.core.google.FakeHttp
+import com.replaybox.core.model.LiveChannelId
+import com.replaybox.core.model.LiveProgramme
+import com.replaybox.core.model.StreamType
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+/** Fixtures recorded on 2026-12-21: `generic/directs` (with and without the Chaîne images), k7. */
+class FtvLiveSourceTest {
+
+    private val http = FakeHttp()
+    private val source = FtvLiveSource("francetv", FtvHttp(http.client))
+
+    private fun channels(fixture: String = "ftv_directs.json") = blocking {
+        http.enqueue(200, fixture)
+        source.liveChannels()
+    }
+
+    @Test
+    fun `lists the seven Chaines with their TNT number, thematic channels left out`() {
+        val channels = channels()
+
+        assertThat(channels.map { Triple(it.id.value, it.name, it.number) }).containsExactly(
+            Triple("france-2", "France 2", 2),
+            Triple("france-3", "France 3", 3),
+            Triple("france-4", "France 4", 4),
+            Triple("france-5", "France 5", 5),
+            Triple("arte", "Arte", 7),
+            Triple("lcp", "LCP-Public Sénat", 8),
+            Triple("franceinfo", "franceinfo", 16),
+        ).inOrder()
+        assertThat(http.requests.single().url.toString())
+            .isEqualTo("https://api-mobile.yatta.francetv.fr/generic/directs?platform=apps")
+    }
+
+    @Test
+    fun `the current programme has the Programme, the Episode, its times and image`() {
+        assertThat(channels().first().now).isEqualTo(
+            LiveProgramme(
+                title = "Meurtres au paradis",
+                subtitle = "S10 E9 - Noël aux Caraïbes",
+                startAt = 1797889385_000,
+                endAt = 1797894724_000,
+                imageUrl = "https://medias.france.tv/JX_h6qKJjgebPTS9wQtrKT-hqBg/2500x1406/filters:quality(85)/n/u/a/phpwosaun.jpg",
+            ),
+        )
+    }
+
+    @Test
+    fun `an Episode title that repeats the title is left out`() {
+        val byId = channels().associate { it.id.value to it.now }
+
+        // A film without a Programme, a partner's film, and a Programme whose Épisode has its name.
+        for ((id, title) in listOf(
+            "france-3" to "Le crime est notre affaire",
+            "arte" to "Dean Martin - King of Cool",
+            "franceinfo" to "Le 23h info",
+        )) {
+            assertThat(byId.getValue(id)?.title).isEqualTo(title)
+            assertThat(byId.getValue(id)?.subtitle).isNull()
+        }
+    }
+
+    @Test
+    fun `logo and image keep a TV-sized width`() {
+        val france2 = channels("ftv_directs_logos.json").first()
+
+        assertThat(france2.logoUrl)
+            .isEqualTo("https://medias.france.tv/tv2YD3WsEHwdY7ySwWlfWGXzB2w/450x0/filters:quality(85)/a/c/h/phpi0hhca.png")
+        assertThat(france2.now?.imageUrl).contains("/1024x576/")
+    }
+
+    @Test
+    fun `LCP and Public Senat are one Chaine, whichever is on air`() {
+        // Same si_id under two partners: « Public Sénat » at 22:35, « La Chaîne parlementaire » at 23:10.
+        val lcp = channels("ftv_directs_logos.json").last()
+
+        assertThat(lcp.id).isEqualTo(LiveChannelId("lcp"))
+        assertThat(lcp.name).isEqualTo("LCP-Public Sénat")
+        assertThat(lcp.now?.title).isEqualTo("GAL, au nom de la raison d'Etat")
+    }
+
+    @Test
+    fun `an answer without items is a failure, not an empty Direct`() {
+        http.enqueueBody(200, """{"label":"Directs"}""")
+
+        assertThrows(FtvHttpException::class.java) { blocking { source.liveChannels() } }
+    }
+
+    @Test
+    fun `each Flux is asked under the Chaine id and signed anew`() = blocking<Unit> {
+        repeat(2) { n ->
+            http.enqueue(200, "ftv_k7_live_france-2.json")
+            http.enqueueBody(200, """{"url":"https://cdn.example/France_2.mpd?signature=$n"}""")
+        }
+
+        val first = source.liveStream(LiveChannelId("france-2"))
+        val second = source.liveStream(LiveChannelId("france-2"))
+
+        assertThat(first.manifestUrl).isEqualTo("https://cdn.example/France_2.mpd?signature=0")
+        assertThat(second.manifestUrl).isEqualTo("https://cdn.example/France_2.mpd?signature=1")
+        assertThat(first.type).isEqualTo(StreamType.DASH)
+        assertThat(first.licenseUrl).isNull()
+        assertThat(http.requests[0].url.encodedPath).isEqualTo("/videos/006194ea-117d-4bcf-94a9-153d999c59ae")
+        assertThat(http.requests[1].url.host).isEqualTo("hdfauth.ftven.fr")
+        assertThat(http.requests[1].url.queryParameter("url"))
+            .isEqualTo("https://simulcast-b.ftven.fr/simulcast/France_2/dash_fr2/France_2.mpd")
+    }
+
+    @Test
+    fun `Arte is HLS, under the partner id`() = blocking<Unit> {
+        http.enqueue(200, "ftv_k7_live_arte.json")
+        http.enqueueBody(200, """{"url":"https://cdn.example/arte.m3u8"}""")
+
+        assertThat(source.liveStream(LiveChannelId("arte")).type).isEqualTo(StreamType.HLS)
+        assertThat(http.requests[0].url.encodedPath).isEqualTo("/videos/7e3d129e-9c17-4d49-a25e-5e913ba91e35")
+    }
+
+    @Test
+    fun `a Flux without a signature is a failure`() {
+        http.enqueue(200, "ftv_k7_live_france-2.json")
+        http.enqueueBody(200, "{}")
+
+        assertThrows(FtvHttpException::class.java) { blocking { source.liveStream(LiveChannelId("france-2")) } }
+    }
+
+    @Test
+    fun `a Chaine of another source is refused without a request`() {
+        assertThrows(IllegalArgumentException::class.java) { blocking { source.liveStream(LiveChannelId("lci")) } }
+        assertThat(http.requests).isEmpty()
+    }
+}
