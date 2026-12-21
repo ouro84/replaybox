@@ -275,15 +275,18 @@ a déménagé » et se désinstalle depuis cet écran ; la nouvelle reprend tout
 (transfert local). Le code du transfert
 reste dans l'app jusqu'à 2.0 (SPEC « Transfert local »).
 
-- [ ] Release de bascule : build par défaut `io.github.ouro84.replaybox`, contrôle du package dans
+- [x] Release de bascule : build par défaut `io.github.ouro84.replaybox`, contrôle du package dans
   `release.ps1`
-- [ ] Ancienne → nouvelle par l'auto-update (transfert local et « Replaybox a déménagé » vérifiés sur
+- [x] Ancienne → nouvelle par l'auto-update (transfert local et « Replaybox a déménagé » vérifiés sur
   la box et le Pixel)
-- [ ] Repli dans la nouvelle pour une ancienne app d'avant 1.1.1 (proposer sa mise à jour en 1.1.1)
-- [ ] Note « Reconnecte la Synchro » après le transfert
+- [x] Repli dans la nouvelle pour une ancienne app d'avant 1.1.1 (proposer sa mise à jour en 1.1.1)
+- [x] Note « Reconnecte la Synchro » après le transfert
 
 **Critère** : sur la box et le Pixel, la nouvelle app garde les comptes TF1+ et M6+, les Profils et la
 Progression, la Synchro repart sur le nouveau package, et l'ancienne se désinstalle depuis la télé.
+Vérifié le 2026-12-21 sur la box (Android TV 11) et le Pixel 7 avec le build de main 26ac4b8 ; le
+repli d'avant 1.1.1 (pastille, installeur qui revient dans la nouvelle, transfert) sur un émulateur
+Android 14.
 
 ## Arte et Direct (1.2.0)
 
