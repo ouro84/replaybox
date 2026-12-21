@@ -26,7 +26,8 @@ _Éviter_: vidéo, contenu, clip
 
 **Direct** (code: `Live`):
 Ce qui passe à l'antenne d'une Chaîne en ce moment, lu tel que diffusé, pubs comprises. Le programme
-en cours n'est pas un Épisode : il n'a ni Progression ni « vu ».
+en cours n'est pas un Épisode : il n'a ni Progression ni « vu ». Seule la dernière Chaîne regardée en
+Direct est retenue, par Profil et sur l'appareil.
 _Éviter_: live (en UI), antenne, TV en direct
 
 **Flux** (code: `Stream`):
@@ -58,7 +59,8 @@ _Éviter_: hors-ligne (désigne aussi le cache catalogue), cache
 
 **Genre** (code: `Genre`):
 Catégorie canonique replaybox (Séries, Films, Policier & Thriller, Comédie, Drame, Documentaire,
-Jeunesse, Divertissement, Sport & Info), mappée sur les taxonomies propres de chaque chaîne.
+Jeunesse, Divertissement, Sport & Info, Concerts & Spectacles), mappée sur les taxonomies propres de
+chaque chaîne.
 _Éviter_: catégorie (terme des chaînes), tag (champ TF1 non fiable)
 
 ## Architecture
@@ -66,7 +68,8 @@ _Éviter_: catégorie (terme des chaînes), tag (champ TF1 non fiable)
 **Provider** (code: `Provider`):
 Module qui encapsule l'API d'un diffuseur : listing catalogue, recherche, résolution de flux. Une
 interface, une implémentation par diffuseur. Le Direct passe par une interface séparée
-(`LiveSource`) qu'un Provider implémente en plus, ou seule s'il n'a que du direct.
+(`LiveSource`), une par diffuseur, qui donne ses Chaînes en Direct et leur programme en cours. Une
+Chaîne peut venir du Direct d'un autre diffuseur (Arte et LCP-Public Sénat par France TV).
 _Éviter_: résolver, backend, connector
 
 **Index** (code: `CatalogueIndex`):

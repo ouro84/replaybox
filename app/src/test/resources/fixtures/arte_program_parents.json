@@ -1,0 +1,45 @@
+{
+ "code": "126166-001-A",
+ "type": "program",
+ "zones": [
+  {
+   "code": "program_playNext_126166-001-A",
+   "content": {
+    "data": []
+   }
+  },
+  {
+   "code": "program_content_126166-001-A",
+   "content": {
+    "data": [
+     {
+      "programId": "126166-001-A",
+      "title": "Westend Girl (1/6)",
+      "subtitle": "Joyeux anniversaire",
+      "episodeInfo": null,
+      "parentCollections": [
+       {
+        "catalogType": "SEASON",
+        "deeplink": "arte://collection/RC-028050",
+        "kind": "TV_SERIES",
+        "programId": "RC-028050",
+        "subtitle": null,
+        "title": "Westend Girl",
+        "url": "https://www.arte.tv/fr/videos/RC-028049/westend-girl#westend-girl"
+       },
+       {
+        "catalogType": "SERIES",
+        "deeplink": "arte://collection/RC-028049",
+        "kind": "TV_SERIES",
+        "programId": "RC-028049",
+        "subtitle": null,
+        "title": "Westend Girl",
+        "url": "https://www.arte.tv/fr/videos/RC-028049/westend-girl/"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

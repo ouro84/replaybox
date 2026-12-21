@@ -1,0 +1,19 @@
+{
+ "media": {
+  "id": "L_LCI",
+  "type": "live",
+  "title": "Rochebin Soir",
+  "preview": "https://photos.tf1.fr/1280/720/program-card-landscape-jpg-c5f6cd-22bdd8-0@1x.jpg",
+  "channel": "lci",
+  "startDate": "2026-12-21T20:56:39Z",
+  "endDate": "2026-12-21T23:15:09Z",
+  "programName": "Rochebin Soir"
+ },
+ "delivery": {
+  "code": 200,
+  "url": "https://alive-lci-das.cdn-0.diff.tf1.fr/JWT_MASKED/prod/LCI/cmaf/out/LCI.mpd",
+  "country": "FR",
+  "format": "dash",
+  "stream-id": "L_LCI_dash_nodrm_nomax"
+ }
+}

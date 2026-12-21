@@ -1,0 +1,752 @@
+{
+ "code": "RC-022391",
+ "type": "collection",
+ "slug": "meurtres-a-sandhamn",
+ "url": "https://www.arte.tv/fr/videos/RC-022391/meurtres-a-sandhamn/",
+ "metadata": {
+  "title": "Meurtres à Sandhamn",
+  "description": "Derrière les décors idylliques de l’île de Sandhamn, se cachent des secrets de famille et des crimes sordides. Série policière au suspense haletant, adaptée des polars de Viveca Sten, “Meurtres à Sandhamn” pose un regard sans concession sur la société suédoise.",
+  "totalSeasonNumber": 11
+ },
+ "stats": {
+  "serverSideTracking": {
+   "content": {
+    "id": "RC-022391",
+    "slug": "meurtres-a-sandhamn",
+    "category": "SER",
+    "subcategory": null,
+    "kind": "TV_SERIES"
+   }
+  }
+ },
+ "zones": [
+  {
+   "id": "51ba8da1-5389-43c4-af08-cca614192d77_RC-022391",
+   "code": "collection_content_RC-022391",
+   "title": "Meurtres à Sandhamn",
+   "displayOptions": {
+    "template": "single-collectionContent",
+    "theme": null,
+    "showZoneTitle": true,
+    "showItemTitle": true,
+    "icon": null
+   },
+   "content": {
+    "data": [
+     {
+      "title": "Meurtres à Sandhamn",
+      "subtitle": null,
+      "shortDescription": "Derrière les décors idylliques de l’île de Sandhamn, se cachent des secrets de famille et des crimes sordides. Série policière au suspense haletant, adaptée des polars de Viveca Sten, “Meurtres à Sandhamn” pose un regard sans concession sur la société suédoise.",
+      "kind": {
+       "code": "TV_SERIES",
+       "isCollection": true,
+       "label": null
+      },
+      "availability": {
+       "end": "2026-12-28T22:59:00Z",
+       "label": "Disponible du 05/06/2026 au 28/12/2026",
+       "start": "2026-06-05T03:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-06-05T03:00:00Z",
+       "hasVideoStreams": null,
+       "remainingDays": 7
+      },
+      "stickers": [
+       {
+        "code": "COLLECTION",
+        "label": "COLLECTION"
+       }
+      ],
+      "url": "https://www.arte.tv/fr/videos/RC-022391/meurtres-a-sandhamn/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/oWerWmHPjdj8wsHXN7Ceie/__SIZE__"
+      }
+     }
+    ],
+    "pagination": null
+   }
+  },
+  {
+   "id": "d3bad9c8-b1c0-43db-87fb-fb95cc68766d_RC-022391",
+   "code": "collection_videos_RC-022391",
+   "title": "Toutes les vidéos",
+   "displayOptions": {
+    "template": "horizontal-landscape",
+    "theme": null,
+    "showZoneTitle": true,
+    "showItemTitle": true,
+    "icon": null
+   },
+   "content": {
+    "data": [],
+    "pagination": null
+   }
+  },
+  {
+   "id": "e0dfcff6-67bc-4d83-8055-8edf45687aea_RC-022391_RC-022392",
+   "code": "collection_subcollection_RC-022391_RC-022392",
+   "title": "Meurtres à Sandhamn - Saison 1",
+   "displayOptions": {
+    "template": "horizontal-landscape",
+    "theme": null,
+    "showZoneTitle": true,
+    "showItemTitle": true,
+    "icon": null
+   },
+   "content": {
+    "data": [
+     {
+      "programId": "050709-001-A",
+      "title": "Meurtres à Sandhamn - Saison 1 (1/3)",
+      "subtitle": "Enquête 1 : La reine de la Baltique",
+      "shortDescription": "Après de mystérieux assassinats sur une île suédoise, un policier déphasé mène l'enquête dans un décor balnéaire... Une série enlevée tirée d'un best-seller scandinave qui s'achève sur un suspense haletant. Épisode 1 : sur une plage de Sandhamn, petite île au large de Stockholm, Nora se heurte en se baignant au cadavre d'un homme pris dans des filets...",
+      "teaserText": "Nora découvre un cadavre sur la plage de Sandhamn. Thomas, l'enquêteur, est un ancien copain de collège...",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 2533,
+      "ageRating": 12,
+      "availability": {
+       "end": "2026-12-28T22:59:00Z",
+       "label": "Disponible du 05/06/2026 au 28/12/2026",
+       "start": "2026-06-05T03:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-06-05T03:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 7
+      },
+      "genre": {
+       "id": 3,
+       "label": "Séries et fictions"
+      },
+      "episodeInfo": {
+       "season": 1,
+       "episode": 1,
+       "absoluteEpisode": 1,
+       "totalEpisodes": 3
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [
+       {
+        "code": "ST",
+        "label": "Sous-titres"
+       },
+       {
+        "code": "STM",
+        "label": "Sous-titrage malentendant"
+       },
+       {
+        "code": "VF",
+        "label": "Version française"
+       },
+       {
+        "code": "VO",
+        "label": "Version originale"
+       }
+      ],
+      "url": "https://www.arte.tv/fr/videos/050709-001-A/meurtres-a-sandhamn-saison-1-1-3/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/7YP6AVGRWdSoKvqpUhNZik/__SIZE__"
+      }
+     },
+     {
+      "programId": "050709-002-A",
+      "title": "Meurtres à Sandhamn - Saison 1 (2/3)",
+      "subtitle": "Enquête 1 : La reine de la Baltique",
+      "shortDescription": "Après de mystérieux assassinats sur une île suédoise, un policier déphasé mène l'enquête dans un décor balnéaire... Une série enlevée tirée d'un best-seller scandinave qui s'achève sur un suspense haletant. Épisode 2 : après la découverte d'un deuxième meurtre à Sandhamn, Thomas se rend chez Jonny, un suspect...",
+      "teaserText": "Un second meurtre a lieu à Sandhamn. Thomas se rend chez Jonny, un suspect. Celui-ci a déjà pris la fuite...",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 2633,
+      "ageRating": 12,
+      "availability": {
+       "end": "2026-12-28T22:59:00Z",
+       "label": "Disponible du 05/06/2026 au 28/12/2026",
+       "start": "2026-06-05T03:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-06-05T03:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 7
+      },
+      "genre": {
+       "id": 3,
+       "label": "Séries et fictions"
+      },
+      "episodeInfo": {
+       "season": 1,
+       "episode": 2,
+       "absoluteEpisode": 2,
+       "totalEpisodes": 3
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [
+       {
+        "code": "ST",
+        "label": "Sous-titres"
+       },
+       {
+        "code": "STM",
+        "label": "Sous-titrage malentendant"
+       },
+       {
+        "code": "VF",
+        "label": "Version française"
+       },
+       {
+        "code": "VO",
+        "label": "Version originale"
+       }
+      ],
+      "url": "https://www.arte.tv/fr/videos/050709-002-A/meurtres-a-sandhamn-saison-1-2-3/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/Ht8Ajxk2K9UfcpruYd5d6Z/__SIZE__"
+      }
+     },
+     {
+      "programId": "050709-003-A",
+      "title": "Meurtres à Sandhamn - Saison 1 (3/3)",
+      "subtitle": "Enquête 1 : La reine de la Baltique",
+      "shortDescription": "Après de mystérieux assassinats sur une île suédoise, un policier déphasé mène l'enquête dans un décor balnéaire... Une série enlevée tirée d'un best-seller scandinave qui s'achève sur un suspense haletant. Épisode 3 : le mari de Nora soupçonne sa femme de nourrir des sentiments pour le policier...",
+      "teaserText": "À cause de Thomas, le ton monte entre Nora et son mari. Leurs enfants découvrent un squelette dans un bunker..",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 2661,
+      "ageRating": 12,
+      "availability": {
+       "end": "2026-12-28T22:59:00Z",
+       "label": "Disponible du 05/06/2026 au 28/12/2026",
+       "start": "2026-06-05T03:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-06-05T03:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 7
+      },
+      "genre": {
+       "id": 3,
+       "label": "Séries et fictions"
+      },
+      "episodeInfo": {
+       "season": 1,
+       "episode": 3,
+       "absoluteEpisode": 3,
+       "totalEpisodes": 3
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [
+       {
+        "code": "ST",
+        "label": "Sous-titres"
+       },
+       {
+        "code": "STM",
+        "label": "Sous-titrage malentendant"
+       },
+       {
+        "code": "VF",
+        "label": "Version française"
+       },
+       {
+        "code": "VO",
+        "label": "Version originale"
+       }
+      ],
+      "url": "https://www.arte.tv/fr/videos/050709-003-A/meurtres-a-sandhamn-saison-1-3-3/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/KNs9RCQjrDfiqXssTPnkRC/__SIZE__"
+      }
+     }
+    ],
+    "pagination": {
+     "links": {
+      "first": "https://api.arte.tv/api/emac/v4/fr/web/zones/e0dfcff6-67bc-4d83-8055-8edf45687aea/content?authorizedCountry=FR&collectionId=RC-022391&page=1&pageId=collection&subCollectionId=RC-022392&type=collection",
+      "last": "https://api.arte.tv/api/emac/v4/fr/web/zones/e0dfcff6-67bc-4d83-8055-8edf45687aea/content?authorizedCountry=FR&collectionId=RC-022391&page=1&pageId=collection&subCollectionId=RC-022392&type=collection",
+      "next": null
+     },
+     "page": 1,
+     "pages": 1,
+     "totalCount": 3,
+     "maxPages": 10
+    }
+   }
+  },
+  {
+   "id": "e0dfcff6-67bc-4d83-8055-8edf45687aea_RC-022391_RC-022397",
+   "code": "collection_subcollection_RC-022391_RC-022397",
+   "title": "Meurtres à Sandhamn - Saison 2",
+   "displayOptions": {
+    "template": "horizontal-landscape",
+    "theme": null,
+    "showZoneTitle": true,
+    "showItemTitle": true,
+    "icon": null
+   },
+   "content": {
+    "data": [
+     {
+      "programId": "050710-001-A",
+      "title": "Meurtres à Sandhamn - Saison 2 (1/3)",
+      "subtitle": "Enquête 2 - Du sang sur la Baltique",
+      "shortDescription": "Deuxième saison tout aussi diabolique pour cette série scandinave tirée des best-sellers de Viveca Sten. Où l'on retrouve Nora et le policier Thomas Andreasson confrontés à de mystérieux assassinats dans la haute société locale. Épisode 1 : Nora Linde donne une fête sur sa terrasse, qui fait face à la mer sur l'île de Sandhamn...",
+      "teaserText": "Sur la ligne d'arrivée, le capitaine du yacht gagnant s'effondre, atteint d'une balle en pleine poitrine...",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 2594,
+      "ageRating": 12,
+      "availability": {
+       "end": "2026-12-28T22:59:00Z",
+       "label": "Disponible du 05/06/2026 au 28/12/2026",
+       "start": "2026-06-05T03:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-06-05T03:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 7
+      },
+      "genre": {
+       "id": 3,
+       "label": "Séries et fictions"
+      },
+      "episodeInfo": {
+       "season": 2,
+       "episode": 1,
+       "absoluteEpisode": 4,
+       "totalEpisodes": 3
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [
+       {
+        "code": "ST",
+        "label": "Sous-titres"
+       },
+       {
+        "code": "STM",
+        "label": "Sous-titrage malentendant"
+       },
+       {
+        "code": "VF",
+        "label": "Version française"
+       },
+       {
+        "code": "VO",
+        "label": "Version originale"
+       }
+      ],
+      "url": "https://www.arte.tv/fr/videos/050710-001-A/meurtres-a-sandhamn-saison-2-1-3/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/yh2nfXvzqCPrYeJR6wiRgT/__SIZE__"
+      }
+     },
+     {
+      "programId": "050710-002-A",
+      "title": "Meurtres à Sandhamn - Saison 2 (2/3)",
+      "subtitle": "Enquête 2 - Du sang sur la Baltique",
+      "shortDescription": "Deuxième saison tout aussi diabolique pour cette série scandinave tirée des best-sellers de Viveca Sten. Où l'on retrouve Nora et le policier Thomas Andreasson confrontés à de mystérieux assassinats dans la haute société locale. Épisode 2 : Thomas Andreasson et Mia Holmgren sont persuadés que les coups de feu ont été tirés de la villa de Nora ou de la maison avoisinante...",
+      "teaserText": "Thomas et sa collègue Mia sont persuadés que les coups de feu ont été tirés de la villa de Nora.",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 2627,
+      "ageRating": 12,
+      "availability": {
+       "end": "2026-12-28T22:59:00Z",
+       "label": "Disponible du 05/06/2026 au 28/12/2026",
+       "start": "2026-06-05T03:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-06-05T03:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 7
+      },
+      "genre": {
+       "id": 3,
+       "label": "Séries et fictions"
+      },
+      "episodeInfo": {
+       "season": 2,
+       "episode": 2,
+       "absoluteEpisode": 5,
+       "totalEpisodes": 3
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [
+       {
+        "code": "ST",
+        "label": "Sous-titres"
+       },
+       {
+        "code": "STM",
+        "label": "Sous-titrage malentendant"
+       },
+       {
+        "code": "VF",
+        "label": "Version française"
+       },
+       {
+        "code": "VO",
+        "label": "Version originale"
+       }
+      ],
+      "url": "https://www.arte.tv/fr/videos/050710-002-A/meurtres-a-sandhamn-saison-2-2-3/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/HPmaNLWND4Gi42kwt8Wc6b/__SIZE__"
+      }
+     },
+     {
+      "programId": "050710-003-A",
+      "title": "Meurtres à Sandhamn - Saison 2 (3/3)",
+      "subtitle": "Enquête 2 - Du sang sur la Baltique",
+      "shortDescription": "Deuxième saison diabolique pour cette série scandinave tirée des best-sellers de Viveca Sten. Troisième et dernier épisode : un nouveau membre du Yachting Club a été tué...",
+      "teaserText": "Un nouveau membre du Yachting Club a été tué : Martin le trésorier. Nora se rapproche de Thomas...",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 2624,
+      "ageRating": 12,
+      "availability": {
+       "end": "2026-12-28T22:59:00Z",
+       "label": "Disponible du 05/06/2026 au 28/12/2026",
+       "start": "2026-06-05T03:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-06-05T03:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 7
+      },
+      "genre": {
+       "id": 3,
+       "label": "Séries et fictions"
+      },
+      "episodeInfo": {
+       "season": 2,
+       "episode": 3,
+       "absoluteEpisode": 6,
+       "totalEpisodes": 3
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [
+       {
+        "code": "ST",
+        "label": "Sous-titres"
+       },
+       {
+        "code": "STM",
+        "label": "Sous-titrage malentendant"
+       },
+       {
+        "code": "VF",
+        "label": "Version française"
+       },
+       {
+        "code": "VO",
+        "label": "Version originale"
+       }
+      ],
+      "url": "https://www.arte.tv/fr/videos/050710-003-A/meurtres-a-sandhamn-saison-2-3-3/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/LDYKfwQrMt4cnvoZSgWhK7/__SIZE__"
+      }
+     }
+    ],
+    "pagination": {
+     "links": {
+      "first": "https://api.arte.tv/api/emac/v4/fr/web/zones/e0dfcff6-67bc-4d83-8055-8edf45687aea/content?authorizedCountry=FR&collectionId=RC-022391&page=1&pageId=collection&subCollectionId=RC-022397&type=collection",
+      "last": "https://api.arte.tv/api/emac/v4/fr/web/zones/e0dfcff6-67bc-4d83-8055-8edf45687aea/content?authorizedCountry=FR&collectionId=RC-022391&page=1&pageId=collection&subCollectionId=RC-022397&type=collection",
+      "next": null
+     },
+     "page": 1,
+     "pages": 1,
+     "totalCount": 3,
+     "maxPages": 10
+    }
+   }
+  },
+  {
+   "id": "e0dfcff6-67bc-4d83-8055-8edf45687aea_RC-022391_RC-022398",
+   "code": "collection_subcollection_RC-022391_RC-022398",
+   "title": "Meurtres à Sandhamn - Saison 3",
+   "displayOptions": {
+    "template": "horizontal-landscape",
+    "theme": null,
+    "showZoneTitle": true,
+    "showItemTitle": true,
+    "icon": null
+   },
+   "content": {
+    "data": [
+     {
+      "programId": "059533-001-A",
+      "title": "Meurtres à Sandhamn - Saison 3 (1/3)",
+      "subtitle": "Enquête 3 - Les nuits de la Saint-Jean",
+      "shortDescription": "Une enquête haletante pour les inspecteurs de l'île ensoleillée de Sandhamn, marquée par la violence des liens du sang. Un succès absolu en France comme en Suède. Épisode 1 : dans la forêt, des enfants jouant à cache-cache font une macabre découverte qui va bientôt endeuiller la petite île suédoise...",
+      "teaserText": "Dans la forêt, des enfants font une macabre découverte qui va bientôt endeuiller la petite île suédoise...",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 2602,
+      "ageRating": 12,
+      "availability": {
+       "end": "2026-12-28T22:59:00Z",
+       "label": "Disponible du 05/06/2026 au 28/12/2026",
+       "start": "2026-06-05T03:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-06-05T03:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 7
+      },
+      "genre": {
+       "id": 3,
+       "label": "Séries et fictions"
+      },
+      "episodeInfo": {
+       "season": 3,
+       "episode": 1,
+       "absoluteEpisode": 7,
+       "totalEpisodes": 3
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [
+       {
+        "code": "ST",
+        "label": "Sous-titres"
+       },
+       {
+        "code": "STM",
+        "label": "Sous-titrage malentendant"
+       },
+       {
+        "code": "VF",
+        "label": "Version française"
+       },
+       {
+        "code": "VO",
+        "label": "Version originale"
+       }
+      ],
+      "url": "https://www.arte.tv/fr/videos/059533-001-A/meurtres-a-sandhamn-saison-3-1-3/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/KqZbfuSKfNGyNerBYEnswk/__SIZE__"
+      }
+     },
+     {
+      "programId": "059533-002-A",
+      "title": "Meurtres à Sandhamn - Saison 3 (2/3)",
+      "subtitle": "Enquête 3 - Les nuits de la Saint-Jean",
+      "shortDescription": "Une enquête haletante pour les inspecteurs de l'île ensoleillée de Sandhamn, marquée par la violence des liens du sang. Épisode 2 : une nouvelle adolescente est portée disparue. Thomas et Mia décident de reprendre l'enquête à zéro...",
+      "teaserText": "Une nouvelle adolescente est portée disparue. Thomas et Mia décident de reprendre l'enquête à zéro...",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 2582,
+      "ageRating": 12,
+      "availability": {
+       "end": "2026-12-28T22:59:00Z",
+       "label": "Disponible du 05/06/2026 au 28/12/2026",
+       "start": "2026-06-05T03:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-06-05T03:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 7
+      },
+      "genre": {
+       "id": 3,
+       "label": "Séries et fictions"
+      },
+      "episodeInfo": {
+       "season": 3,
+       "episode": 2,
+       "absoluteEpisode": 8,
+       "totalEpisodes": 3
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [
+       {
+        "code": "ST",
+        "label": "Sous-titres"
+       },
+       {
+        "code": "STM",
+        "label": "Sous-titrage malentendant"
+       },
+       {
+        "code": "VF",
+        "label": "Version française"
+       },
+       {
+        "code": "VO",
+        "label": "Version originale"
+       }
+      ],
+      "url": "https://www.arte.tv/fr/videos/059533-002-A/meurtres-a-sandhamn-saison-3-2-3/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/r9Lo7usWsmjyNbSsyDUwC4/__SIZE__"
+      }
+     },
+     {
+      "programId": "059533-003-A",
+      "title": "Meurtres à Sandhamn - Saison 3 (3/3)",
+      "subtitle": "Enquête 3 - Les nuits de la Saint-Jean",
+      "shortDescription": "Une enquête haletante pour les inspecteurs de l'île ensoleillée de Sandhamn. Dernier épisode. Une nouvelle découverte macabre est faite près d'un chantier naval : un pied, dans un sac fermé par le même cordage que celui utilisé par l'un des suspects.",
+      "teaserText": "Un sac suspect près d'un d'un chantier naval, une victime qui avait fait des aveux : l'enquête se complique.",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 2581,
+      "ageRating": 12,
+      "availability": {
+       "end": "2026-12-28T22:59:00Z",
+       "label": "Disponible du 05/06/2026 au 28/12/2026",
+       "start": "2026-06-05T03:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-06-05T03:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 7
+      },
+      "genre": {
+       "id": 3,
+       "label": "Séries et fictions"
+      },
+      "episodeInfo": {
+       "season": 3,
+       "episode": 3,
+       "absoluteEpisode": 9,
+       "totalEpisodes": 3
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [
+       {
+        "code": "ST",
+        "label": "Sous-titres"
+       },
+       {
+        "code": "STM",
+        "label": "Sous-titrage malentendant"
+       },
+       {
+        "code": "VF",
+        "label": "Version française"
+       },
+       {
+        "code": "VO",
+        "label": "Version originale"
+       }
+      ],
+      "url": "https://www.arte.tv/fr/videos/059533-003-A/meurtres-a-sandhamn-saison-3-3-3/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/4zjcuLHGDBh9ihFePBrzc5/__SIZE__"
+      }
+     }
+    ],
+    "pagination": {
+     "links": {
+      "first": "https://api.arte.tv/api/emac/v4/fr/web/zones/e0dfcff6-67bc-4d83-8055-8edf45687aea/content?authorizedCountry=FR&collectionId=RC-022391&page=1&pageId=collection&subCollectionId=RC-022398&type=collection",
+      "last": "https://api.arte.tv/api/emac/v4/fr/web/zones/e0dfcff6-67bc-4d83-8055-8edf45687aea/content?authorizedCountry=FR&collectionId=RC-022391&page=1&pageId=collection&subCollectionId=RC-022398&type=collection",
+      "next": null
+     },
+     "page": 1,
+     "pages": 1,
+     "totalCount": 3,
+     "maxPages": 10
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,111 @@
+{
+ "data": {
+  "id": "104041-000-A_fr",
+  "type": "ConfigPlayer",
+  "attributes": {
+   "provider": "arte",
+   "live": false,
+   "chapters": null,
+   "rights": {
+    "begin": "2026-12-21T04:00:00+00:00",
+    "end": "2027-03-21T04:00:00+00:00"
+   },
+   "stickers": [],
+   "warnings": [],
+   "error": null,
+   "metadata": {
+    "providerId": "104041-000-A",
+    "language": "fr",
+    "title": "Dean Martin - King of Cool",
+    "subtitle": null,
+    "description": "Des facéties avec Jerry Lewis aux shows du Rat Pack, des ballades aux westerns, portrait de Dean Martin (1917-1995), charmeur aux multiples talents, cachant sa vivacité derrière une apparente nonchalance.",
+    "images": [
+     {
+      "url": "https://api-cdn.arte.tv/img/v2/image/xYKJaKxKHG58fNboYyhp26/940x530",
+      "caption": null
+     }
+    ],
+    "duration": {
+     "seconds": 3162
+    },
+    "episodic": false
+   },
+   "streams": [
+    {
+     "url": "https://manifest-arte.akamaized.net/api/manifest/v1/Generate/203ac0c7-a765-418c-9ef7-9f23af90748e/fr/XQ+KS+CHEV1/104041-000-A.m3u8",
+     "slot": 1,
+     "protocol": "API_HLS_NG_MA",
+     "mainQuality": {
+      "code": "XQ",
+      "label": "720p"
+     },
+     "segments": [],
+     "versions": [
+      {
+       "code": "VF-STF",
+       "label": "Français",
+       "shortLabel": "VF",
+       "audioLanguage": "fr",
+       "subtitleLanguage": "und",
+       "closedCaptioning": false,
+       "audioDescription": false
+      },
+      {
+       "code": "VF-STMF",
+       "label": "Français (sourds et malentendants)",
+       "shortLabel": "ST mal",
+       "audioLanguage": "fr",
+       "subtitleLanguage": "fr",
+       "closedCaptioning": true,
+       "audioDescription": false
+      },
+      {
+       "code": "VA-STA",
+       "label": "Allemand",
+       "shortLabel": "VA",
+       "audioLanguage": "de",
+       "subtitleLanguage": "und",
+       "closedCaptioning": false,
+       "audioDescription": false
+      },
+      {
+       "code": "VA-STMA",
+       "label": "Allemand (sourds et malentendants)",
+       "shortLabel": "ST mal DE",
+       "audioLanguage": "de",
+       "subtitleLanguage": "de",
+       "closedCaptioning": true,
+       "audioDescription": false
+      }
+     ]
+    }
+   ],
+   "stat": {
+    "serverSideTracking": {
+     "id": "104041-000-A",
+     "slug": "dean-martin-king-of-cool",
+     "programType": "BROADCAST",
+     "category": "CPO",
+     "subcategory": "POP",
+     "genre": 1,
+     "kind": "SHOW",
+     "duration": 3162,
+     "associatedCollections": [
+      "RC-018547"
+     ],
+     "imageFormat": "HORIZONTAL"
+    }
+   },
+   "restriction": {
+    "geoblocking": {
+     "code": "DE_FR",
+     "restrictedArea": false,
+     "inclusion": [],
+     "exclusion": []
+    },
+    "ageRestriction": "NONE",
+    "timeSlot": null
+   }
+  }
+ }
+}

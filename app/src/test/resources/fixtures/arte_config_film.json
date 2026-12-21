@@ -1,0 +1,129 @@
+{
+ "data": {
+  "id": "132581-000-A_fr",
+  "type": "ConfigPlayer",
+  "attributes": {
+   "provider": "arte",
+   "live": false,
+   "chapters": null,
+   "rights": {
+    "begin": "2026-12-20T20:00:00+00:00",
+    "end": "2027-01-19T20:00:00+00:00"
+   },
+   "stickers": [],
+   "warnings": [],
+   "error": null,
+   "metadata": {
+    "providerId": "132581-000-A",
+    "language": "fr",
+    "title": "Anna Karénine",
+    "subtitle": null,
+    "description": "La passion fatale d’une des plus grandes héroïnes de la littérature. Avec une Keira Knightley incandescente, Joe Wright signe une éblouissante adaptation du chef-d’œuvre de Léon Tolstoï.",
+    "images": [
+     {
+      "url": "https://api-cdn.arte.tv/img/v2/image/YuDMdf8kVDCxfMbzWRGzpF/940x530",
+      "caption": null
+     }
+    ],
+    "duration": {
+     "seconds": 7229
+    },
+    "episodic": false
+   },
+   "streams": [
+    {
+     "url": "https://manifest-arte.akamaized.net/api/manifest/v1/Generate/20e10607-2b2f-4b27-9052-c6bba4140be7/fr/XQ+KS+CHEV1/132581-000-A.m3u8",
+     "slot": 1,
+     "protocol": "API_HLS_NG_MA",
+     "mainQuality": {
+      "code": "XQ",
+      "label": "720p"
+     },
+     "segments": [],
+     "versions": [
+      {
+       "code": "VF-STF",
+       "label": "Français",
+       "shortLabel": "VF",
+       "audioLanguage": "fr",
+       "subtitleLanguage": "und",
+       "closedCaptioning": false,
+       "audioDescription": false
+      },
+      {
+       "code": "VO-STF",
+       "label": "Version originale - ST français",
+       "shortLabel": "VOSTF",
+       "audioLanguage": "en",
+       "subtitleLanguage": "fr",
+       "closedCaptioning": false,
+       "audioDescription": false
+      },
+      {
+       "code": "VA-STA",
+       "label": "Allemand",
+       "shortLabel": "VA",
+       "audioLanguage": "de",
+       "subtitleLanguage": "und",
+       "closedCaptioning": false,
+       "audioDescription": false
+      },
+      {
+       "code": "VO-STA",
+       "label": "Version originale - ST allemand",
+       "shortLabel": "VOSTA",
+       "audioLanguage": "en",
+       "subtitleLanguage": "de",
+       "closedCaptioning": false,
+       "audioDescription": false
+      },
+      {
+       "code": "VA-STMA",
+       "label": "Allemand (sourds et malentendants)",
+       "shortLabel": "ST mal DE",
+       "audioLanguage": "de",
+       "subtitleLanguage": "de",
+       "closedCaptioning": true,
+       "audioDescription": false
+      },
+      {
+       "code": "VFAUD",
+       "label": "Français (audiodescription)",
+       "shortLabel": "AD",
+       "audioLanguage": "fr",
+       "subtitleLanguage": "und",
+       "closedCaptioning": false,
+       "audioDescription": true
+      }
+     ]
+    }
+   ],
+   "stat": {
+    "serverSideTracking": {
+     "id": "132581-000-A",
+     "slug": "anna-karenine",
+     "programType": "BROADCAST",
+     "category": "CIN",
+     "subcategory": "FLM",
+     "genre": 2,
+     "kind": "SHOW",
+     "duration": 7229,
+     "associatedCollections": [
+      "RC-028500"
+     ],
+     "imageFormat": "HORIZONTAL"
+    }
+   },
+   "restriction": {
+    "geoblocking": {
+     "code": "DE_FR",
+     "restrictedArea": false,
+     "inclusion": [],
+     "exclusion": []
+    },
+    "ageRestriction": "NONE",
+    "timeSlot": null
+   }
+  }
+ }
+}

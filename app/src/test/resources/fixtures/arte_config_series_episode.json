@@ -1,0 +1,141 @@
+{
+ "data": {
+  "id": "126166-001-A_fr",
+  "type": "ConfigPlayer",
+  "attributes": {
+   "provider": "arte",
+   "live": false,
+   "chapters": null,
+   "rights": {
+    "begin": "2026-12-03T04:00:00+00:00",
+    "end": "2027-06-01T03:00:00+00:00"
+   },
+   "stickers": [],
+   "warnings": [],
+   "error": null,
+   "metadata": {
+    "providerId": "126166-001-A",
+    "language": "fr",
+    "title": "Westend Girl (1/6)",
+    "subtitle": "Joyeux anniversaire",
+    "description": "Le monde de Ronja, jeune étudiante en médecine, s’effondre lorsqu'elle découvre que ses parents sont suspectés de diriger un réseau de cocaïne. Inspirée d’une histoire vraie, une série explosive qui explore avec une pointe de causticité le thème de la loyauté filiale. Premier épisode.",
+    "images": [
+     {
+      "url": "https://api-cdn.arte.tv/img/v2/image/cw4x8LUEcGKdxX8nz9sNVe/940x530",
+      "caption": null
+     }
+    ],
+    "duration": {
+     "seconds": 2585
+    },
+    "episodic": true
+   },
+   "streams": [
+    {
+     "url": "https://manifest-arte.akamaized.net/api/manifest/v1/Generate/556b85d3-2ee8-4d22-9ce7-ef7524b7f558/fr/XQ+KS+CHEV1/126166-001-A.m3u8",
+     "slot": 1,
+     "protocol": "API_HLS_NG_MA",
+     "mainQuality": {
+      "code": "XQ",
+      "label": "720p"
+     },
+     "segments": [
+      {
+       "type": "OPENING_CREDITS",
+       "begin": 111,
+       "end": 148
+      },
+      {
+       "type": "END_CREDITS",
+       "begin": 2552,
+       "end": 2584
+      }
+     ],
+     "versions": [
+      {
+       "code": "VF-STF",
+       "label": "Français",
+       "shortLabel": "VF",
+       "audioLanguage": "fr",
+       "subtitleLanguage": "und",
+       "closedCaptioning": false,
+       "audioDescription": false
+      },
+      {
+       "code": "VOA-STF",
+       "label": "Allemand - ST français",
+       "shortLabel": "VOSTF",
+       "audioLanguage": "de",
+       "subtitleLanguage": "fr",
+       "closedCaptioning": false,
+       "audioDescription": false
+      },
+      {
+       "code": "VOA",
+       "label": "Allemand",
+       "shortLabel": "VA",
+       "audioLanguage": "de",
+       "subtitleLanguage": "und",
+       "closedCaptioning": false,
+       "audioDescription": false
+      },
+      {
+       "code": "VOA-STMA",
+       "label": "Allemand (sourds et malentendants)",
+       "shortLabel": "ST mal DE",
+       "audioLanguage": "de",
+       "subtitleLanguage": "de",
+       "closedCaptioning": true,
+       "audioDescription": false
+      },
+      {
+       "code": "VFAUD",
+       "label": "Français (audiodescription)",
+       "shortLabel": "AD",
+       "audioLanguage": "fr",
+       "subtitleLanguage": "und",
+       "closedCaptioning": false,
+       "audioDescription": true
+      },
+      {
+       "code": "VAAUD",
+       "label": "Allemand (audiodescription)",
+       "shortLabel": "AD DE",
+       "audioLanguage": "de",
+       "subtitleLanguage": "und",
+       "closedCaptioning": false,
+       "audioDescription": true
+      }
+     ]
+    }
+   ],
+   "stat": {
+    "serverSideTracking": {
+     "id": "126166-001-A",
+     "slug": "westend-girl-1-6",
+     "programType": "BROADCAST",
+     "category": "SER",
+     "subcategory": "SES",
+     "genre": 3,
+     "kind": "SHOW",
+     "duration": 2585,
+     "associatedCollections": [
+      "RC-028050",
+      "RC-028160"
+     ],
+     "imageFormat": "HORIZONTAL"
+    }
+   },
+   "restriction": {
+    "geoblocking": {
+     "code": "DE_FR",
+     "restrictedArea": false,
+     "inclusion": [],
+     "exclusion": []
+    },
+    "ageRestriction": "NONE",
+    "timeSlot": null
+   }
+  }
+ }
+}

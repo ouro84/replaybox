@@ -290,37 +290,48 @@ Android 14.
 
 ## Arte et Direct (1.2.0)
 
-Issue #89, grilling du 2026-12-15. Après la Synchro (1.1.1). Promesse : zéro pub ajoutée au replay ;
-le Direct est la Chaîne telle que diffusée, pubs comprises. Critères d'entrée d'un Provider : voir
-`PRD.md`.
+Issues #89 et #90, grillings du 2026-12-15 et du 2026-12-21. Après la bascule (1.1.2). Promesse : zéro
+pub ajoutée au replay ; le Direct est la Chaîne telle que diffusée, pubs comprises. Critères d'entrée
+d'un Provider : voir `PRD.md`. Plan : `docs/superpowers/plans/2026-12-22-arte-direct.md`.
 
-- **Direct** : rangée « En direct » sous « À suivre » sur l'accueil, et entrée « Direct » dans le menu
-  de gauche. Chaînes dans l'ordre de la TNT, avec le programme en cours et sa barre d'avancement ; pas
-  de grille de programmes. Une Chaîne n'apparaît que si elle est lisible : TF1, TMC, TFX, TF1 Séries
-  Films, M6, W9 et Gulli demandent un compte, France TV et LCI non.
-- **Lecteur du Direct** : Haut/Bas et CH+/CH− zappent dans l'ordre de la TNT (balayage vertical sur
-  téléphone), avec un bandeau Chaîne et programme en cours. Pause et retour arrière dans la fenêtre
-  que fournit le Provider, sans message quand elle est courte. Le start-over est l'issue #90.
-- **Profil** : le Direct n'enregistre rien (ni Progression, ni « vu », ni « À suivre », ni Synchro) ;
-  les sous-titres et la piste audio du Profil s'appliquent quand le flux en a.
-- **Santé** : une sonde CI de la nuit « le Direct se résout » par Provider ; en échec, la carte de la
-  Chaîne disparaît de la rangée.
-- **Modèle** : interface `LiveSource` (`liveChannels()`, `liveStream(channel)`) séparée de `Provider`,
-  qu'un Provider implémente en plus, ou seule s'il n'a que du direct.
-- **Arte** : édition FR complète, Arte Concert compris, Genres mappés sur les Genres canoniques.
-  Sous-titres forcés et sourds et malentendants sur les types déjà réglables. Index local si l'API
-  liste tout le catalogue, sinon appels directs comme France TV. Une page Arte dans Paramètres.
-- **Plus de Chaînes, ensuite** : L'Équipe, LCP, Public Sénat ; RMC BFM Play ; CNews, CStar, T18,
-  Novo19. Puis les Chaînes de bouquets payants qui publient un flux gratuit officiel (Canal J,
-  MTV…) ; Pluto TV et les Chaînes FAST se tranchent à ce moment-là. Chaque Provider commence par une
-  mesure au `SPEC.md`.
+- **Obligatoire** : replay Arte, lecteur du Direct et huit Chaînes sans compte (France 2, 3, 4, 5,
+  franceinfo, Arte et LCP-Public Sénat par France TV ; LCI par TF1+).
+- **Si le spike réussit**, chaque Provider jugé séparément : TF1, TMC, TFX, TF1 Séries Films, NOVO19 et
+  L'Équipe avec un compte TF1+ ; M6, W9, 6ter et Gulli avec un compte M6+. Réussi = 30 min sans
+  coupure sur la box, une pause courte et le zapping ; la SD suffit. Sinon ces Chaînes sont absentes.
+- **Direct** : rangée « En direct » sous « À suivre » (masquée si elle est vide) et écran « Direct »
+  dans le menu de gauche. Chaînes lisibles seulement, dans l'ordre de la TNT : logo, programme en
+  cours, heures et barre d'avancement ; ni grille de programmes ni aperçu vidéo.
+- **Lecteur du Direct** : contrôles masqués, Haut/Bas zappent, OK met en pause, Gauche recule de 10 s,
+  MENU ouvre les Options ; contrôles affichés, Haut/Bas naviguent. CH+/CH− zappent toujours, balayage
+  vertical sur téléphone. La liste boucle ; pendant un zapping rapide seul le bandeau change. Pause et
+  retour dans la fenêtre du Flux, sans message ; au-delà, reprise au plus ancien point. « Revenir au
+  direct » dès qu'on est en retard. « Recommencer » (#90) quand le début du programme est encore dans
+  la fenêtre. Quitter l'app arrête la lecture ; au retour, la Chaîne repart au direct.
+- **Profil** : ni Progression, ni « vu », ni « À suivre », ni Synchro. Seule la dernière Chaîne est
+  retenue, par Profil et sur l'appareil : le focus y revient, même après un redémarrage.
+- **Santé** : la sonde CI de la nuit donne un résultat par Chaîne, à part du replay. Une Chaîne est
+  masquée si la sonde a échoué et qu'aucune lecture n'a réussi depuis sur l'appareil ; un statut de
+  plus de 48 h ne masque rien.
+- **Arte** : une seule Chaîne, Arte Concert compris, dans le nouveau Genre « Concerts & Spectacles ».
+  Pas d'Index : premières pages de chaque catégorie en cache, recherche en ligne. Extraits,
+  regroupements éditoriaux et festivals exclus. Une page Arte dans Paramètres.
+- **Sous-titres** : activés, français complet, sinon sourds et malentendants ; désactivés, les
+  sous-titres forcés s'affichent seuls. Les forcés n'apparaissent pas dans les Options.
+- **Plus de Chaînes, ensuite** : touches numériques ; France 3 régions, La 1ère, TV5MONDE, France 24 ;
+  RMC BFM Play ; CNews, CStar, T18. Puis les Chaînes de bouquets payants qui publient un flux gratuit
+  officiel (Canal J, MTV…) ; Pluto TV et les Chaînes FAST se tranchent à ce moment-là. Chaque Provider
+  commence par une mesure au `SPEC.md`.
 
 - [ ] Spike Direct TF1 et M6 avec compte, consigné au `SPEC.md`
-- [ ] `LiveSource` et Direct France TV
-- [ ] Rangée « En direct », entrée « Direct » et lecteur du Direct
-- [ ] Provider Arte (replay)
-- [ ] Direct Arte et LCI
-- [ ] Direct TF1 et M6 avec compte (sort du jalon si le spike est mauvais)
+- [ ] `LiveSource`, Direct France TV et LCI
+- [ ] Lecteur du Direct (zapping, bandeau, fenêtre, « Recommencer »)
+- [ ] Rangée « En direct », écran et entrée « Direct »
+- [ ] Sonde CI du Direct et masquage d'une Chaîne en panne
+- [ ] Provider Arte (catalogue, recherche, Genre « Concerts & Spectacles »)
+- [ ] Sous-titres et audio Arte, page Paramètres
+- [ ] Direct TF1 avec compte (sort du jalon si le spike est mauvais)
+- [ ] Direct M6 avec compte (sort du jalon si le spike est mauvais)
 
 **Critère** : sur la box, on zappe France 2, Arte, LCI ; France 2 mise en pause 10 min reprend où elle
 s'était arrêtée ; un Épisode Arte se lit avec les sous-titres sourds et malentendants. Même chose sur le

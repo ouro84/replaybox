@@ -1,0 +1,342 @@
+{
+ "code": "SEARCH",
+ "zones": [
+  {
+   "id": "167d478a-b668-42a3-b88a-f01a436c7394",
+   "code": "listing_SEARCH",
+   "title": "Toutes les vidéos",
+   "content": {
+    "data": [
+     {
+      "programId": "RC-022391",
+      "title": "Meurtres à Sandhamn",
+      "subtitle": null,
+      "shortDescription": "Derrière les décors idylliques de l’île de Sandhamn, se cachent des secrets de famille et des crimes sordides. Série policière au suspense haletant, adaptée des polars de Viveca Sten, “Meurtres à Sandhamn” pose un regard sans concession sur la société suédoise.",
+      "teaserText": "Crimes et secrets de famille sur l’île de Sandhamn. D’après Viveca Sten, la reine du polar suédois.",
+      "kind": {
+       "code": "TV_SERIES",
+       "isCollection": true,
+       "label": "Série"
+      },
+      "duration": null,
+      "ageRating": null,
+      "availability": null,
+      "genre": {
+       "id": 3,
+       "label": "Séries et fictions"
+      },
+      "episodeInfo": null,
+      "stickers": [
+       {
+        "code": "COLLECTION",
+        "label": "COLLECTION"
+       }
+      ],
+      "audioVersions": [],
+      "url": "https://www.arte.tv/fr/videos/RC-022391/meurtres-a-sandhamn/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/oWerWmHPjdj8wsHXN7Ceie/__SIZE__?type=TEXT"
+      }
+     }
+    ],
+    "pagination": {
+     "links": {
+      "first": "https://api.arte.tv/api/emac/v4/fr/web/zones/167d478a-b668-42a3-b88a-f01a436c7394/content?authorizedCountry=FR&page=1&query=sandhamn",
+      "last": "https://api.arte.tv/api/emac/v4/fr/web/zones/167d478a-b668-42a3-b88a-f01a436c7394/content?authorizedCountry=FR&page=1&query=sandhamn",
+      "next": null
+     },
+     "page": 1,
+     "pages": 1,
+     "totalCount": 1,
+     "maxPages": 20
+    }
+   }
+  },
+  {
+   "id": "5e97165d-674f-4eba-8a6b-3d8b86995b9a",
+   "code": "boutique_SEARCH",
+   "title": "Découvrez l’offre ARTE VOD",
+   "content": {
+    "data": [
+     {
+      "programId": null,
+      "title": "Meurtres à Sandhamn - Enquête 14",
+      "subtitle": null,
+      "shortDescription": null,
+      "teaserText": null,
+      "kind": {
+       "code": "VOD",
+       "isCollection": false,
+       "label": "Vod"
+      },
+      "duration": null,
+      "ageRating": null,
+      "availability": null,
+      "genre": null,
+      "episodeInfo": null,
+      "stickers": [],
+      "audioVersions": [],
+      "url": "https://vod.arte.tv/detail/meurtres-a-sandhamn-saison-14",
+      "mainImage": {
+       "url": "https://medias.boutique.lab.arte.tv/prod/76217_vod_thumb_352601.jpg"
+      }
+     },
+     {
+      "programId": null,
+      "title": "Meurtres à Sandhamn - Enquête 14",
+      "subtitle": null,
+      "shortDescription": null,
+      "teaserText": null,
+      "kind": {
+       "code": "VOD",
+       "isCollection": false,
+       "label": "Vod"
+      },
+      "duration": null,
+      "ageRating": null,
+      "availability": null,
+      "genre": null,
+      "episodeInfo": null,
+      "stickers": [],
+      "audioVersions": [],
+      "url": "https://vod.arte.tv/detail/meurtres-a-sandhamn-saison-14-ep1",
+      "mainImage": {
+       "url": "https://medias.boutique.lab.arte.tv/prod/70253_vod_thumb_352433.jpg"
+      }
+     },
+     {
+      "programId": null,
+      "title": "Meurtres à Sandhamn - Enquête 7",
+      "subtitle": null,
+      "shortDescription": null,
+      "teaserText": null,
+      "kind": {
+       "code": "VOD",
+       "isCollection": false,
+       "label": "Vod"
+      },
+      "duration": null,
+      "ageRating": null,
+      "availability": null,
+      "genre": null,
+      "episodeInfo": null,
+      "stickers": [],
+      "audioVersions": [],
+      "url": "https://vod.arte.tv/detail/meurtres_sandhamn_au_nom_de_la_verite",
+      "mainImage": {
+       "url": "https://medias.boutique.lab.arte.tv/prod/20969_vod_thumb_125530.png"
+      }
+     },
+     {
+      "programId": null,
+      "title": "Meurtres à Sandhamn - Enquête 5",
+      "subtitle": null,
+      "shortDescription": null,
+      "teaserText": null,
+      "kind": {
+       "code": "VOD",
+       "isCollection": false,
+       "label": "Vod"
+      },
+      "duration": null,
+      "ageRating": null,
+      "availability": null,
+      "genre": null,
+      "episodeInfo": null,
+      "stickers": [],
+      "audioVersions": [],
+      "url": "https://vod.arte.tv/detail/meurtres-a-sandhamn-saison-5",
+      "mainImage": {
+       "url": "https://medias.boutique.lab.arte.tv/prod/14148_vod_thumb_109662.jpg"
+      }
+     },
+     {
+      "programId": null,
+      "title": "Meurtres à Sandhamn - Enquête 7",
+      "subtitle": null,
+      "shortDescription": null,
+      "teaserText": null,
+      "kind": {
+       "code": "VOD",
+       "isCollection": false,
+       "label": "Vod"
+      },
+      "duration": null,
+      "ageRating": null,
+      "availability": null,
+      "genre": null,
+      "episodeInfo": null,
+      "stickers": [],
+      "audioVersions": [],
+      "url": "https://vod.arte.tv/detail/meurtres_sandhamn_saison_7",
+      "mainImage": {
+       "url": "https://medias.boutique.lab.arte.tv/prod/21205_vod_thumb_125536.png"
+      }
+     },
+     {
+      "programId": null,
+      "title": "Meurtres à Sandhamn - Enquête 4 - Partie 2",
+      "subtitle": null,
+      "shortDescription": null,
+      "teaserText": null,
+      "kind": {
+       "code": "VOD",
+       "isCollection": false,
+       "label": "Vod"
+      },
+      "duration": null,
+      "ageRating": null,
+      "availability": null,
+      "genre": null,
+      "episodeInfo": null,
+      "stickers": [],
+      "audioVersions": [],
+      "url": "https://vod.arte.tv/detail/meurtres-a-sandhamn-saison-4-ep-2",
+      "mainImage": {
+       "url": "https://medias.boutique.lab.arte.tv/prod/14124_vod_thumb_109632.jpg"
+      }
+     },
+     {
+      "programId": null,
+      "title": "Meurtres à Sandhamn - Enquêtes 1 à 19",
+      "subtitle": null,
+      "shortDescription": null,
+      "teaserText": null,
+      "kind": {
+       "code": "VOD",
+       "isCollection": false,
+       "label": "Vod"
+      },
+      "duration": null,
+      "ageRating": null,
+      "availability": null,
+      "genre": null,
+      "episodeInfo": null,
+      "stickers": [],
+      "audioVersions": [],
+      "url": "https://vod.arte.tv/detail/meurtres-a-sandhamn-saisons-1-a-19",
+      "mainImage": {
+       "url": "https://medias.boutique.lab.arte.tv/prod/70283_vod_thumb_351797.jpg"
+      }
+     },
+     {
+      "programId": null,
+      "title": "Meurtres à Sandhamn - Enquête 16",
+      "subtitle": null,
+      "shortDescription": null,
+      "teaserText": null,
+      "kind": {
+       "code": "VOD",
+       "isCollection": false,
+       "label": "Vod"
+      },
+      "duration": null,
+      "ageRating": null,
+      "availability": null,
+      "genre": null,
+      "episodeInfo": null,
+      "stickers": [],
+      "audioVersions": [],
+      "url": "https://vod.arte.tv/detail/meurtres-a-sandhamn-saison-16",
+      "mainImage": {
+       "url": "https://medias.boutique.lab.arte.tv/prod/76235_vod_thumb_352577.jpg"
+      }
+     },
+     {
+      "programId": null,
+      "title": "Meurtres à Sandhamn - Enquête 18",
+      "subtitle": null,
+      "shortDescription": null,
+      "teaserText": null,
+      "kind": {
+       "code": "VOD",
+       "isCollection": false,
+       "label": "Vod"
+      },
+      "duration": null,
+      "ageRating": null,
+      "availability": null,
+      "genre": null,
+      "episodeInfo": null,
+      "stickers": [],
+      "audioVersions": [],
+      "url": "https://vod.arte.tv/detail/meurtres-a-sandhamn-saison-18",
+      "mainImage": {
+       "url": "https://medias.boutique.lab.arte.tv/prod/76253_vod_thumb_352523.jpg"
+      }
+     },
+     {
+      "programId": null,
+      "title": "Meurtres à Sandhamn - Enquête 19",
+      "subtitle": null,
+      "shortDescription": null,
+      "teaserText": null,
+      "kind": {
+       "code": "VOD",
+       "isCollection": false,
+       "label": "Vod"
+      },
+      "duration": null,
+      "ageRating": null,
+      "availability": null,
+      "genre": null,
+      "episodeInfo": null,
+      "stickers": [],
+      "audioVersions": [],
+      "url": "https://vod.arte.tv/detail/meurtres-a-sandhamn-saison-19",
+      "mainImage": {
+       "url": "https://medias.boutique.lab.arte.tv/prod/76265_vod_thumb_352595.jpg"
+      }
+     },
+     {
+      "programId": null,
+      "title": "Meurtres à Sandhamn - Enquête 17",
+      "subtitle": null,
+      "shortDescription": null,
+      "teaserText": null,
+      "kind": {
+       "code": "VOD",
+       "isCollection": false,
+       "label": "Vod"
+      },
+      "duration": null,
+      "ageRating": null,
+      "availability": null,
+      "genre": null,
+      "episodeInfo": null,
+      "stickers": [],
+      "audioVersions": [],
+      "url": "https://vod.arte.tv/detail/meurtres-a-sandhamn-saison-17",
+      "mainImage": {
+       "url": "https://medias.boutique.lab.arte.tv/prod/76247_vod_thumb_352589.jpg"
+      }
+     },
+     {
+      "programId": null,
+      "title": "Meurtres à Sandhamn - Enquête 4",
+      "subtitle": null,
+      "shortDescription": null,
+      "teaserText": null,
+      "kind": {
+       "code": "VOD",
+       "isCollection": false,
+       "label": "Vod"
+      },
+      "duration": null,
+      "ageRating": null,
+      "availability": null,
+      "genre": null,
+      "episodeInfo": null,
+      "stickers": [],
+      "audioVersions": [],
+      "url": "https://vod.arte.tv/detail/meurtres-a-sandhamn-saison-4",
+      "mainImage": {
+       "url": "https://medias.boutique.lab.arte.tv/prod/14145_vod_thumb_109593.jpg"
+      }
+     }
+    ],
+    "pagination": null
+   }
+  }
+ ]
+}

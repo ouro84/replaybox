@@ -1,0 +1,785 @@
+{
+ "data": [
+  {
+   "programId": "132363-000-A",
+   "title": "Iran, la guerre intérieure",
+   "subtitle": null,
+   "shortDescription": "De la révolte de janvier 2026, réprimée dans un bain de sang, à la reprise des bombardements américains sur l'Iran, ce documentaire tourné clandestinement fait résonner la voix d'un peuple pris en étau.",
+   "teaserText": "L'Iran filmé clandestinement, de la révolte réprimée de janvier 2026 à la reprise des bombardements américains.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 3122,
+   "ageRating": null,
+   "availability": {
+    "end": "2027-11-30T04:00:00+00:00",
+    "label": null,
+    "start": "2026-11-30T04:00:00+00:00",
+    "type": "VOD",
+    "upcomingDate": "2026-11-30T04:00:00+00:00",
+    "hasVideoStreams": true,
+    "remainingDays": 344
+   },
+   "genre": {
+    "id": 1,
+    "label": "Documentaires et reportages"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/132363-000-A/iran-la-guerre-interieure/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/cSfCgenB5TCRZxsn66nDTe/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "112218-001-A",
+   "title": "La guerre des espions (1/3)",
+   "subtitle": "Paranoïa",
+   "shortDescription": "L'affrontement secret opposant les agents du FBI, de la CIA, des MI5 et MI6 à ceux du KGB, de 1982 à 1985. Récit d'une période charnière de la guerre froide, par la voix de ses soldats de l'ombre.",
+   "teaserText": "L'affrontement secret opposant les agents du FBI, de la CIA, des MI5 et MI6 à ceux du KGB, de 1982 à 1985.",
+   "kind": {
+    "code": "CLIP",
+    "isCollection": false,
+    "label": "Extrait"
+   },
+   "duration": 111,
+   "ageRating": null,
+   "availability": {
+    "end": "2027-02-08T04:00:00+00:00",
+    "label": null,
+    "start": "2027-01-02T04:00:00+00:00",
+    "type": "VOD",
+    "upcomingDate": "2027-01-02T04:00:00+00:00",
+    "hasVideoStreams": false,
+    "remainingDays": 49
+   },
+   "genre": {
+    "id": 1,
+    "label": "Documentaires et reportages"
+   },
+   "episodeInfo": null,
+   "stickers": [],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/112218-001-A/la-guerre-des-espions-1-3/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/L2HhUa2XQDr9Xag9KZJ3YS/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "RC-023814",
+   "title": "Au nom du maintien de l’ordre",
+   "subtitle": null,
+   "shortDescription": "Un nouveau phénomène mondialisé : une police suréquipée face à des foules furieuses et sans défense qui brandissent leurs téléphones portables pour tout enregistrer. La guerre des images sur les médias sociaux polarise encore plus la police et les manifestants. ",
+   "teaserText": "Un nouveau phénomène mondialisé : une police suréquipée face à des foules furieuses et sans défense.",
+   "kind": {
+    "code": "TV_SERIES",
+    "isCollection": true,
+    "label": "Série"
+   },
+   "duration": null,
+   "ageRating": null,
+   "availability": null,
+   "genre": {
+    "id": 1,
+    "label": "Documentaires et reportages"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "COLLECTION",
+     "label": "COLLECTION"
+    }
+   ],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/RC-023814/au-nom-du-maintien-de-l-ordre/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/sYnBd4LuXAZgkw2xjBMbsb/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "112218-003-A",
+   "title": "La guerre des espions (3/3)",
+   "subtitle": "Opération Pimlico",
+   "shortDescription": "L'affrontement secret opposant les agents du FBI, de la CIA, des MI5 et MI6 à ceux du KGB, de 1982 à 1985. Récit d'une période charnière de la guerre froide, par la voix de ses soldats de l'ombre. Quels sont les plans de Gorbatchev ? L'Ouest se repose sur ses agents doubles russes pour obtenir une réponse concrète. Mais le KGB a flairé leur présence.",
+   "teaserText": "Quels sont les plans de Gorbatchev ? L'Ouest se repose sur ses agents doubles russes pour obtenir une réponse concrète...",
+   "kind": {
+    "code": "CLIP",
+    "isCollection": false,
+    "label": "Extrait"
+   },
+   "duration": 147,
+   "ageRating": null,
+   "availability": {
+    "end": "2027-02-08T04:00:00+00:00",
+    "label": null,
+    "start": "2027-01-02T04:00:00+00:00",
+    "type": "VOD",
+    "upcomingDate": "2027-01-02T04:00:00+00:00",
+    "hasVideoStreams": false,
+    "remainingDays": 49
+   },
+   "genre": {
+    "id": 1,
+    "label": "Documentaires et reportages"
+   },
+   "episodeInfo": null,
+   "stickers": [],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/112218-003-A/la-guerre-des-espions-3-3/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/pCaYgai4JBpmwuJYHXLWDA/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "087959-000-A",
+   "title": "Une histoire de la guerre économique",
+   "subtitle": null,
+   "shortDescription": "Dans notre monde globalisé, les guerres commerciales sont désormais perçues comme une activité concurrentielle normale. Réalisé en 2019, ce documentaire propose un petit précis de la guerre économique à travers l'histoire, entre secrets et mensonges, conquêtes de territoires et techniques ultramodernes. ",
+   "teaserText": "Réalisé en 2019, ce documentaire propose un petit précis de la guerre économique à travers l'histoire.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 3121,
+   "ageRating": null,
+   "availability": {
+    "end": "2027-01-18T04:00:00+00:00",
+    "label": null,
+    "start": "2026-10-19T03:00:00+00:00",
+    "type": "VOD",
+    "upcomingDate": "2026-10-19T03:00:00+00:00",
+    "hasVideoStreams": true,
+    "remainingDays": 28
+   },
+   "genre": {
+    "id": 1,
+    "label": "Documentaires et reportages"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/087959-000-A/une-histoire-de-la-guerre-economique/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/HkReTjiQ6JH2o2piUQbbW7/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "131284-220-A",
+   "title": "Pourquoi pourrait-il y avoir une guerre de l'eau entre l'Inde et le Bangladesh ?",
+   "subtitle": null,
+   "shortDescription": "Depuis des années l'Inde fait la sourde d'oreille sur le renouvellement du traité de partage de l'eau qui l'unie au Bangladesh. Il a pris fin le 12 décembre 2026 après 30 ans. Laissant craindre des pénuries d'eau au Bangladesh, où 50 millions de personnes dépendant du Gange. Pour l'heure l'Inde ne compte pas s'asseoir à la table des négociations. Essayons de comprendre pourquoi !",
+   "teaserText": "Un traité sur le partage de l'eau du Gange entre l'Inde et le Bangladesh vient de prendre fin après 30 ans. Et rien n'est prévu pour le rétablir.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 316,
+   "ageRating": null,
+   "availability": {
+    "end": "2027-12-16T22:59:00+00:00",
+    "label": null,
+    "start": "2026-12-16T15:04:00+00:00",
+    "type": "VOD",
+    "upcomingDate": "2026-12-16T15:04:00+00:00",
+    "hasVideoStreams": true,
+    "remainingDays": 360
+   },
+   "genre": {
+    "id": 1,
+    "label": "Documentaires et reportages"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/131284-220-A/pourquoi-pourrait-il-y-avoir-une-guerre-de-l-eau-entre-l-inde-et-le-bangladesh/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/hLFZHCJXbwFoVw2BP6AeHR/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "125533-027-A",
+   "title": "Le dessous des cartes",
+   "subtitle": "Russie-UE : la guerre hybride est déclarée",
+   "shortDescription": "La guerre hybride, par opposition à la guerre qui se livre sur le front avec des armes, est une nouvelle manière de rentrer en conflit, que maîtrise Vladimir Poutine. Avant l’invasion russe à grande échelle de l’Ukraine, il menait déjà ce genre d’actions contre les Ukrainiens, avant de cibler aujourd’hui, l’ensemble du continent européen. Tour d’horizon de la guerre hybride selon Poutine.",
+   "teaserText": "La guerre hybride est une nouvelle manière de rentrer en conflit, que maîtrise Vladimir Poutine. Tour d’horizon.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 734,
+   "ageRating": null,
+   "availability": {
+    "end": "2033-06-16T03:00:00+00:00",
+    "label": null,
+    "start": "2026-08-28T03:00:00+00:00",
+    "type": "VOD",
+    "upcomingDate": "2026-08-28T03:00:00+00:00",
+    "hasVideoStreams": true,
+    "remainingDays": 2369
+   },
+   "genre": {
+    "id": 1,
+    "label": "Documentaires et reportages"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/125533-027-A/le-dessous-des-cartes/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/42F25QuxJ7UY7GA2VKHwTf/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "RC-026402",
+   "title": "TikTok, un réseau sous influence",
+   "subtitle": null,
+   "shortDescription": "L’application la plus téléchargée au monde est-elle le bras armé du Parti communiste chinois ? Comment s’est-elle imposée au cœur de la confrontation commerciale et géopolitique entre Pékin et Washington ? À l'approche de la décision sur l'avenir de Tiktok aux États-Unis, cette plongée dans les arcanes de la plate-forme révèle la guerre des données que se livrent les États. ",
+   "teaserText": "TikTok vs. Silicon Valley : cette nouvelle compétition porte sur la collecte et l'utilisation des données personnelles.",
+   "kind": {
+    "code": "TV_SERIES",
+    "isCollection": true,
+    "label": "Série"
+   },
+   "duration": null,
+   "ageRating": null,
+   "availability": null,
+   "genre": null,
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "COLLECTION",
+     "label": "COLLECTION"
+    }
+   ],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/RC-026402/tiktok-un-reseau-sous-influence/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/5k6mrVqSajh8yo3wjSpYJS/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "112218-002-A",
+   "title": "La guerre des espions (2/3)",
+   "subtitle": "Trahisons",
+   "shortDescription": "Trois hommes, trois trahisons : Michael Bettaney, agent du MI5, œuvre désormais pour le KGB. Aux États-Unis, l'agent de la CIA Aldrich Ames, recruteur de transfuges du KGB, miné par l'alcool et les dettes, prend contact avec les Soviétiques. De son côté, Oleg Gordievsky, taupe à l'antenne du KGB de Londres, craint d'avoir été percé à jour.",
+   "teaserText": "Trois hommes, trois trahisons : l'affrontement secret opposant les agents du FBI, de la CIA, des MI5 et MI6 à ceux du KGB, de 1982 à 1985.",
+   "kind": {
+    "code": "CLIP",
+    "isCollection": false,
+    "label": "Extrait"
+   },
+   "duration": 121,
+   "ageRating": null,
+   "availability": {
+    "end": "2027-02-08T04:00:00+00:00",
+    "label": null,
+    "start": "2027-01-02T04:00:00+00:00",
+    "type": "VOD",
+    "upcomingDate": "2027-01-02T04:00:00+00:00",
+    "hasVideoStreams": false,
+    "remainingDays": 49
+   },
+   "genre": {
+    "id": 1,
+    "label": "Documentaires et reportages"
+   },
+   "episodeInfo": null,
+   "stickers": [],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/112218-002-A/la-guerre-des-espions-2-3/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/UquPn5TRXqUiTe5RWrPP64/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "RC-026468",
+   "title": "Léonard de Vinci",
+   "subtitle": null,
+   "shortDescription": "Léonard de Vinci était un génie universel doté d'une imagination sans limite et d'un esprit exceptionnel. Son héritage comprend des œuvres d'art d'une beauté stupéfiante, des esquisses détaillées d'engins de guerre et de vol futuristes ainsi que des conceptions techniques révolutionnaires. Ce documentaire en deux parties dresse un portrait saisissant de ce visionnaire unique.",
+   "teaserText": "L‘univers de Léonard de Vinci dévoilé, entre génie innovant, art hors du commun et esprit visionnaire. ",
+   "kind": {
+    "code": "TV_SERIES",
+    "isCollection": true,
+    "label": "Série"
+   },
+   "duration": null,
+   "ageRating": null,
+   "availability": null,
+   "genre": {
+    "id": 1,
+    "label": "Documentaires et reportages"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "COLLECTION",
+     "label": "COLLECTION"
+    }
+   ],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/RC-026468/leonard-de-vinci/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/ndz4QJ7GhSccHq9r6RUAEh/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "129854-000-A",
+   "title": "Israël : la guerre dans la peau",
+   "subtitle": null,
+   "shortDescription": "Depuis l’attaque perpétrée par le Hamas le 7 octobre 2023, qui a fait plus de 1200 morts en Israël, l'État hébreu mène une riposte sans précédent à Gaza, au Liban, en Syrie, en Iran. Pour alimenter l’effort de guerre dans le conflit le plus long de l’histoire d’Israël, Tsahal a mobilisé plus de 300 000 réservistes.",
+   "teaserText": "Anciens combattants et réservistes israéliens cherchent refuge en Inde pour soigner le stress post-traumatique.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 2409,
+   "ageRating": null,
+   "availability": {
+    "end": "2029-09-22T22:00:00+00:00",
+    "label": null,
+    "start": "2026-09-25T13:00:00+00:00",
+    "type": "VOD",
+    "upcomingDate": "2026-09-25T13:00:00+00:00",
+    "hasVideoStreams": true,
+    "remainingDays": 1006
+   },
+   "genre": {
+    "id": 1,
+    "label": "Documentaires et reportages"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/129854-000-A/israel-la-guerre-dans-la-peau/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/QwC7bMyKk5Qthhq2tCUhVE/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "132105-000-A",
+   "title": "Jean Gabin - La guerre c'est pas du cinéma",
+   "subtitle": null,
+   "shortDescription": "Cinquante ans après sa mort, le 15 novembre 1976, retour sur le plus beau rôle, mais l'un des moins connus, de l'acteur iconique du cinéma français : son combat d'engagé volontaire dans les Forces françaises libres, de 1943 à 1945.",
+   "teaserText": "Retour sur le combat d'engagé volontaire de Jean Gabin dans les Forces françaises libres, de 1943 à 1945.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 3601,
+   "ageRating": null,
+   "availability": {
+    "end": "2027-08-15T03:00:00+00:00",
+    "label": null,
+    "start": "2026-11-04T04:00:00+00:00",
+    "type": "VOD",
+    "upcomingDate": "2026-11-04T04:00:00+00:00",
+    "hasVideoStreams": true,
+    "remainingDays": 237
+   },
+   "genre": {
+    "id": 1,
+    "label": "Documentaires et reportages"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/132105-000-A/jean-gabin-la-guerre-c-est-pas-du-cinema/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/3cvN9v9y9pueXBrWkLKyvP/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "116023-000-A",
+   "title": "Une guerre civile, Elizabethtown USA",
+   "subtitle": null,
+   "shortDescription": "En Pennsylvanie, plus d'un an avant la victoire de Donald Trump, une immersion exceptionnelle dans la campagne d'un scrutin local décisif pour l'éducation publique, au plus près des militants de l'extrême droite et de leurs adversaires.",
+   "teaserText": "En Pennsylvanie, la campagne pour un scrutin local voit s'affronter des militants de l'extrême droite et leurs adversaires.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 7099,
+   "ageRating": null,
+   "availability": {
+    "end": "2027-04-14T22:00:00+00:00",
+    "label": null,
+    "start": "2026-10-27T04:00:00+00:00",
+    "type": "VOD",
+    "upcomingDate": "2026-10-27T04:00:00+00:00",
+    "hasVideoStreams": true,
+    "remainingDays": 114
+   },
+   "genre": {
+    "id": 1,
+    "label": "Documentaires et reportages"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/116023-000-A/une-guerre-civile-elizabethtown-usa/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/C3jAWw98hBSGp6Jssnodr8/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "086946-000-A",
+   "title": "Trois femmes reporters au coeur de la guerre",
+   "subtitle": null,
+   "shortDescription": "Une chronique de la Seconde Guerre mondiale à travers le regard et les mots de trois reporters américaines, qui accompagnèrent la progression des troupes alliées en Europe : Lee Miller, Martha Gellhorn et Margaret Bourke-White.",
+   "teaserText": "La Seconde Guerre mondiale vue par trois reporters américaines : Lee Miller, Martha Gellhorn et Margaret Bourke-White.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 6273,
+   "ageRating": null,
+   "availability": {
+    "end": "2027-01-25T04:00:00+00:00",
+    "label": null,
+    "start": "2026-10-27T04:00:00+00:00",
+    "type": "VOD",
+    "upcomingDate": "2026-10-27T04:00:00+00:00",
+    "hasVideoStreams": true,
+    "remainingDays": 35
+   },
+   "genre": {
+    "id": 1,
+    "label": "Documentaires et reportages"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/086946-000-A/trois-femmes-reporters-au-coeur-de-la-guerre/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/Fd7arCQhXpnFx26Sn33mHY/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "RC-028077",
+   "title": "Milan - Les années mafia",
+   "subtitle": null,
+   "shortDescription": "Milan dans les années 1970-1980 : les grands noms de la mafia se livrent une guerre impitoyable. Surnommés \"gueule d’ange\" ou \"le beau René\", ces criminels commanditent fusillades, enlèvements et règlements de comptes. De pactes de sang en trahisons, retour sur la période sombre de la ville italienne, considérée alors comme la plus dangereuse du monde.",
+   "teaserText": "À Milan dans les années 1970-1980, les grands noms de la mafia locale se livrent une guerre impitoyable.",
+   "kind": {
+    "code": "TV_SERIES",
+    "isCollection": true,
+    "label": "Série"
+   },
+   "duration": null,
+   "ageRating": null,
+   "availability": null,
+   "genre": {
+    "id": 1,
+    "label": "Documentaires et reportages"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "COLLECTION",
+     "label": "COLLECTION"
+    }
+   ],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/RC-028077/milan-les-annees-mafia/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/Rv4PfwaT3bDAYdBGSzp8aR/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "114674-003-A",
+   "title": "Kiev, un opéra en guerre (3/4)",
+   "subtitle": "Exilés",
+   "shortDescription": "Susanna, Alexis et Oleksii : trois artistes de l’opéra de Kiev exilés en Europe de l’Ouest. Ils se débattent comme ils peuvent avec leur nouvelle vie. Et avec le chagrin et la douleur de l’exil. Ils luttent au quotidien pour que l’Ukraine et sa culture ne tombent pas dans l’oubli. Loin de la guerre, la danse et le chant sont devenus pour eux une ligne de front.",
+   "teaserText": "Entre douleur et chagrin, trois artistes de l’opéra de Kiev contraints à l'exil se battent pour que l’Ukraine ne tombe pas dans l’oubli.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 1603,
+   "ageRating": null,
+   "availability": {
+    "end": "2027-12-03T16:30:00+00:00",
+    "label": null,
+    "start": "2026-12-03T16:30:00+00:00",
+    "type": "VOD",
+    "upcomingDate": "2026-12-03T16:30:00+00:00",
+    "hasVideoStreams": true,
+    "remainingDays": 347
+   },
+   "genre": {
+    "id": 1,
+    "label": "Documentaires et reportages"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/114674-003-A/kiev-un-opera-en-guerre-3-4/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/tWUhDGh6xX4DTSvhww52Fb/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "125544-220-A",
+   "title": "28 minutes",
+   "subtitle": "Les océans, de nouveau enjeux de puissance (21/12/2026)",
+   "shortDescription": "Du 21 au 30 décembre, \"28 minutes\" revient sur six grandes thématiques qui ont marqué l’année 2026. Dans cette émission : la guerre maritime avec l'historien et économiste Arnaud Orain.",
+   "teaserText": "La mer, nouvel espace de confrontation entre grandes puissances : quels sont les enjeux géopolitiques et environnementaux ?",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 2758,
+   "ageRating": null,
+   "availability": {
+    "end": "2027-03-21T19:05:00+00:00",
+    "label": null,
+    "start": "2026-12-21T19:05:00+00:00",
+    "type": "VOD",
+    "upcomingDate": "2026-12-21T19:05:00+00:00",
+    "hasVideoStreams": true,
+    "remainingDays": 90
+   },
+   "genre": {
+    "id": 4,
+    "label": "Émissions"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/125544-220-A/28-minutes/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/R5FLATvKCgLLiHumye4GPn/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "115087-000-A",
+   "title": "Les artistes ukrainiens et la guerre",
+   "subtitle": null,
+   "shortDescription": "L’art a-t-il encore du sens en temps de guerre ? Peut-on transformer la création en acte de résistance ? Ce documentaire suit quatre artistes ukrainiens qui ont vu leurs modes d’expression, leurs convictions mais aussi leur âme tout entière bouleversés par l’agression russe.",
+   "teaserText": "Quatre artistes ukrainiens qui ont vu leurs modes d’expression, leurs convictions et leur âme bouleversés par l’agression russe.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 5715,
+   "ageRating": null,
+   "availability": {
+    "end": "2027-02-21T04:00:00+00:00",
+    "label": null,
+    "start": "2026-08-18T03:00:00+00:00",
+    "type": "VOD",
+    "upcomingDate": "2026-08-18T03:00:00+00:00",
+    "hasVideoStreams": true,
+    "remainingDays": 62
+   },
+   "genre": {
+    "id": 1,
+    "label": "Documentaires et reportages"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/115087-000-A/les-artistes-ukrainiens-et-la-guerre/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/HxL8ngPZMbnpBgV2RdcDpB/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "RC-028074",
+   "title": "Les barockeuses",
+   "subtitle": null,
+   "shortDescription": "À partir du XVIIe siècle, le baroque a révolutionné l'histoire de la musique, façonné par des hommes, mais aussi par des femmes qui ont bien souvent été laissées dans l'ombre. En trois épisodes, cette série dresse le portrait – en musique – de huit de ces pionnières, compositrices et instrumentistes de talent, ayant laissé en héritage des chefs-d'œuvre, telles Barbara Strozzi, Francesca Caccini ou Élisabeth Jacquet de La Guerre.",
+   "teaserText": "Au fil des siècles, une fresque musicale en trois épisodes, à la découverte de huit compositrices pionnières du baroque.",
+   "kind": {
+    "code": "TV_SERIES",
+    "isCollection": true,
+    "label": "Série"
+   },
+   "duration": null,
+   "ageRating": null,
+   "availability": null,
+   "genre": {
+    "id": 1,
+    "label": "Documentaires et reportages"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "COLLECTION",
+     "label": "COLLECTION"
+    }
+   ],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/RC-028074/les-barockeuses/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/j2UBQRRbYAdGgsBSUTZEi3/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "114674-001-A",
+   "title": "Kiev, un opéra en guerre (1/4)",
+   "subtitle": "Danser pour résister",
+   "shortDescription": "La culture comme arme de construction massive : la quinzaine des membres de la troupe qui s’expriment dans cette série documentaire racontent combien leur art a revêtu une dimension patriotique vitale. À travers l'univers à la fois clos et vulnérable du théâtre, ce premier épisode, tourné en janvier dernier et centré sur les danseurs, nous plonge dans la réalité paradoxale vécue par les civils ukrainiens de l'arrière, où la vie, non seulement continue, mais donne aussi naissance à des relations et des idées nouvelles. Trois autres épisodes lui succéderont pour raconter le quotidien à la fois précaire et vibrant de cet opéra \"en guerre\".",
+   "teaserText": "Depuis le 24 février 2022, les danseurs de l’Opéra de Kiev continuent de se produire malgré la guerre.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 1394,
+   "ageRating": null,
+   "availability": {
+    "end": "2027-12-03T16:30:00+00:00",
+    "label": null,
+    "start": "2026-12-03T16:30:00+00:00",
+    "type": "VOD",
+    "upcomingDate": "2026-12-03T16:30:00+00:00",
+    "hasVideoStreams": true,
+    "remainingDays": 347
+   },
+   "genre": {
+    "id": 1,
+    "label": "Documentaires et reportages"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/114674-001-A/kiev-un-opera-en-guerre-1-4/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/8srKGjb98NeNEHJbzusSYG/__SIZE__?type=TEXT"
+   }
+  }
+ ],
+ "pagination": {
+  "links": {
+   "first": "https://api.arte.tv/api/emac/v4/fr/web/zones/167d478a-b668-42a3-b88a-f01a436c7394/content?authorizedCountry=FR&page=1&query=guerre",
+   "last": "https://api.arte.tv/api/emac/v4/fr/web/zones/167d478a-b668-42a3-b88a-f01a436c7394/content?authorizedCountry=FR&page=20&query=guerre",
+   "next": "https://api.arte.tv/api/emac/v4/fr/web/zones/167d478a-b668-42a3-b88a-f01a436c7394/content?authorizedCountry=FR&page=3&query=guerre"
+  },
+  "page": 2,
+  "pages": 20,
+  "totalCount": 400,
+  "maxPages": 20
+ }
+}

@@ -1,0 +1,220 @@
+{
+ "data": {
+  "id": "119031-004-A_fr",
+  "type": "ConfigPlayer",
+  "attributes": {
+   "provider": "arte",
+   "live": false,
+   "chapters": {
+    "spriteUrl": "https://api-cdn.arte.tv/img/v2/image/fvoS3xQjrkZ8c3WwuXtVQ9/0x0?photoId=chapter-A",
+    "elements": [
+     {
+      "id": 37248,
+      "description": null,
+      "startTime": 2.0,
+      "title": "Intro"
+     },
+     {
+      "id": 37250,
+      "description": null,
+      "startTime": 141.0,
+      "title": "Message in a Bottle"
+     },
+     {
+      "id": 37251,
+      "description": null,
+      "startTime": 484.0,
+      "title": "Shape of My Heart"
+     },
+     {
+      "id": 37252,
+      "description": null,
+      "startTime": 840.0,
+      "title": "Island of Souls"
+     },
+     {
+      "id": 37253,
+      "description": null,
+      "startTime": 1166.0,
+      "title": "Ghost Story"
+     },
+     {
+      "id": 37254,
+      "description": null,
+      "startTime": 1427.0,
+      "title": "I Was Brought To My Senses"
+     },
+     {
+      "id": 37255,
+      "description": null,
+      "startTime": 1554.0,
+      "title": "The Last Ship"
+     },
+     {
+      "id": 37256,
+      "description": null,
+      "startTime": 1865.0,
+      "title": "The Night the Pugilist Learned How to Dance"
+     },
+     {
+      "id": 37257,
+      "description": null,
+      "startTime": 2090.0,
+      "title": "Every Little Thing She Does is Magic"
+     },
+     {
+      "id": 37258,
+      "description": null,
+      "startTime": 2276.0,
+      "title": "Fields of Gold"
+     },
+     {
+      "id": 37260,
+      "description": null,
+      "startTime": 2503.0,
+      "title": "Mad About You"
+     },
+     {
+      "id": 37261,
+      "description": null,
+      "startTime": 2636.0,
+      "title": "Roxanne"
+     },
+     {
+      "id": 37262,
+      "description": null,
+      "startTime": 2856.0,
+      "title": "All This Time"
+     },
+     {
+      "id": 37263,
+      "description": null,
+      "startTime": 3016.0,
+      "title": "August Winds"
+     },
+     {
+      "id": 37264,
+      "description": null,
+      "startTime": 3286.0,
+      "title": "Fragile"
+     },
+     {
+      "id": 37265,
+      "description": null,
+      "startTime": 3510.0,
+      "title": "Every Breath You Take"
+     },
+     {
+      "id": 37266,
+      "description": null,
+      "startTime": 3740.0,
+      "title": "When We Dance"
+     }
+    ]
+   },
+   "rights": {
+    "begin": "2026-03-05T04:00:00+00:00",
+    "end": "2027-06-03T03:00:00+00:00"
+   },
+   "stickers": [],
+   "warnings": [],
+   "error": null,
+   "metadata": {
+    "providerId": "119031-004-A",
+    "language": "fr",
+    "title": "Sting - Sounds Like Art",
+    "subtitle": "Rijksmuseum, Amsterdam",
+    "description": "Dans \"Sounds Like Art\", où la musique épouse les arts visuels, le chanteur Sting - lauréat de 17 Grammy Awards - dialogue avec des toiles de Rembrandt, Vermeer et Judith Leyster au Rijksmuseum d’Amsterdam.",
+    "images": [
+     {
+      "url": "https://api-cdn.arte.tv/img/v2/image/fvoS3xQjrkZ8c3WwuXtVQ9/940x530",
+      "caption": null
+     }
+    ],
+    "duration": {
+     "seconds": 4043
+    },
+    "episodic": false
+   },
+   "streams": [
+    {
+     "url": "https://manifest-arte.akamaized.net/api/manifest/v1/Generate/10eb1f94-036e-4fc0-8d96-a02972abaa69/fr/XQ+KS+CHEV1/119031-004-A.m3u8",
+     "slot": 1,
+     "protocol": "API_HLS_NG_MA",
+     "mainQuality": {
+      "code": "XQ",
+      "label": "720p"
+     },
+     "segments": [],
+     "versions": [
+      {
+       "code": "VO-STF",
+       "label": "Version originale - ST français",
+       "shortLabel": "VOSTF",
+       "audioLanguage": "",
+       "subtitleLanguage": "fr",
+       "closedCaptioning": false,
+       "audioDescription": false
+      },
+      {
+       "code": "VO",
+       "label": "Version originale",
+       "shortLabel": "VO",
+       "audioLanguage": "",
+       "subtitleLanguage": "und",
+       "closedCaptioning": false,
+       "audioDescription": false
+      },
+      {
+       "code": "VO-STA",
+       "label": "Version originale - ST allemand",
+       "shortLabel": "VOSTA",
+       "audioLanguage": "",
+       "subtitleLanguage": "de",
+       "closedCaptioning": false,
+       "audioDescription": false
+      }
+     ]
+    }
+   ],
+   "stat": {
+    "serverSideTracking": {
+     "id": "119031-004-A",
+     "slug": "sting-sounds-like-art",
+     "programType": "BROADCAST",
+     "category": "ARS",
+     "subcategory": "MUA",
+     "genre": 5,
+     "kind": "SHOW",
+     "duration": 4043,
+     "associatedCollections": [
+      "RC-020185",
+      "RC-019796",
+      "RC-019868",
+      "RC-025017",
+      "RC-025426",
+      "RC-025617",
+      "RC-027645"
+     ],
+     "imageFormat": "HORIZONTAL"
+    }
+   },
+   "restriction": {
+    "geoblocking": {
+     "code": "DE_FR",
+     "restrictedArea": false,
+     "inclusion": [
+      "IT",
+      "PL",
+      "RO",
+      "ES",
+      "GB"
+     ],
+     "exclusion": []
+    },
+    "ageRestriction": "NONE",
+    "timeSlot": null
+   }
+  }
+ }
+}

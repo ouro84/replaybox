@@ -494,6 +494,164 @@ médiane 289 ms) et de France TV (282 ms) ; un rail se remplit en moins de 1 s, 
 Au démarrage à froid, toutes les images (toutes Chaînes) mettent 1 à 2,2 s, pendant un GC soutenu
 (gros objets de 6 à 9 Mo) : sujet de démarrage, pas propre à M6.
 
+## Direct
+
+Jalon 1.2.0 (#89, #90). Tout ce qui suit est mesuré en **anonyme** depuis la France le 2026-12-21, de
+22:35 à 22:52 UTC, sauf mention « non vérifié ». Les numéros de la TNT ne viennent d'aucune API : ils
+sont dans le code.
+
+| Chaîne (TNT) | Diffuseur, id | Sans compte | Format | Fenêtre |
+|---|---|---|---|---|
+| TF1 (1), TMC (10), TFX (11), TF1 Séries Films (20) | TF1+ `L_TF1`, `L_TMC`, `L_TFX`, `L_TF1-SERIES-FILMS` | non | non vérifié | non vérifiée |
+| France 2 (2) | France TV `006194ea-117d-4bcf-94a9-153d999c59ae` | oui | DASH clair 1080p | 4 h |
+| France 3 (3) | France TV `29bdf749-7082-4426-a4f3-595cc436aa0d` | oui | DASH clair 1080p | 4 h |
+| France 4 (4) | France TV `9a6a7670-dde9-4264-adbc-55b89558594b` | oui | DASH clair 1080p | 4 h |
+| France 5 (5) | France TV `45007886-f3ff-4b3e-9706-1ef1014c5a60` | oui | DASH clair 1080p | 4 h |
+| M6 (6), W9 (9), Gulli (12), 6ter (22) | M6+ `M6`, `W9`, `gulli`, `6T` | manifest oui, licence non | DASH CENC Widevine 1080p | 2 min |
+| Arte (7) | France TV `7e3d129e-9c17-4d49-a25e-5e913ba91e35` | oui | HLS AES-128 1080p | 4 h |
+| LCP-Public Sénat (8) | France TV `733d60e7-914f-40ed-b296-0ddbc4b6d414` | oui | DASH clair 1080p | 4 h |
+| LCI (15) | TF1+ `L_LCI` | oui | DASH clair 720p | 63 s |
+| franceinfo (16) | France TV `35be22fb-1569-43ff-857c-99bf81defa2e` | oui | DASH clair 1080p | 4 h |
+| NOVO19 (19), L'Équipe (21) | TF1+ `L_NOVO19`, `L_L-EQUIPE` | non | non vérifié | non vérifiée |
+
+Arte et LCP-Public Sénat existent aussi dans TF1+ (`L_ARTE`, `L_LCP-PUBLIC-SENAT`, compte exigé), et
+Arte publie son propre Direct (720p, 30 min, voir Provider Arte) : le Flux de France TV est retenu.
+
+### Direct France TV
+
+`GET https://api-mobile.yatta.francetv.fr/generic/directs?platform=apps` → 200, `items[]` : 16 directs
+en une requête (53 Ko gzip), programme en cours compris. L'id du Direct est `items[].channel.si_id`, ou
+`items[].partner.si_id` pour un partenaire (Arte, LCP). **`items[].si_id` est celui du programme en
+cours**, pas de la Chaîne. Titre : `program.label`, `title`, `episode_title` ; heures :
+`broadcast_begin_date`, `broadcast_end_date` (secondes unix) ; image : `images[]`. Le cache serveur va
+jusqu'à 300 s : un programme fini depuis 90 s était encore listé. Pas de programme suivant. Fixture :
+`ftv_directs.json`.
+
+Flux : k7 avec l'id de la Chaîne, puis hdfauth, comme en replay (`video.is_live: true`). Fixtures :
+`ftv_k7_live_france-2.json` (DASH), `ftv_k7_live_arte.json` (HLS). L'URL signée porte deux jetons :
+- dans le chemin : `exp` à 6 h, hérité par les segments et les playlists média ; sans lui, 403 ;
+- `?hdnea=` : `exp` à 10 min. En DASH, le manifest reste servi après son expiration. En HLS (Arte), la
+  playlist **master** répond 403 après 10 min ; les playlists média et les segments continuent. Toute
+  nouvelle préparation du Flux passe donc par une nouvelle signature.
+
+DASH : `timeShiftBufferDepth` PT4H, `minimumUpdatePeriod` PT2S, une Period, segments de 2,56 s, **ni
+`suggestedPresentationDelay` ni `UTCTiming`**. Le plus vieux segment annoncé répond 206. Audio `fr`,
+`qaa`, `qad`. Sous-titres : une piste `fr` de rôle `caption` (stpp, sourds et malentendants) ;
+franceinfo `qsa` et `qsm` ; Arte `de` (défaut), `fr`, `qgs`, `qsm`.
+
+« Recommencer » : aucun paramètre dédié (`timeshiftable` nul). Sur la grille du 21/12, les 273
+programmes de France 2 à 5 et franceinfo durent moins de 4 h : leur début est dans la fenêtre pendant
+toute leur diffusion.
+
+### Direct TF1+
+
+`GET https://www.tf1.fr/graphql/web?id=sha256:a66d183a3fcb4cdae0f50b2e24b1bd6a2d42cc3e692bf77a91b0c6f90ef38525&variables={"offset":0,"limit":200,"ofChannelTypes":["TV","PARTNER"]}`
+(`LiveContainerDocument` ; le préfixe court d'id est refusé ici). `data.sliderOfLives.items[].live.channel` :
+`now`, `next` (`startAt`, `endAt` en ISO UTC, `title`, `decoration.programLabel`,
+`decoration.thumbnailLarge`), `live.streamId`, `live.channel.label`, `live.channel.type` (`TV`,
+`PARTNER`, `EVENT`, `DIGITAL`), `live.rights` (`BASIC` = gratuit ; `MAX` seul = payant). `now` et `next`
+peuvent se chevaucher, `progress` peut dépasser 100, `title` peut être vide. Les partenaires n'ont
+qu'un titre générique (« NOVO19 en direct »). Cache 60 s. Fixture : `tf1_lives.json`.
+
+Flux : la requête mediainfo du replay avec l'id `L_…`. Sans compte, HTTP 200 avec
+`delivery.code: 403` et `media.error_code: PERMISSION_DENIED`, sauf LCI (`delivery.code: 200`).
+Fixtures : `tf1_mediainfo_live_lci.json`, `tf1_mediainfo_live_permission_denied.json`. LCI : jeton de
+4 h dans le chemin, `suggestedPresentationDelay` PT10S, pas d'`UTCTiming` ; audio `fr` ; sous-titres
+`fr` et `qfr` (sourds, wvtt). Le start-over de TF1 est un avantage de l'abonnement payant : absent de
+Replaybox. Avec compte : voir le spike (à consigner ici).
+
+### Direct M6+
+
+`GET {host}/services/m6replay/live?channel=M6,W9,6T,gulli&with=service_display_images,nextdiffusion,extra_data`
+(mêmes en-têtes que le replay). Codes sensibles à la casse : `GULLI` et `6TER` donnent une liste vide,
+un code inconnu fait échouer toute la requête (400). Programme en cours : `title`, `subtitle`,
+`diffusion_start_date`, `diffusion_end_date` (**heure de Paris, sans décalage**), `display_image`.
+Fixture : `m6_live.json`.
+
+`live.assets[]` : garder `delta_dashcenc_h264` (`sd` 720p, `hd` 1080p). Les assets `noyo*` passent par
+un hôte Yospace qui ne se résout pas ; les `*_hlsfp_*` sont en FairPlay. Le manifest `delta` répond 200
+après un 302, une Period, `UTCTiming` présent, une seule clé par Chaîne, sous-titres stpp en clair
+(`fre`, `fra` sourds), audio `fra`, `qad`, `qaa`. L'URL n'a ni `token=` ni `expiration=`.
+
+Licence : l'upfront-token du Direct n'est pas celui du replay :
+`https://drm.6cloud.fr/v1/customers/m6web/platforms/m6group_web/services/{serviceCode}/users/{UID}/live/{contentId}/upfront-token`,
+`serviceCode` `6play` et `contentId` `dashcenc_M6` pour M6, puis le même serveur drmtoday. Pour W9,
+6ter et Gulli, le `contentId` suit `dashcenc_<code>` ; leur `serviceCode` est non vérifié. Aucune URL
+de start-over exposée. Paris Première et Téva n'ont aucun asset (offre payante). Avec compte : voir le
+spike (à consigner ici).
+
+### Géographie
+
+Depuis un runner GitHub, le CDN de France TV répond 403 (mesuré en replay) et M6 restreint à la France
+et ses territoires (`areas[].country_codes`). TF1, TMC, TFX et TF1 Séries Films portent
+`media.geolock: true` ; LCI n'en porte pas.
+
+## Provider Arte
+
+Jalon 1.2.0 (#89). Mesuré en **anonyme** depuis la France le 2026-12-21, de 22:35 à 22:50 UTC.
+Base `E` = `https://api.arte.tv/api/emac/v4/fr/web`, base `P` = `https://api.arte.tv/api/player/v2`.
+Aucun jeton. L'API OPA répond 401 : non utilisée.
+
+Conditions — `https://api.arte.tv/robots.txt` interdit `/api/emac/` et `/api/player/` aux robots ; les
+CGU demandent l'usage du player d'Arte « tel qu'il est fourni » et ne permettent que le téléchargement
+temporaire (72 h) dans l'app officielle. Risque accepté par Arnaud le 2026-12-22. Règle : appels
+limités aux écrans ouverts, aucun parcours complet du catalogue.
+
+Listing — `GET E/zones/2b1c7f03-310c-4f7f-89fb-7a495575918e/content?category=<code>&page=N` (filtre
+`subcategories=<code>` possible) → `data[]` et `pagination`. 20 items par page (taille non réglable),
+du plus récent au plus ancien ; 404 au-delà de la page 100. Catégories : CIN 898 items, SER 171, ARS
+(Concert) 937, SCI 474, HIS 404, DEC 1 049, CPO et ACT plus de 2 000. Un catalogue complet demanderait
+environ 590 requêtes (estimé) : **pas d'Index**, seulement les premières pages de chaque catégorie,
+en cache 12 h (ADR 0002). Fixtures : `arte_zone_concert_page1.json`, `arte_zone_series_page1.json`.
+
+Items — `programId`, `title`, `subtitle`, `shortDescription`, `mainImage.url` (remplacer `__SIZE__`,
+par exemple `940x530`), `duration` (secondes), `availability.start`/`end`, `kind`, `episodeInfo`.
+- `kind.code` gardés : `SHOW`, `TV_SERIES`, `MAGAZINE`. Exclus : `BONUS`, `MANUAL_CLIP`, `CLIP`,
+  `TRAILER`, `EXTERNAL`, `VOD`, `TOPIC`, `EVENT`. La durée ne suffit pas à reconnaître un extrait.
+- Un `SHOW` sans `episodeInfo` est un Programme à un Épisode.
+- Un listing mêle une collection et ses Épisodes (« Les hautes herbes » RC-021790 et 098037-001 à
+  003-A) sans dire à quelle collection un Épisode appartient. `GET E/programs/<programId>/` le donne :
+  `parentCollections[]`, `catalogType` `SEASON` ou `SERIES` (fixture `arte_program_parents.json`).
+
+Collection — `GET E/collections/<RC-…>/` → `metadata.totalSeasonNumber` et des zones :
+`collection_subcollection_<RC>_<RC saison>` par Saison d'une série, `collection_videos_<RC>` pour un
+magazine (ses sous-collections sont thématiques, pas des Saisons). Épisode :
+`episodeInfo {season, episode, absoluteEpisode, totalEpisodes}`, `season` souvent nul, numéros parfois
+incohérents. Suite d'une zone : `content.pagination.links.next`, 200 items au plus. Fixtures :
+`arte_collection_series.json`, `arte_collection_magazine.json`.
+
+Genres — CIN → Films ; SER → Séries ; ARS → Concerts & Spectacles ; SCI, HIS, DEC, CPO →
+Documentaire ; ACT → Sport & Info, sauf la sous-catégorie JUN → Jeunesse (exclusive).
+
+Recherche — `GET E/pages/SEARCH/?query=<texte>` → zone `listing_SEARCH`, 20 items (`page` y est
+ignoré). Suite : `GET E/zones/167d478a-b668-42a3-b88a-f01a436c7394/content?query=<texte>&page=N`.
+Fixtures : `arte_search_series.json`, `arte_search_page2.json`.
+
+Flux — `GET P/config/fr/<programId>` → `data.attributes` : `streams[]` (HLS clair, fMP4, 1080p, AVC et
+souvent HEVC), `versions[]`, `rights.begin`/`end`, `restriction`, `chapters`. Pubs : preroll VAST côté
+player seulement, absent du Flux. Fixtures : `arte_config_*.json`. Cas à traiter :
+- **expiré** : HTTP 200, `streams: []`, `error.code: ERROR_NO_RIGHTS` ;
+- **pas encore disponible** : HTTP 200 avec un **extrait jouable** sous le même id
+  (`metadata.providerId` finit par `_CLIP`, sticker `CLIP`) : jamais lu comme l'Épisode ;
+- **16+** : `restriction.timeSlot` (22 h à 6 h) ; hors créneau, la réponse est non vérifiée ;
+- **géobloqué** : `restriction.geoblocking.restrictedArea` ;
+- **plusieurs `streams[]`** (11 programmes sur 40), un par version : la première entrée était la
+  version française sur les titres vus.
+
+Pistes — une seule master porte en général tout. Deux pistes `LANGUAGE="fr"` ne se distinguent que par
+`FORCED` et `CHARACTERISTICS` (fixtures `arte_master_documentary.m3u8`, `arte_master_film.m3u8`) :
+- sous-titres forcés : `FORCED=YES` (`…version.vf-fra`) ;
+- sourds et malentendants : `public.accessibility.describes-music-and-sound` (`…version.vf-mal`) ;
+- français complet : `FORCED=NO` sans cette caractéristique (`…version.vo-fra`) ;
+- audiodescription : `public.accessibility.describes-video` (`…version.vfaud-fra`) ;
+- « confort audio » : `public.accessibility.enhances-speech-intelligibility`, non proposée.
+
+Sous-titres en WebVTT, un fichier pour toute la durée.
+
+Direct d'Arte (non retenu, voir Direct) — `P/config/fr/LIVE` : HLS 720p, fenêtre de 30 min, aucune
+piste de sous-titres déclarée. Certains programmes n'ont pas les droits du Direct
+(`livestreamRights: false` dans `E/pages/TV_GUIDE/`) ; l'effet sur le Flux de France TV est non vérifié.
+
 ## Cache et mode dégradé (ADR 0002)
 
 Démarrage à froid (mesuré sur la box le 2026-11-07, build release, `adb logcat -s ReplayboxStartup`) :
