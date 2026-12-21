@@ -1,0 +1,1100 @@
+{
+ "data": [
+  {
+   "programId": "132723-000-A",
+   "title": "Gioachino Rossini : La Cenerentola",
+   "subtitle": "La Monnaie / De Munt, Bruxelles",
+   "shortDescription": "Pour sa première à Bruxelles, le metteur en scène américain Daniel Kramer fait revivre \"La Cenerentola\" inspiré de Charles Perrault, mêlant magie et humour à une noirceur sous-jacente. À la direction, la cheffe Speranza Scappucci, elle aussi invitée pour la première fois au Théâtre de la Monnaie, pour faire vibrer cette partition de Gioacchino Rossini, à la fois pétillante et tendre, avec des envolées vocales d'une grande virtuosité.",
+   "teaserText": "Daniel Kramer signe sa première mise en scène au Théâtre de la Monnaie à Bruxelles avec \"La Cenerentola\".",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 11982,
+   "ageRating": 0,
+   "availability": {
+    "end": "2026-12-29T23:00:00Z",
+    "label": "Disponible du 21/12/2026 au 29/12/2026",
+    "start": "2026-12-21T16:30:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-21T16:30:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 8
+   },
+   "genre": {
+    "id": 5,
+    "label": "Concert"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "ARTE_CONCERT",
+     "label": "ARTE Concert"
+    },
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "ST",
+     "label": "Version originale sous-titrée"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/132723-000-A/gioachino-rossini-la-cenerentola/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/HZPfLtkDody9f3S5s9dHkP/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "124390-000-A",
+   "title": "Yuja Wang X David Hockney",
+   "subtitle": "Lightroom de Londres",
+   "shortDescription": "Au Lightroom de Londres, la pianiste Yuja Wang propose un récital hors norme, au cœur de l’exposition immersive consacrée à David Hockney. Lors de ce concert, les toiles du peintre britannique, aux couleurs acidulées, entrent en communion avec les œuvres musicales interprétées, allant de Bach à Samuel Barber. Un moment insolite, où arts sonores et visuels fusionnent.",
+   "teaserText": "Une performance de la pianiste Yuja Wang dans le cadre d’une exposition consacrée à David Hockney au Lightroom de Londres.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 2610,
+   "ageRating": 0,
+   "availability": {
+    "end": "2027-03-21T04:00:00Z",
+    "label": "Disponible du 21/12/2026 au 20/03/2027",
+    "start": "2026-12-21T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-21T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 90
+   },
+   "genre": {
+    "id": 5,
+    "label": "Concert"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "ARTE_CONCERT",
+     "label": "ARTE Concert"
+    },
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "VF",
+     "label": "Version française"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/124390-000-A/yuja-wang-x-david-hockney/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/9HUTxk9YNk65e75ccVszr9/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "130480-000-A",
+   "title": "Valses et opérettes à Trieste",
+   "subtitle": "Avec Krassimira Stoyanova et Francesco Meli",
+   "shortDescription": "L'Orchestre symphonique de Vienne met à l’honneur le répertoire de Franz Lehár lors d’un concert à Trieste, ville chère au compositeur austro-hongrois. Sous la baguette de Petr Popelka, la soprano Krassimira Stoyanova et le ténor Francesco Meli interprètent ses airs d’opérette et ses valses, dans un programme qui fait la part belle aux liens entre l’Autriche et l’Italie.",
+   "teaserText": "L'Orchestre symphonique de Vienne met à l’honneur le répertoire de Franz Lehár lors d’un concert à Trieste.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 2590,
+   "ageRating": 0,
+   "availability": {
+    "end": "2027-03-27T04:00:00Z",
+    "label": "Disponible du 20/12/2026 au 26/03/2027",
+    "start": "2026-12-20T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-20T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 96
+   },
+   "genre": {
+    "id": 5,
+    "label": "Concert"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "ARTE_CONCERT",
+     "label": "ARTE Concert"
+    },
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "VO",
+     "label": "Version originale"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/130480-000-A/valses-et-operettes-a-trieste/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/7WqGTmknUoyicV6svLyA3m/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "132658-000-A",
+   "title": "Bach : Variations Goldberg",
+   "subtitle": "Avec Víkingur Ólafsson & Olafur Eliasson",
+   "shortDescription": "Le pianiste islandais Víkingur Ólafsson interprète les \"Variations Goldberg\" de Bach avec la complicité de l’artiste contemporain Olafur Eliasson qui propose une inspirante mise en lumière de la performance.",
+   "teaserText": "Le pianiste Víkingur Ólafsson interprète les \"Variations Goldberg\" de Bach dans une mise en lumière de l’artiste Olafur Eliasson.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 2538,
+   "ageRating": 0,
+   "availability": {
+    "end": "2027-01-19T04:00:00Z",
+    "label": "Disponible du 20/12/2026 au 18/01/2027",
+    "start": "2026-12-20T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-20T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 29
+   },
+   "genre": {
+    "id": 5,
+    "label": "Concert"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "ARTE_CONCERT",
+     "label": "ARTE Concert"
+    },
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "VF",
+     "label": "Version française"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/132658-000-A/bach-variations-goldberg/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/VzboBHiQg3USFUSCdGVFmE/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "133778-000-A",
+   "title": "Giuseppe Verdi : Aïda",
+   "subtitle": "Arènes de Vérone 2026",
+   "shortDescription": "Une princesse éthiopienne est tiraillée entre son amour pour un général ennemi et sa loyauté envers son père et sa patrie. Les arènes de Vérone redonnent vie à \"Aïda\" de Verdi dans la mythique mise en scène de Franco Zeffirelli, avec Maria José Siri et Jonas Kaufmann dans les rôles principaux.",
+   "teaserText": "Les arènes de Vérone redonnent vie à \"Aïda\" de Verdi dans la mise en scène de Franco Zeffirelli, avec Maria José Siri et Jonas Kaufmann.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 9198,
+   "ageRating": 0,
+   "availability": {
+    "end": "2027-03-20T04:00:00Z",
+    "label": "Disponible du 20/12/2026 au 19/03/2027",
+    "start": "2026-12-20T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-20T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 89
+   },
+   "genre": {
+    "id": 5,
+    "label": "Concert"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "ARTE_CONCERT",
+     "label": "ARTE Concert"
+    },
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "ST",
+     "label": "Version originale sous-titrée"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/133778-000-A/giuseppe-verdi-aida/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/xDKnWr3uaB2sTvXqH68jjc/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "114652-000-A",
+   "title": "Bach à Leipzig",
+   "subtitle": "Concert anniversaire avec Lang Lang, Daniel Hope...",
+   "shortDescription": "Leipzig rend hommage à Jean-Sébastien Bach lors d'un concert d'exception en 2023, trois siècles après sa nomination en tant que cantor de l'église Saint-Thomas.",
+   "teaserText": "2023, Leipzig : la ville célèbre le tricentenaire de la nomination de Jean-Sébastien Bach en tant que cantor de l'église Saint-Thomas.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 4870,
+   "ageRating": 0,
+   "availability": {
+    "end": "2027-01-19T04:00:00Z",
+    "label": "Disponible du 19/12/2026 au 18/01/2027",
+    "start": "2026-12-19T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-19T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 29
+   },
+   "genre": {
+    "id": 5,
+    "label": "Concert"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "ARTE_CONCERT",
+     "label": "ARTE Concert"
+    },
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "VF",
+     "label": "Version française"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/114652-000-A/bach-a-leipzig/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/J6URcH6rbDcoorsZTGKUD7/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "129948-000-A",
+   "title": "45e Festival mondial du cirque de demain",
+   "subtitle": "Présenté par Calixte de Nigremont",
+   "shortDescription": "Tremplin pour les jeunes artistes qui viennent y performer, venus des quatre coins du globe et tous âgés de moins de 25 ans, le Festival mondial du cirque de demain est l'un des grands rendez-vous du monde circassien.",
+   "teaserText": "Le Festival mondial du cirque de demain rassemble de jeunes et talentueux circassiens pour un show éblouissant.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 5425,
+   "ageRating": 0,
+   "availability": {
+    "end": "2027-01-25T04:00:00Z",
+    "label": "Disponible du 19/12/2026 au 24/01/2027",
+    "start": "2026-12-19T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-19T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 35
+   },
+   "genre": {
+    "id": 5,
+    "label": "Concert"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "ARTE_CONCERT",
+     "label": "ARTE Concert"
+    },
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "STM",
+     "label": "Sous-titrage malentendant"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/129948-000-A/45e-festival-mondial-du-cirque-de-demain/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/pRAM9o2vCPCBdM3u6AzuCX/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "130489-028-A",
+   "title": "La Fève",
+   "subtitle": "ARTE Dans le Club",
+   "shortDescription": "La Fève s’empare de la scène d’ARTE Dans le Club pour y défendre FINIS-LES, son premier album. Après avoir durablement bousculé les lignes du rap francophone, c’est donc le public de la Gaîté Lyrique que le natif du Val-de-Marne vient secouer.",
+   "teaserText": "Le rappeur du 94 ouvre un nouveau chapitre de sa carrière et le fait savoir à la Gaîté Lyrique.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 3288,
+   "ageRating": 0,
+   "availability": {
+    "end": "2028-12-17T22:59:00Z",
+    "label": "Disponible du 18/12/2026 au 17/12/2028",
+    "start": "2026-12-18T15:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-18T15:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 728
+   },
+   "genre": {
+    "id": 5,
+    "label": "Concert"
+   },
+   "episodeInfo": {
+    "season": null,
+    "episode": 1,
+    "absoluteEpisode": 1,
+    "totalEpisodes": null
+   },
+   "stickers": [
+    {
+     "code": "ARTE_CONCERT",
+     "label": "ARTE Concert"
+    },
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "VO",
+     "label": "Version originale"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/130489-028-A/la-feve/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/6EVtkufgAy3JHj7G7iG6fY/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "130489-029-A",
+   "title": "63KLUF",
+   "subtitle": "ARTE Dans le Club",
+   "shortDescription": "Invité par La Fève à l’occasion d’une soirée carte blanche, 63KLUF déboule sur la scène d’ARTE Dans le Club. À la Gaîté Lyrique, cette étoile montante de la trap vient défendre Dancing in the Rain, un album particulièrement ambitieux.",
+   "teaserText": "Une trap mélodique et introspective sur la scène de la Gaîté Lyrique.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 2680,
+   "ageRating": 0,
+   "availability": {
+    "end": "2028-12-17T22:59:00Z",
+    "label": "Disponible du 18/12/2026 au 17/12/2028",
+    "start": "2026-12-18T15:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-18T15:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 727
+   },
+   "genre": {
+    "id": 5,
+    "label": "Concert"
+   },
+   "episodeInfo": {
+    "season": null,
+    "episode": 2,
+    "absoluteEpisode": 2,
+    "totalEpisodes": null
+   },
+   "stickers": [
+    {
+     "code": "ARTE_CONCERT",
+     "label": "ARTE Concert"
+    },
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "VO",
+     "label": "Version originale"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/130489-029-A/63kluf/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/es4eZVdY7LUTFFE3mVJGv5/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "130489-030-A",
+   "title": "Bedry",
+   "subtitle": "ARTE Dans le Club",
+   "shortDescription": "La Fève invite Bedry à participer à sa soirée carte blanche ARTE Dans le Club ! Résolument underground, le rappeur en pleine ascension nous initie à l’univers de Beewaba, un premier album associant cloud rap et trap.",
+   "teaserText": "Un véritable électron libre, entre trap et cloud rap.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 1623,
+   "ageRating": 0,
+   "availability": {
+    "end": "2028-12-17T22:59:00Z",
+    "label": "Disponible du 18/12/2026 au 17/12/2028",
+    "start": "2026-12-18T15:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-18T15:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 727
+   },
+   "genre": {
+    "id": 5,
+    "label": "Concert"
+   },
+   "episodeInfo": {
+    "season": null,
+    "episode": 2,
+    "absoluteEpisode": 2,
+    "totalEpisodes": null
+   },
+   "stickers": [
+    {
+     "code": "ARTE_CONCERT",
+     "label": "ARTE Concert"
+    },
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "VO",
+     "label": "Version originale"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/130489-030-A/bedry/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/gsVBVG7XWGEc24ecyjnXTQ/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "127506-000-A",
+   "title": "Angelin Preljocaj : Le parc",
+   "subtitle": "Ballet de l'Opéra de Paris",
+   "shortDescription": "Pour marquer ses quarante ans de carrière, le chorégraphe Angelin Preljocaj reprend \"Le parc\", l’une de ses pièces emblématiques, à l’Opéra national de Paris. Sur une musique de Mozart, un ballet romantique qui met en scène les jeux de l’amour et du hasard, avec les étoiles Alice Renavand et Mathieu Ganio. ",
+   "teaserText": "Pour ses quarante ans de carrière, le chorégraphe Angelin Preljocaj reprend l’une de ses pièces emblématiques.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 5608,
+   "ageRating": 0,
+   "availability": {
+    "end": "2027-05-31T03:00:00Z",
+    "label": "Disponible du 18/12/2026 au 30/05/2027",
+    "start": "2026-12-18T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-18T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 161
+   },
+   "genre": {
+    "id": 5,
+    "label": "Concert"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "ARTE_CONCERT",
+     "label": "ARTE Concert"
+    },
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "VO",
+     "label": "Version originale"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/127506-000-A/angelin-preljocaj-le-parc/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/gvQ4xozgenNTs5CFs3L6SE/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "129940-004-A",
+   "title": "Mike D des Beastie Boys - Sounds Like Art",
+   "subtitle": "Depot Boijmans Van Beuningen, Rotterdam",
+   "shortDescription": "Le rappeur et batteur Mike D, membre fondateur des Beastie Boys, investit le musée d'art et de design Boijmans Van Beuningen de Rotterdam : son univers musical entre en résonance avec le pop art de Marisol et l'effervescence artistique du New York des années 1980. Entre souvenirs et morceaux cultes, l'artiste livre un concert singulier, à la croisée des époques et des influences.",
+   "teaserText": "Mike D, des Beastie Boys, déambule dans le musée d'art et de design de Rotterdam et interprète les chansons d'un groupe qui fut le premier à oser mélanger rock et hip-hop aux États-Unis.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 3719,
+   "ageRating": 0,
+   "availability": {
+    "end": "2027-03-18T04:00:00Z",
+    "label": "Disponible du 18/12/2026 au 17/03/2027",
+    "start": "2026-12-18T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-18T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 87
+   },
+   "genre": {
+    "id": 5,
+    "label": "Concert"
+   },
+   "episodeInfo": {
+    "season": null,
+    "episode": 4,
+    "absoluteEpisode": 4,
+    "totalEpisodes": 4
+   },
+   "stickers": [
+    {
+     "code": "ARTE_CONCERT",
+     "label": "ARTE Concert"
+    },
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "ST",
+     "label": "Version originale sous-titrée"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/129940-004-A/mike-d-des-beastie-boys-sounds-like-art/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/A8xey8ngnqxicPWTSXXc7T/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "123362-000-A",
+   "title": "44e Festival mondial du cirque de demain",
+   "subtitle": "Présenté par Calixte de Nigremont",
+   "shortDescription": "Acrobaties, numéros de clown, jonglage, trapèze… : chaque année, à Paris, le cirque Phénix accueille la fine fleur mondiale des jeunes circassiens pour une soirée de prouesses inédites.  ",
+   "teaserText": "Le cirque Phénix accueille la fine fleur mondiale des jeunes circassiens pour une soirée de prouesses inédites.  ",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 5437,
+   "ageRating": 0,
+   "availability": {
+    "end": "2027-01-23T04:00:00Z",
+    "label": "Disponible du 17/12/2026 au 22/01/2027",
+    "start": "2026-12-17T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-17T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 33
+   },
+   "genre": {
+    "id": 5,
+    "label": "Concert"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "ARTE_CONCERT",
+     "label": "ARTE Concert"
+    },
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "STM",
+     "label": "Sous-titrage malentendant"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/123362-000-A/44e-festival-mondial-du-cirque-de-demain/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/8U7jmZetSYZVfxBD7bcQvW/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "132657-000-A",
+   "title": "Les Vêpres au Mont-Saint-Michel",
+   "subtitle": "Claudio Monteverdi et chants grégoriens",
+   "shortDescription": "La compagnie La Tempête revisite \"Les Vêpres de la Vierge\" de Monteverdi (1610), l’un des premiers chefs-d’œuvre de la musique sacrée, à l’église abbatiale du Mont-Saint-Michel.",
+   "teaserText": "La compagnie La Tempête revisite \"Les Vêpres de la Vierge\" de Monteverdi à l’église abbatiale du Mont-Saint-Michel.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 2671,
+   "ageRating": 0,
+   "availability": {
+    "end": "2027-05-17T03:00:00Z",
+    "label": "Disponible du 17/12/2026 au 16/05/2027",
+    "start": "2026-12-17T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-17T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 147
+   },
+   "genre": {
+    "id": 5,
+    "label": "Concert"
+   },
+   "episodeInfo": {
+    "season": null,
+    "episode": 1,
+    "absoluteEpisode": 1,
+    "totalEpisodes": null
+   },
+   "stickers": [
+    {
+     "code": "ARTE_CONCERT",
+     "label": "ARTE Concert"
+    },
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "VO",
+     "label": "Version originale"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/132657-000-A/les-vepres-au-mont-saint-michel/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/eFCZ7ppsyjoKpU8tTTmUUT/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "132687-000-A",
+   "title": "Les Vêpres au Mont-Saint-Michel",
+   "subtitle": "Claudio Monteverdi et chants grégoriens (version intégrale)",
+   "shortDescription": "Chef-d'œuvre de la musique sacrée, les Vêpres de Monteverdi sont ici proposées dans une version inédite : Vespro, où elles se trouvent rehaussées de chants grégoriens. Un concert de La Tempête comme un rituel, sous forme de déambulation musicale dans des espaces célèbres ou secrets du Mont-Saint-Michel.",
+   "teaserText": "Un monument musical rencontre un monument patrimonial",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 6719,
+   "ageRating": 0,
+   "availability": {
+    "end": "2027-05-17T03:00:00Z",
+    "label": "Disponible du 17/12/2026 au 16/05/2027",
+    "start": "2026-12-17T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-17T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 147
+   },
+   "genre": {
+    "id": 5,
+    "label": "Concert"
+   },
+   "episodeInfo": {
+    "season": null,
+    "episode": 2,
+    "absoluteEpisode": 2,
+    "totalEpisodes": null
+   },
+   "stickers": [
+    {
+     "code": "ARTE_CONCERT",
+     "label": "ARTE Concert"
+    },
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "VO",
+     "label": "Version originale"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/132687-000-A/les-vepres-au-mont-saint-michel/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/eiiCGXQj6oYSe5ENDfb6EW/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "105870-000-A",
+   "title": "Sting au Panthéon",
+   "subtitle": null,
+   "shortDescription": "Pour les 50 ans de la station Fip, Sting entre au Panthéon le temps d’un concert exclusif. Un temple à la démesure du musicien qui convoque les plus de quatre décennies de sa prodigieuse carrière, de \"Message in a Bottle\" (1979) à son nouvel album, \"The Bridge\", sorti en novembre 2021.",
+   "teaserText": "Sting entre au Panthéon le temps d’un concert exclusif. Un temple à la démesure du musicien.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 1766,
+   "ageRating": 0,
+   "availability": {
+    "end": "2028-12-15T22:59:00Z",
+    "label": "Disponible du 16/12/2026 au 15/12/2028",
+    "start": "2026-12-16T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-16T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 725
+   },
+   "genre": {
+    "id": 5,
+    "label": "Concert"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "ARTE_CONCERT",
+     "label": "ARTE Concert"
+    },
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "VO",
+     "label": "Version originale"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/105870-000-A/sting-au-pantheon/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/iCFQNP7o54a5VriAz9EJaW/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "130489-031-A",
+   "title": "Carte blanche à La Fève avec 63KLUF et Bedry",
+   "subtitle": "ARTE Dans le Club",
+   "shortDescription": "Après Tiakola et Ino Casablanca, c’est au tour de La Fève de recevoir une carte blanche ARTE Dans le Club ! Au programme ? Une soirée de folie, avec des featurings dans tous les sens et des performances de La Fève et ses deux invités : 63KLUF et Bedry.",
+   "teaserText": "ARTE Dans le Club donne les pleins pouvoirs au rappeur La Fève.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 7800,
+   "ageRating": 0,
+   "availability": {
+    "end": "2027-12-14T23:00:00Z",
+    "label": "Disponible du 15/12/2026 au 14/12/2027",
+    "start": "2026-12-15T19:30:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-15T19:30:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 358
+   },
+   "genre": {
+    "id": 5,
+    "label": "Concert"
+   },
+   "episodeInfo": {
+    "season": null,
+    "episode": 1,
+    "absoluteEpisode": 1,
+    "totalEpisodes": null
+   },
+   "stickers": [
+    {
+     "code": "ARTE_CONCERT",
+     "label": "ARTE Concert"
+    },
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "VO",
+     "label": "Version originale"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/130489-031-A/carte-blanche-a-la-feve-avec-63kluf-et-bedry/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/oUA8DbCaG3JYEKP9xffR7R/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "126843-002-A",
+   "title": "Kevin Saunderson",
+   "subtitle": "Nuits Sonores 2025",
+   "shortDescription": "Fin des années 80 : Kevin Saunderson pose les premiers jalons de la techno. Été 2025 : la légende vivante fait vibrer les festivaliers de Nuits Sonores avec une performance qui célèbre donc quatre décennies passées derrière les platines.",
+   "teaserText": "Un pionnier de la techno de Detroit aux platines de Nuits Sonores.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 6422,
+   "ageRating": 0,
+   "availability": {
+    "end": "2027-05-30T21:59:00Z",
+    "label": "Disponible du 15/12/2026 au 30/05/2027",
+    "start": "2026-12-15T15:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-15T15:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 160
+   },
+   "genre": {
+    "id": 5,
+    "label": "Concert"
+   },
+   "episodeInfo": {
+    "season": null,
+    "episode": 2,
+    "absoluteEpisode": 2,
+    "totalEpisodes": null
+   },
+   "stickers": [
+    {
+     "code": "ARTE_CONCERT",
+     "label": "ARTE Concert"
+    },
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "VO",
+     "label": "Version originale"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/126843-002-A/kevin-saunderson/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/wyJ3wZjpX2zrQCQQcVuh6n/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "126843-005-A",
+   "title": "Photons",
+   "subtitle": "Nuits Sonores 2025",
+   "shortDescription": "Le groupe Photons illumine Nuits Sonores avec son mélange hypnotique de jazz et de techno. Une superbe découverte, placée sous le signe de leur premier album : La Nuit sans l’ennui.",
+   "teaserText": "La rencontre du jazz et de la techno expérimentale.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 2649,
+   "ageRating": 0,
+   "availability": {
+    "end": "2027-05-30T21:59:00Z",
+    "label": "Disponible du 15/12/2026 au 30/05/2027",
+    "start": "2026-12-15T15:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-15T15:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 160
+   },
+   "genre": {
+    "id": 5,
+    "label": "Concert"
+   },
+   "episodeInfo": {
+    "season": null,
+    "episode": 1,
+    "absoluteEpisode": 1,
+    "totalEpisodes": null
+   },
+   "stickers": [
+    {
+     "code": "ARTE_CONCERT",
+     "label": "ARTE Concert"
+    },
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "VO",
+     "label": "Version originale"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/126843-005-A/photons/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/XCCYGm6QY3R7GE8rjXFsbP/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "129888-000-A",
+   "title": "Cyndi Lauper",
+   "subtitle": "Zénith de Paris, 1987",
+   "shortDescription": "En 1987, au Zénith de Paris, la déjà superstar Cyndi Lauper, en tournée pour son album True Colors, offre à des milliers de fans un concert généreux et exubérant.",
+   "teaserText": "Un rendez-vous exubérant et complice avec la princesse pop au top pour son premier grand concert parisien, en 1987.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 5437,
+   "ageRating": 0,
+   "availability": {
+    "end": "2027-04-21T03:00:00Z",
+    "label": "Disponible du 15/12/2026 au 20/04/2027",
+    "start": "2026-12-15T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-15T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 121
+   },
+   "genre": {
+    "id": 5,
+    "label": "Concert"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "ARTE_CONCERT",
+     "label": "ARTE Concert"
+    },
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "ST",
+     "label": "Version originale sous-titrée"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/129888-000-A/cyndi-lauper/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/5PCG2aqaNpsakM9MAqBCeE/__SIZE__?type=TEXT"
+   }
+  }
+ ],
+ "pagination": {
+  "links": {
+   "first": "https://api.arte.tv/api/emac/v4/fr/web/zones/2b1c7f03-310c-4f7f-89fb-7a495575918e/content?authorizedCountry=FR&category=ARS&page=1",
+   "last": "https://api.arte.tv/api/emac/v4/fr/web/zones/2b1c7f03-310c-4f7f-89fb-7a495575918e/content?authorizedCountry=FR&category=ARS&page=20",
+   "next": "https://api.arte.tv/api/emac/v4/fr/web/zones/2b1c7f03-310c-4f7f-89fb-7a495575918e/content?authorizedCountry=FR&category=ARS&page=2"
+  },
+  "page": 1,
+  "pages": 20,
+  "totalCount": 400,
+  "maxPages": 20
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "video": {
+  "workflow": "token-akamai",
+  "token": "https://hdfauth.ftven.fr/esi/TA?format=json",
+  "duration": null,
+  "format": "hls",
+  "is_live": true,
+  "drm": false,
+  "drm_type": null,
+  "license_type": null,
+  "timeshiftable": null,
+  "url": "https://simulcast-frmedias-b.ftven.fr/simulcast/Arte/hls_arte/index.m3u8",
+  "live_chunk_delay": 4
+ },
+ "meta": {
+  "id": "7e3d129e-9c17-4d49-a25e-5e913ba91e35",
+  "title": "Arte en direct",
+  "additional_title": "Dean Martin - King of Cool",
+  "subtitles": []
+ }
+}

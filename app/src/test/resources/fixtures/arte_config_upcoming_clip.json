@@ -1,0 +1,87 @@
+{
+ "data": {
+  "id": "037022-000-A_fr",
+  "type": "ConfigPlayer",
+  "attributes": {
+   "provider": "arte",
+   "live": false,
+   "chapters": null,
+   "rights": {
+    "begin": "2026-12-21T12:35:00+00:00",
+    "end": "2027-01-18T12:35:00+00:00"
+   },
+   "stickers": [
+    {
+     "code": "CLIP",
+     "label": "EXTRAIT"
+    }
+   ],
+   "warnings": [],
+   "error": null,
+   "metadata": {
+    "providerId": "037022-000-A_CLIP",
+    "language": "fr",
+    "title": "Rio Bravo",
+    "subtitle": null,
+    "description": "Classique devenu légendaire, \"Rio Bravo\" n’a rien perdu de sa force, plus de soixante ans après sa sortie. Dans une mise en scène magistrale, Howard Hawks signe un grand western crépusculaire, doublé d’une ode à l’amitié. Avec John Wayne, Dean Martin et Angie Dickinson.",
+    "images": [
+     {
+      "url": "https://api-cdn.arte.tv/img/v2/image/NBAFbuQw3KTcbA6pWBsupC/940x530",
+      "caption": null
+     }
+    ],
+    "duration": {
+     "seconds": 102
+    },
+    "episodic": false
+   },
+   "streams": [
+    {
+     "url": "https://manifest-arte.akamaized.net/api/manifest/v1/Generate/5afa919a-a239-4bf9-9bfb-5b6f916fa61b/fr/XQ+KS+CHEV1/037022-000-B.m3u8",
+     "slot": 1,
+     "protocol": "API_HLS_NG_MA",
+     "mainQuality": {
+      "code": "XQ",
+      "label": "720p"
+     },
+     "segments": [],
+     "versions": [
+      {
+       "code": "VF",
+       "label": "Français",
+       "shortLabel": "VF",
+       "audioLanguage": "fr",
+       "subtitleLanguage": "und",
+       "closedCaptioning": false,
+       "audioDescription": false
+      }
+     ]
+    }
+   ],
+   "stat": {
+    "serverSideTracking": {
+     "id": "037022-000-A",
+     "slug": "rio-bravo",
+     "programType": "BROADCAST",
+     "category": "CIN",
+     "subcategory": "FLM",
+     "genre": 2,
+     "kind": "CLIP",
+     "duration": 102,
+     "associatedCollections": [],
+     "imageFormat": "HORIZONTAL"
+    }
+   },
+   "restriction": {
+    "geoblocking": {
+     "code": "ALL",
+     "restrictedArea": false,
+     "inclusion": [],
+     "exclusion": []
+    },
+    "ageRestriction": "NONE",
+    "timeSlot": null
+   }
+  }
+ }
+}

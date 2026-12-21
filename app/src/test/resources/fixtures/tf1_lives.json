@@ -1,0 +1,1358 @@
+{
+ "data": {
+  "sliderOfLives": {
+   "items": [
+    {
+     "live": {
+      "channel": {
+       "now": {
+        "startAt": "2026-12-21T06:30:00Z",
+        "endAt": "2026-12-22T00:30:00Z",
+        "title": "Suivez le quotidien des élèves",
+        "progress": 90,
+        "isTimeslotAvailable": true,
+        "rights": [
+         "MAX"
+        ],
+        "decoration": {
+         "label": "Suivez le quotidien des élèves",
+         "programLabel": "Star Academy",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine-21caaf-3e6e04-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine-21caaf-4f56ca-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "next": {
+        "startAt": "2026-12-22T00:30:00Z",
+        "endAt": "2026-12-22T06:30:00Z",
+        "title": "Les élèves reviennent pour le petit-déjeuner",
+        "progress": 0,
+        "isTimeslotAvailable": true,
+        "decoration": {
+         "label": "Les élèves reviennent pour le petit-déjeuner",
+         "programLabel": "Star Academy",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine-21caaf-3e6e04-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine-21caaf-4f56ca-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "live": {
+        "streamId": "L_STAR-ACADEMY-LE-LIVE-76008164",
+        "rights": [
+         "MAX"
+        ],
+        "authEnabled": true,
+        "startAt": "2026-12-21T06:30:00Z",
+        "endAt": "2026-12-22T00:30:00Z",
+        "title": "Suivez le quotidien des élèves",
+        "channel": {
+         "label": "En direct du Château",
+         "slug": "star-academy-le-live-76008164",
+         "type": "EVENT",
+         "decoration": {
+          "logo": {
+           "sourcesWithScales": [
+            {
+             "height": "40",
+             "scale": 1,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-chaine-e3463e-4deea1-0@1x.png",
+             "width": "0"
+            },
+            {
+             "height": "40",
+             "scale": 2,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-chaine-e3463e-86e921-0@2x.png",
+             "width": "0"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "live": {
+      "channel": {
+       "now": {
+        "startAt": "2026-12-21T22:04:49Z",
+        "endAt": "2026-12-21T22:52:31Z",
+        "title": "Le Noël de Monsieur Hubert (Partie 1)",
+        "progress": 86,
+        "isTimeslotAvailable": true,
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "decoration": {
+         "label": "Le Noël de Monsieur Hubert (Partie 1)",
+         "programLabel": "Le Noël de Monsieur Hubert",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/program-card-landscape-jpg-5ad87d-2cc73e-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/program-card-landscape-jpg-5ad87d-81b494-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "next": {
+        "startAt": "2026-12-21T22:52:31Z",
+        "endAt": "2026-12-21T23:55:00Z",
+        "title": "Le Noël de Monsieur Hubert (Partie 2)",
+        "progress": 0,
+        "isTimeslotAvailable": true,
+        "decoration": {
+         "label": "Le Noël de Monsieur Hubert (Partie 2)",
+         "programLabel": "Le Noël de Monsieur Hubert",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/program-card-landscape-jpg-5ad87d-2cc73e-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/program-card-landscape-jpg-5ad87d-81b494-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "live": {
+        "streamId": "L_TF1",
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "authEnabled": true,
+        "startAt": "2026-12-21T22:04:49Z",
+        "endAt": "2026-12-21T22:52:31Z",
+        "title": "Le Noël de Monsieur Hubert (Partie 1)",
+        "channel": {
+         "label": "TF1",
+         "slug": "tf1",
+         "type": "TV",
+         "decoration": {
+          "logo": {
+           "sourcesWithScales": [
+            {
+             "height": "40",
+             "scale": 1,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-tf1-2020-min-1c7c27-5165d6-0@1x.png",
+             "width": "0"
+            },
+            {
+             "height": "40",
+             "scale": 2,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-tf1-2020-min-1c7c27-fdc16b-0@2x.png",
+             "width": "0"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "live": {
+      "channel": {
+       "now": {
+        "startAt": "2026-12-21T22:33:55Z",
+        "endAt": "2026-12-21T23:59:54Z",
+        "title": "De Valenciennes à Denain : Plongée dans le quotidien des supers-flics du nord",
+        "progress": 13,
+        "isTimeslotAvailable": true,
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "decoration": {
+         "label": "De Valenciennes à Denain : Plongée dans le quotidien des supers-flics du nord",
+         "programLabel": "90' Enquêtes",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/program-card-landscape-4c1f1c-905522-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/program-card-landscape-4c1f1c-cd3b24-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "next": {
+        "startAt": "2026-12-21T23:54:00Z",
+        "endAt": "2026-12-21T23:59:48Z",
+        "title": "Programmes de nuit",
+        "progress": 0,
+        "isTimeslotAvailable": true,
+        "decoration": {
+         "label": "Programmes de nuit",
+         "programLabel": "Programmes de nuit",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/programmes-de-nuit-1-1-1-1-1-294ed6-eb03ad-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/programmes-de-nuit-1-1-1-1-1-294ed6-c3a6b6-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "live": {
+        "streamId": "L_TMC",
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "authEnabled": true,
+        "startAt": "2026-12-21T22:33:55Z",
+        "endAt": "2026-12-21T23:59:54Z",
+        "title": "De Valenciennes à Denain : Plongée dans le quotidien des supers-flics du nord",
+        "channel": {
+         "label": "TMC",
+         "slug": "tmc",
+         "type": "TV",
+         "decoration": {
+          "logo": {
+           "sourcesWithScales": [
+            {
+             "height": "40",
+             "scale": 1,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-tmc-2020-min-4fcb24-65acf4-0@1x.png",
+             "width": "0"
+            },
+            {
+             "height": "40",
+             "scale": 2,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-tmc-2020-min-4fcb24-4d3774-0@2x.png",
+             "width": "0"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "live": {
+      "channel": {
+       "now": {
+        "startAt": "2026-12-21T22:16:37Z",
+        "endAt": "2026-12-21T23:24:46Z",
+        "title": "Chauffards et voleurs du Nord, pas de répit pour la brigade de nuit",
+        "progress": 42,
+        "isTimeslotAvailable": true,
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "decoration": {
+         "label": "Chauffards et voleurs du Nord, pas de répit pour la brigade de nuit",
+         "programLabel": "Appels d'urgence",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/flux-vignette-16-9-appels-durgence-2023-d14d76-953480-d8fca0-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/flux-vignette-16-9-appels-durgence-2023-d14d76-953480-212af5-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "next": {
+        "startAt": "2026-12-21T23:24:47Z",
+        "endAt": "2026-12-22T00:36:56Z",
+        "title": "Commandos : Sélection de choc pour soldats d'élite",
+        "progress": 0,
+        "isTimeslotAvailable": true,
+        "decoration": {
+         "label": "Commandos : Sélection de choc pour soldats d'élite",
+         "programLabel": "Appels d'urgence",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/flux-vignette-16-9-appels-durgence-2023-d14d76-953480-d8fca0-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/flux-vignette-16-9-appels-durgence-2023-d14d76-953480-212af5-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "live": {
+        "streamId": "L_TFX",
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "authEnabled": true,
+        "startAt": "2026-12-21T22:16:37Z",
+        "endAt": "2026-12-21T23:24:46Z",
+        "title": "Chauffards et voleurs du Nord, pas de répit pour la brigade de nuit",
+        "channel": {
+         "label": "TFX",
+         "slug": "tfx",
+         "type": "TV",
+         "decoration": {
+          "logo": {
+           "sourcesWithScales": [
+            {
+             "height": "40",
+             "scale": 1,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-tfx-2020-min-2ac5f0-d75ff8-0@1x.png",
+             "width": "0"
+            },
+            {
+             "height": "40",
+             "scale": 2,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-tfx-2020-min-2ac5f0-415d61-0@2x.png",
+             "width": "0"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "live": {
+      "channel": {
+       "now": {
+        "startAt": "2026-12-21T22:10:43Z",
+        "endAt": "2026-12-22T00:11:57Z",
+        "title": "",
+        "progress": 28,
+        "isTimeslotAvailable": true,
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "decoration": {
+         "label": "",
+         "programLabel": "Les Jeunes Années d'une reine",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-16-9-a90724-7aa246-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-16-9-a90724-274232-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "next": {
+        "startAt": "2026-12-22T00:10:00Z",
+        "endAt": "2026-12-22T00:15:56Z",
+        "title": "Programmes de nuit",
+        "progress": 0,
+        "isTimeslotAvailable": true,
+        "decoration": {
+         "label": "Programmes de nuit",
+         "programLabel": "Programmes de nuit",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/programmes-de-nuit-1-1-1-1-1-fe822a-d51a68-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/programmes-de-nuit-1-1-1-1-1-fe822a-17936c-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "live": {
+        "streamId": "L_TF1-SERIES-FILMS",
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "authEnabled": true,
+        "startAt": "2026-12-21T22:10:43Z",
+        "endAt": "2026-12-22T00:11:57Z",
+        "title": "",
+        "channel": {
+         "label": "TF1 Séries Films",
+         "slug": "tf1-series-films",
+         "type": "TV",
+         "decoration": {
+          "logo": {
+           "sourcesWithScales": [
+            {
+             "height": "40",
+             "scale": 1,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-tf1sf-2020-min-4957cb-d426ad-0@1x.png",
+             "width": "0"
+            },
+            {
+             "height": "40",
+             "scale": 2,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-tf1sf-2020-min-4957cb-cba6cc-0@2x.png",
+             "width": "0"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "live": {
+      "channel": {
+       "now": {
+        "startAt": "2026-12-21T20:56:39Z",
+        "endAt": "2026-12-21T23:15:09Z",
+        "title": "Rochebin Soir du 21 décembre 2026 ",
+        "progress": 78,
+        "isTimeslotAvailable": true,
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "decoration": {
+         "label": "Rochebin Soir du 21 décembre 2026 ",
+         "programLabel": "Rochebin Soir",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/program-card-landscape-jpg-c5f6cd-af8058-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/program-card-landscape-jpg-c5f6cd-8738f4-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "next": {
+        "startAt": "2026-12-21T23:15:00Z",
+        "endAt": "2026-12-21T23:35:00Z",
+        "title": "Rochebin Soir du 22 décembre 2026 ",
+        "progress": 0,
+        "isTimeslotAvailable": true,
+        "decoration": {
+         "label": "Rochebin Soir du 22 décembre 2026 ",
+         "programLabel": "Rochebin Soir",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/program-card-landscape-jpg-c5f6cd-af8058-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/program-card-landscape-jpg-c5f6cd-8738f4-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "live": {
+        "streamId": "L_LCI",
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "authEnabled": true,
+        "startAt": "2026-12-21T20:56:39Z",
+        "endAt": "2026-12-21T23:15:09Z",
+        "title": "Rochebin Soir du 21 décembre 2026 ",
+        "channel": {
+         "label": "LCI",
+         "slug": "lci",
+         "type": "TV",
+         "decoration": {
+          "logo": {
+           "sourcesWithScales": [
+            {
+             "height": "40",
+             "scale": 1,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-lci-2020-min-a0978b-76935d-0@1x.png",
+             "width": "0"
+            },
+            {
+             "height": "40",
+             "scale": 2,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-lci-2020-min-a0978b-3f52c1-0@2x.png",
+             "width": "0"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "live": {
+      "channel": {
+       "now": {
+        "startAt": "2026-12-21T22:00:00Z",
+        "endAt": "2026-12-21T23:00:00Z",
+        "title": "ARTE en direct",
+        "progress": 0,
+        "isTimeslotAvailable": false,
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "decoration": {
+         "label": "ARTE en direct",
+         "programLabel": "",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine_arte-85eb15-b28518-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine_arte-85eb15-dda2f3-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "next": {
+        "startAt": "2026-12-21T23:00:00Z",
+        "endAt": "2026-12-22T00:00:00Z",
+        "title": "ARTE en direct",
+        "progress": 0,
+        "isTimeslotAvailable": false,
+        "decoration": {
+         "label": "ARTE en direct",
+         "programLabel": "",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine_arte-85eb15-b28518-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine_arte-85eb15-dda2f3-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "live": {
+        "streamId": "L_ARTE",
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "authEnabled": true,
+        "startAt": "2026-12-21T22:00:00Z",
+        "endAt": "2026-12-21T23:00:00Z",
+        "title": "ARTE en direct",
+        "channel": {
+         "label": "ARTE",
+         "slug": "arte",
+         "type": "PARTNER",
+         "decoration": {
+          "logo": {
+           "sourcesWithScales": [
+            {
+             "height": "40",
+             "scale": 1,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-chaine_arte-5637da-c2eaff-0@1x.png",
+             "width": "0"
+            },
+            {
+             "height": "40",
+             "scale": 2,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-chaine_arte-5637da-231423-0@2x.png",
+             "width": "0"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "live": {
+      "channel": {
+       "now": {
+        "startAt": "2026-12-21T22:00:00Z",
+        "endAt": "2026-12-21T23:00:00Z",
+        "title": "LCP - Public Sénat en direct",
+        "progress": 0,
+        "isTimeslotAvailable": false,
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "decoration": {
+         "label": "LCP - Public Sénat en direct",
+         "programLabel": "",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine-9deaf4-555bcb-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine-9deaf4-d26574-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "next": {
+        "startAt": "2026-12-21T23:00:00Z",
+        "endAt": "2026-12-22T00:00:00Z",
+        "title": "LCP - Public Sénat en direct",
+        "progress": 0,
+        "isTimeslotAvailable": false,
+        "decoration": {
+         "label": "LCP - Public Sénat en direct",
+         "programLabel": "",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine-9deaf4-555bcb-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine-9deaf4-d26574-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "live": {
+        "streamId": "L_LCP-PUBLIC-SENAT",
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "authEnabled": true,
+        "startAt": "2026-12-21T22:00:00Z",
+        "endAt": "2026-12-21T23:00:00Z",
+        "title": "LCP - Public Sénat en direct",
+        "channel": {
+         "label": "LCP - Public Sénat",
+         "slug": "lcp-public-senat",
+         "type": "PARTNER",
+         "decoration": {
+          "logo": {
+           "sourcesWithScales": [
+            {
+             "height": "40",
+             "scale": 1,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-chaine-e8ce53-cc14d1-0@1x.png",
+             "width": "0"
+            },
+            {
+             "height": "40",
+             "scale": 2,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-chaine-e8ce53-af7248-0@2x.png",
+             "width": "0"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "live": {
+      "channel": {
+       "now": {
+        "startAt": "2026-12-21T22:00:00Z",
+        "endAt": "2026-12-21T23:00:00Z",
+        "title": "NOVO19 en direct",
+        "progress": 0,
+        "isTimeslotAvailable": false,
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "decoration": {
+         "label": "NOVO19 en direct",
+         "programLabel": "",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine-77e3eb-5bebc7-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine-77e3eb-56a26c-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "next": {
+        "startAt": "2026-12-21T23:00:00Z",
+        "endAt": "2026-12-22T00:00:00Z",
+        "title": "NOVO19 en direct",
+        "progress": 0,
+        "isTimeslotAvailable": false,
+        "decoration": {
+         "label": "NOVO19 en direct",
+         "programLabel": "",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine-77e3eb-5bebc7-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine-77e3eb-56a26c-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "live": {
+        "streamId": "L_NOVO19",
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "authEnabled": true,
+        "startAt": "2026-12-21T22:00:00Z",
+        "endAt": "2026-12-21T23:00:00Z",
+        "title": "NOVO19 en direct",
+        "channel": {
+         "label": "NOVO19",
+         "slug": "novo19",
+         "type": "PARTNER",
+         "decoration": {
+          "logo": {
+           "sourcesWithScales": [
+            {
+             "height": "40",
+             "scale": 1,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-chaine-2-e9fde7-8cc205-0@1x.png",
+             "width": "0"
+            },
+            {
+             "height": "40",
+             "scale": 2,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-chaine-2-e9fde7-2f8d01-0@2x.png",
+             "width": "0"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "live": {
+      "channel": {
+       "now": {
+        "startAt": "2026-12-21T22:00:00Z",
+        "endAt": "2026-12-21T23:00:00Z",
+        "title": "La chaîne L'Equipe en direct",
+        "progress": 0,
+        "isTimeslotAvailable": false,
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "decoration": {
+         "label": "La chaîne L'Equipe en direct",
+         "programLabel": "",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine_lequipe_gris-88eda0-fa4549-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine_lequipe_gris-88eda0-a856f8-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "next": {
+        "startAt": "2026-12-21T23:00:00Z",
+        "endAt": "2026-12-22T00:00:00Z",
+        "title": "La chaîne L'Equipe en direct",
+        "progress": 0,
+        "isTimeslotAvailable": false,
+        "decoration": {
+         "label": "La chaîne L'Equipe en direct",
+         "programLabel": "",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine_lequipe_gris-88eda0-fa4549-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine_lequipe_gris-88eda0-a856f8-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "live": {
+        "streamId": "L_L-EQUIPE",
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "authEnabled": true,
+        "startAt": "2026-12-21T22:00:00Z",
+        "endAt": "2026-12-21T23:00:00Z",
+        "title": "La chaîne L'Equipe en direct",
+        "channel": {
+         "label": "La chaîne L'Equipe",
+         "slug": "l-equipe",
+         "type": "PARTNER",
+         "decoration": {
+          "logo": {
+           "sourcesWithScales": [
+            {
+             "height": "40",
+             "scale": 1,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-chaine-lequipe-1-3a8544-11f552-0@1x.png",
+             "width": "0"
+            },
+            {
+             "height": "40",
+             "scale": 2,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-chaine-lequipe-1-3a8544-cabf76-0@2x.png",
+             "width": "0"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "live": {
+      "channel": {
+       "now": {
+        "startAt": "2026-12-21T22:00:00Z",
+        "endAt": "2026-12-21T23:00:00Z",
+        "title": "Red Bull TV en direct",
+        "progress": 0,
+        "isTimeslotAvailable": false,
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "decoration": {
+         "label": "Red Bull TV en direct",
+         "programLabel": "",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine-653864-2eabe7-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine-653864-bc9fb2-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "next": {
+        "startAt": "2026-12-21T23:00:00Z",
+        "endAt": "2026-12-22T00:00:00Z",
+        "title": "Red Bull TV en direct",
+        "progress": 0,
+        "isTimeslotAvailable": false,
+        "decoration": {
+         "label": "Red Bull TV en direct",
+         "programLabel": "",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine-653864-2eabe7-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine-653864-bc9fb2-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "live": {
+        "streamId": "L_REDBULLTV",
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "authEnabled": true,
+        "startAt": "2026-12-21T22:00:00Z",
+        "endAt": "2026-12-21T23:00:00Z",
+        "title": "Red Bull TV en direct",
+        "channel": {
+         "label": "Red Bull TV",
+         "slug": "redbulltv",
+         "type": "PARTNER",
+         "decoration": {
+          "logo": {
+           "sourcesWithScales": [
+            {
+             "height": "40",
+             "scale": 1,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/vignette-logo-chaine-2e0861-e6dca2-0@1x.png",
+             "width": "0"
+            },
+            {
+             "height": "40",
+             "scale": 2,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/vignette-logo-chaine-2e0861-f3830f-0@2x.png",
+             "width": "0"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "live": {
+      "channel": {
+       "now": {
+        "startAt": "2026-12-21T22:00:00Z",
+        "endAt": "2026-12-21T23:00:00Z",
+        "title": "Le Figaro TV en direct",
+        "progress": 0,
+        "isTimeslotAvailable": false,
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "decoration": {
+         "label": "Le Figaro TV en direct",
+         "programLabel": "",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine-6dd440-3317df-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine-6dd440-b2f643-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "next": {
+        "startAt": "2026-12-21T23:00:00Z",
+        "endAt": "2026-12-22T00:00:00Z",
+        "title": "Le Figaro TV en direct",
+        "progress": 0,
+        "isTimeslotAvailable": false,
+        "decoration": {
+         "label": "Le Figaro TV en direct",
+         "programLabel": "",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine-6dd440-3317df-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/vignette-paysage-chaine-6dd440-b2f643-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "live": {
+        "streamId": "L_LE-FIGARO",
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "authEnabled": true,
+        "startAt": "2026-12-21T22:00:00Z",
+        "endAt": "2026-12-21T23:00:00Z",
+        "title": "Le Figaro TV en direct",
+        "channel": {
+         "label": "Le Figaro TV",
+         "slug": "le-figaro",
+         "type": "PARTNER",
+         "decoration": {
+          "logo": {
+           "sourcesWithScales": [
+            {
+             "height": "40",
+             "scale": 1,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-chaine-5ed4ef-21e332-0@1x.png",
+             "width": "0"
+            },
+            {
+             "height": "40",
+             "scale": 2,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-chaine-5ed4ef-bf51bc-0@2x.png",
+             "width": "0"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "live": {
+      "channel": {
+       "now": {
+        "startAt": "2026-12-21T22:41:03Z",
+        "endAt": "2026-12-21T23:08:11Z",
+        "title": "Episode 243",
+        "progress": 17,
+        "isTimeslotAvailable": true,
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "decoration": {
+         "label": "Episode 243",
+         "programLabel": "Demain nous appartient",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/program-card-landscape-fc50ca-eb9023-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/program-card-landscape-fc50ca-59a19f-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "next": {
+        "startAt": "2026-12-21T23:08:11Z",
+        "endAt": "2026-12-21T23:36:33Z",
+        "title": "Episode 244",
+        "progress": 0,
+        "isTimeslotAvailable": true,
+        "decoration": {
+         "label": "Episode 244",
+         "programLabel": "Demain nous appartient",
+         "thumbnailLarge": {
+          "sourcesWithScales": [
+           {
+            "height": "135",
+            "scale": 1,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/program-card-landscape-fc50ca-eb9023-0@1x.jpg",
+            "width": "240"
+           },
+           {
+            "height": "135",
+            "scale": 2,
+            "type": "jpg",
+            "url": "https://photos.tf1.fr/240/135/program-card-landscape-fc50ca-59a19f-0@2x.jpg",
+            "width": "240"
+           }
+          ]
+         }
+        }
+       },
+       "live": {
+        "streamId": "L_FAST_v2l-ad-demain-nous-appartient-38296145",
+        "rights": [
+         "BASIC",
+         "MAX"
+        ],
+        "authEnabled": true,
+        "startAt": "2026-12-21T22:41:03Z",
+        "endAt": "2026-12-21T23:08:11Z",
+        "title": "Episode 243",
+        "channel": {
+         "label": "Demain nous appartient",
+         "slug": "demain-nous-appartient-38296145",
+         "type": "DIGITAL",
+         "decoration": {
+          "logo": {
+           "sourcesWithScales": [
+            {
+             "height": "40",
+             "scale": 1,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-chaine_dna-3ab0c5-0e689c-0@1x.png",
+             "width": "0"
+            },
+            {
+             "height": "40",
+             "scale": 2,
+             "type": "png",
+             "url": "https://photos.tf1.fr/0/40/logo-chaine_dna-3ab0c5-e54fbf-0@2x.png",
+             "width": "0"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

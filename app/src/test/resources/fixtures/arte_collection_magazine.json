@@ -1,0 +1,938 @@
+{
+ "code": "RC-014095",
+ "type": "collection",
+ "slug": "blow-up",
+ "url": "https://www.arte.tv/fr/videos/RC-014095/blow-up/",
+ "metadata": {
+  "title": "Blow up",
+  "description": "Chaque semaine, le magazine proposé par Luc Lagier pose un regard ludique et décalé sur le cinéma.",
+  "totalSeasonNumber": 0
+ },
+ "stats": {
+  "serverSideTracking": {
+   "content": {
+    "id": "RC-014095",
+    "slug": "blow-up",
+    "category": "CIN",
+    "subcategory": null,
+    "kind": "MAGAZINE"
+   }
+  }
+ },
+ "zones": [
+  {
+   "id": "51ba8da1-5389-43c4-af08-cca614192d77_RC-014095",
+   "code": "collection_content_RC-014095",
+   "title": "Blow up",
+   "displayOptions": {
+    "template": "single-collectionContent",
+    "theme": null,
+    "showZoneTitle": true,
+    "showItemTitle": true,
+    "icon": null
+   },
+   "content": {
+    "data": [
+     {
+      "title": "Blow up",
+      "subtitle": "L'actualité du cinéma (ou presque)",
+      "shortDescription": "Chaque semaine, le magazine proposé par Luc Lagier pose un regard ludique et décalé sur le cinéma.",
+      "kind": {
+       "code": "MAGAZINE",
+       "isCollection": true,
+       "label": null
+      },
+      "availability": null,
+      "stickers": [
+       {
+        "code": "COLLECTION",
+        "label": "COLLECTION"
+       }
+      ],
+      "url": "https://www.arte.tv/fr/videos/RC-014095/blow-up/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/ReHWnVfTCCEsDTAS8QTgSN/__SIZE__"
+      }
+     }
+    ],
+    "pagination": null
+   }
+  },
+  {
+   "id": "d3bad9c8-b1c0-43db-87fb-fb95cc68766d_RC-014095",
+   "code": "collection_videos_RC-014095",
+   "title": "Toutes les vidéos",
+   "displayOptions": {
+    "template": "horizontal-landscape",
+    "theme": null,
+    "showZoneTitle": true,
+    "showItemTitle": true,
+    "icon": null
+   },
+   "content": {
+    "data": [
+     {
+      "programId": "130432-081-A",
+      "title": "Génération Timothée Chalamet",
+      "subtitle": "Blow up",
+      "shortDescription": "Voici une nouvelle série consacrée non pas aux légendes de l’Histoire du cinéma mais à une nouvelle génération d’acteurs et d’actrices apparus depuis une dizaine d’années. Et commençons cette semaine, sortie en salles de \"Dune : troisième partie\" oblige, par Timothée Chalamet.",
+      "teaserText": "Commençons cette série consacrée à une nouvelle génération d’acteurs et d’actrices par Timothée Chalamet.",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 924,
+      "ageRating": 0,
+      "availability": {
+       "end": "2029-12-17T23:00:00Z",
+       "label": "Disponible du 16/12/2026 au 17/12/2029",
+       "start": "2026-12-16T14:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-16T14:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 1092
+      },
+      "genre": {
+       "id": 4,
+       "label": "Émissions"
+      },
+      "episodeInfo": {
+       "season": 17,
+       "episode": 81,
+       "absoluteEpisode": 81,
+       "totalEpisodes": null
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [],
+      "url": "https://www.arte.tv/fr/videos/130432-081-A/generation-timothee-chalamet/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/SJbjSYuCQ2saf2hhuDa4HA/__SIZE__"
+      }
+     },
+     {
+      "programId": "130432-080-A",
+      "title": "Lettre à Denis Villeneuve",
+      "subtitle": "Blow up",
+      "shortDescription": "Profitant de la sortie de Dune : troisième partie, la cinéaste Laetitia Masson envoie à Dennis Villeneuve une lettre, un film, un ovni…",
+      "teaserText": "Profitant de la sortie de Dune : troisième partie, Laetitia Masson envoie à Dennis Villeneuve une lettre, un film, un ovni…",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 508,
+      "ageRating": 0,
+      "availability": {
+       "end": "2029-12-17T23:00:00Z",
+       "label": "Disponible du 16/12/2026 au 17/12/2029",
+       "start": "2026-12-16T14:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-16T14:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 1092
+      },
+      "genre": {
+       "id": 4,
+       "label": "Émissions"
+      },
+      "episodeInfo": {
+       "season": 17,
+       "episode": 80,
+       "absoluteEpisode": 80,
+       "totalEpisodes": null
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [],
+      "url": "https://www.arte.tv/fr/videos/130432-080-A/lettre-a-denis-villeneuve/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/3N9iUh2uuuWRo7ALgf6jxY/__SIZE__"
+      }
+     },
+     {
+      "programId": "130432-079-A",
+      "title": "Les génériques de Roland Topor",
+      "subtitle": "Blow up",
+      "shortDescription": "Vous connaissez Roland Topor ? Ecrivain, essayiste, dessinateur, réalisateur, il fût ce que l’on appelle un touche-à-tout et un électron libre. Alexandre Vuillaume-Tylski nous en dit plus, en commençant par le début…",
+      "teaserText": "Roland Topor fut écrivain, essayiste, dessinateur, réalisateur. Alexandre Vuillaume-Tylski nous en dit plus …",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 592,
+      "ageRating": 0,
+      "availability": {
+       "end": "2029-12-17T23:00:00Z",
+       "label": "Disponible du 16/12/2026 au 17/12/2029",
+       "start": "2026-12-16T14:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-16T14:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 1092
+      },
+      "genre": {
+       "id": 4,
+       "label": "Émissions"
+      },
+      "episodeInfo": {
+       "season": 17,
+       "episode": 79,
+       "absoluteEpisode": 79,
+       "totalEpisodes": null
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [],
+      "url": "https://www.arte.tv/fr/videos/130432-079-A/les-generiques-de-roland-topor/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/cqr7PgoEv5dNHoH7Lk7NrR/__SIZE__"
+      }
+     },
+     {
+      "programId": "130432-078-A",
+      "title": "Nina Simone au cinéma",
+      "subtitle": "Blow up",
+      "shortDescription": "Et si nous reparlions de Nina Simone dans Blow up ? En effet, notre précédent sujet commençant à dater, nous avons eu envie de faire un nouveau point, plus complet, sur les rapports fructueux que la chanteuse américaine a toujours entretenu avec le septième Art. ",
+      "teaserText": "Et si nous reparlions de Nina Simone dans Blow up ? Nous avons eu envie de faire un nouveau point sur les rapports fructueux que la chanteuse a entretenu avec le septième Art. ",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 1379,
+      "ageRating": 0,
+      "availability": {
+       "end": "2029-12-08T23:00:00Z",
+       "label": "Disponible du 09/12/2026 au 08/12/2029",
+       "start": "2026-12-09T14:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-09T14:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 1083
+      },
+      "genre": {
+       "id": 4,
+       "label": "Émissions"
+      },
+      "episodeInfo": {
+       "season": 17,
+       "episode": 78,
+       "absoluteEpisode": 78,
+       "totalEpisodes": null
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [],
+      "url": "https://www.arte.tv/fr/videos/130432-078-A/nina-simone-au-cinema/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/iEr5TsVATgF3Vi3ZwhNyvM/__SIZE__"
+      }
+     }
+    ],
+    "pagination": {
+     "links": {
+      "first": "https://api.arte.tv/api/emac/v4/fr/web/zones/d3bad9c8-b1c0-43db-87fb-fb95cc68766d/content?authorizedCountry=FR&collectionId=RC-014095&page=1&pageId=collection&type=collection",
+      "last": "https://api.arte.tv/api/emac/v4/fr/web/zones/d3bad9c8-b1c0-43db-87fb-fb95cc68766d/content?authorizedCountry=FR&collectionId=RC-014095&page=10&pageId=collection&type=collection",
+      "next": "https://api.arte.tv/api/emac/v4/fr/web/zones/d3bad9c8-b1c0-43db-87fb-fb95cc68766d/content?authorizedCountry=FR&collectionId=RC-014095&page=2&pageId=collection&type=collection"
+     },
+     "page": 1,
+     "pages": 10,
+     "totalCount": 200,
+     "maxPages": 10
+    }
+   }
+  },
+  {
+   "id": "e0dfcff6-67bc-4d83-8055-8edf45687aea_RC-014095_RC-016723",
+   "code": "collection_subcollection_RC-014095_RC-016723",
+   "title": "Top 5",
+   "displayOptions": {
+    "template": "horizontal-landscape",
+    "theme": null,
+    "showZoneTitle": true,
+    "showItemTitle": true,
+    "icon": null
+   },
+   "content": {
+    "data": [
+     {
+      "programId": "130432-078-A",
+      "title": "Nina Simone au cinéma",
+      "subtitle": "Blow up",
+      "shortDescription": "Et si nous reparlions de Nina Simone dans Blow up ? En effet, notre précédent sujet commençant à dater, nous avons eu envie de faire un nouveau point, plus complet, sur les rapports fructueux que la chanteuse américaine a toujours entretenu avec le septième Art. ",
+      "teaserText": "Et si nous reparlions de Nina Simone dans Blow up ? Nous avons eu envie de faire un nouveau point sur les rapports fructueux que la chanteuse a entretenu avec le septième Art. ",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 1379,
+      "ageRating": 0,
+      "availability": {
+       "end": "2029-12-08T23:00:00Z",
+       "label": "Disponible du 09/12/2026 au 08/12/2029",
+       "start": "2026-12-09T14:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-09T14:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 1083
+      },
+      "genre": {
+       "id": 4,
+       "label": "Émissions"
+      },
+      "episodeInfo": {
+       "season": 17,
+       "episode": 78,
+       "absoluteEpisode": 78,
+       "totalEpisodes": null
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [],
+      "url": "https://www.arte.tv/fr/videos/130432-078-A/nina-simone-au-cinema/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/iEr5TsVATgF3Vi3ZwhNyvM/__SIZE__"
+      }
+     },
+     {
+      "programId": "130432-067-A",
+      "title": "L'année 1996 au cinéma",
+      "subtitle": "Blow up",
+      "shortDescription": "Que s'est-il passé sur la planète cinéma en 1996, il y a trente ans ?",
+      "teaserText": "Que s'est-il passé sur la planète cinéma en 1996, il y a trente ans ?",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 1229,
+      "ageRating": 0,
+      "availability": {
+       "end": "2029-10-29T23:00:00Z",
+       "label": "Disponible du 28/10/2026 au 29/10/2029",
+       "start": "2026-10-28T14:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-10-28T14:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 1043
+      },
+      "genre": {
+       "id": 4,
+       "label": "Émissions"
+      },
+      "episodeInfo": {
+       "season": 17,
+       "episode": 67,
+       "absoluteEpisode": 67,
+       "totalEpisodes": null
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [],
+      "url": "https://www.arte.tv/fr/videos/130432-067-A/l-annee-1996-au-cinema/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/X9kZXYCD8hNJWzXeoBahDE/__SIZE__"
+      }
+     },
+     {
+      "programId": "130432-064-A",
+      "title": "Les volcans au cinéma",
+      "subtitle": "Blow up",
+      "shortDescription": "La sortie en salles du film de Marine Atlan, \"La Gradiva\" dans lequel un groupe de lycéens part en voyage scolaire à Pompéi nous a donné envie de parler de volcans dans \"Blow up\". Car des volcans au cinéma, il y en a...",
+      "teaserText": "La sortie du film \"La Gradiva\" nous a donné envie de parler de volcans. Car des volcans au cinéma, il y en a...",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 1519,
+      "ageRating": 0,
+      "availability": {
+       "end": "2029-10-20T22:00:00Z",
+       "label": "Disponible du 21/10/2026 au 20/10/2029",
+       "start": "2026-10-21T13:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-10-21T13:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 1034
+      },
+      "genre": {
+       "id": 4,
+       "label": "Émissions"
+      },
+      "episodeInfo": {
+       "season": 17,
+       "episode": 64,
+       "absoluteEpisode": 64,
+       "totalEpisodes": null
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [],
+      "url": "https://www.arte.tv/fr/videos/130432-064-A/les-volcans-au-cinema/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/8tWAAknMXgKyuZDQCWESWS/__SIZE__"
+      }
+     },
+     {
+      "programId": "130432-059-A",
+      "title": "Les éléphants au cinéma",
+      "subtitle": "Blow up",
+      "shortDescription": "La sortie en salles du film \"Les éléphants dans la brume\" d’Abinash Bikram Shah nous a donné envie de reprendre notre série animalière dans \"Blow up\" en parlant justement... d’éléphants au cinéma.",
+      "teaserText": "La sortie en salles du film \"Les éléphants dans la brume\" nous a donné envie de parler d’éléphants au cinéma.",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 1397,
+      "ageRating": 0,
+      "availability": {
+       "end": "2029-10-01T22:00:00Z",
+       "label": "Disponible du 30/09/2026 au 01/10/2029",
+       "start": "2026-09-30T13:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-09-30T13:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 1015
+      },
+      "genre": {
+       "id": 4,
+       "label": "Émissions"
+      },
+      "episodeInfo": {
+       "season": 17,
+       "episode": 59,
+       "absoluteEpisode": 59,
+       "totalEpisodes": null
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [],
+      "url": "https://www.arte.tv/fr/videos/130432-059-A/les-elephants-au-cinema/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/TmW6DKpepX97Y4cTzvtQdS/__SIZE__"
+      }
+     }
+    ],
+    "pagination": {
+     "links": {
+      "first": "https://api.arte.tv/api/emac/v4/fr/web/zones/e0dfcff6-67bc-4d83-8055-8edf45687aea/content?authorizedCountry=FR&collectionId=RC-014095&page=1&pageId=collection&subCollectionId=RC-016723&type=collection",
+      "last": "https://api.arte.tv/api/emac/v4/fr/web/zones/e0dfcff6-67bc-4d83-8055-8edf45687aea/content?authorizedCountry=FR&collectionId=RC-014095&page=7&pageId=collection&subCollectionId=RC-016723&type=collection",
+      "next": "https://api.arte.tv/api/emac/v4/fr/web/zones/e0dfcff6-67bc-4d83-8055-8edf45687aea/content?authorizedCountry=FR&collectionId=RC-014095&page=2&pageId=collection&subCollectionId=RC-016723&type=collection"
+     },
+     "page": 1,
+     "pages": 7,
+     "totalCount": 135,
+     "maxPages": 10
+    }
+   }
+  },
+  {
+   "id": "e0dfcff6-67bc-4d83-8055-8edf45687aea_RC-014095_RC-016724",
+   "code": "collection_subcollection_RC-014095_RC-016724",
+   "title": "C'est quoi ?",
+   "displayOptions": {
+    "template": "horizontal-landscape",
+    "theme": null,
+    "showZoneTitle": true,
+    "showItemTitle": true,
+    "icon": null
+   },
+   "content": {
+    "data": [
+     {
+      "programId": "130432-070-A",
+      "title": "C'était quoi Jean Gabin ?",
+      "subtitle": "Blow up",
+      "shortDescription": "Nous célébrons cette semaine le cinquantenaire de la disparition de Jean Gabin, ce qui nous a donné envie de résumer la prestigieuse carrière de l’acteur français en non pas dix; mais exceptionnellement douze petites madeleines, Gabin oblige...",
+      "teaserText": "Célébrons cette semaine le cinquantenaire de la disparition de Jean Gabin - et ce en douze petites madeleines...",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 1652,
+      "ageRating": 0,
+      "availability": {
+       "end": "2029-11-11T23:00:00Z",
+       "label": "Disponible du 11/11/2026 au 11/11/2029",
+       "start": "2026-11-11T14:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-11-11T14:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 1056
+      },
+      "genre": {
+       "id": 4,
+       "label": "Émissions"
+      },
+      "episodeInfo": {
+       "season": 17,
+       "episode": 70,
+       "absoluteEpisode": 70,
+       "totalEpisodes": null
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [],
+      "url": "https://www.arte.tv/fr/videos/130432-070-A/c-etait-quoi-jean-gabin/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/9HLt9Z3dqzQdwfqHzdhZmA/__SIZE__"
+      }
+     },
+     {
+      "programId": "130432-069-A",
+      "title": "C'est quoi Julianne Moore ?",
+      "subtitle": "Blow up",
+      "shortDescription": "La ressortie toute récente en salles et en Blu-Ray 4K UHD de \"Safe\" de Todd Haynes avec Julianne Moore dans l’un de ses plus grands rôles, nous a donné envie de revenir sur la prestigieuse carrière de l’actrice américaine en dix petite madeleines.",
+      "teaserText": "La ressortie récente de \"Safe\" nous permet de revenir sur la carrière de Julianne Moore en dix petite madeleines.",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 1371,
+      "ageRating": 0,
+      "availability": {
+       "end": "2029-11-05T23:00:00Z",
+       "label": "Disponible du 04/11/2026 au 05/11/2029",
+       "start": "2026-11-04T14:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-11-04T14:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 1050
+      },
+      "genre": {
+       "id": 4,
+       "label": "Émissions"
+      },
+      "episodeInfo": {
+       "season": 17,
+       "episode": 69,
+       "absoluteEpisode": 69,
+       "totalEpisodes": null
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [],
+      "url": "https://www.arte.tv/fr/videos/130432-069-A/c-est-quoi-julianne-moore/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/v9HWwQCDqzEP54AYswMA8b/__SIZE__"
+      }
+     },
+     {
+      "programId": "130432-055-A",
+      "title": "C'est quoi Brad Pitt ?",
+      "subtitle": "Blow up",
+      "shortDescription": "La sortie en salles cette semaine de \"Heart of the Beast\" avec Brad Pitt nous a donné envie de revenir une nouvelle fois sur la prestigieuse carrière de l’acteur américain, mais cette fois en douze petites madeleines. Après tout, Brad le vaut bien.",
+      "teaserText": "Pour la sortie de Heart of the Beast avec Brad Pitt, 12 petites madeleines sur l'acteur américain.",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 1377,
+      "ageRating": 0,
+      "availability": {
+       "end": "2029-09-24T22:00:00Z",
+       "label": "Disponible du 23/09/2026 au 24/09/2029",
+       "start": "2026-09-23T13:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-09-23T13:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 1008
+      },
+      "genre": {
+       "id": 4,
+       "label": "Émissions"
+      },
+      "episodeInfo": {
+       "season": 17,
+       "episode": 55,
+       "absoluteEpisode": 55,
+       "totalEpisodes": null
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [],
+      "url": "https://www.arte.tv/fr/videos/130432-055-A/c-est-quoi-brad-pitt/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/iaWBiCvTRf77xmPAdFWJf9/__SIZE__"
+      }
+     },
+     {
+      "programId": "130432-054-A",
+      "title": "C'est quoi Ethan Hawke ?",
+      "subtitle": "Blow up",
+      "shortDescription": "La sortie en salles des \"Contrebandiers\" avec Ethan Hawke, ajouté à l’hommage que lui a rendu le festival de Deauville, nous a donné envie de revenir sur la carrière de l’acteur américain en dix petites madeleines.",
+      "teaserText": "La sortie des \"Contrebandiers\" nous a donné envie de revenir sur la carrière d'Ethan Hawke en dix madeleines.",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 1533,
+      "ageRating": 0,
+      "availability": {
+       "end": "2029-09-17T22:00:00Z",
+       "label": "Disponible du 16/09/2026 au 17/09/2029",
+       "start": "2026-09-16T13:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-09-16T13:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 1001
+      },
+      "genre": {
+       "id": 4,
+       "label": "Émissions"
+      },
+      "episodeInfo": {
+       "season": 17,
+       "episode": 54,
+       "absoluteEpisode": 54,
+       "totalEpisodes": null
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [],
+      "url": "https://www.arte.tv/fr/videos/130432-054-A/c-est-quoi-ethan-hawke/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/XMCLJ7AE82NHn7s62j4ovA/__SIZE__"
+      }
+     }
+    ],
+    "pagination": {
+     "links": {
+      "first": "https://api.arte.tv/api/emac/v4/fr/web/zones/e0dfcff6-67bc-4d83-8055-8edf45687aea/content?authorizedCountry=FR&collectionId=RC-014095&page=1&pageId=collection&subCollectionId=RC-016724&type=collection",
+      "last": "https://api.arte.tv/api/emac/v4/fr/web/zones/e0dfcff6-67bc-4d83-8055-8edf45687aea/content?authorizedCountry=FR&collectionId=RC-014095&page=3&pageId=collection&subCollectionId=RC-016724&type=collection",
+      "next": "https://api.arte.tv/api/emac/v4/fr/web/zones/e0dfcff6-67bc-4d83-8055-8edf45687aea/content?authorizedCountry=FR&collectionId=RC-014095&page=2&pageId=collection&subCollectionId=RC-016724&type=collection"
+     },
+     "page": 1,
+     "pages": 3,
+     "totalCount": 48,
+     "maxPages": 10
+    }
+   }
+  },
+  {
+   "id": "e0dfcff6-67bc-4d83-8055-8edf45687aea_RC-014095_RC-016725",
+   "code": "collection_subcollection_RC-014095_RC-016725",
+   "title": "B.O. de films",
+   "displayOptions": {
+    "template": "horizontal-landscape",
+    "theme": null,
+    "showZoneTitle": true,
+    "showItemTitle": true,
+    "icon": null
+   },
+   "content": {
+    "data": [
+     {
+      "programId": "130432-071-A",
+      "title": "Les B.O. de Jacques Rozier",
+      "subtitle": "Blow up",
+      "shortDescription": "Autre célébration cette semaine dans \"Blow up\" : le centenaire de Jacques Rozier. Et c'est Thierry Jousse qui nous remémore la filmographie du cinéaste français en se concentrant notamment sur ses bandes originales...",
+      "teaserText": "Thierry Jousse nous remémore la filmographie de Jacques Rozier en se concentrant sur ses bandes originales.",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 545,
+      "ageRating": 0,
+      "availability": {
+       "end": "2029-11-11T23:00:00Z",
+       "label": "Disponible du 11/11/2026 au 11/11/2029",
+       "start": "2026-11-11T14:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-11-11T14:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 1056
+      },
+      "genre": {
+       "id": 4,
+       "label": "Émissions"
+      },
+      "episodeInfo": {
+       "season": 17,
+       "episode": 71,
+       "absoluteEpisode": 71,
+       "totalEpisodes": null
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [],
+      "url": "https://www.arte.tv/fr/videos/130432-071-A/les-b-o-de-jacques-rozier/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/unxV7d7gB5zrMUBuJUY3zJ/__SIZE__"
+      }
+     },
+     {
+      "programId": "130432-065-A",
+      "title": "Les B.O. de Robert Guédiguian",
+      "subtitle": "Blow up",
+      "shortDescription": "La sortie en salles du nouveau film de Robert Guédiguian, \"Une femme aujourd'hui\", accompagnée d'une rétrospective à la Cinémathèque française, a inspiré Thierry Jousse pour sa chronique musicale...",
+      "teaserText": "La sortie de \"Une femme aujourd'hui\" de Robert Guédiguian a inspiré Thierry Jousse pour sa chronique...",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 953,
+      "ageRating": 0,
+      "availability": {
+       "end": "2029-10-21T22:00:00Z",
+       "label": "Disponible du 21/10/2026 au 21/10/2029",
+       "start": "2026-10-21T13:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-10-21T13:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 1035
+      },
+      "genre": {
+       "id": 4,
+       "label": "Émissions"
+      },
+      "episodeInfo": {
+       "season": 17,
+       "episode": 65,
+       "absoluteEpisode": 65,
+       "totalEpisodes": null
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [],
+      "url": "https://www.arte.tv/fr/videos/130432-065-A/les-b-o-de-robert-guediguian/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/3bXzH3dwhgLdEUdmqAty4V/__SIZE__"
+      }
+     },
+     {
+      "programId": "130432-061-A",
+      "title": "Les B.O. de Jean-Paul Belmondo",
+      "subtitle": "Blow up",
+      "shortDescription": "La grande exposition Belmondo organisée à La Cinémathèque Française ouvre ses portes. L'occasion notamment d'y entendre toutes les grandes B.O. de ses films, de \"À bout de souffle\" au \"Professionnel\", ce qui ne pouvait que stimuler Thierry Jousse pour sa chronique musicale...",
+      "teaserText": "À l'occasion de l'exposition Jean-Paul Belmondo à la Cinémathèque, un épisode tout en musique sur l'acteur.",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 1110,
+      "ageRating": 0,
+      "availability": {
+       "end": "2029-10-08T22:00:00Z",
+       "label": "Disponible du 07/10/2026 au 08/10/2029",
+       "start": "2026-10-07T13:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-10-07T13:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 1022
+      },
+      "genre": {
+       "id": 4,
+       "label": "Émissions"
+      },
+      "episodeInfo": {
+       "season": 17,
+       "episode": 61,
+       "absoluteEpisode": 61,
+       "totalEpisodes": null
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [],
+      "url": "https://www.arte.tv/fr/videos/130432-061-A/les-b-o-de-jean-paul-belmondo/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/A2aRnh4XgDXnhocDjrogJT/__SIZE__"
+      }
+     },
+     {
+      "programId": "130432-056-A",
+      "title": "Les B.O. d'Angelo Badalamenti",
+      "subtitle": "Blow up",
+      "shortDescription": "C'est le retour de la chronique musicale de Thierry Jousse dans \"Blow up\". Et aujourd'hui, il nous parle d'Angelo Badalamenti, le compositeur des B.O. mythiques de \"Blue Velvet\", \"Mulholland Drive\" et \"Twin Peaks\".",
+      "teaserText": "Aujourd'hui, Thierry Jousse nous parle d'Angelo Badalamenti, le compositeur de B.O. mythiques comme \"Twin Peaks\".",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 891,
+      "ageRating": 0,
+      "availability": {
+       "end": "2029-09-24T22:00:00Z",
+       "label": "Disponible du 23/09/2026 au 24/09/2029",
+       "start": "2026-09-23T13:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-09-23T13:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 1008
+      },
+      "genre": {
+       "id": 4,
+       "label": "Émissions"
+      },
+      "episodeInfo": {
+       "season": 17,
+       "episode": 56,
+       "absoluteEpisode": 56,
+       "totalEpisodes": null
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "audioVersions": [],
+      "url": "https://www.arte.tv/fr/videos/130432-056-A/les-b-o-d-angelo-badalamenti/",
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/WwMeuZndAcMjmNLG7BtNSN/__SIZE__"
+      }
+     }
+    ],
+    "pagination": {
+     "links": {
+      "first": "https://api.arte.tv/api/emac/v4/fr/web/zones/e0dfcff6-67bc-4d83-8055-8edf45687aea/content?authorizedCountry=FR&collectionId=RC-014095&page=1&pageId=collection&subCollectionId=RC-016725&type=collection",
+      "last": "https://api.arte.tv/api/emac/v4/fr/web/zones/e0dfcff6-67bc-4d83-8055-8edf45687aea/content?authorizedCountry=FR&collectionId=RC-014095&page=2&pageId=collection&subCollectionId=RC-016725&type=collection",
+      "next": "https://api.arte.tv/api/emac/v4/fr/web/zones/e0dfcff6-67bc-4d83-8055-8edf45687aea/content?authorizedCountry=FR&collectionId=RC-014095&page=2&pageId=collection&subCollectionId=RC-016725&type=collection"
+     },
+     "page": 1,
+     "pages": 2,
+     "totalCount": 40,
+     "maxPages": 10
+    }
+   }
+  }
+ ]
+}

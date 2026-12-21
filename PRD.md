@@ -92,6 +92,14 @@ avec les bouquets payants.
     décodeur.
 15. En tant que spectateur, je veux mettre le direct en pause et revenir en arrière, dans la limite de
     ce que la Chaîne permet.
+16. En tant que spectateur arrivé en retard, je veux reprendre au début le programme en cours, quand
+    la Chaîne garde encore son début.
+17. En tant que spectateur, je veux retrouver les concerts et les spectacles dans leur propre Genre.
+
+Décision d'Arnaud du 2026-12-22 (grilling) : le replay Arte entre dans Replaybox en connaissance des
+conditions d'Arte, qui demandent l'usage de son propre player et ferment ses API aux robots
+(`SPEC.md`, « Provider Arte »). Risque accepté : un blocage ou une demande de retrait. Les appels se
+limitent aux écrans ouverts, sans parcours du catalogue complet.
 
 ## Definition of Done (V1)
 

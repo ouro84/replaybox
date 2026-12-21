@@ -1,0 +1,1041 @@
+{
+ "data": [
+  {
+   "programId": "090544-000-A",
+   "title": "Grand ciel",
+   "subtitle": null,
+   "shortDescription": "Dans un village du sud de la France, un projet éolien crée des remous et divise la famille du jeune Lionel... Sur fond de chronique rurale, un récit d’émancipation sensible.",
+   "teaserText": "Dans un village du sud de la France, un projet éolien crée des remous et divise la famille du jeune Lionel...",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 5473,
+   "ageRating": 0,
+   "availability": {
+    "end": "2026-12-28T04:00:00Z",
+    "label": "Disponible du 21/12/2026 au 27/12/2026",
+    "start": "2026-12-21T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-21T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 7
+   },
+   "genre": {
+    "id": 2,
+    "label": "Cinéma"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [],
+   "url": "https://www.arte.tv/fr/videos/090544-000-A/grand-ciel/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/yvxBFAcAWRFBrWgrrqq6cG/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "133087-001-A",
+   "title": "La tempête se lève (1/2)",
+   "subtitle": null,
+   "shortDescription": "Dans un village des montagnes bavaroises, un cordonnier assiste impuissant à la montée du nazisme. Un brillant diptyque adapté de l’œuvre de l’écrivain pacifiste Oskar Maria Graf. ",
+   "teaserText": "Dans un village des montagnes bavaroises, un cordonnier assiste impuissant à la montée du nazisme.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 5372,
+   "ageRating": 12,
+   "availability": {
+    "end": "2027-03-18T04:00:00Z",
+    "label": "Disponible du 18/12/2026 au 17/03/2027",
+    "start": "2026-12-18T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-18T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 87
+   },
+   "genre": {
+    "id": 2,
+    "label": "Cinéma"
+   },
+   "episodeInfo": {
+    "season": null,
+    "episode": 1,
+    "absoluteEpisode": 1,
+    "totalEpisodes": 2
+   },
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "AD",
+     "label": "Audiodescription"
+    },
+    {
+     "code": "ST",
+     "label": "Version originale sous-titrée"
+    },
+    {
+     "code": "VF",
+     "label": "Version française"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/133087-001-A/la-tempete-se-leve-1-2/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/8qPKcaCLPj8hrdzy38Bqak/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "133087-002-A",
+   "title": "La tempête se lève (2/2)",
+   "subtitle": null,
+   "shortDescription": "Dans un village des montagnes bavaroises, un cordonnier assiste impuissant à la montée du nazisme. Second volet : treize ans ont passé, et Silvan Heingeiger est à la tête de la milice nazie de Lohfing. Son père est devenu maire et tente tant bien que mal de résister face à l’implantation des chemises brunes dans son village.",
+   "teaserText": "Treize ans ont passé, et Silvan Heingeiger est à la tête de la milice nazie de Lohfing.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 5382,
+   "ageRating": 12,
+   "availability": {
+    "end": "2027-03-18T04:00:00Z",
+    "label": "Disponible du 18/12/2026 au 17/03/2027",
+    "start": "2026-12-18T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-18T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 87
+   },
+   "genre": {
+    "id": 2,
+    "label": "Cinéma"
+   },
+   "episodeInfo": {
+    "season": null,
+    "episode": 2,
+    "absoluteEpisode": 2,
+    "totalEpisodes": 2
+   },
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "AD",
+     "label": "Audiodescription"
+    },
+    {
+     "code": "ST",
+     "label": "Version originale sous-titrée"
+    },
+    {
+     "code": "VF",
+     "label": "Version française"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/133087-002-A/la-tempete-se-leve-2-2/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/qf9eRSmtzjKGNqQ6wYzw7Q/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "RC-028480",
+   "title": "North and South",
+   "subtitle": null,
+   "shortDescription": "Dans l'Angleterre du XIXe siècle, les amours contrariées d’une fille de pasteur du sud avec l’ombrageux dirigeant d’une manufacture du Nord se déploient sur fond de révolution industrielle. Une série à succès made in BBC. ",
+   "teaserText": "Amours contrariées, révolution industrielle et lutte ouvrière dans l’Angleterre victorienne. Une série culte. ",
+   "kind": {
+    "code": "TV_SERIES",
+    "isCollection": true,
+    "label": "Série"
+   },
+   "duration": null,
+   "ageRating": 0,
+   "availability": null,
+   "genre": {
+    "id": 3,
+    "label": "Séries et fictions"
+   },
+   "episodeInfo": {
+    "season": 1,
+    "episode": null,
+    "absoluteEpisode": null,
+    "totalEpisodes": 4
+   },
+   "stickers": [
+    {
+     "code": "COLLECTION",
+     "label": "COLLECTION"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "ST",
+     "label": "Version originale sous-titrée"
+    },
+    {
+     "code": "VF",
+     "label": "Version française"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/RC-028480/north-and-south/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/XomoojuvnLrWGJXkuxyTvC/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "RC-022917",
+   "title": "Le monde de demain",
+   "subtitle": null,
+   "shortDescription": "Dans les années 80, les débuts du hip-hop français racontés à travers la naissance du groupe NTM, les parcours de la danseuse et graffeuse Lady V et du DJ Dee Nasty. Chronique sociale et musicale, la série chorale \"Le monde de demain\" suit des personnages attachants, pionniers d’une révolution culturelle. Grand prix au festival Séries Mania 2022.",
+   "teaserText": "Une série chorale sur la naissance du mouvement hip-hop en France et les débuts du groupe NTM dans les années 80.",
+   "kind": {
+    "code": "TV_SERIES",
+    "isCollection": true,
+    "label": "Série"
+   },
+   "duration": null,
+   "ageRating": 0,
+   "availability": null,
+   "genre": {
+    "id": 3,
+    "label": "Séries et fictions"
+   },
+   "episodeInfo": {
+    "season": null,
+    "episode": null,
+    "absoluteEpisode": null,
+    "totalEpisodes": 6
+   },
+   "stickers": [
+    {
+     "code": "COLLECTION",
+     "label": "COLLECTION"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "AD",
+     "label": "Audiodescription"
+    },
+    {
+     "code": "STM",
+     "label": "Sous-titrage malentendant"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/RC-022917/le-monde-de-demain/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/m2gMW7EzcG2A74GBHduLEN/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "RC-027969",
+   "title": "Catherine the Great",
+   "subtitle": null,
+   "shortDescription": "Pouvoir, complots, amours et trahisons : le règne de l'impératrice Catherine II de Russie raconté dans une minisérie historique fastueuse, portée par une Helen Mirren au sommet de son art. ",
+   "teaserText": "Le règne de Catherine II de Russie raconté dans une minisérie historique fastueuse. ",
+   "kind": {
+    "code": "TV_SERIES",
+    "isCollection": true,
+    "label": "Série"
+   },
+   "duration": null,
+   "ageRating": 0,
+   "availability": null,
+   "genre": {
+    "id": 3,
+    "label": "Séries et fictions"
+   },
+   "episodeInfo": {
+    "season": 1,
+    "episode": null,
+    "absoluteEpisode": null,
+    "totalEpisodes": 4
+   },
+   "stickers": [
+    {
+     "code": "COLLECTION",
+     "label": "COLLECTION"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "ST",
+     "label": "Version originale sous-titrée"
+    },
+    {
+     "code": "VF",
+     "label": "Version française"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/RC-027969/catherine-the-great/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/zcFMjr9FrwvcGfBdszqd5U/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "058843-000-A",
+   "title": "La mort en héritage",
+   "subtitle": null,
+   "shortDescription": "Le policier retraité Sepp a-t-il commis le meurtre sur lequel il est chargé d'enquêter ? Un polar rural autrichien au coeur d'une communauté villageoise repliée sur elle-même.",
+   "teaserText": "Le policier retraité Sepp serait-il l'auteur du meurtre sur lequel il est chargé d'enquêter ?",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 5314,
+   "ageRating": 0,
+   "availability": {
+    "end": "2027-06-01T03:00:00Z",
+    "label": "Disponible du 04/12/2026 au 31/05/2027",
+    "start": "2026-12-04T09:30:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-04T09:30:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 162
+   },
+   "genre": {
+    "id": 2,
+    "label": "Cinéma"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "AD",
+     "label": "Audiodescription"
+    },
+    {
+     "code": "ST",
+     "label": "Version originale sous-titrée"
+    },
+    {
+     "code": "VF",
+     "label": "Version française"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/058843-000-A/la-mort-en-heritage/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/PwJFRGT3YQzMTLtZNK7SS8/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "065291-000-A",
+   "title": "La souffleuse de verre",
+   "subtitle": null,
+   "shortDescription": "Dans l'Allemagne de la fin du XIXe siècle, deux soeurs tentent de reprendre, non sans mal, l’atelier de verrerie paternel... Une émouvante histoire d'émancipation, présentant deux figures féminines fortes s’élevant contre les règles de la société étriquée de leur temps.",
+   "teaserText": "Allemagne, 1890 : deux soeurs bravent la corporation des souffleurs de verre pour reprendre l’atelier paternel.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 5315,
+   "ageRating": 0,
+   "availability": {
+    "end": "2026-12-30T04:00:00Z",
+    "label": "Disponible du 04/12/2026 au 29/12/2026",
+    "start": "2026-12-04T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-04T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 9
+   },
+   "genre": {
+    "id": 2,
+    "label": "Cinéma"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "AD",
+     "label": "Audiodescription"
+    },
+    {
+     "code": "ST",
+     "label": "Version originale sous-titrée"
+    },
+    {
+     "code": "VF",
+     "label": "Version française"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/065291-000-A/la-souffleuse-de-verre/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/dwKvQJxsPNWVd2x2iEzKAP/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "098037-001-A",
+   "title": "Les hautes herbes (1/3)",
+   "subtitle": null,
+   "shortDescription": "Après l’accident de sa mère, un jeune garçon est hébergé à la campagne et découvre un monde où les tensions sourdent, entre colère sociale et drame passionnel... Mis en scène par Jérôme Bonnell, un thriller qui fait la part belle à l’intime et à l’enfance, avec Emmanuelle Devos.",
+   "teaserText": "Lucille et Glenn accueillent Jules, 10 ans, dont la mère est hospitalisée après un grave accident de voiture.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 2643,
+   "ageRating": 0,
+   "availability": {
+    "end": "2027-03-10T04:00:00Z",
+    "label": "Disponible du 03/12/2026 au 09/03/2027",
+    "start": "2026-12-03T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-03T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 79
+   },
+   "genre": {
+    "id": 3,
+    "label": "Séries et fictions"
+   },
+   "episodeInfo": {
+    "season": 1,
+    "episode": 1,
+    "absoluteEpisode": 1,
+    "totalEpisodes": 3
+   },
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "AD",
+     "label": "Audiodescription"
+    },
+    {
+     "code": "STM",
+     "label": "Sous-titrage malentendant"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/098037-001-A/les-hautes-herbes-1-3/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/TBbMpkgMRmkWHG44S7cJfQ/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "098037-002-A",
+   "title": "Les hautes herbes (2/3)",
+   "subtitle": null,
+   "shortDescription": "Après l’accident de sa mère, un jeune garçon est hébergé à la campagne chez un jeune couple et découvre un monde où les tensions sourdent... Un thriller qui fait la part belle à l’intime et à l’enfance, avec Emmanuelle Devos. Deuxième épisode : Ève tente d’attirer l’attention de la gendarmerie sur la disparition de Mounir.",
+   "teaserText": "Ève tente d’attirer l’attention de la gendarmerie sur la disparition de Mounir...",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 3299,
+   "ageRating": 0,
+   "availability": {
+    "end": "2027-03-10T04:00:00Z",
+    "label": "Disponible du 03/12/2026 au 09/03/2027",
+    "start": "2026-12-03T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-03T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 79
+   },
+   "genre": {
+    "id": 3,
+    "label": "Séries et fictions"
+   },
+   "episodeInfo": {
+    "season": 1,
+    "episode": 2,
+    "absoluteEpisode": 2,
+    "totalEpisodes": 3
+   },
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "AD",
+     "label": "Audiodescription"
+    },
+    {
+     "code": "STM",
+     "label": "Sous-titrage malentendant"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/098037-002-A/les-hautes-herbes-2-3/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/pzNoYLmtannC7qs7sucHaE/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "098037-003-A",
+   "title": "Les hautes herbes (3/3)",
+   "subtitle": null,
+   "shortDescription": "Après l’accident de sa mère, un jeune garçon est hébergé à la campagne et découvre un monde où les tensions sourdent. Mis en scène par Jérôme Bonnell, un thriller avec Emmanuelle Devos. Dernier épisode : tandis que la tension éclate au sein du couple de Glenn et Lucille, une nouvelle disparition est signalée.",
+   "teaserText": "Tandis que la tension éclate au sein du couple de Glenn et Lucille, une nouvelle disparition est signalée...",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 3109,
+   "ageRating": 0,
+   "availability": {
+    "end": "2027-03-10T04:00:00Z",
+    "label": "Disponible du 03/12/2026 au 09/03/2027",
+    "start": "2026-12-03T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-03T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 79
+   },
+   "genre": {
+    "id": 3,
+    "label": "Séries et fictions"
+   },
+   "episodeInfo": {
+    "season": 1,
+    "episode": 3,
+    "absoluteEpisode": 3,
+    "totalEpisodes": 3
+   },
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "AD",
+     "label": "Audiodescription"
+    },
+    {
+     "code": "STM",
+     "label": "Sous-titrage malentendant"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/098037-003-A/les-hautes-herbes-3-3/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/VAp54dWQ4uzjXFt8Cb7XTC/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "110324-000-A",
+   "title": "Ça reste entre nous",
+   "subtitle": null,
+   "shortDescription": "Chronique d’un retour au village natal : à la mort de sa mère, un quadragénaire accompli revient sur les traces de son enfance... et des événements sordides qui y ont brutalement mis fin. La réalisatrice Felicitas Korn s’attaque à un sujet longtemps resté tabou : les violences sexuelles dans le milieu du sport.",
+   "teaserText": "À la mort de sa mère, un quadragénaire revient sur les traces de son enfance, des traumatismes ressurgissent.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 5373,
+   "ageRating": 12,
+   "availability": {
+    "end": "2027-01-03T04:00:00Z",
+    "label": "Disponible du 03/12/2026 au 02/01/2027",
+    "start": "2026-12-03T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-12-03T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 13
+   },
+   "genre": {
+    "id": 2,
+    "label": "Cinéma"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "AD",
+     "label": "Audiodescription"
+    },
+    {
+     "code": "ST",
+     "label": "Version originale sous-titrée"
+    },
+    {
+     "code": "VF",
+     "label": "Version française"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/110324-000-A/ca-reste-entre-nous/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/biS8sps7MdxiXRVFT3NpBd/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "RC-021790",
+   "title": "Les hautes herbes",
+   "subtitle": null,
+   "shortDescription": "Après l’accident de sa mère, Jules est accueilli chez un couple qui vit dans un village apparemment tranquille. Des disparitions mystérieuses vont plonger le garçon dans une atmosphère de violence et de mensonges. Thriller à hauteur d’enfant, Les hautes herbes est une minisérie signée Jérôme Bonnell avec Emmanuelle Devos. ",
+   "teaserText": "Un garçon est accueilli chez un couple dans un village apparemment tranquille...",
+   "kind": {
+    "code": "TV_SERIES",
+    "isCollection": true,
+    "label": "Série"
+   },
+   "duration": null,
+   "ageRating": 0,
+   "availability": null,
+   "genre": {
+    "id": 3,
+    "label": "Séries et fictions"
+   },
+   "episodeInfo": {
+    "season": null,
+    "episode": null,
+    "absoluteEpisode": null,
+    "totalEpisodes": 3
+   },
+   "stickers": [
+    {
+     "code": "COLLECTION",
+     "label": "COLLECTION"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "AD",
+     "label": "Audiodescription"
+    },
+    {
+     "code": "STM",
+     "label": "Sous-titrage malentendant"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/RC-021790/les-hautes-herbes/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/fpFPPDogxDhbHqUMGHjA8C/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "RC-028049",
+   "title": "Westend Girl",
+   "subtitle": null,
+   "shortDescription": "Le monde de Ronja s’effondre lorsque ses parents sont arrêtés pour trafic de drogue. Jusqu’où ira-t-elle pour les faire libérer ? Inspirée d’une histoire vraie, la série “Westend Girl”  est un mélange décoiffant de thriller et de récit d’apprentissage.",
+   "teaserText": "Pour ses 18 ans, ses parents ont prévu un cadeau détonant qui va changer sa vie.",
+   "kind": {
+    "code": "TV_SERIES",
+    "isCollection": true,
+    "label": "Série"
+   },
+   "duration": null,
+   "ageRating": 0,
+   "availability": null,
+   "genre": {
+    "id": 3,
+    "label": "Séries et fictions"
+   },
+   "episodeInfo": {
+    "season": null,
+    "episode": null,
+    "absoluteEpisode": null,
+    "totalEpisodes": 6
+   },
+   "stickers": [
+    {
+     "code": "COLLECTION",
+     "label": "COLLECTION"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "AD",
+     "label": "Audiodescription"
+    },
+    {
+     "code": "ST",
+     "label": "Version originale sous-titrée"
+    },
+    {
+     "code": "VF",
+     "label": "Version française"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/RC-028049/westend-girl/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/s76BBopULQAW3oo7kUfVWn/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "RC-024243",
+   "title": "Berlin Bad Trip",
+   "subtitle": null,
+   "shortDescription": "Jannik et Tai ont 17 ans. Une nuit, ils tombent nez à nez avec leur proviseur complètement ivre. Convaincus que celui-ci ne se souviendra de rien, ils l’enferment chez lui. Mais la plaisanterie se transforme progressivement en un enlèvement en bonne et due forme. Série tragi-comique, Berlin Bad Trip, offre un récit d’initiation mettant à nu chacun des personnages.",
+   "teaserText": "Deux ados enferment leur proviseur dans son appartement. Une série tragi-comique en forme de récit initiatique.",
+   "kind": {
+    "code": "TV_SERIES",
+    "isCollection": true,
+    "label": "Série"
+   },
+   "duration": null,
+   "ageRating": 0,
+   "availability": null,
+   "genre": {
+    "id": 3,
+    "label": "Séries et fictions"
+   },
+   "episodeInfo": {
+    "season": null,
+    "episode": null,
+    "absoluteEpisode": null,
+    "totalEpisodes": 6
+   },
+   "stickers": [
+    {
+     "code": "COLLECTION",
+     "label": "COLLECTION"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "AD",
+     "label": "Audiodescription"
+    },
+    {
+     "code": "ST",
+     "label": "Version originale sous-titrée"
+    },
+    {
+     "code": "VF",
+     "label": "Version française"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/RC-024243/berlin-bad-trip/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/tyU25zBrdHEsUMhuXXyZne/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "RC-028051",
+   "title": "Mix Tape",
+   "subtitle": null,
+   "shortDescription": "Angleterre, années 1980. Daniel et Alison sont amoureux et fans de musique. Mais la vie va les séparer jusqu’à des retrouvailles vingt-six ans plus tard. Romance nostalgique, rythmée par une formidable BO New Wave, la série “Mix Tape” dépeint aussi avec réalisme un milieu prolétaire miné par la violence et l’alcoolisme.",
+   "teaserText": "La musique peut-elle ressusciter les amours perdues ?",
+   "kind": {
+    "code": "TV_SERIES",
+    "isCollection": true,
+    "label": "Série"
+   },
+   "duration": null,
+   "ageRating": 0,
+   "availability": null,
+   "genre": {
+    "id": 3,
+    "label": "Séries et fictions"
+   },
+   "episodeInfo": {
+    "season": 1,
+    "episode": null,
+    "absoluteEpisode": null,
+    "totalEpisodes": 8
+   },
+   "stickers": [
+    {
+     "code": "COLLECTION",
+     "label": "COLLECTION"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "AD",
+     "label": "Audiodescription"
+    },
+    {
+     "code": "ST",
+     "label": "Version originale sous-titrée"
+    },
+    {
+     "code": "VF",
+     "label": "Version française"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/RC-028051/mix-tape/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/ArxmfEvH7anDGW7PcMVZnm/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "RC-028374",
+   "title": "En roue libre",
+   "subtitle": null,
+   "shortDescription": "Après un accident qui a tué son meilleur ami et l'a laissée paraplégique, Fanny, la vingtaine, fait l'apprentissage de la vie en fauteuil, armée de son humour vachard. Mordant, drôle et plein d'acuité, un remède norvégien corsé contre le malheur et le validisme.",
+   "teaserText": "Après un accident, Fanny, paraplégique et en deuil de son meilleur ami, doit apprendre la vie en fauteuil.",
+   "kind": {
+    "code": "TV_SERIES",
+    "isCollection": true,
+    "label": "Série"
+   },
+   "duration": null,
+   "ageRating": 0,
+   "availability": null,
+   "genre": {
+    "id": 3,
+    "label": "Séries et fictions"
+   },
+   "episodeInfo": {
+    "season": 1,
+    "episode": null,
+    "absoluteEpisode": null,
+    "totalEpisodes": 6
+   },
+   "stickers": [
+    {
+     "code": "COLLECTION",
+     "label": "COLLECTION"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "ST",
+     "label": "Version originale sous-titrée"
+    },
+    {
+     "code": "VF",
+     "label": "Version française"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/RC-028374/en-roue-libre/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/gfsvWoMP3VcA3K4Gfqjrnn/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "129330-000-A",
+   "title": "Ingo Thiel - Quand les morts tuent",
+   "subtitle": null,
+   "shortDescription": "Une série de meurtres commis sur des femmes ébranle la ville de Mönchengladbach. Tandis que le commissaire Ingo Thiel mène l’enquête, le coupable continue de frapper… Une affaire saisissante inspirée de faits réels.",
+   "teaserText": "Une série de meurtres commis sur des femmes ébranle la ville de Mönchengladbach. Le commissaire Ingo Thiel mène l’enquête.",
+   "kind": {
+    "code": "SHOW",
+    "isCollection": false,
+    "label": "Programme"
+   },
+   "duration": 5285,
+   "ageRating": 12,
+   "availability": {
+    "end": "2026-12-27T04:00:00Z",
+    "label": "Disponible du 20/11/2026 au 26/12/2026",
+    "start": "2026-11-20T04:00:00Z",
+    "type": "VOD",
+    "upcomingDate": "2026-11-20T04:00:00Z",
+    "hasVideoStreams": true,
+    "remainingDays": 6
+   },
+   "genre": {
+    "id": 2,
+    "label": "Cinéma"
+   },
+   "episodeInfo": null,
+   "stickers": [
+    {
+     "code": "FULL_VIDEO",
+     "label": "Voir le programme"
+    },
+    {
+     "code": "PLAYABLE",
+     "label": "PLAYABLE"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "AD",
+     "label": "Audiodescription"
+    },
+    {
+     "code": "ST",
+     "label": "Version originale sous-titrée"
+    },
+    {
+     "code": "VF",
+     "label": "Version française"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/129330-000-A/ingo-thiel-quand-les-morts-tuent/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/NK4Xan7Qv9zxBLjZ4rWiCi/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "RC-027966",
+   "title": "Beforeigners",
+   "subtitle": null,
+   "shortDescription": "Dans un futur proche, des réfugiés qui ont franchi les frontières du temps affluent dans le monde entier. À Oslo, en enquêtant sur le meurtre d’une de ces \"passétrangères\", un policier dépressif et une jeune recrue, ex-guerrière viking, vont découvrir une vaste conspiration. Entre Nordic Noir et satire SF, l'intégrale d'une ingénieuse dystopie à suspense.",
+   "teaserText": "À Oslo, où affluent des réfugiés venus du passé, une enquête policière dévoile un vaste complot.",
+   "kind": {
+    "code": "TV_SERIES",
+    "isCollection": true,
+    "label": "Série"
+   },
+   "duration": null,
+   "ageRating": 0,
+   "availability": null,
+   "genre": {
+    "id": 3,
+    "label": "Séries et fictions"
+   },
+   "episodeInfo": {
+    "season": 2,
+    "episode": null,
+    "absoluteEpisode": null,
+    "totalEpisodes": 12
+   },
+   "stickers": [
+    {
+     "code": "COLLECTION",
+     "label": "COLLECTION"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "ST",
+     "label": "Version originale sous-titrée"
+    },
+    {
+     "code": "VF",
+     "label": "Version française"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/RC-027966/beforeigners/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/JGCaCCn39SzCfC7VkkbFXW/__SIZE__?type=TEXT"
+   }
+  },
+  {
+   "programId": "RC-028041",
+   "title": "Jossi",
+   "subtitle": null,
+   "shortDescription": "Pour décrocher un rôle, un jeune acteur russo-allemand prétend être juif. Son mensonge va prendre des proportions incontrôlables, déclenchant une avalanche de situations rocambolesques. Une comédie décapante sur le choc des cultures et l’appropriation culturelle.",
+   "teaserText": "Il est prêt à tout pour décrocher le rôle de sa vie.",
+   "kind": {
+    "code": "TV_SERIES",
+    "isCollection": true,
+    "label": "Série"
+   },
+   "duration": null,
+   "ageRating": 0,
+   "availability": null,
+   "genre": {
+    "id": 3,
+    "label": "Séries et fictions"
+   },
+   "episodeInfo": {
+    "season": null,
+    "episode": null,
+    "absoluteEpisode": null,
+    "totalEpisodes": 6
+   },
+   "stickers": [
+    {
+     "code": "COLLECTION",
+     "label": "COLLECTION"
+    }
+   ],
+   "audioVersions": [
+    {
+     "code": "AD",
+     "label": "Audiodescription"
+    },
+    {
+     "code": "ST",
+     "label": "Version originale sous-titrée"
+    },
+    {
+     "code": "VF",
+     "label": "Version française"
+    }
+   ],
+   "url": "https://www.arte.tv/fr/videos/RC-028041/jossi/",
+   "mainImage": {
+    "url": "https://api-cdn.arte.tv/img/v2/image/43L4f7r773J6zoNAg6nTc8/__SIZE__?type=TEXT"
+   }
+  }
+ ],
+ "pagination": {
+  "links": {
+   "first": "https://api.arte.tv/api/emac/v4/fr/web/zones/2b1c7f03-310c-4f7f-89fb-7a495575918e/content?authorizedCountry=FR&category=SER&page=1",
+   "last": "https://api.arte.tv/api/emac/v4/fr/web/zones/2b1c7f03-310c-4f7f-89fb-7a495575918e/content?authorizedCountry=FR&category=SER&page=9",
+   "next": "https://api.arte.tv/api/emac/v4/fr/web/zones/2b1c7f03-310c-4f7f-89fb-7a495575918e/content?authorizedCountry=FR&category=SER&page=2"
+  },
+  "page": 1,
+  "pages": 9,
+  "totalCount": 171,
+  "maxPages": 20
+ }
+}

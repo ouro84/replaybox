@@ -1,0 +1,22 @@
+{
+ "media": {
+  "id": "L_TF1",
+  "type": "live",
+  "title": "Le Noël de Monsieur Hubert",
+  "preview": "https://photos.tf1.fr/1280/720/program-card-landscape-jpg-5ad87d-c17520-0@1x.jpg",
+  "channel": "tf1",
+  "startDate": "2026-12-21T22:04:49Z",
+  "endDate": "2026-12-21T22:52:31Z",
+  "programName": "Le Noël de Monsieur Hubert",
+  "geolock": true,
+  "error_code": "PERMISSION_DENIED",
+  "error_desc": "Permission insuffisante"
+ },
+ "delivery": {
+  "code": 403,
+  "error": "Permission insuffisante",
+  "country": "FR",
+  "format": "dash",
+  "stream-id": "L_TF1_dash_nodrm_nomax"
+ }
+}

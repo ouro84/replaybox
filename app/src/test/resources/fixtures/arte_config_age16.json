@@ -1,0 +1,118 @@
+{
+ "data": {
+  "id": "115103-000-A_fr",
+  "type": "ConfigPlayer",
+  "attributes": {
+   "provider": "arte",
+   "live": false,
+   "chapters": null,
+   "rights": {
+    "begin": "2026-12-09T04:00:00+00:00",
+    "end": "2027-03-16T04:00:00+00:00"
+   },
+   "stickers": [],
+   "warnings": [
+    {
+     "code": "WARNING_AGE_RESTRICTION_16",
+     "title": "Le programme que vous vous apprêtez à regarder comporte des scènes déconseillées à un public jeune ou sensible.",
+     "message": ""
+    }
+   ],
+   "error": null,
+   "metadata": {
+    "providerId": "115103-000-A",
+    "language": "fr",
+    "title": "Ma vie de domina",
+    "subtitle": null,
+    "description": "Une domina à la retraite raconte les coulisses de son métier. Un portrait délicat signé Rosa von Praunheim, réalisateur phare du mouvement LGBTQIA+, mort en 2025. ",
+    "images": [
+     {
+      "url": "https://api-cdn.arte.tv/img/v2/image/gYD98WZvRjSsf7nKLtecZX/940x530",
+      "caption": null
+     }
+    ],
+    "duration": {
+     "seconds": 5374
+    },
+    "episodic": false
+   },
+   "streams": [
+    {
+     "url": "https://manifest-arte.akamaized.net/api/manifest/v1/Generate/16f4f56d-bdd0-46a6-a9a8-bc2e12bd6507/fr/XQ+KS+CHEV1/115103-000-A.m3u8",
+     "slot": 1,
+     "protocol": "API_HLS_NG_MA",
+     "mainQuality": {
+      "code": "XQ",
+      "label": "720p"
+     },
+     "segments": [],
+     "versions": [
+      {
+       "code": "VOA-STF",
+       "label": "Allemand - ST français",
+       "shortLabel": "VOSTF",
+       "audioLanguage": "de",
+       "subtitleLanguage": "fr",
+       "closedCaptioning": false,
+       "audioDescription": false
+      },
+      {
+       "code": "VOA",
+       "label": "Allemand",
+       "shortLabel": "VA",
+       "audioLanguage": "de",
+       "subtitleLanguage": "und",
+       "closedCaptioning": false,
+       "audioDescription": false
+      },
+      {
+       "code": "VOA-STMA",
+       "label": "Allemand (sourds et malentendants)",
+       "shortLabel": "ST mal DE",
+       "audioLanguage": "de",
+       "subtitleLanguage": "de",
+       "closedCaptioning": true,
+       "audioDescription": false
+      },
+      {
+       "code": "VAAUD",
+       "label": "Allemand (audiodescription)",
+       "shortLabel": "AD DE",
+       "audioLanguage": "de",
+       "subtitleLanguage": "und",
+       "closedCaptioning": false,
+       "audioDescription": true
+      }
+     ]
+    }
+   ],
+   "stat": {
+    "serverSideTracking": {
+     "id": "115103-000-A",
+     "slug": "ma-vie-de-domina",
+     "programType": "BROADCAST",
+     "category": "CIN",
+     "subcategory": "FLM",
+     "genre": 2,
+     "kind": "SHOW",
+     "duration": 5374,
+     "associatedCollections": [],
+     "imageFormat": "HORIZONTAL"
+    }
+   },
+   "restriction": {
+    "geoblocking": {
+     "code": "DE_FR",
+     "restrictedArea": false,
+     "inclusion": [],
+     "exclusion": []
+    },
+    "ageRestriction": "WARNING",
+    "timeSlot": {
+     "startDate": "2026-12-21T22:00:00+01:00",
+     "endDate": "2026-12-22T05:59:59+01:00"
+    }
+   }
+  }
+ }
+}

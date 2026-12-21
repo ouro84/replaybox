@@ -1,0 +1,618 @@
+{
+ "label": "Directs",
+ "type": "live",
+ "items": [
+  {
+   "id": 6766189,
+   "title": "Noël aux Caraïbes",
+   "type": "integrale",
+   "season": 10,
+   "episode": 9,
+   "broadcast_begin_date": 1797889385,
+   "broadcast_end_date": 1797894724,
+   "begin_date": 1797829200,
+   "end_date": 1801091339,
+   "duration": 5339,
+   "si_id": "33983445-c5d4-4524-b82f-25e34fc03a6a",
+   "episode_title": "S10 E9 - Noël aux Caraïbes",
+   "program": {
+    "label": "Meurtres au paradis",
+    "program_path": "france-2_meurtres-au-paradis"
+   },
+   "images": [
+    {
+     "type": "carre",
+     "urls": {
+      "w:1024": "https://medias.france.tv/HWG5Wv_RoMdH-ou6_ILipbxI0y0/1024x1024/filters:quality(85)/e/m/l/phpfd1lme.jpg"
+     }
+    },
+    {
+     "type": "vignette_16x9",
+     "urls": {
+      "w:2500": "https://medias.france.tv/JX_h6qKJjgebPTS9wQtrKT-hqBg/2500x1406/filters:quality(85)/n/u/a/phpwosaun.jpg"
+     }
+    },
+    {
+     "type": "vignette_3x4",
+     "urls": {
+      "w:1024": "https://medias.france.tv/lCf_890IHxHhK6cYsAdTe18LBfk/1024x1365/filters:quality(85)/g/e/q/phpiatqeg.jpg"
+     }
+    }
+   ],
+   "channel": {
+    "label": "France 2",
+    "type": "channel",
+    "si_id": "006194ea-117d-4bcf-94a9-153d999c59ae",
+    "channel_path": "france-2",
+    "channel_url": "france-2"
+   },
+   "partner": null
+  },
+  {
+   "id": 6758137,
+   "title": "Le crime est notre affaire",
+   "type": "unitaire",
+   "season": null,
+   "episode": null,
+   "broadcast_begin_date": 1797889847,
+   "broadcast_end_date": 1797896117,
+   "begin_date": 1797896070,
+   "end_date": 1800488580,
+   "duration": 6270,
+   "si_id": "53d4702f-d2fb-4805-8413-8112eb466195",
+   "episode_title": "Le crime est notre affaire",
+   "program": null,
+   "images": [
+    {
+     "type": "background_16x9",
+     "urls": {
+      "w:2500": "https://medias.france.tv/odmYwf-1tTCnKxxj9qCvTi8JsZI/2500x1406/filters:quality(85)/0/f/3/5f441041acb344e1895518e0a86113f0.jpg"
+     }
+    },
+    {
+     "type": "lt_16x9",
+     "urls": {
+      "w:1280": "https://medias.france.tv/lu2hjWSyHb2JOhxFpvITLrGSsmw/1920x1080/filters:quality(85)/6/a/8/82f5ae3f67264fad886b4f9b9ac5b8a6.jpg"
+     }
+    },
+    {
+     "type": "vignette_16x9",
+     "urls": {
+      "w:2500": "https://medias.france.tv/s9MDlgzfpEvknki5Z68TsDASpro/2500x1406/filters:quality(85)/3/a/b/00e2492c3eb14914b969b4bf4ee53ba3.jpg"
+     }
+    }
+   ],
+   "channel": {
+    "label": "France 3",
+    "type": "channel",
+    "si_id": "29bdf749-7082-4426-a4f3-595cc436aa0d",
+    "channel_path": "france-3",
+    "channel_url": "france-3"
+   },
+   "partner": null
+  },
+  {
+   "id": 6757999,
+   "title": "Sonya Yoncheva, un Noël à Versailles",
+   "type": "unitaire",
+   "season": null,
+   "episode": null,
+   "broadcast_begin_date": 1797889992,
+   "broadcast_end_date": 1797893755,
+   "begin_date": 1797829200,
+   "end_date": 1798498663,
+   "duration": 3763,
+   "si_id": "e5b8589c-3784-4eb7-acdf-6a41f929d8f2",
+   "episode_title": "Sonya Yoncheva, un Noël à Versailles",
+   "program": null,
+   "images": [
+    {
+     "type": "background_16x9",
+     "urls": {
+      "w:2500": "https://medias.france.tv/zdFGmjkU7RsSjJYaR6grGT-X8ps/2500x1406/filters:quality(85)/k/k/i/phpcjrikk.jpg"
+     }
+    },
+    {
+     "type": "carre",
+     "urls": {
+      "w:1024": "https://medias.france.tv/XjwM717JTjpM_2Dzkej04IMr7kA/1024x1024/filters:quality(85)/p/n/e/phpkx4enp.jpg"
+     }
+    },
+    {
+     "type": "vignette_16x9",
+     "urls": {
+      "w:2500": "https://medias.france.tv/uPwKID3wbusfKBHuWgB5FD0Z88E/2500x1406/filters:quality(85)/d/d/l/phpt2pldd.jpg"
+     }
+    }
+   ],
+   "channel": {
+    "label": "France 4",
+    "type": "channel",
+    "si_id": "9a6a7670-dde9-4264-adbc-55b89558594b",
+    "channel_path": "france-4",
+    "channel_url": "france-4"
+   },
+   "partner": null
+  },
+  {
+   "id": 3002453,
+   "title": "Le mystère des origines de Venise",
+   "type": "integrale",
+   "season": null,
+   "episode": null,
+   "broadcast_begin_date": 1797889859,
+   "broadcast_end_date": 1797892859,
+   "begin_date": 1797892800,
+   "end_date": 1800484800,
+   "duration": 3000,
+   "si_id": "401abafe-70e1-4695-b1c5-5878ae55ab39",
+   "episode_title": "Le mystère des origines de Venise",
+   "program": {
+    "label": "Science grand format",
+    "program_path": "france-5_science-grand-format"
+   },
+   "images": [
+    {
+     "type": "carre",
+     "urls": {
+      "w:1024": "https://medias.france.tv/tT_ufhM7z8q-SDQ51JfU3lXk4i0/1024x1024/filters:quality(85)/u/0/b/phpczob0u.jpg"
+     }
+    },
+    {
+     "type": "vignette_16x9",
+     "urls": {
+      "w:2500": "https://medias.france.tv/gZ8J-PKRDA4gNRHhe_BSqg78R_A/2500x1406/filters:quality(85)/3/e/s/phpzusse3.jpg"
+     }
+    },
+    {
+     "type": "vignette_3x4",
+     "urls": {
+      "w:1024": "https://medias.france.tv/f3Co8ksY2IMUPGuTF7Iy9U98m30/1024x1365/filters:quality(85)/0/f/6/phpicf6f0.jpg"
+     }
+    }
+   ],
+   "channel": {
+    "label": "France 5",
+    "type": "channel",
+    "si_id": "45007886-f3ff-4b3e-9706-1ef1014c5a60",
+    "channel_path": "france-5",
+    "channel_url": "france-5"
+   },
+   "partner": null
+  },
+  {
+   "id": 9151417,
+   "title": "Dean Martin - King of Cool",
+   "type": "unitaire",
+   "season": null,
+   "episode": null,
+   "broadcast_begin_date": 1797891300,
+   "broadcast_end_date": 1797894464,
+   "begin_date": 1797825600,
+   "end_date": 1805601600,
+   "duration": 3164,
+   "si_id": "49639583-39fa-482a-bd72-fdb66e3a2935",
+   "episode_title": "Dean Martin - King of Cool",
+   "program": null,
+   "images": [
+    {
+     "type": "background_16x9",
+     "urls": {
+      "w:2500": "https://medias.france.tv/PMGqdHaOsw3f2xFqdz9QfbZciYI/2500x1406/filters:quality(85)/5/3/9/background16x94963958339fa482abd72fdb66e3a2935.jpg"
+     }
+    },
+    {
+     "type": "carre",
+     "urls": {
+      "w:1024": "https://medias.france.tv/pC0bp1UXpphbLakI0q0i1E-Y7pc/1024x1024/filters:quality(85)/d/8/f/0b374d4cc6a442228eae9a8e8452ff8d.jpg"
+     }
+    },
+    {
+     "type": "vignette_16x9",
+     "urls": {
+      "w:2500": "https://medias.france.tv/mOIxiyBL0HdMPrLvSlo2P6Z3Y64/2500x1406/filters:quality(85)/9/a/7/ca2c6a697a55447eb4ca0cfc6a91c7a9.jpg"
+     }
+    }
+   ],
+   "channel": null,
+   "partner": {
+    "label": "Arte",
+    "type": "partner",
+    "si_id": "7e3d129e-9c17-4d49-a25e-5e913ba91e35",
+    "partner_path": "arte"
+   }
+  },
+  {
+   "id": 8644638,
+   "title": "France, le fabuleux voyage",
+   "type": "unitaire",
+   "season": null,
+   "episode": null,
+   "broadcast_begin_date": 1797886860,
+   "broadcast_end_date": 1797892320,
+   "begin_date": null,
+   "end_date": null,
+   "duration": 5460,
+   "si_id": "d1b4be22-4bbb-450c-884e-dd6bbd832394",
+   "episode_title": "France, le fabuleux voyage",
+   "program": null,
+   "images": [
+    {
+     "type": "vignette_16x9",
+     "urls": {
+      "w:2500": "https://medias.france.tv/E_akhRs85OID6EyJg2f3oj6ZdI8/2500x1406/filters:quality(85)/6/1/f/6860b5ec969745b59f4602de3807ef16.jpg"
+     }
+    }
+   ],
+   "channel": null,
+   "partner": {
+    "label": "Public Sénat",
+    "type": "partner",
+    "si_id": "733d60e7-914f-40ed-b296-0ddbc4b6d414",
+    "partner_path": "public-senat"
+   }
+  },
+  {
+   "id": 9152773,
+   "title": "Le 23h info",
+   "type": "integrale",
+   "season": null,
+   "episode": null,
+   "broadcast_begin_date": 1797890340,
+   "broadcast_end_date": 1797894060,
+   "begin_date": null,
+   "end_date": null,
+   "duration": 3720,
+   "si_id": "5ff636ad-3198-4d4c-9ae3-84f698d7b09f",
+   "episode_title": "Le 23h info",
+   "program": {
+    "label": "Le 23h info",
+    "program_path": "franceinfo_le-23h"
+   },
+   "images": [
+    {
+     "type": "vignette_16x9",
+     "urls": {
+      "w:2500": "https://medias.france.tv/V-8eOgWWtokbvh79TKe7nPcggwA/2500x1406/filters:quality(85)/6/6/5/7e0c30c3c77242e08f23de29fc4bb566.jpg"
+     }
+    }
+   ],
+   "channel": {
+    "label": "France info",
+    "type": "channel",
+    "si_id": "35be22fb-1569-43ff-857c-99bf81defa2e",
+    "channel_path": "franceinfo",
+    "channel_url": "franceinfo"
+   },
+   "partner": null
+  },
+  {
+   "id": 9145723,
+   "title": "Documentaire : à corps perdus",
+   "type": "integrale",
+   "season": null,
+   "episode": null,
+   "broadcast_begin_date": 1797890400,
+   "broadcast_end_date": 1797896340,
+   "begin_date": null,
+   "end_date": null,
+   "duration": 5940,
+   "si_id": "b52e9a20-004b-44be-acc3-82807793ab3a",
+   "episode_title": "Documentaire : à corps perdus",
+   "program": {
+    "label": "Multisports",
+    "program_path": "sport_multisports"
+   },
+   "images": [
+    {
+     "type": "carre",
+     "urls": {
+      "w:1024": "https://medias.france.tv/pbt9yJLB2d6mbG9GRYtFdqRe4bg/1024x1024/filters:quality(85)/c/d/1/21e8120c6e45421a983fa7a4422401dc.jpg"
+     }
+    },
+    {
+     "type": "vignette_16x9",
+     "urls": {
+      "w:2500": "https://medias.france.tv/JR-nlTMelRqyVKw7hs-JpQ1_hjw/2500x1406/filters:quality(85)/9/e/c/106cb80185254548926074c4ec51ece9.jpg"
+     }
+    },
+    {
+     "type": "vignette_3x4",
+     "urls": {
+      "w:1024": "https://medias.france.tv/GBAF00rXPnBGxn_HdroKApNzdjU/1024x1365/filters:quality(85)/e/5/f/eacc39c1cd344027b840bbb71cba6f5e.jpg"
+     }
+    }
+   ],
+   "channel": {
+    "label": "Sport",
+    "type": "channel",
+    "si_id": "33a20612-120a-4e60-bd96-225146e4cf0c",
+    "channel_path": "sport",
+    "channel_url": "sport"
+   },
+   "partner": null
+  },
+  {
+   "id": 7770921,
+   "title": "L'humour à la française",
+   "type": "unitaire",
+   "season": null,
+   "episode": null,
+   "broadcast_begin_date": 1797889888,
+   "broadcast_end_date": 1797896206,
+   "begin_date": null,
+   "end_date": null,
+   "duration": 6318,
+   "si_id": "fe4eb4b1-facc-5e02-a5fc-21bcdc671242",
+   "episode_title": "L'humour à la française",
+   "program": null,
+   "images": [
+    {
+     "type": "background_16x9",
+     "urls": {
+      "w:2500": "https://medias.france.tv/X2nM17faqjiQphxZkDRCXPIUj1E/2500x1406/filters:quality(85)/6/p/q/phpaqkqp6.jpg"
+     }
+    },
+    {
+     "type": "lt_16x9",
+     "urls": {
+      "w:1280": "https://medias.france.tv/pbnT3BxyxvvnVKKchh0RKbL5eZw/1920x1080/filters:quality(85)/0/a/u/php8imua0.jpg"
+     }
+    },
+    {
+     "type": "vignette_16x9",
+     "urls": {
+      "w:2500": "https://medias.france.tv/oKlgefpvUGixzENGXukczn_4HI0/2500x1406/filters:quality(85)/d/n/c/php92ucnd.jpg"
+     }
+    }
+   ],
+   "channel": {
+    "label": "Docs",
+    "type": "channel",
+    "si_id": "1e4bd223-8b32-42a0-bc24-12edb323eec7",
+    "channel_path": "documentaire",
+    "channel_url": "documentaire"
+   },
+   "partner": null
+  },
+  {
+   "id": 6772006,
+   "title": "Meurtres au Puy-en-Velay",
+   "type": "integrale",
+   "season": 11,
+   "episode": 8,
+   "broadcast_begin_date": 1797888768,
+   "broadcast_end_date": 1797894099,
+   "begin_date": null,
+   "end_date": null,
+   "duration": 5331,
+   "si_id": "1a3a9015-d478-56e9-9492-71b27bbeeffd",
+   "episode_title": "S11 E8 - Meurtres au Puy-en-Velay",
+   "program": {
+    "label": "Meurtres à...",
+    "program_path": "france-3_meurtres-a"
+   },
+   "images": [
+    {
+     "type": "carre",
+     "urls": {
+      "w:1024": "https://medias.france.tv/ENswr74HrtgQIoWmm8IKPRikQCc/1024x1024/filters:quality(85)/t/a/d/phpshrdat.jpg"
+     }
+    },
+    {
+     "type": "vignette_16x9",
+     "urls": {
+      "w:2500": "https://medias.france.tv/fFFPpxsjRfLc_YEE0qZ-GlpFzL4/2500x1406/filters:quality(85)/z/q/p/phpoqgpqz.jpg"
+     }
+    },
+    {
+     "type": "vignette_3x4",
+     "urls": {
+      "w:1024": "https://medias.france.tv/C73OOPhUTXUWdVYTJ9dvIgD-Ncw/1024x1365/filters:quality(85)/3/s/i/phpjwmis3.jpg"
+     }
+    }
+   ],
+   "channel": {
+    "label": "Séries",
+    "type": "channel",
+    "si_id": "61c8c8fd-2454-4fee-80cb-38419e78eea2",
+    "channel_path": "serie",
+    "channel_url": "serie"
+   },
+   "partner": null
+  },
+  {
+   "id": 9227629,
+   "title": "Son fils était épuisé malgré 10 heures de sommeil : le diagnostic - La maison des Maternelles",
+   "type": "unitaire",
+   "season": null,
+   "episode": null,
+   "broadcast_begin_date": 1797889021,
+   "broadcast_end_date": 1797892599,
+   "begin_date": null,
+   "end_date": null,
+   "duration": 3578,
+   "si_id": "59212eb2-7b05-5f90-9f9a-c88fe189be57",
+   "episode_title": "Son fils était épuisé malgré 10 heures de sommeil : le diagnostic - La maison des Maternelles",
+   "program": null,
+   "images": [
+    {
+     "type": "vignette_16x9",
+     "urls": {
+      "w:2500": "https://medias.france.tv/sOwLryMRTMrUqZWO6Ywco034dEs/2500x1406/filters:quality(85)/c/a/3/9019c92bfd3d4602b01f80b8c72603ac.jpg"
+     }
+    }
+   ],
+   "channel": {
+    "label": "La chaîne des Maternelles",
+    "type": "channel",
+    "si_id": "b1f511a3-232a-48fb-acd0-09407646de2f",
+    "channel_path": "la-chaine-des-maternelles",
+    "channel_url": "la-chaine-des-maternelles"
+   },
+   "partner": null
+  },
+  {
+   "id": 9241684,
+   "title": "Présidentielle : le Haut-commissaire au Plan Clément Beaune démissionnera en cas d'élection de Marine Le Pen",
+   "type": "integrale",
+   "season": null,
+   "episode": null,
+   "broadcast_begin_date": 1797891121,
+   "broadcast_end_date": 1797892056,
+   "begin_date": null,
+   "end_date": null,
+   "duration": 935,
+   "si_id": "c8221680-0354-5faf-b49c-c7020d67aecc",
+   "episode_title": "Présidentielle : le Haut-commissaire au Plan Clément Beaune démissionnera en cas d'élection de Marine Le Pen",
+   "program": {
+    "label": "L'Invité de 8h20 : le grand entretien",
+    "program_path": "radio-france_l-invite-de-8h20-le-grand-entretien"
+   },
+   "images": [
+    {
+     "type": "vignette_16x9",
+     "urls": {
+      "w:2500": "https://medias.france.tv/4RO5LQMmlUIvMuIcq2IE-C2GWa8/2500x1406/filters:quality(85)/5/8/1/02ee22b88801461ea374824583cb8185.jpg"
+     }
+    }
+   ],
+   "channel": null,
+   "partner": {
+    "label": "Radio France",
+    "type": "partner",
+    "si_id": "29182b03-6ac2-4a55-b9dd-b8bde470ac87",
+    "partner_path": "radio-france"
+   }
+  },
+  {
+   "id": 9152992,
+   "title": "Nous maigrirons ensemble",
+   "type": "unitaire",
+   "season": null,
+   "episode": null,
+   "broadcast_begin_date": 1797890880,
+   "broadcast_end_date": 1797896760,
+   "begin_date": null,
+   "end_date": null,
+   "duration": 5880,
+   "si_id": "02efefe0-f45b-4ac4-8e12-61308e1c23db",
+   "episode_title": "Nous maigrirons ensemble",
+   "program": null,
+   "images": [
+    {
+     "type": "vignette_16x9",
+     "urls": {
+      "w:2500": "https://medias.france.tv/5UojES5GCQjyIPyXOD2CQe4bmBo/2500x1406/filters:quality(85)/f/3/5/38c466b2d3c8493384ba4b01aaa5853f.jpg"
+     }
+    }
+   ],
+   "channel": null,
+   "partner": {
+    "label": "TV5MONDE",
+    "type": "partner",
+    "si_id": "c2b61cd9-4923-44e9-820b-b7365734d507",
+    "partner_path": "tv5-monde"
+   }
+  },
+  {
+   "id": 9171757,
+   "title": "Émission du lundi 21 décembre 2026",
+   "type": "integrale",
+   "season": null,
+   "episode": null,
+   "broadcast_begin_date": 1797891000,
+   "broadcast_end_date": 1797892200,
+   "begin_date": null,
+   "end_date": null,
+   "duration": 1200,
+   "si_id": "c220cb4c-7f42-4fcc-bb92-d13ba8b6da1b",
+   "episode_title": "Émission du lundi 21 décembre 2026",
+   "program": {
+    "label": "Billet retour",
+    "program_path": "france-24_billet-retour"
+   },
+   "images": [
+    {
+     "type": "vignette_16x9",
+     "urls": {
+      "w:2500": "https://medias.france.tv/qxOho3G16FdC3-_5-dnnQ2rpNVY/2500x1406/filters:quality(85)/b/e/9/c070b116febd4d25914dfd57751dd9eb.jpg"
+     }
+    }
+   ],
+   "channel": null,
+   "partner": {
+    "label": "France 24",
+    "type": "partner",
+    "si_id": "da9e13f0-42f3-4618-9954-9f5b63e0fe1f",
+    "partner_path": "france-24"
+   }
+  },
+  {
+   "id": 8033028,
+   "title": "Maigret",
+   "type": "integrale",
+   "season": null,
+   "episode": null,
+   "broadcast_begin_date": 1797891602,
+   "broadcast_end_date": 1797897602,
+   "begin_date": null,
+   "end_date": null,
+   "duration": 6000,
+   "si_id": "aaeca705-1f95-5e63-a1a8-dfce1989eb23",
+   "episode_title": "Maigret",
+   "program": {
+    "label": "Les enquêtes du commissaire Maigret",
+    "program_path": "ina_les-enquetes-du-commissaire-maigret"
+   },
+   "images": [
+    {
+     "type": "vignette_16x9",
+     "urls": {
+      "w:2500": "https://medias.france.tv/OSWb7rqSN8aQHy8DUr_D-TRXF7o/2500x1406/filters:quality(85)/1/6/3/9271159f8a8f49fdbdb7859c042d1361.jpg"
+     }
+    }
+   ],
+   "channel": null,
+   "partner": {
+    "label": "INA",
+    "type": "partner",
+    "si_id": "ce51459d-2ada-484d-98e2-c8b24e95912d",
+    "partner_path": "ina"
+   }
+  },
+  {
+   "id": 9172438,
+   "title": "Émission du lundi 21 décembre 2026",
+   "type": "integrale",
+   "season": null,
+   "episode": null,
+   "broadcast_begin_date": 1797890400,
+   "broadcast_end_date": 1797892200,
+   "begin_date": null,
+   "end_date": null,
+   "duration": 1800,
+   "si_id": "f13497e6-da64-411b-b344-67f8c3e5f1c9",
+   "episode_title": "Émission du lundi 21 décembre 2026",
+   "program": {
+    "label": "De l'autre côté du miroir",
+    "program_path": "mieux_de-l-autre-cote-du-miroir"
+   },
+   "images": [
+    {
+     "type": "vignette_16x9",
+     "urls": {
+      "w:2500": "https://medias.france.tv/B2O95EZEh3dXlDopEIt_ty-hx1w/2500x1406/filters:quality(85)/2/e/9/6489b4b03f224d529a4c5b40438599e2.jpg"
+     }
+    }
+   ],
+   "channel": null,
+   "partner": {
+    "label": "Mieux",
+    "type": "partner",
+    "si_id": "c7471f59-f1c4-4a73-9184-8ef2ce96d6d8",
+    "partner_path": "mieux"
+   }
+  }
+ ]
+}

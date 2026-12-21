@@ -1,0 +1,319 @@
+{
+ "M6": [
+  {
+   "id": 46132388,
+   "title": "Parc Astérix : les secrets d'un succès français",
+   "subtitle": "Parc Astérix : les secrets d'un succès français",
+   "diffusion_start_date": "2026-12-21 23:35:00",
+   "diffusion_end_date": "2026-12-22 01:20:00",
+   "type": "vi",
+   "display_image": {
+    "external_key": "4246506",
+    "role": "vignette"
+   },
+   "service_display": {
+    "code": "m6replay",
+    "title": "M6"
+   },
+   "program": {
+    "id": 25700,
+    "title": "Parc Astérix : les secrets d'un succès français"
+   },
+   "live": {
+    "assets": [
+     {
+      "type": "delta_hlsfp_h264",
+      "video_quality": "sd",
+      "video_protection": "software",
+      "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-m6/cmaf_fp00/hls-short-hd720.m3u8"
+     },
+     {
+      "type": "delta_dashcenc_h264",
+      "video_quality": "sd",
+      "video_protection": "software",
+      "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-m6/cmaf_cenc00/dash-short-hd720.mpd"
+     },
+     {
+      "type": "delta_hlsfp_h264",
+      "video_quality": "hd",
+      "video_protection": "software",
+      "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-m6/cmaf_fp00/hls-short-hd.m3u8"
+     },
+     {
+      "type": "delta_dashcenc_h264",
+      "video_quality": "hd",
+      "video_protection": "software",
+      "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-m6/cmaf_cenc00/dash-short-hd.mpd"
+     },
+     {
+      "type": "noyo_dashcenc_h264",
+      "video_quality": "sd",
+      "video_protection": "software",
+      "full_physical_path": "https://csm-e-m6-eb.tls1.yospace.com/csm/extlive/m6frprd01,6play-max-m6-dash.mpd"
+     },
+     {
+      "type": "noyo_dashcenc_h264",
+      "video_quality": "hd",
+      "video_protection": "software",
+      "full_physical_path": "https://csm-e-m6-eb.tls1.yospace.com/csm/extlive/m6frprd01,6play-max-m6-dash.mpd"
+     },
+     {
+      "type": "noyo_hlsfp_h264",
+      "video_quality": "sd",
+      "video_protection": "software",
+      "full_physical_path": "https://csm-e-m6-eb.tls1.yospace.com/csm/extlive/m6frprd01,6play-max-m6-hls.m3u8"
+     },
+     {
+      "type": "noyo_hlsfp_h264",
+      "video_quality": "hd",
+      "video_protection": "software",
+      "full_physical_path": "https://csm-e-m6-eb.tls1.yospace.com/csm/extlive/m6frprd01,6play-max-m6-hls.m3u8"
+     }
+    ],
+    "channel": {
+     "code_url": "m6",
+     "live_type": "on"
+    }
+   }
+  }
+ ],
+ "W9": [
+  {
+   "id": 46132318,
+   "title": "Florence Foresti & friends",
+   "subtitle": "Florence Foresti & friends",
+   "diffusion_start_date": "2026-12-21 21:25:00",
+   "diffusion_end_date": "2026-12-21 23:50:00",
+   "type": "vi",
+   "display_image": {
+    "external_key": "4249977",
+    "role": "vignette"
+   },
+   "service_display": {
+    "code": "w9replay",
+    "title": "W9"
+   },
+   "program": {
+    "id": 880,
+    "title": "Florence Foresti & friends"
+   },
+   "live": {
+    "assets": [
+     {
+      "type": "delta_hlsfp_h264",
+      "video_quality": "sd",
+      "video_protection": "software",
+      "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-w9/cmaf_fp00/hls-short-hd720.m3u8"
+     },
+     {
+      "type": "delta_dashcenc_h264",
+      "video_quality": "sd",
+      "video_protection": "software",
+      "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-w9/cmaf_cenc00/dash-short-hd720.mpd"
+     },
+     {
+      "type": "delta_dashcenc_h264",
+      "video_quality": "hd",
+      "video_protection": "software",
+      "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-w9/cmaf_cenc00/dash-short-hd.mpd"
+     },
+     {
+      "type": "delta_hlsfp_h264",
+      "video_quality": "hd",
+      "video_protection": "software",
+      "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-w9/cmaf_fp00/hls-short-hd.m3u8"
+     },
+     {
+      "type": "noyo_space_dashcenc_h264",
+      "video_quality": "hd",
+      "video_protection": "software",
+      "full_physical_path": "https://csm-e-m6-eb.tls1.yospace.com/csm/extlive/m6frprd01,6play-max-w9-dash.mpd"
+     },
+     {
+      "type": "noyo_space_dashcenc_h264",
+      "video_quality": "sd",
+      "video_protection": "software",
+      "full_physical_path": "https://csm-e-m6-eb.tls1.yospace.com/csm/extlive/m6frprd01,6play-max-w9-dash.mpd"
+     },
+     {
+      "type": "noyo_space_hlsfp_h264",
+      "video_quality": "sd",
+      "video_protection": "software",
+      "full_physical_path": "https://csm-e-m6-eb.tls1.yospace.com/csm/extlive/m6frprd01,6play-max-w9-hls.m3u8"
+     },
+     {
+      "type": "noyo_space_hlsfp_h264",
+      "video_quality": "hd",
+      "video_protection": "software",
+      "full_physical_path": "https://csm-e-m6-eb.tls1.yospace.com/csm/extlive/m6frprd01,6play-max-w9-hls.m3u8"
+     }
+    ],
+    "channel": {
+     "code_url": "w9",
+     "live_type": "on"
+    }
+   }
+  }
+ ],
+ "6T": [
+  {
+   "id": 46132516,
+   "title": "Kaamelott",
+   "subtitle": "Kaamelott",
+   "diffusion_start_date": "2026-12-21 21:10:00",
+   "diffusion_end_date": "2026-12-22 02:00:00",
+   "type": null,
+   "display_image": {
+    "external_key": "4754257",
+    "role": "vignette"
+   },
+   "service_display": {
+    "code": "6terreplay",
+    "title": "6ter"
+   },
+   "program": {
+    "id": 888,
+    "title": "Kaamelott"
+   },
+   "live": {
+    "assets": [
+     {
+      "type": "delta_hlsfp_h264",
+      "video_quality": "sd",
+      "video_protection": "software",
+      "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-6ter/cmaf_fp00/hls-short-hd720.m3u8"
+     },
+     {
+      "type": "delta_dashcenc_h264",
+      "video_quality": "sd",
+      "video_protection": "software",
+      "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-6ter/cmaf_cenc00/dash-short-hd720.mpd"
+     },
+     {
+      "type": "delta_hlsfp_h264",
+      "video_quality": "hd",
+      "video_protection": "software",
+      "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-6ter/cmaf_fp00/hls-short-hd.m3u8"
+     },
+     {
+      "type": "delta_dashcenc_h264",
+      "video_quality": "hd",
+      "video_protection": "software",
+      "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-6ter/cmaf_cenc00/dash-short-hd.mpd"
+     },
+     {
+      "type": "noyo_space_dashcenc_h264",
+      "video_quality": "sd",
+      "video_protection": "software",
+      "full_physical_path": "https://csm-e-m6-eb.tls1.yospace.com/csm/extlive/m6frprd01,6play-max-6ter-dash.mpd"
+     },
+     {
+      "type": "noyo_space_hlsfp_h264",
+      "video_quality": "sd",
+      "video_protection": "software",
+      "full_physical_path": "https://csm-e-m6-eb.tls1.yospace.com/csm/extlive/m6frprd01,6play-max-6ter-hls.m3u8"
+     },
+     {
+      "type": "noyo_space_hlsfp_h264",
+      "video_quality": "hd",
+      "video_protection": "software",
+      "full_physical_path": "https://csm-e-m6-eb.tls1.yospace.com/csm/extlive/m6frprd01,6play-max-6ter-hls.m3u8"
+     },
+     {
+      "type": "noyo_space_dashcenc_h264",
+      "video_quality": "hd",
+      "video_protection": "software",
+      "full_physical_path": "https://csm-e-m6-eb.tls1.yospace.com/csm/extlive/m6frprd01,6play-max-6ter-dash.mpd"
+     }
+    ],
+    "channel": {
+     "code_url": "6ter",
+     "live_type": "on"
+    }
+   }
+  }
+ ],
+ "gulli": [
+  {
+   "id": 46127512,
+   "title": "L'apprenti Père Noël",
+   "subtitle": "L'apprenti Père Noël",
+   "diffusion_start_date": "2026-12-21 22:45:00",
+   "diffusion_end_date": "2026-12-22 00:10:00",
+   "type": "vi",
+   "display_image": {
+    "external_key": "5068372",
+    "role": "vignette"
+   },
+   "service_display": {
+    "code": "gulli",
+    "title": "Gulli"
+   },
+   "program": {
+    "id": 28714,
+    "title": "L'apprenti Père Noël"
+   },
+   "live": {
+    "assets": [
+     {
+      "type": "delta_dashcenc_h264",
+      "video_quality": "hd",
+      "video_protection": "software",
+      "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-gulli/cmaf_cenc00/dash-short-hd.mpd"
+     },
+     {
+      "type": "delta_hlsfp_h264",
+      "video_quality": "sd",
+      "video_protection": "software",
+      "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-gulli/cmaf_fp00/hls-short-hd720.m3u8"
+     },
+     {
+      "type": "delta_dashcenc_h264",
+      "video_quality": "sd",
+      "video_protection": "software",
+      "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-gulli/cmaf_cenc00/dash-short-hd720.mpd"
+     },
+     {
+      "type": "delta_hlsfp_h264",
+      "video_quality": "hd",
+      "video_protection": "software",
+      "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-gulli/cmaf_fp00/hls-short-hd.m3u8"
+     }
+    ],
+    "channel": {
+     "code_url": "gulli",
+     "live_type": "on"
+    }
+   }
+  }
+ ],
+ "PP": [
+  {
+   "id": 46132370,
+   "title": "Un pont trop loin",
+   "subtitle": "Un pont trop loin",
+   "diffusion_start_date": "2026-12-21 21:00:00",
+   "diffusion_end_date": "2026-12-22 00:00:00",
+   "type": "vi",
+   "display_image": {
+    "external_key": "5068054",
+    "role": "vignette"
+   },
+   "service_display": {
+    "code": "parispremierereplay",
+    "title": "Paris Première"
+   },
+   "program": {
+    "id": 21638,
+    "title": "Un pont trop loin"
+   },
+   "live": {
+    "assets": [],
+    "channel": {
+     "code_url": "pp",
+     "live_type": "on"
+    }
+   }
+  }
+ ]
+}
