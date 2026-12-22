@@ -1,11 +1,12 @@
 // Builds the public health-check status file (SPEC §CI) from the per-Provider
-// results written by the nightly probes in app/build/healthcheck/<provider>.json.
+// results written by the nightly probes in app/build/healthcheck/<provider>.json,
+// and from the per-Chaîne ones of the Direct in live-<channel>.json.
 // The workflow force-pushes it as healthcheck.json on the orphan `status` branch;
 // the app reads it from raw.githubusercontent.com.
 //
 // CLI:   node .github/scripts/healthcheck-status.js <results-dir> <out-file>
 //        env RUN_URL = the Actions run URL
-// Tests: node --test .github/scripts/healthcheck-status.test.js
+// Tests: node --test .github/scripts/healthcheck-status.test.js .github/scripts/healthcheck-live.test.js
 
 const fs = require('fs');
 const path = require('path');
@@ -58,18 +59,43 @@ function buildStatus({ results, generatedAt, runUrl, known = KNOWN_PROVIDERS }) 
 }
 
 /**
+ * The `live` array: one line per Chaîne probed in Direct, read by the app to hide the ones that are
+ * down (1.1.2 ignores it). A Chaîne without a result is left out, never KO: a build that broke says
+ * nothing about it, and the app hides nothing without a result.
+ */
+function buildLive(results, generatedAt) {
+  return results.map(r => ({
+    channel: r.channel,
+    group: r.group ?? null,
+    label: r.label ?? r.channel,
+    ok: r.ok === true,
+    step: r.ok === true ? null : (r.step ?? null),
+    error: r.ok === true ? null : (r.error ?? null),
+    checkedAt: r.checkedAt ?? generatedAt,
+  }));
+}
+
+/**
  * Reads every <provider>.json of [dir]; a missing dir means no result. An
  * unreadable file is skipped, so its Provider falls back to KO at `build`.
  */
 function readResults(dir) {
+  return readFiles(dir).filter(r => typeof r?.provider === 'string');
+}
+
+/** Same for the live-<channel>.json files, which name a `channel` instead of a `provider`. */
+function readLive(dir) {
+  return readFiles(dir).filter(r => typeof r?.channel === 'string' && r.provider === undefined);
+}
+
+function readFiles(dir) {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir)
     .filter(f => f.endsWith('.json'))
     .sort()
     .flatMap(f => {
       try {
-        const r = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
-        return typeof r?.provider === 'string' ? [r] : [];
+        return [JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))];
       } catch (e) {
         console.warn(`skipping ${f}: ${e.message}`);
         return [];
@@ -77,7 +103,7 @@ function readResults(dir) {
     });
 }
 
-module.exports = { KNOWN_PROVIDERS, buildStatus, readResults, isoSeconds };
+module.exports = { KNOWN_PROVIDERS, buildStatus, buildLive, readResults, readLive, isoSeconds };
 
 if (require.main === module) {
   const [dir, out] = process.argv.slice(2);
@@ -85,11 +111,13 @@ if (require.main === module) {
     console.error('usage: healthcheck-status.js <results-dir> <out-file>');
     process.exit(2);
   }
+  const generatedAt = isoSeconds(new Date());
   const status = buildStatus({
     results: readResults(dir),
-    generatedAt: isoSeconds(new Date()),
+    generatedAt,
     runUrl: process.env.RUN_URL ?? null,
   });
+  status.live = buildLive(readLive(dir), generatedAt);
   fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
   fs.writeFileSync(out, JSON.stringify(status, null, 2) + '\n');
   console.log(JSON.stringify(status, null, 2));

@@ -1,6 +1,8 @@
 # Nightly health-check (SPEC §CI, ADR 0002): one Épisode per Provider pushed
 # through the real Provider chain up to its Flux. The only real-network test of
 # the project. On failure, opens (or updates) the « health-check KO » issue.
+# The Chaînes in Direct are probed one by one too: a KO names the Chaîne, in the
+# issue and in the `live` array of healthcheck.json, never its Provider.
 # Every run also force-pushes healthcheck.json to the orphan `status` branch,
 # read by the app (SPEC §CI).
 name: health-check
@@ -68,7 +70,7 @@ jobs:
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const day = new Date().toISOString().slice(0, 10);
             const cell = s => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
-            const table = '| Provider | Statut | Étape | Détail |\n|---|---|---|---|\n' + results
+            const table = '| Sonde | Statut | Étape | Détail |\n|---|---|---|---|\n' + results
               .map(r => `| ${cell(r.label)} | ${r.ok ? 'OK' : '**KO**'} | ${r.ok ? '' : '`' + cell(r.step) + '`'} | ${cell(r.ok ? r.detail : r.error)} |`)
               .join('\n');
 
@@ -91,13 +93,13 @@ jobs:
                 core.notice(`Updated issue #${existing.number}`);
               } else {
                 const created = await github.rest.issues.create({ ...context.repo, title: TITLE, labels: ['ci', 'alerte'],
-                  body: `Le health-check nocturne (chaîne Provider complète jusqu'au Flux) a échoué. ` +
+                  body: `Le health-check nocturne (chaîne Provider complète jusqu'au Flux, et Chaînes en Direct) a échoué. ` +
                         `Cette issue est commentée à chaque nuit KO et se ferme seule au premier run OK.\n\n${report}` });
                 core.notice(`Opened issue #${created.data.number}`);
               }
             } else if (existing) {
               await github.rest.issues.createComment({ ...context.repo, issue_number: existing.number,
-                body: `### ${day} — rétabli, tous les Providers sont OK\n\n${table}\n\nRun : ${runUrl}` });
+                body: `### ${day} — rétabli, tous les Providers et le Direct sont OK\n\n${table}\n\nRun : ${runUrl}` });
               await github.rest.issues.update({ ...context.repo, issue_number: existing.number,
                 state: 'closed', state_reason: 'completed' });
               core.notice(`Closed issue #${existing.number}`);
