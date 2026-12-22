@@ -37,7 +37,7 @@ class Tf1LiveSource(
     private val http: Tf1Http,
     private val clock: ServerClock,
     private val token: suspend (forceRefresh: Boolean) -> String? = { null },
-    private val channels: () -> List<Tf1LiveChannel> = { Tf1Live.channels(signedIn = false) },
+    private val channels: suspend () -> List<Tf1LiveChannel> = { Tf1Live.channels(signedIn = false) },
 ) : LiveSource {
 
     override suspend fun liveChannels(): List<LiveChannel> =

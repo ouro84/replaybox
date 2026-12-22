@@ -53,7 +53,6 @@ import com.replaybox.app.ReplayboxApplication
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
-import com.replaybox.provider.tf1.StreamResolutionException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -428,7 +427,7 @@ fun LivePlayerScreen(
                 PlayerErrorPanel(
                     title = channel.name,
                     message = listOf(
-                        stringResource(unavailable.message),
+                        LiveErrors.text(context, unavailable.channel, unavailable.cause) { ProviderGroups.byId(it)?.account?.hasCredentials() == true },
                         stringResource(if (mobile) R.string.live_error_zap_touch else R.string.live_error_zap),
                     ).joinToString(" "),
                     focusKey = unavailable,
@@ -576,15 +575,6 @@ private fun LiveTouchLayer(
     )
     SeekFlash(flash, Modifier.fillMaxSize())
 }
-
-private val LiveFlux.Unavailable.message: Int
-    get() = when {
-        cause == null -> R.string.player_error_playback
-        cause is StreamResolutionException && cause.geoBlocked -> R.string.player_error_geoblocked
-        cause is StreamResolutionException && cause.accountOrDrmRequired ->
-            if (ReplayboxApplication.tf1Auth.hasCredentials()) R.string.live_error_tf1_content else R.string.live_error_tf1_account
-        else -> R.string.live_error_resolve
-    }
 
 /** The banner and the controls leave after this long without a key while the video plays. */
 private const val OVERLAY_MS = 5_000L

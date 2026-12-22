@@ -152,6 +152,7 @@ internal fun accountErrorText(context: Context, providerName: String, error: Thr
         AccountFailure.ACCOUNT_LOCKED -> context.getString(R.string.account_error_locked, providerName)
         AccountFailure.REJECTED -> context.getString(R.string.account_error_rejected, providerName, error.code ?: "?")
         AccountFailure.NOT_SIGNED_IN -> context.getString(R.string.account_error_not_signed_in, providerName)
+        AccountFailure.NOT_ALLOWED -> context.getString(R.string.live_error_account_content, providerName)
         AccountFailure.SERVICE -> context.getString(R.string.account_error_service, providerName)
     }
     is IOException -> context.getString(R.string.account_error_network)

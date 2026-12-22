@@ -11,6 +11,7 @@ import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.tf1.StreamResolutionException
 import com.replaybox.provider.tf1.Tf1Parsers
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 /** A Chaîne of M6+'s Direct: [code] is the middleware's, case-sensitive. */
@@ -26,7 +27,7 @@ data class M6LiveChannel(val id: LiveChannelId, val name: String, val number: In
 class M6LiveSource(
     override val groupId: String,
     private val http: M6Http,
-    private val signedIn: () -> Boolean,
+    private val signedIn: suspend () -> Boolean,
     private val upfrontToken: suspend (contentId: String) -> String,
 ) : LiveSource {
 
@@ -70,7 +71,8 @@ object M6Live {
 
     /** The Chaînes that have a Flux this app can play, with what is on air. */
     internal fun channels(body: String): List<LiveChannel> {
-        val items = CHANNELS.mapNotNull { channel -> item(body, channel)?.let { channel to it } }
+        val root = json.parseToJsonElement(body)
+        val items = CHANNELS.mapNotNull { channel -> item(root, channel)?.let { channel to it } }
         if (items.isEmpty()) throw M6HttpException(200, "live response has no known Chaîne")
         return items.filter { (_, item) -> manifestUrl(item) != null }.map { (channel, item) ->
             LiveChannel(channel.id, channel.name, channel.number, logo(item), programme(item))
@@ -79,13 +81,13 @@ object M6Live {
 
     /** The manifest of [channel], `hd` first. Its URL is not signed: the CDN signs on redirect. */
     internal fun manifest(body: String, channel: M6LiveChannel): String =
-        item(body, channel)?.let(::manifestUrl) ?: throw StreamResolutionException(
+        item(json.parseToJsonElement(body), channel)?.let(::manifestUrl) ?: throw StreamResolutionException(
             Tf1Parsers.Delivery.Failure(null, null, "No live DASH asset for ${channel.name}", false, false),
         )
 
     /** `{"M6": [{…}], "W9": [{…}]}`: one item per Chaîne, the programme on air with its Flux. */
-    private fun item(body: String, channel: M6LiveChannel): JsonObject? =
-        M6Parsers.objects(M6Parsers.get(json.parseToJsonElement(body), channel.code)).firstOrNull()
+    private fun item(root: JsonElement, channel: M6LiveChannel): JsonObject? =
+        M6Parsers.objects(M6Parsers.get(root, channel.code)).firstOrNull()
 
     private fun manifestUrl(item: JsonObject): String? {
         val assets = M6Parsers.objects(M6Parsers.get(item, "live", "assets"))

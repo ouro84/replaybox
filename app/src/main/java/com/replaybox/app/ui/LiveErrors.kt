@@ -1,0 +1,38 @@
+package com.replaybox.app.ui
+
+import android.content.Context
+import com.replaybox.R
+import com.replaybox.core.account.AccountException
+import com.replaybox.core.account.AccountFailure
+import com.replaybox.core.model.LiveChannelId
+import com.replaybox.provider.m6.M6Live
+import com.replaybox.provider.tf1.StreamResolutionException
+
+/** Why « Flux indisponible » in Direct, in French. An account explains itself, as in replay. */
+internal object LiveErrors {
+
+    /** [signedIn]: whether the broadcaster of [channel] has an account on this device. */
+    fun text(context: Context, channel: LiveChannelId, cause: Exception?, signedIn: (groupId: String) -> Boolean): String {
+        val groupId = accountGroup(channel)
+        val provider = if (groupId == ProviderGroups.M6) "M6+" else "TF1+"
+        return when {
+            // It resolved, then failed while playing.
+            cause == null -> context.getString(R.string.player_error_playback)
+            cause is AccountException -> when (cause.failure) {
+                AccountFailure.NOT_SIGNED_IN -> context.getString(R.string.live_error_account_needed, provider)
+                AccountFailure.INVALID_CREDENTIALS -> context.getString(R.string.live_error_account_invalid, provider)
+                else -> accountErrorText(context, provider, cause)
+            }
+            cause is StreamResolutionException && cause.geoBlocked -> context.getString(R.string.player_error_geoblocked)
+            cause is StreamResolutionException && cause.accountOrDrmRequired -> context.getString(
+                if (signedIn(groupId)) R.string.live_error_account_content else R.string.live_error_account_needed,
+                provider,
+            )
+            else -> context.getString(R.string.live_error_resolve)
+        }
+    }
+
+    /** The account behind a Chaîne: only TF1+ and M6+ have one. */
+    private fun accountGroup(channel: LiveChannelId): String =
+        if (channel in M6Live.ACCOUNT_IDS) ProviderGroups.M6 else ProviderGroups.TF1
+}

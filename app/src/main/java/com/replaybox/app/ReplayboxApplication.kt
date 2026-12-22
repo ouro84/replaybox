@@ -39,6 +39,7 @@ import com.replaybox.app.handoff.M6DeviceIdStore
 import com.replaybox.app.handoff.SharedPrefsHandoffDeviceStore
 import com.replaybox.app.handoff.SharedPrefsHandoffFlags
 import com.replaybox.core.account.CredentialStore
+import com.replaybox.core.account.ProviderAccount
 import com.replaybox.core.account.StoredCredentials
 import com.replaybox.core.handoff.HandoffExport
 import com.replaybox.core.handoff.HandoffGate
@@ -49,12 +50,14 @@ import kotlinx.coroutines.async
 import com.replaybox.core.google.DriveAppDataClient
 import com.replaybox.core.google.EncryptedGoogleTokenStore
 import com.replaybox.core.google.GoogleAccount
+import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.google.PlayServicesAccountPicker
 import com.replaybox.core.data.CatalogDao
 import com.replaybox.core.health.CiHealthSource
 import com.replaybox.core.health.LocalHealthStore
 import com.replaybox.core.health.SharedPrefsLocalHealthStore
 import com.replaybox.core.data.CatalogStore
+import com.replaybox.core.data.LiveAccount
 import com.replaybox.core.data.LiveCatalog
 import com.replaybox.core.data.ProgressRecorder
 import com.replaybox.core.data.ReplayboxDatabase
@@ -475,6 +478,10 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
                 elapsed = SystemClock::elapsedRealtime,
             )
         }
+
+        /** [account] for Paramètres: [liveCatalog] gains and loses [channels] with it. */
+        fun liveAccount(account: ProviderAccount, channels: Set<LiveChannelId>): ProviderAccount =
+            LiveAccount(account, channels, { liveCatalog }, appScope)
 
         private val profileDao: ProfileDao by lazy { RoomProfileDao(database, database.rawDao()) }
 

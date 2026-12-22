@@ -1,6 +1,8 @@
 package com.replaybox.provider.api
 
 import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.account.AccountException
+import com.replaybox.core.account.AccountFailure
 import com.replaybox.core.data.blocking
 import com.replaybox.core.health.InMemoryLocalHealthStore
 import com.replaybox.core.health.LiveHealth
@@ -66,6 +68,21 @@ class HealthTrackingLiveSourceTest {
         assertThat(store.readLive(arte))
             .isEqualTo(LiveHealth(Outcome(false, 50, "IOException: HTTP 503"), lastSuccessAt = 1))
         assertThat(store.read("francetv")).isEqualTo(LocalHealth(null, null))
+    }
+
+    @Test
+    fun `a refused account says nothing of the Chaine, a broken account service does`() {
+        blocking { tracked.liveStream(arte) }
+        now = 50
+        for (failure in AccountFailure.values().toList() - AccountFailure.SERVICE) {
+            error = AccountException(failure, "refused")
+            assertThrows(AccountException::class.java) { blocking { tracked.liveStream(arte) } }
+        }
+        assertThat(store.readLive(arte)).isEqualTo(LiveHealth(Outcome(true, 1, null), lastSuccessAt = 1))
+
+        error = AccountException(AccountFailure.SERVICE, "getJwt HTTP 500")
+        assertThrows(AccountException::class.java) { blocking { tracked.liveStream(arte) } }
+        assertThat(store.readLive(arte).latest).isEqualTo(Outcome(false, 50, "AccountException: getJwt HTTP 500"))
     }
 
     @Test

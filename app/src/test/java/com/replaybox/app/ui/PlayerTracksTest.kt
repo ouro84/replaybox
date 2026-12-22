@@ -123,6 +123,20 @@ class PlayerTracksTest {
     }
 
     @Test
+    fun `in Direct a remembered original version finds TF1's`() {
+        val store = FakeStore(PlaybackPreferences(audio = AudioKind.ORIGINAL))
+        val tracks = PlayerTracks(selector, store, live = true)
+        val tf1 = listOf(audio(1, "fr"), audio(2, "mul"), audio(3, "qfr"))
+        tracks.onTracks(tf1, playingAudio = tf1[0])
+        assertThat(selector.calls).containsExactly("select AUDIO 2")
+        assertThat(tracks.audioKind).isEqualTo(AudioKind.ORIGINAL)
+        // Already playing: nothing to force.
+        selector.calls.clear()
+        PlayerTracks(selector, store, live = true).onTracks(tf1, playingAudio = tf1[1])
+        assertThat(selector.calls).isEmpty()
+    }
+
+    @Test
     fun `in Direct the choices follow the tracks of a new period, unwritten`() {
         val store = FakeStore()
         val tracks = PlayerTracks(selector, store, live = true)

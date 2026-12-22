@@ -1,5 +1,6 @@
 package com.replaybox.provider.api
 
+import com.replaybox.core.account.AccountException
 import com.replaybox.core.health.LocalHealthStore
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.Stream
@@ -12,6 +13,8 @@ import kotlin.coroutines.coroutineContext
  * Records the on-box Santé of the Direct per Chaîne: the outcome of every Flux resolution goes to
  * [store] under [LocalHealthStore.Kind.LIVE], which the Provider badge does not read. The listing is
  * not tracked: a Chaîne being listed does not prove that it plays.
+ *
+ * A refused or missing account is not an outage of the Chaîne: nothing is recorded, either way.
  *
  * Once the caller is cancelled (the viewer zapped on) nothing is recorded, even when the blocking
  * HTTP call ends later with an error. A source's own timeout is a failure like another, and comes
@@ -27,7 +30,7 @@ class HealthTrackingLiveSource(
         val stream = try {
             inner.liveStream(channel)
         } catch (error: Exception) {
-            record(channel, HealthTrackingProvider.describe(error))
+            if ((error as? AccountException)?.accountRefused != true) record(channel, HealthTrackingProvider.describe(error))
             throw if (error is CancellationException) IOException(error.message, error) else error
         }
         record(channel, error = null)
