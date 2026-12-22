@@ -329,7 +329,7 @@ d'un Provider : voir `PRD.md`. Plan : `docs/superpowers/plans/2026-12-22-arte-di
 - [x] Rangée « En direct », écran et entrée « Direct »
 - [x] Sonde CI du Direct et masquage d'une Chaîne en panne
 - [x] Provider Arte (catalogue, recherche, Genre « Concerts & Spectacles »)
-- [ ] Sous-titres et audio Arte, page Paramètres
+- [x] Sous-titres et audio Arte, page Paramètres
 - [ ] Reprise automatique du Direct après une coupure réseau
 - [x] Direct TF1 avec compte
 - [x] Direct M6 avec compte
