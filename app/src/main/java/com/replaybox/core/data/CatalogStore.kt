@@ -21,7 +21,13 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.replaybox.provider.api.BackgroundWork
 import com.replaybox.provider.api.CachedProvider
+import com.replaybox.provider.api.Listing
 import com.replaybox.provider.api.Provider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,6 +51,11 @@ class CatalogStore(
     private val currentProfileId: suspend () -> String = { Profiles.FOYER_ID },
     /** Whether a Profile is still live (ProfileRepository.isLive): late playhead writes for a deleted one are dropped. */
     private val isLiveProfile: suspend (String) -> Boolean = { true },
+    /**
+     * Where the listing pass of a Chaîne whose calls must stay few runs (the app's scope): leaving
+     * Home does not lose what it already asked. Null: in the caller, as for the other Chaînes.
+     */
+    private val passScope: CoroutineScope? = null,
     private val clock: () -> Long = { System.currentTimeMillis() },
 ) {
 
@@ -70,7 +81,7 @@ class CatalogStore(
         val fresh = dao.listingAt(channel)?.let { clock() - it < TTL_MS } == true
         if (!fresh) {
             try {
-                val fetched = provider.shows(null)
+                val fetched = withHousehold(provider, provider.listing())
                 dao.putListing(channel, fetched, clock())
                 forget(channel)
                 tick()
@@ -147,29 +158,168 @@ class CatalogStore(
      * `origin.shows` goes through its HealthTrackingProvider, which records
      * the outcome per Chaîne; LocalHealthStore reports the group KO while any
      * Chaîne failed its latest pass.
+     *
+     * A Chaîne whose listing is younger than its [Provider.listingMaxAgeMs] is left alone, not a
+     * failure (Arte, whose calls must stay few); the default, 0, refreshes at every launch.
      */
     suspend fun refreshListings(providers: List<Provider>): Int {
         var failed = 0
         for (provider in providers) {
-            try {
-                // A cache-first Provider would serve the fresh cache: go to its network side.
-                val source = (provider as? CachedProvider)?.origin ?: provider
-                val fetched = source.shows(null)
-                dao.putListing(provider.channel.id, fetched, clock())
-                unreachable.remove(provider.channel.id)
-                forget(provider.channel.id)
-                tick()
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                // Degraded mode: keep serving the cache.
-                unreachable.add(provider.channel.id)
-                failed += 1
-            }
+            if (isRecentEnough(provider)) continue
+            if (!(if (provider.listingMaxAgeMs > 0) sharedPass(provider) else refreshListing(provider))) failed += 1
         }
         // No write happened for the failed Chaînes: tick once so Home re-reads the stale notice.
         if (failed > 0) tick()
         return failed
+    }
+
+    private suspend fun refreshListing(provider: Provider): Boolean = try {
+        // A cache-first Provider would serve the fresh cache: go to its network side.
+        val source = provider.network()
+        store(source, source.listing())
+        unreachable.remove(provider.channel.id)
+        true
+    } catch (error: kotlinx.coroutines.CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        // Degraded mode: keep serving the cache.
+        unreachable.add(provider.channel.id)
+        false
+    }
+
+    private suspend fun store(source: Provider, listing: Listing) {
+        followMoves(source)
+        dao.putListing(source.channel.id, withHousehold(source, listing), clock())
+        forget(source.channel.id)
+        tick()
+    }
+
+    private val passes = HashMap<String, Deferred<Boolean>>()
+    private val passesLock = Mutex()
+
+    /**
+     * [refreshListing] in [passScope], one at a time per Chaîne: a caller arriving meanwhile waits
+     * for the same pass. Answers once the listing is stored; [Provider.refineListing] follows on
+     * its own, so its questions hold up nobody.
+     */
+    private suspend fun sharedPass(provider: Provider): Boolean {
+        val scope = passScope ?: return refreshListing(provider).also { if (it) refine(provider.network()) }
+        val pass = passesLock.withLock {
+            passes[provider.channel.id]?.takeIf { it.isActive } ?: scope.async {
+                refreshListing(provider).also { if (it) scope.launch { refine(provider.network()) } }
+            }.also { passes[provider.channel.id] = it }
+        }
+        return pass.await()
+    }
+
+    private suspend fun refine(source: Provider) {
+        val refined = loadOrNull { source.refineListing() } ?: return
+        store(source, refined)
+    }
+
+    /** Moves what the household keeps under ids [source] has since replaced ([Provider.currentId]). */
+    private suspend fun followMoves(source: Provider) {
+        for (id in dao.trackedShowIds()) {
+            val current = source.currentId(ShowId(id))
+            if (current.value != id) move(source, ShowId(id), current)
+        }
+    }
+
+    private suspend fun move(source: Provider, from: ShowId, to: ShowId) {
+        // The new Programme needs a listed row: the old one's, until a listing holds it.
+        val channel = source.channel.id
+        val listed = listing(channel)
+        if (dao.listingAt(channel) != null && listed.none { it.id == to }) {
+            listed.firstOrNull { it.id == from }?.let { remember(channel, it.copy(id = to)) }
+        }
+        if (dao.moveShow(from.value, to.value, clock())) tick()
+    }
+
+    /**
+     * The id the page of [show] works with from now on (page, pin, Progress): the one its Chaîne
+     * gives it, everything saved under the older one moved along.
+     */
+    suspend fun currentShow(provider: Provider, show: ShowId): ShowId {
+        val current = provider.currentId(show)
+        if (current != show) move(provider.network(), show, current)
+        return current
+    }
+
+    /**
+     * After a Sync, and when Home opens: pins and Progress another device saved under an older id
+     * move, and a pinned Programme of a [Provider.listsRecentOnly] Chaîne that no listing holds is
+     * read once from its own page, or it would never show.
+     */
+    suspend fun adoptHousehold(channelIds: List<String>, providerFor: (ShowId) -> Provider) =
+        withContext(BackgroundWork) { adoptHousehold(profile(), channelIds, providerFor) }
+
+    private suspend fun adoptHousehold(profile: String, channelIds: List<String>, providerFor: (ShowId) -> Provider) {
+        for (id in dao.trackedShowIds().map(::ShowId)) {
+            val provider = providerFor(id)
+            if (provider.listsRecentOnly) currentShow(provider, id)
+        }
+        val pins = dao.favoriteIds(profile)
+        val listed = listedByIds(pins, channelIds).keys
+        for (id in pins.filter { it !in listed }.map(::ShowId)) {
+            val provider = providerFor(id)
+            val channel = provider.channel.id
+            // Before the first listing, wait for it: it usually holds the pin.
+            if (!provider.listsRecentOnly || channel !in channelIds || dao.listingAt(channel) == null) continue
+            loadOrNull { provider.network().show(id) }?.let {
+                remember(channel, it)
+                // Its page may just have told that it goes by another id.
+                currentShow(provider, id)
+                tick()
+            }
+        }
+    }
+
+    private suspend fun isRecentEnough(provider: Provider): Boolean {
+        val maxAge = provider.listingMaxAgeMs
+        if (maxAge <= 0) return false
+        val at = dao.listingAt(provider.channel.id) ?: return false
+        return clock() - at in 0 until maxAge
+    }
+
+    /**
+     * [fetched], plus the Programmes of a [Provider.listsRecentOnly] Chaîne that the household
+     * pinned or watched lately and that left the recent pages: from the cache, no request.
+     * Without them a pin would vanish from Favoris and « À suivre » after a few weeks. They keep
+     * no Genre: the rails and grids show what the Chaîne lists now, so an Arte family pinned
+     * before its collection was known never sits there beside that collection.
+     *
+     * After an incomplete listing, everything listed before stays as it was: a Programme is never
+     * dropped because its page failed. The next complete one sorts them out.
+     */
+    private suspend fun withHousehold(provider: Provider, listing: Listing): List<Show> {
+        val fetched = listing.shows
+        if (!provider.listsRecentOnly && listing.complete) return fetched
+        val kept = if (provider.listsRecentOnly) dao.householdShowIds(since = clock() - HOUSEHOLD_KEEP_MS) else emptySet()
+        val listed = fetched.mapTo(HashSet()) { it.id }
+        val before = dao.shows(provider.channel.id)
+            .map { show -> provider.currentId(show.id).let { if (it == show.id) show else show.copy(id = it) } }
+            .distinctBy { it.id }
+            .filter { it.id !in listed }
+        return fetched + before.mapNotNull { show ->
+            when {
+                !listing.complete -> show
+                show.id.value in kept -> show.copy(genres = emptySet())
+                else -> null
+            }
+        }
+    }
+
+    /**
+     * [show], found by a remote search on [channelId], is being opened: its page reads art,
+     * synopsis and Chaîne from the listing, and so do pins. The next refresh drops it again
+     * unless the household pinned or watched it. Without Genres, like the other rows the Chaîne
+     * does not list now: opening a result must not put it at the front of its Home rail. No
+     * tick: nothing on screen changes yet.
+     */
+    suspend fun remember(channelId: String, show: Show) {
+        if (listing(channelId).any { it.id == show.id }) return
+        dao.addShow(channelId, show.copy(genres = emptySet()), clock())
+        forget(channelId)
     }
 
     /**
@@ -188,14 +338,16 @@ class CatalogStore(
      * Local search over the cached listings of the given Chaînes (SPEC
      * §Recherche: France TV has no discovered search route — its search is a
      * cache filter by normalized title). Cache-only: what was never listed
-     * cannot be found.
+     * cannot be found. On the Chaînes of [listedOnly], rows without a Genre are left out: the
+     * household's own, which the Chaîne no longer lists ([withHousehold]).
      */
-    suspend fun searchShows(channelIds: List<String>, query: String): List<Show> {
+    suspend fun searchShows(channelIds: List<String>, query: String, listedOnly: Set<String> = emptySet()): List<Show> {
         val wanted = Titles.normalize(query)
         if (wanted.isEmpty()) return emptyList()
         val matches = LinkedHashMap<String, Show>()
         for (channelId in channelIds) {
             for (show in listing(channelId)) {
+                if (channelId in listedOnly && show.genres.isEmpty()) continue
                 if (Titles.normalize(show.title).contains(wanted)) {
                     matches.putIfAbsent(show.id.value, show)
                 }
@@ -380,12 +532,14 @@ class CatalogStore(
         channelIds: List<String>,
         providerFor: (ShowId) -> Provider,
         parallelism: Int = PINNED_PARALLELISM,
-    ): Int {
-        val stale = favoriteChannelShows(channelIds).map { it.show.id }
+    ): Int = withContext(BackgroundWork) {
+        val profile = profile()
+        adoptHousehold(profile, channelIds, providerFor)
+        val stale = favoriteChannelShows(profile, channelIds).map { it.show.id }
             .filter { id -> dao.programAt(id.value)?.let { clock() - it < TTL_MS } != true }
-        if (stale.isEmpty()) return 0
+        if (stale.isEmpty()) return@withContext 0
         val gate = Semaphore(parallelism)
-        return coroutineScope {
+        coroutineScope {
             stale.map { id -> async { gate.withPermit { refreshProgramme(providerFor(id).network(), id) } } }
                 .awaitAll()
                 .count { it }
@@ -571,10 +725,10 @@ class CatalogStore(
     /**
      * Search with an empty query and an active filter: every Programme of [genre] (null: every
      * Genre) on [channelIds], cache only, in the « Tout voir » order (GenreGrid: recency, then
-     * title), the same title on two Chaînes kept once.
+     * title), the same title on two Chaînes kept once. [listedOnly] as in [searchShows].
      */
-    suspend fun browse(channelIds: List<String>, genre: Genre?): List<ChannelShow> {
-        val all = channelShows(channelIds)
+    suspend fun browse(channelIds: List<String>, genre: Genre?, listedOnly: Set<String> = emptySet()): List<ChannelShow> {
+        val all = channelShows(channelIds).filter { it.channelId !in listedOnly || it.show.genres.isNotEmpty() }
         return GenreGrid.arrange(all, genre, channelIds = null, now = clock())
     }
 
@@ -598,7 +752,7 @@ class CatalogStore(
     /**
      * What the covers depend on: the Chaînes asked for, each listing's date, and the Paris day
      * recency ranks by. A repeat visit of the Genres page (or Back from a grid) then costs one
-     * `listingAt` per Chaîne instead of 9 arrangements of the whole Index; every write through
+     * `listingAt` per Chaîne instead of 10 arrangements of the whole Index; every write through
      * this store drops the memo too ([forget]), so a refresh written within the same millisecond
      * still shows. A write behind this store's back with the same `listingAt` would not be seen;
      * none exists (every listing write goes through [CatalogStore]). A run still in flight when
@@ -781,6 +935,9 @@ class CatalogStore(
 
         /** Progress rows scanned to fill the rail (several per Programme). */
         private const val RESUME_SCAN = 200
+
+        /** How long a watched Programme stays listed on a Chaîne that lists recent ones only. */
+        private const val HOUSEHOLD_KEEP_MS: Long = 30L * 24 * 60 * 60 * 1000
 
         /** Pinned Programmes refreshed at once when Home opens. */
         const val PINNED_PARALLELISM = 3

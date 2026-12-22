@@ -10,10 +10,43 @@ import com.replaybox.core.model.Show
 import com.replaybox.core.model.ShowId
 import com.replaybox.core.model.Stream
 
+/** [complete] is false when some pages failed: what was listed before and is not here may still be online. */
+data class Listing(val shows: List<Show>, val complete: Boolean = true)
+
 interface Provider {
     val channel: Channel
 
+    /**
+     * How long [shows] stays good enough: the refresh at every launch (CatalogStore.refreshListings)
+     * skips a listing younger than this. 0, the default, refreshes at every launch.
+     */
+    val listingMaxAgeMs: Long get() = 0
+
+    /**
+     * True when [shows] is only the recent part of the catalogue: what the household pinned or
+     * watched lately then stays listed after it leaves that part (CatalogStore).
+     */
+    val listsRecentOnly: Boolean get() = false
+
+    /** True when [search] asks the Chaîne's server: Search shows the local answers without waiting for it. */
+    val searchesRemotely: Boolean get() = false
+
     suspend fun shows(genre: Genre?): List<Show>
+
+    /** Every Programme for the stored listing: [shows], unless the Chaîne can tell that some are missing. */
+    suspend fun listing(): Listing = Listing(shows(null))
+
+    /** The last [listing] again, better arranged at the cost of more requests; null when there is nothing to improve. */
+    suspend fun refineListing(): Listing? = null
+
+    /**
+     * The id [show] goes by now, without any request. It differs only when the Chaîne has since
+     * told that the Programme is part of another one: pins and Progress then follow (CatalogStore).
+     */
+    suspend fun currentId(show: ShowId): ShowId = show
+
+    /** One Programme read from its own page, for a pin that no listing holds; null when it is gone or the Chaîne cannot. */
+    suspend fun show(id: ShowId): Show? = null
 
     suspend fun seasons(show: ShowId): List<Season>
 

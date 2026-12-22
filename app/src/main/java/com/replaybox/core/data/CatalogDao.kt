@@ -21,6 +21,23 @@ interface CatalogDao {
 
     suspend fun shows(channelId: String): List<Show>
 
+    /** Adds [show] to a listing when it is not there yet; the listing keeps its date. */
+    suspend fun addShow(channelId: String, show: Show, at: Long)
+
+    /** Programmes any Profile has pinned, or watched since [since]. */
+    suspend fun householdShowIds(since: Long): Set<String>
+
+    /** Every Programme id a live pin, Progression or dismissal of any Profile names. */
+    suspend fun trackedShowIds(): Set<String>
+
+    /**
+     * Programme [from] is now known as [to]: the live pins, Progressions and « À suivre » dismissals
+     * of every Profile move to it with their dates, so two devices doing it end up with the same
+     * rows. A pin or a dismissal leaves a deletion trace dated [at] behind; where [to] already has
+     * a row, the newer of the two is kept. True when something moved.
+     */
+    suspend fun moveShow(from: String, to: String, at: Long): Boolean
+
     /** The listed rows of these Programmes, one per Chaîne that lists them (Home rails by id). */
     suspend fun listedShows(ids: Collection<String>): List<ChannelShow>
 

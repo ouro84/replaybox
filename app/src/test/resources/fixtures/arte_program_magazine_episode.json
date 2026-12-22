@@ -1,0 +1,181 @@
+{
+ "code": "092096-035-A",
+ "type": "program",
+ "metadata": {
+  "title": "Les Beach Boys au cinéma",
+  "description": "Mike Love, cofondateur des Beach Boys, est mort à l'âge de 85 ans. \"Blow up\" lui dit adieu et parle d’eau salée, de sable fin, de surf et de bonnes vibrations, c’est-à-dire des Beach Boys au cinéma."
+ },
+ "zones": [
+  {
+   "code": "program_playNext_092096-035-A",
+   "title": "Blow up - L'actualité du cinéma (ou presque)",
+   "content": {
+    "data": [
+     {
+      "programId": "130432-081-A",
+      "title": "Génération Timothée Chalamet",
+      "subtitle": "Blow up",
+      "shortDescription": "Voici une nouvelle série consacrée non pas aux légendes de l’Histoire du cinéma mais à une nouvelle génération d’acteurs et d’actrices apparus depuis une dizaine d’années. Et commençons cette semaine, sortie en salles de \"Dune : troisième partie\" oblige, par Timothée Chalamet.",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 924,
+      "availability": {
+       "end": "2029-12-17T23:00:00Z",
+       "label": "Disponible du 16/12/2026 au 17/12/2029",
+       "start": "2026-12-16T14:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-16T14:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 1092
+      },
+      "genre": {
+       "id": 4,
+       "label": "Émissions"
+      },
+      "episodeInfo": {
+       "season": 17,
+       "episode": 81,
+       "absoluteEpisode": 81,
+       "totalEpisodes": null
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/SJbjSYuCQ2saf2hhuDa4HA/__SIZE__"
+      }
+     },
+     {
+      "programId": "130432-080-A",
+      "title": "Lettre à Denis Villeneuve",
+      "subtitle": "Blow up",
+      "shortDescription": "Profitant de la sortie de Dune : troisième partie, la cinéaste Laetitia Masson envoie à Dennis Villeneuve une lettre, un film, un ovni…",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 508,
+      "availability": {
+       "end": "2029-12-17T23:00:00Z",
+       "label": "Disponible du 16/12/2026 au 17/12/2029",
+       "start": "2026-12-16T14:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-16T14:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 1092
+      },
+      "genre": {
+       "id": 4,
+       "label": "Émissions"
+      },
+      "episodeInfo": {
+       "season": 17,
+       "episode": 80,
+       "absoluteEpisode": 80,
+       "totalEpisodes": null
+      },
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/3N9iUh2uuuWRo7ALgf6jxY/__SIZE__"
+      }
+     }
+    ],
+    "pagination": {
+     "links": {
+      "first": "https://api.arte.tv/api/emac/v4/fr/web/zones/b13b7b35-5a82-4ea2-8d8e-82810066ad5d/content?authorizedCountry=FR&page=1&pageId=program&programId=092096-035-A&type=program",
+      "last": "https://api.arte.tv/api/emac/v4/fr/web/zones/b13b7b35-5a82-4ea2-8d8e-82810066ad5d/content?authorizedCountry=FR&page=20&pageId=program&programId=092096-035-A&type=program",
+      "next": "https://api.arte.tv/api/emac/v4/fr/web/zones/b13b7b35-5a82-4ea2-8d8e-82810066ad5d/content?authorizedCountry=FR&page=2&pageId=program&programId=092096-035-A&type=program"
+     },
+     "page": 1,
+     "pages": 20,
+     "totalCount": 140,
+     "maxPages": 20
+    }
+   }
+  },
+  {
+   "code": "program_content_092096-035-A",
+   "title": "Les Beach Boys au cinéma",
+   "content": {
+    "data": [
+     {
+      "programId": "092096-035-A",
+      "title": "Les Beach Boys au cinéma",
+      "subtitle": "Blow up",
+      "shortDescription": "Mike Love, cofondateur des Beach Boys, est mort à l'âge de 85 ans. \"Blow up\" lui dit adieu et parle d’eau salée, de sable fin, de surf et de bonnes vibrations, c’est-à-dire des Beach Boys au cinéma.",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 1183,
+      "availability": {
+       "end": "2027-01-28T12:25:00Z",
+       "label": "Disponible du 29/11/2026 au 28/01/2027",
+       "start": "2026-11-29T12:25:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-11-29T12:25:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 38
+      },
+      "genre": {
+       "id": 4,
+       "label": "Émissions"
+      },
+      "episodeInfo": null,
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/ZsG44MRPF4bNP7ffAFP8zf/__SIZE__"
+      },
+      "parentCollections": [
+       {
+        "catalogType": "TOPIC",
+        "kind": "TOPIC",
+        "programId": "RC-016723",
+        "title": "Top 5",
+        "url": "https://www.arte.tv/fr/videos/RC-016723/top-5/"
+       },
+       {
+        "catalogType": "MAGAZINE",
+        "kind": "MAGAZINE",
+        "programId": "RC-014095",
+        "title": "Blow up",
+        "url": "https://www.arte.tv/fr/videos/RC-014095/blow-up/"
+       }
+      ]
+     }
+    ],
+    "pagination": null
+   }
+  }
+ ]
+}

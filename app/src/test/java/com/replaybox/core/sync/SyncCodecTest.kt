@@ -64,6 +64,26 @@ class SyncCodecTest {
         assertThat(text).startsWith("""{"format":1,"newestAt":0,"profiles":[{"id":"foyer"""")
         assertThat(SyncCodec.decode(text)).isEqualTo(SyncCodec.Decoded.Ok(document.canonical()))
     }
+
+    /**
+     * 1.1.2 has this same codec: Arte's ids are plain strings in the fields it knows, so the
+     * format and the shape must not move for them.
+     */
+    @Test
+    fun `Arte rows keep the format and the shape 1_1_2 reads`() {
+        val profile = SyncProfile(
+            "foyer", "Foyer", 1, createdAt = 10, updatedAt = 10,
+            progress = listOf(SyncProgress("arte:098037-001-A", 754, 2647, 50, "arte:RC-021790", "Les hautes herbes", "Les hautes herbes (1/3)")),
+            favorites = listOf(SyncFavorite("arte:RC-014095", 5, 5)),
+            dismissals = listOf(SyncDismissal("arte:RC-014095", "arte:130432-081-A", 12)),
+        )
+
+        val text = SyncCodec.encode(SyncDocument(profiles = listOf(profile)))
+
+        assertThat(SyncCodec.FORMAT).isEqualTo(1)
+        assertThat(text).contains(""""showId":"arte:RC-021790"""")
+        assertThat(SyncCodec.decode(text)).isEqualTo(SyncCodec.Decoded.Ok(SyncDocument(profiles = listOf(profile))))
+    }
 }
 
 /** A Sync fixture (`src/test/resources/sync/`), as written to the Drive. */

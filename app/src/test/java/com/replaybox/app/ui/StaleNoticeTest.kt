@@ -41,6 +41,13 @@ class StaleNoticeTest {
     }
 
     @Test
+    fun arteIsNamed() {
+        val notice = staleNotice(mapOf("france-2" to recent, "arte" to old), unreachable = setOf("arte"), now = now)
+
+        assertThat(notice).isEqualTo(StaleNotice(asOf = old, sources = "Arte", sourceCount = 1))
+    }
+
+    @Test
     fun aFailedRefreshOfARecentCacheShowsNothing() {
         val listings = mapOf("tf1" to recent)
 

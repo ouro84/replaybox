@@ -1,0 +1,107 @@
+{
+ "code": "133087-001-A",
+ "type": "program",
+ "metadata": {
+  "title": "La tempête se lève (1/2)",
+  "description": "Dans un village des montagnes bavaroises, un cordonnier assiste impuissant à la montée du nazisme. Un brillant diptyque adapté de l’œuvre de l’écrivain pacifiste Oskar Maria Graf. "
+ },
+ "zones": [
+  {
+   "code": "program_playNext_133087-001-A",
+   "title": "À suivre :",
+   "content": {
+    "data": [
+     {
+      "programId": "133087-002-A",
+      "title": "La tempête se lève (2/2)",
+      "subtitle": null,
+      "shortDescription": "Dans un village des montagnes bavaroises, un cordonnier assiste impuissant à la montée du nazisme. Second volet : treize ans ont passé, et Silvan Heingeiger est à la tête de la milice nazie de Lohfing. Son père est devenu maire et tente tant bien que mal de résister face à l’implantation des chemises brunes dans son village.",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 5383,
+      "availability": {
+       "end": "2027-03-18T04:00:00Z",
+       "label": null,
+       "start": "2026-12-18T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-18T21:30:48Z",
+       "hasVideoStreams": true,
+       "remainingDays": 87
+      },
+      "genre": {
+       "id": 2,
+       "label": "Cinéma"
+      },
+      "episodeInfo": null,
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/qf9eRSmtzjKGNqQ6wYzw7Q/__SIZE__"
+      }
+     }
+    ],
+    "pagination": null
+   }
+  },
+  {
+   "code": "program_content_133087-001-A",
+   "title": "La tempête se lève (1/2)",
+   "content": {
+    "data": [
+     {
+      "programId": "133087-001-A",
+      "title": "La tempête se lève (1/2)",
+      "subtitle": null,
+      "shortDescription": "<p>Dans un village des montagnes bavaroises, un cordonnier assiste impuissant à la montée du nazisme. Un brillant diptyque adapté de l’œuvre de l’écrivain pacifiste Oskar Maria Graf. </p>",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 5373,
+      "availability": {
+       "end": "2027-03-18T04:00:00Z",
+       "label": "Disponible du 18/12/2026 au 17/03/2027",
+       "start": "2026-12-18T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-18T04:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 87
+      },
+      "genre": {
+       "id": 2,
+       "label": "Cinéma"
+      },
+      "episodeInfo": null,
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/8qPKcaCLPj8hrdzy38Bqak/__SIZE__"
+      },
+      "parentCollections": []
+     }
+    ],
+    "pagination": null
+   }
+  }
+ ]
+}

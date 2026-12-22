@@ -134,4 +134,35 @@ class RoomProfileRowsTest {
         assertThat(profiles.settings("anna")).isEqualTo(settings)
         assertThat(profiles.settings("zoe")).isNull()
     }
+
+    @Test
+    fun `the household's Programmes are its pins and what it watched since`() = runBlocking<Unit> {
+        dao.putFavorite("anna", "pinned", at = 100)
+        dao.putFavorite("leo", "unpinned", at = 100)
+        dao.removeFavorite("leo", "unpinned", at = 200)
+        dao.putProgress(ProgressEntity("leo", "e1", 754, 3600, updatedAt = 900, showId = "watched"))
+        dao.putProgress(ProgressEntity("leo", "e2", 754, 3600, updatedAt = 400, showId = "long ago"))
+
+        assertThat(dao.householdShowIds(since = 500)).containsExactly("pinned", "watched")
+    }
+
+    @Test
+    fun `a Programme added to a listing keeps its Genres and never replaces a listed one`() = runBlocking<Unit> {
+        dao.putListing("arte", listOf(show("a", "A")), at = 100)
+
+        dao.addShow("arte", show("b", "B", com.replaybox.core.model.Genre.CONCERTS_AND_SHOWS), at = 200)
+        dao.addShow("arte", show("a", "Autre", com.replaybox.core.model.Genre.MOVIES), at = 200)
+
+        assertThat(dao.shows("arte").associate { it.title to it.genres })
+            .containsExactly("A", emptySet<Any>(), "B", setOf(com.replaybox.core.model.Genre.CONCERTS_AND_SHOWS))
+        assertThat(dao.listingAt("arte")).isEqualTo(100)
+    }
+
+    @Test
+    fun `a listing cached with a Genre this version does not know still loads`() = runBlocking<Unit> {
+        dao.putListing("tf1", listOf(show("a", "A", com.replaybox.core.model.Genre.SERIES)), at = 100)
+        db.openHelper.writableDatabase.execSQL("INSERT INTO genre_map (showId, genre) VALUES ('a', 'FROM_THE_FUTURE')")
+
+        assertThat(dao.shows("tf1").single().genres).containsExactly(com.replaybox.core.model.Genre.SERIES)
+    }
 }

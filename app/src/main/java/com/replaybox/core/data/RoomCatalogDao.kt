@@ -28,6 +28,32 @@ interface RoomRawDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertShows(shows: List<ShowEntity>)
 
+    /** -1 when the Programme is already listed. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertShowIfAbsent(show: ShowEntity): Long
+
+    @Query(
+        "SELECT showId FROM favorites WHERE deletedAt IS NULL " +
+            "UNION SELECT showId FROM progress WHERE deletedAt IS NULL AND showId IS NOT NULL AND updatedAt >= :since",
+    )
+    suspend fun householdShowIds(since: Long): List<String>
+
+    @Query(
+        "SELECT showId FROM favorites WHERE deletedAt IS NULL " +
+            "UNION SELECT showId FROM up_next_dismissals WHERE deletedAt IS NULL " +
+            "UNION SELECT showId FROM progress WHERE deletedAt IS NULL AND showId IS NOT NULL",
+    )
+    suspend fun trackedShowIds(): List<String>
+
+    @Query("SELECT * FROM favorites WHERE showId = :showId AND deletedAt IS NULL")
+    suspend fun livePinsOf(showId: String): List<FavoriteEntity>
+
+    @Query("SELECT * FROM up_next_dismissals WHERE showId = :showId AND deletedAt IS NULL")
+    suspend fun liveDismissalsOf(showId: String): List<UpNextDismissalEntity>
+
+    @Query("UPDATE progress SET showId = :to WHERE showId = :from AND deletedAt IS NULL")
+    suspend fun moveProgress(from: String, to: String): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertGenres(genres: List<GenreMapEntity>)
 
@@ -72,6 +98,20 @@ interface RoomRawDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertEpisodes(episodes: List<EpisodeEntity>)
+
+    /**
+     * The Saisons of other Programmes that hold some of [ids]. Not those of the same Programme:
+     * a broadcaster listing an Épisode in two Saisons would have both read again at every visit.
+     */
+    @Query(
+        "SELECT DISTINCT seasonId FROM episodes WHERE id IN (:ids) AND seasonId != :seasonId AND seasonId NOT IN " +
+            "(SELECT id FROM seasons WHERE showId = (SELECT showId FROM seasons WHERE id = :seasonId))",
+    )
+    suspend fun otherSeasonsHolding(ids: List<String>, seasonId: String): List<String>
+
+    /** The Saison and its Programme stop counting as fetched. */
+    @Query("DELETE FROM programs WHERE `key` = :seasonId OR `key` IN (SELECT showId FROM seasons WHERE id = :seasonId)")
+    suspend fun forgetProgram(seasonId: String)
 
     @Query("SELECT * FROM episodes WHERE seasonId = :seasonId ORDER BY rowid")
     suspend fun episodes(seasonId: String): List<EpisodeEntity>
@@ -228,6 +268,41 @@ class RoomCatalogDao(
         raw.insertListing(ListingEntity(channelId, at))
     }
 
+    override suspend fun addShow(channelId: String, show: Show, at: Long) = db.withTransaction {
+        val entity = ShowEntity(
+            show.id.value, channelId, show.title, show.posterUrl, show.synopsis, show.backdropUrl,
+            firstSeenAt = at,
+            firstSeenRank = 0,
+            recentEpisodeCount = show.recentEpisodeCount,
+            recencyAt = show.recencyAt,
+        )
+        if (raw.insertShowIfAbsent(entity) != -1L) {
+            raw.insertGenres(show.genres.map { GenreMapEntity(show.id.value, it.name) })
+        }
+    }
+
+    override suspend fun householdShowIds(since: Long): Set<String> = raw.householdShowIds(since).toSet()
+
+    override suspend fun trackedShowIds(): Set<String> = raw.trackedShowIds().toSet()
+
+    override suspend fun moveShow(from: String, to: String, at: Long): Boolean = db.withTransaction {
+        val pins = raw.livePinsOf(from)
+        for (pin in pins) {
+            val there = raw.favoriteRow(pin.profileId, to)
+            if (there == null || pin.updatedAt > there.updatedAt) raw.insertFavorite(pin.copy(showId = to))
+            // Never before the row it replaces: the Sync keeps the newer.
+            raw.deleteFavorite(pin.profileId, from, maxOf(at, pin.updatedAt))
+        }
+        val dismissals = raw.liveDismissalsOf(from)
+        for (dismissal in dismissals) {
+            val there = raw.dismissalRow(dismissal.profileId, to)
+            if (there == null || dismissal.updatedAt > there.updatedAt) raw.insertDismissal(dismissal.copy(showId = to))
+            val gone = maxOf(at, dismissal.updatedAt)
+            raw.insertDismissal(dismissal.copy(updatedAt = gone, deletedAt = gone))
+        }
+        raw.moveProgress(from, to) + pins.size + dismissals.size > 0
+    }
+
     override suspend fun listingAt(channelId: String): Long? = raw.listingAt(channelId)
 
     override suspend fun shows(channelId: String): List<Show> {
@@ -284,6 +359,11 @@ class RoomCatalogDao(
         }
 
     override suspend fun putEpisodes(seasonId: String, episodes: List<Episode>, at: Long) = db.withTransaction {
+        // An Épisode has one row: storing it here takes it from any other Programme listing it,
+        // whose cache would otherwise stay « fresh » with rows missing.
+        episodes.map { it.id.value }.chunked(500)
+            .flatMapTo(LinkedHashSet()) { raw.otherSeasonsHolding(it, seasonId) }
+            .forEach { raw.forgetProgram(it) }
         raw.clearEpisodes(seasonId)
         raw.insertEpisodes(episodes.map { it.toEntity() })
         raw.insertProgramMeta(ProgramMetaEntity(seasonId, at))
