@@ -147,6 +147,11 @@
     <string name="audio_description">Audiodescription</string>
     <string name="subtitles_off">Désactivés</string>
     <string name="subtitles_hearing">Malentendants</string>
+    <!-- A track in another language: « Allemand (malentendants) », « Anglais (VO) » -->
+    <string name="track_detail">%1$s (%2$s)</string>
+    <string name="track_hearing">malentendants</string>
+    <string name="track_description">audiodescription</string>
+    <string name="track_original">VO</string>
     <string name="quality_auto">Auto</string>
     <string name="quality_height">%1$dp</string>
     <string name="next_up_title">Épisode suivant</string>
