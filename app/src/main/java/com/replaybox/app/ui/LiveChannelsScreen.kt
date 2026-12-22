@@ -57,7 +57,8 @@ class LiveChannelsUiState(live: LiveCatalog? = null) {
 @Composable
 fun LiveChannelsScreen(state: LiveChannelsUiState, onOpen: (LiveChannelId) -> Unit) {
     LaunchedEffect(state) { if (state.live == null) state.live = readyLiveCatalog() }
-    // A few frames at most: nothing to draw meanwhile, a skeleton would only flash.
+    // Usually a few frames, where a skeleton would only flash; blank for up to 2 s when the disk is
+    // stuck (LastLiveChannels.awaitRestored).
     val live = state.live ?: return
     LiveChannelsGrid(
         state = state,

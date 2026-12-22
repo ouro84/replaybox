@@ -137,4 +137,14 @@ class HomeRailsTest {
         // « Réessayer » sits above the row.
         assertThat(atTop("live:arte", topCard = null)).isFalse()
     }
+
+    @Test
+    fun `the catalogue coming back leaves a viewer on the navigation rail there`() {
+        val run = listOf(true, false, 0, false)
+        assertThat(mayTakeFocus(before = run, run = run, onNavRail = true)).isFalse()
+        assertThat(mayTakeFocus(before = run, run = run, onNavRail = false)).isTrue()
+        // The first focus, and an explicit request (a chip gone, « Réessayer » that worked).
+        assertThat(mayTakeFocus(before = null, run = run, onNavRail = true)).isTrue()
+        assertThat(mayTakeFocus(before = run, run = listOf(true, false, 1, false), onNavRail = true)).isTrue()
+    }
 }

@@ -400,6 +400,8 @@ fun HomeScreen(
     var liveIn by remember { mutableStateOf(liveListed) }
 
     var homeHasFocus by remember { mutableStateOf(false) }
+    /** The navigation rail has the focus. */
+    var railOpen by remember { mutableStateOf(false) }
 
     val current = data
     val billboard: Billboard? = current?.let {
@@ -455,9 +457,14 @@ fun HomeScreen(
         focused = null
         refocus++
     }
-    LaunchedEffect(current != null, billboard != null, refocus, focusLocked, noCatalogue, showsRetry) {
+    val focusRun = listOf(current != null, billboard != null, refocus, focusLocked)
+    val focusRunSeen = remember { arrayOfNulls<List<Any>>(1) }
+    LaunchedEffect(focusRun, noCatalogue, showsRetry) {
         if (current == null || focusLocked) return@LaunchedEffect
         withFrameNanos { }
+        val before = focusRunSeen[0]
+        focusRunSeen[0] = focusRun
+        if (!mayTakeFocus(before, focusRun, onNavRail = railOpen)) return@LaunchedEffect
         // Back from the live player: on the Chaîne it played last, not the card that opened it.
         val remembered = state.focusedKey.let { key -> if (liveChannelOf(key) != null) liveTargetKey() else key }
         if (showsRetry && (remembered == null || runCatching { state.requester(remembered).requestFocus() }.isFailure)) {
@@ -485,8 +492,8 @@ fun HomeScreen(
         val item = info.visibleItemsInfo.firstOrNull { it.key == rail }
         if (railClipped(item?.offset, item?.size, info.viewportStartOffset, info.viewportEndOffset)) {
             val index = latestRailKeys.indexOf(rail).takeIf { it >= 0 } ?: return@LaunchedEffect
-            // The failure line and « Réessayer » are an item above the rails.
-            state.rails.scrollToItem(if (showsRetry) index + 1 else index)
+            // The line that says why there is no catalogue is an item above the rails (KEY_NOTICE).
+            state.rails.scrollToItem(if (noCatalogue) index + 1 else index)
             // Down to the list's pivot (16 %), as far as keeps the whole rail in view.
             val laid = state.rails.layoutInfo
             val size = laid.visibleItemsInfo.firstOrNull { it.key == rail }?.size ?: return@LaunchedEffect
@@ -699,7 +706,6 @@ fun HomeScreen(
                 }
             }
         }
-        var railOpen by remember { mutableStateOf(false) }
         val dim by animateFloatAsState(if (railOpen) 0.72f else 0f, tween(Rb.FOCUS_MS), label = "dim")
         if (dim > 0f) Box(Modifier.fillMaxSize().background(Rb.ground.copy(alpha = dim)))
         NavRail(
@@ -811,6 +817,12 @@ internal fun staleNotice(listingAts: Map<String, Long?>, unreachable: Set<String
         StaleNotice(it.values.min(), it.keys.joinToString(" et "), it.size)
     }
 }
+
+/**
+ * Whether Home's focus effect may move the focus. When the same [run] as [before] starts again, only
+ * the replay catalogue came or went: a viewer on the navigation rail then stays there.
+ */
+internal fun mayTakeFocus(before: List<Any>?, run: List<Any>, onNavRail: Boolean): Boolean = !onNavRail || run != before
 
 /**
  * Whether Back asks to quit: nothing below the billboard has the focus, or, without a billboard,

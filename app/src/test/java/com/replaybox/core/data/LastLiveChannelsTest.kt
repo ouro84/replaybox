@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -57,17 +58,20 @@ class LastLiveChannelsTest {
 
     @Test
     fun `awaitRestored waits for a slow read, so the last Chaîne is known after it`() = runTest {
-        val last = channels(FakeStore(mapOf("foyer" to lci)))
-        var seen: LiveChannelId? = null
-        val waiting = launch {
-            last.awaitRestored()
-            seen = last.byProfile.value["foyer"]
+        val slowDisk = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                backgroundScope.launch {
+                    delay(500)
+                    block.run()
+                }
+            }
         }
-        assertThat(waiting.isCompleted).isFalse()
+        val last = LastLiveChannels(FakeStore(mapOf("foyer" to lci)), current, profiles, backgroundScope, slowDisk)
 
-        runCurrent()
+        last.awaitRestored()
 
-        assertThat(seen).isEqualTo(lci)
+        assertThat(last.byProfile.value["foyer"]).isEqualTo(lci)
+        assertThat(currentTime).isEqualTo(500)
     }
 
     @Test

@@ -15,7 +15,7 @@ import kotlinx.coroutines.Dispatchers
 internal class FakeLiveSource(
     override val groupId: String,
     var channels: List<LiveChannel>,
-    private val gate: CompletableDeferred<Unit>? = null,
+    var gate: CompletableDeferred<Unit>? = null,
 ) : LiveSource {
     var requests = 0
 

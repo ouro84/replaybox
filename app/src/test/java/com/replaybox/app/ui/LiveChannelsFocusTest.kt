@@ -1,11 +1,13 @@
 package com.replaybox.app.ui
 
 import android.view.KeyEvent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.data.LiveCatalog
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.provider.api.LiveSource
 import kotlinx.coroutines.CompletableDeferred
@@ -37,8 +39,10 @@ class LiveChannelsFocusTest {
         scope.cancel()
     }
 
-    private fun show(vararg sources: LiveSource) = liveCatalog(scope, *sources).also { live ->
-        robot.show {
+    private fun show(vararg sources: LiveSource) = liveCatalog(scope, *sources).also { show(it) }
+
+    private fun show(live: LiveCatalog, mobile: Boolean = false) = robot.show {
+        CompositionLocalProvider(LocalMobile provides mobile) {
             if (shown) LiveChannelsGrid(state, live, last, { plays }) { opened += it.value }
         }
     }
@@ -64,6 +68,34 @@ class LiveChannelsFocusTest {
         robot.settle()
 
         assertThat(focusedNow()).isEqualTo("c2")
+    }
+
+    @Test
+    fun `sources answering one by one after « Réessayer » - its OK does not hold the focus`() {
+        val gate = CompletableDeferred<Unit>()
+        val france = FakeLiveSource("france", emptyList())
+        val news = FakeLiveSource("lci", emptyList())
+        show(france, news)
+
+        france.gate = gate
+        france.channels = listOf(liveChannel(2), liveChannel(3))
+        news.channels = listOf(liveChannel(26))
+        robot.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        gate.complete(Unit)
+        robot.settle()
+
+        assertThat(focusedNow()).isEqualTo("c2")
+    }
+
+    @Test
+    fun `on a phone, with the Chaînes already there, the grid scrolls to the last one watched`() {
+        val live = liveCatalog(scope, FakeLiveSource("test", (1..60).map { liveChannel(it) }))
+        runBlocking { live.refresh() }
+        last = LiveChannelId("c55")
+
+        show(live, mobile = true)
+
+        assertThat(state.grid.layoutInfo.visibleItemsInfo.map { it.key }).contains("c55")
     }
 
     @Test
