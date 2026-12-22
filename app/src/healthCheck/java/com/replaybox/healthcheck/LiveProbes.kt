@@ -156,7 +156,6 @@ object LiveProbes {
 
     private val GEO_CODES = setOf(403, 451)
     const val GEO_REFUSED = "refused to this country, the API answers"
-    private const val PACE_MS = 1_000L
 }
 
 /** One read for several probes, its failure included: a broken listing is not asked again for each Chaîne. */
@@ -175,6 +174,7 @@ internal suspend fun <T> retried(block: suspend () -> T): T = try {
 }
 
 private const val RETRY_AFTER_MS = 5_000L
+private const val PACE_MS = 1_000L
 
 /** At most one request per [everyMs], redirects aside. */
 private class Pace(private val everyMs: Long) : Interceptor {
