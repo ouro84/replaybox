@@ -121,6 +121,11 @@ class LiveHomeRulesTest {
         assertThat(placement.next(listed, focused = null, answered = true, last = lci, mobile = true)).isEqualTo(lci)
         assertThat(placement.next(listOf(arte, lci), focused = null, answered = true, last = lci, mobile = true)).isNull()
 
+        // The last Chaîne was down when the screen opened, and comes back.
+        val without = LivePlacement(LiveFocus())
+        assertThat(without.next(listOf(france2, arte), focused = null, answered = true, last = lci, mobile = true)).isEqualTo(france2)
+        assertThat(without.next(listed, focused = null, answered = true, last = lci, mobile = true)).isNull()
+
         // Back from the player: a new composition, another Chaîne played.
         assertThat(LivePlacement(focus).next(listed, focused = null, answered = true, last = arte, plays = 1, mobile = true)).isEqualTo(arte)
     }

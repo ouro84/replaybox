@@ -92,6 +92,25 @@ class LiveChannelsFocusTest {
     }
 
     @Test
+    fun `Chaînes going down and coming back - focus moves only with the focused one`() {
+        last = LiveChannelId("c4")
+        val live = show(FakeLiveSource("test", (1..8).map { liveChannel(it) }))
+        robot.press(KeyEvent.KEYCODE_DPAD_LEFT)
+
+        live.hidden = setOf(LiveChannelId("c1"), LiveChannelId("c4"))
+        robot.settle()
+        live.hidden = emptySet()
+        robot.settle()
+        assertThat(focusedNow()).isEqualTo("c3")
+
+        live.hidden = setOf(LiveChannelId("c3"))
+        robot.settle()
+        live.hidden = emptySet()
+        robot.settle()
+        assertThat(focusedNow()).isEqualTo("c4")
+    }
+
+    @Test
     fun `back from the player - the Chaîne played last, else the card that opened it`() {
         show(FakeLiveSource("test", (1..8).map { liveChannel(it) }))
         robot.press(KeyEvent.KEYCODE_DPAD_RIGHT)

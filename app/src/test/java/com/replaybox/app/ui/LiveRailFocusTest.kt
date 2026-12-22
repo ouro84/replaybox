@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.tv.foundation.lazy.list.TvLazyListState
@@ -42,6 +44,7 @@ class LiveRailFocusTest {
     private var plays = 0
     private var last by mutableStateOf<LiveChannelId?>(null)
     private var rowShown by mutableStateOf(true)
+    private var focusedLive by mutableStateOf<LiveChannelId?>(null)
 
     /** « button » or a Chaîne id; what the screen reports, in order. */
     private val focused = mutableListOf<String>()
@@ -61,10 +64,17 @@ class LiveRailFocusTest {
         robot = ComposeRobot()
         robot.show {
             CompositionLocalProvider(LocalMobile provides mobile) {
-                Column {
+                var hasFocus by remember { mutableStateOf(false) }
+                OnFocusedLiveGone(live, focusedLive, { hasFocus }) {
+                    focus.target(live.channels.value.map { it.id }, last, plays)?.let { requesters.getValue(it).requestFocus() }
+                }
+                Column(Modifier.onFocusChanged { hasFocus = it.hasFocus }) {
                     // Right above the fourth card: without the row's own rule, Down lands there.
                     Row(Modifier.padding(start = 620.dp)) {
-                        PanelButton("Reprendre", null, button, onFocused = { focused += "button" }) {}
+                        PanelButton("Reprendre", null, button, onFocused = {
+                            focusedLive = null
+                            focused += "button"
+                        }) {}
                     }
                     if (rowShown) {
                         LiveRail(
@@ -76,6 +86,7 @@ class LiveRailFocusTest {
                             requester = { requesters.getOrPut(it) { FocusRequester() } },
                             onFocused = {
                                 focus.onFocused(it.id, plays)
+                                focusedLive = it.id
                                 focused += it.id.value
                             },
                             onOpen = { opened += it },
@@ -142,6 +153,41 @@ class LiveRailFocusTest {
 
         robot.press(KeyEvent.KEYCODE_DPAD_CENTER)
         assertThat(opened).containsExactly(LiveChannelId("c2"))
+    }
+
+    @Test
+    fun `Chaînes going down and coming back around the focused one leave the focus alone`() {
+        last = LiveChannelId("c3")
+        show()
+        robot.press(KeyEvent.KEYCODE_DPAD_DOWN)
+        focused.clear()
+
+        live.hidden = setOf(LiveChannelId("c1"), LiveChannelId("c2"), LiveChannelId("c4"))
+        robot.settle()
+        live.hidden = emptySet()
+        robot.settle()
+
+        assertThat(focused).isEmpty()
+        robot.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(opened).containsExactly(LiveChannelId("c3"))
+    }
+
+    @Test
+    fun `the focused Chaîne going down gives the focus to the last one watched, and does not take it back`() {
+        last = LiveChannelId("c1")
+        show()
+        robot.press(KeyEvent.KEYCODE_DPAD_DOWN)
+        robot.press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        focused.clear()
+
+        live.hidden = setOf(LiveChannelId("c2"))
+        robot.settle()
+        live.hidden = emptySet()
+        robot.settle()
+
+        assertThat(focused).containsExactly("c1")
+        robot.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(opened).containsExactly(LiveChannelId("c1"))
     }
 
     @Test

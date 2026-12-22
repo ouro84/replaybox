@@ -17,10 +17,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -105,6 +107,29 @@ internal suspend fun readyLiveCatalog(): LiveCatalog = withContext(Dispatchers.I
     ReplayboxApplication.profiles.load()
     ReplayboxApplication.lastLiveChannels.awaitRestored()
     ReplayboxApplication.liveCatalog
+}
+
+/** Whether the listed Chaînes satisfy [test]; composes its caller again only when the answer changes. */
+@Composable
+internal fun LiveCatalog.lists(test: (List<LiveChannel>) -> Boolean): Boolean {
+    val channels = channels.collectAsState()
+    val latest by rememberUpdatedState(test)
+    return remember(this) { derivedStateOf { latest(channels.value) } }.value
+}
+
+/**
+ * Calls [onGone] when the [focused] Chaîne leaves the list (no longer offered, or down), alone or
+ * with the whole row, and takes the focus with it ([hasFocus] is then false).
+ */
+@Composable
+internal fun OnFocusedLiveGone(live: LiveCatalog?, focused: LiveChannelId?, hasFocus: () -> Boolean, onGone: () -> Unit) {
+    val gone = live != null && focused != null && live.lists { all -> all.none { it.id == focused } }
+    val latest by rememberUpdatedState(onGone)
+    LaunchedEffect(gone) {
+        if (!gone) return@LaunchedEffect
+        withFrameNanos { }
+        if (!hasFocus()) latest()
+    }
 }
 
 /** The last Chaîne the current Profil watched in Direct on this device. */

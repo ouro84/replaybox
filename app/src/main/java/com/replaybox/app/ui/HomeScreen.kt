@@ -96,7 +96,6 @@ import com.replaybox.core.data.LiveCatalog
 import com.replaybox.core.model.ChannelShow
 import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.Genre
-import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.ProgressContext
 import com.replaybox.core.data.FreshnessPolicy
@@ -452,12 +451,7 @@ fun HomeScreen(
         }
         liveIn = liveListed
     }
-    // The focused Chaîne left the list, or the whole row did, and took the focus with it.
-    val focusedLiveGone = live != null && focusedLive != null && live.lists { all -> all.none { it.id == focusedLive } }
-    LaunchedEffect(focusedLiveGone) {
-        if (!focusedLiveGone) return@LaunchedEffect
-        withFrameNanos { }
-        if (homeHasFocus) return@LaunchedEffect
+    OnFocusedLiveGone(live, focusedLive, hasFocus = { homeHasFocus }) {
         focused = null
         refocus++
     }
@@ -745,14 +739,6 @@ fun HomeScreen(
             onDismiss = { removing = null },
         )
     }
-}
-
-/** Whether the listed Chaînes satisfy [test]; composes its caller again only when the answer changes. */
-@Composable
-private fun LiveCatalog.lists(test: (List<LiveChannel>) -> Boolean): Boolean {
-    val channels = channels.collectAsState()
-    val latest by rememberUpdatedState(test)
-    return remember(this) { derivedStateOf { latest(channels.value) } }.value
 }
 
 /** The panel of the focused Chaîne [id], followed live; null once it is no longer listed. */

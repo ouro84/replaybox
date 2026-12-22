@@ -75,8 +75,9 @@ internal class LivePlacement(private val focus: LiveFocus) {
     ): LiveChannelId? {
         if (listed.isEmpty()) return null
         val brings = mobile && focus.bringsIntoView(listed, last, plays)
-        // Touch focuses nothing: once placed, only the last Chaîne coming in moves the grid.
-        val stays = if (mobile && focused == null) placed && !brings else focused in listed && (touched || settled)
+        // Touch focuses nothing: once placed, only the last Chaîne coming in with the first answers
+        // moves the grid. One that was down and comes back later does not.
+        val stays = if (mobile && focused == null) placed && (settled || !brings) else focused in listed && (touched || settled)
         placed = true
         settled = answered
         if (stays) return null
