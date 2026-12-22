@@ -38,6 +38,8 @@ data class ArteItem(
     val season: Int? = null,
     val episode: Int? = null,
     val genreId: Int? = null,
+    /** Its `parentCollections[]`: only a programme's own page gives them. */
+    val parents: List<ArteParentLink> = emptyList(),
 ) {
     val isCollection: Boolean get() = programId.startsWith("RC-")
 
@@ -81,7 +83,7 @@ data class ArteContent(val items: List<ArteItem>, val next: String?) {
 /** A collection a programme declares on its page (`parentCollections[]`). */
 data class ArteParentLink(val catalogType: String, val kind: String, val id: String, val title: String, val url: String?)
 
-data class ArteZone(val code: String, val content: ArteContent, val parents: List<ArteParentLink>)
+data class ArteZone(val code: String, val content: ArteContent)
 
 /** A collection or program page. */
 data class ArtePage(
@@ -148,7 +150,6 @@ object ArteParsers {
                 ArteZone(
                     code = FtvJson.string(zone, "code").orEmpty(),
                     content = content(FtvJson.obj(zone, "content")),
-                    parents = FtvJson.objects(FtvJson.array(zone, "content", "data")).flatMap(::parents),
                 )
             },
             synopsis = (FtvJson.string(own, "shortDescription") ?: FtvJson.string(root, "metadata", "description"))
@@ -169,7 +170,8 @@ object ArteParsers {
         }
 
     private fun item(json: JsonObject): ArteItem? {
-        val id = FtvJson.string(json, "programId") ?: return null
+        // An id goes into paths and stored rows: one of another shape skips its item only.
+        val id = FtvJson.string(json, "programId")?.takeIf { ArteHttp.isId(it) } ?: return null
         val title = FtvJson.string(json, "title")?.trim()?.ifEmpty { null } ?: return null
         val info = FtvJson.obj(json, "episodeInfo")
         return ArteItem(
@@ -188,6 +190,7 @@ object ArteParsers {
             season = FtvJson.int(info, "season"),
             episode = FtvJson.int(info, "episode"),
             genreId = FtvJson.int(json, "genre", "id"),
+            parents = parents(json),
         )
     }
 
@@ -297,13 +300,17 @@ object ArteParsers {
      */
     fun stream(text: String, now: Instant): Stream {
         val config = FtvJson.obj(FtvJson.parse(text), "data", "attributes")
+        // First: before its rights begin, a config may also carry a clip, or no stream at all.
+        if (instant(FtvJson.string(config, "rights", "begin"))?.isAfter(now) == true) {
+            throw ContentUnavailableException(Reason.NOT_YET_AVAILABLE)
+        }
         val error = FtvJson.string(config, "error", "code").orEmpty()
         val streams = FtvJson.objects(FtvJson.array(config, "streams"))
         if (FtvJson.bool(config, "restriction", "geoblocking", "restrictedArea") == true || "GEO" in error) {
             throw ContentUnavailableException(Reason.GEOBLOCKED)
         }
         // Outside 22:00-06:00: no stream and ERROR_AGE_RESTRICTION_16 (measured 2026-12-22, 14:00).
-        if ("AGE" in error || (streams.isEmpty() && FtvJson.obj(config, "restriction", "timeSlot") != null)) {
+        if (error.startsWith("ERROR_AGE") || (streams.isEmpty() && FtvJson.obj(config, "restriction", "timeSlot") != null)) {
             throw ContentUnavailableException(Reason.AGE_SLOT)
         }
         if (isClip(config)) throw ContentUnavailableException(Reason.NOT_YET_AVAILABLE)

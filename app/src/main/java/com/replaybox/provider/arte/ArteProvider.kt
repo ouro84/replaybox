@@ -115,7 +115,7 @@ class ArteProvider(
     /** Which collection the production of [programId] belongs to. */
     private suspend fun ask(programId: String) {
         val page = orNullIfMissing { http.program(programId) }
-        answer(programId, page?.let(::collectionOf))
+        answer(programId, page?.let { collectionOf(it, programId) })
     }
 
     private suspend fun answer(programId: String, parent: ArteParentLink?) = remember { known ->
@@ -130,10 +130,11 @@ class ArteProvider(
 
     /**
      * The collection an Épisode is an Épisode of. A Saison gives way to its series, and the themes
-     * a programme is also filed under (TOPIC, EVENT, OTHER_COLLECTION) are no Programme.
+     * a programme is also filed under (TOPIC, EVENT, OTHER_COLLECTION) are no Programme. Read
+     * on the programme itself, never on the ones its page shows beside it.
      */
-    private fun collectionOf(page: ArtePage): ArteParentLink? =
-        page.zones.flatMap { it.parents }
+    private fun collectionOf(page: ArtePage, programId: String): ArteParentLink? =
+        page.zones.flatMap { it.content.items }.filter { it.programId == programId }.flatMap { it.parents }
             .filter { it.catalogType in COLLECTION_TYPES && it.id.startsWith("RC-") }
             .minByOrNull { COLLECTION_TYPES.indexOf(it.catalogType) }
 
@@ -167,7 +168,7 @@ class ArteProvider(
     }
 
     private suspend fun collection(id: String): ArteProgramme {
-        val page = http.collection(id)
+        val page = orNullIfMissing { http.collection(id) } ?: return NOTHING_LEFT
         describe(id, page)
         val items = ArrayList<ArteItem>()
         var budget = MAX_COLLECTION_PAGES - 1
@@ -190,32 +191,42 @@ class ArteProvider(
 
     /**
      * A lone programme, or a family listed before its collection was known: opening it asks the
-     * question and shows the whole collection at once, under the same ShowId.
+     * question and shows the whole collection at once. When the programme naming the family is
+     * gone, another member answers for it; when all are, the Programme is empty, not in error.
      */
     private suspend fun family(id: String): ArteProgramme {
         val known = links()
         known.parents[id.substringBefore('-')]?.collectionId?.takeIf { known.groupOf(id) != null }?.let { return collection(it) }
-        val page = http.program(id)
-        val own = page.zones.flatMap { it.content.items }.firstOrNull { it.programId == id }
-            ?: throw IOException("Programme absent de la réponse d'Arte")
+        val gone = HashSet<String>()
+        var found: Pair<ArtePage, ArteItem>? = null
+        for (member in (listOf(id) + known.groupOf(id)?.members.orEmpty()).distinct().take(1 + MAX_PARTS)) {
+            found = orNullIfMissing { http.program(member) }?.let { page -> page.item(member)?.let { page to it } }
+            if (found != null) break
+            gone += member
+        }
+        val (page, own) = found ?: return NOTHING_LEFT
         if (!own.looksLikeEpisode || (own.isConcert && own.part == null)) return ArteProgramme.of(own.title, null, listOf(own))
-        val parent = collectionOf(page)
-        answer(id, parent)
+        val parent = collectionOf(page, own.programId)
+        answer(own.programId, parent)
         if (parent != null) return collection(parent.id)
 
         val title = Titles.normalize(own.baseTitle)
-        fun isPart(item: ArteItem) = own.part != null && Titles.normalize(item.baseTitle) == title
+        val numbered = own.part != null
+        fun isPart(item: ArteItem) = numbered && Titles.normalize(item.baseTitle) == title
         val beside = page.zones.filter { it.code.startsWith("program_playNext_") }.flatMap { it.content.items }.filter(::isPart)
         val missing = known.groupOf(id)?.members.orEmpty()
-            .filter { member -> member != id && beside.none { it.programId == member } }
-            .takeIf { own.part != null }.orEmpty().take(MAX_PARTS)
+            .filter { member -> member != own.programId && member !in gone && beside.none { it.programId == member } }
+            .takeIf { numbered }.orEmpty().take(MAX_PARTS)
         val fetched = missing.mapNotNull { member ->
-            orNullIfMissing { http.program(member) }?.zones?.flatMap { it.content.items }?.firstOrNull { it.programId == member }
+            orNullIfMissing { http.program(member) }?.item(member)
         }.filter(::isPart)
         val parts = ArteParsers.playable(listOf(own) + beside + fetched, now()).sortedBy { it.partNumber }
         // Nothing playable: the programme itself, whose Flux says why (« pas encore disponible »).
         return ArteProgramme.of(own.baseTitle.takeIf { parts.size > 1 } ?: own.title, null, parts.ifEmpty { listOf(own) })
     }
+
+    private fun ArtePage.item(programId: String): ArteItem? =
+        zones.flatMap { it.content.items }.firstOrNull { it.programId == programId }
 
     // ---- Search and Flux ----
 
@@ -232,7 +243,7 @@ class ArteProvider(
     override suspend fun stream(episode: EpisodeId): Stream {
         val config = orNullIfMissing { http.config(ArteParsers.programId(episode)) }
             ?: throw ContentUnavailableException(ContentUnavailableException.Reason.EXPIRED)
-        return ArteParsers.stream(config, now())
+        return http.parsed(config) { ArteParsers.stream(it, now()) }
     }
 
     private fun now(): Instant = Instant.ofEpochMilli(clock())
@@ -257,6 +268,9 @@ class ArteProvider(
         /** 20 Épisodes a page: the 200 newest of a magazine. */
         const val MAX_COLLECTION_PAGES = 10
         private const val MAX_PARTS = 5
+
+        /** Arte no longer knows the Programme. */
+        private val NOTHING_LEFT = ArteProgramme.of("", null, emptyList())
 
         /** By preference. */
         private val COLLECTION_TYPES = listOf("SERIES", "MAGAZINE", "MINI_SERIES", "SEASON")

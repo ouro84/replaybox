@@ -23,7 +23,10 @@ class FakeCatalogDao : CatalogDao {
     val genres = LinkedHashMap<String, MutableSet<Genre>>()
     val programs = HashMap<String, Long>()
     val seasons = LinkedHashMap<String, MutableList<Season>>()
-    val episodes = LinkedHashMap<String, MutableList<Episode>>()
+
+    /** One row per Épisode id, as in Room: listed under a second Saison, it leaves the first. */
+    private val episodeRows = LinkedHashMap<String, Pair<String, Episode>>()
+
     /** Every row, deletion traces included, keyed by (profileId, episodeId) — as stored by Room. */
     val progressRows = HashMap<Pair<String, String>, ProgressEntity>()
 
@@ -83,15 +86,29 @@ class FakeCatalogDao : CatalogDao {
     override suspend fun seasons(showId: String): List<Season> = seasons[showId].orEmpty()
 
     override suspend fun putEpisodes(seasonId: String, episodes: List<Episode>, at: Long) {
-        this.episodes[seasonId] = episodes.toMutableList()
+        val ids = episodes.mapTo(HashSet()) { it.id.value }
+        fun showOf(id: String) = seasons.entries.firstOrNull { (_, list) -> list.any { it.id.value == id } }?.key
+        val own = showOf(seasonId)
+        episodeRows.filterKeys { it in ids }.values.map { it.first }.distinct()
+            .filter { it != seasonId && (own == null || showOf(it) != own) }
+            .forEach { loser ->
+                programs.remove(loser)
+                showOf(loser)?.let(programs::remove)
+            }
+        episodeRows.values.removeAll { it.first == seasonId }
+        for (episode in episodes) {
+            episodeRows.remove(episode.id.value)
+            episodeRows[episode.id.value] = seasonId to episode
+        }
         programs[seasonId] = at
     }
 
-    override suspend fun episodes(seasonId: String): List<Episode> = episodes[seasonId].orEmpty()
+    override suspend fun episodes(seasonId: String): List<Episode> = 
+        episodeRows.values.filter { it.first == seasonId }.map { it.second }
 
     override suspend fun episodesById(episodeIds: List<String>): List<Episode> {
         val wanted = episodeIds.toSet()
-        return episodes.values.flatten().filter { it.id.value in wanted }
+        return episodeRows.values.map { it.second }.filter { it.id.value in wanted }
     }
 
     override suspend fun putProgress(progress: ProgressEntity) {

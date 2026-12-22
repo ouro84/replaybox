@@ -268,7 +268,7 @@ class ArteProviderTest {
     }
 
     @Test
-    fun `a search costs one page and three questions at most, and repeats cost nothing`() {
+    fun `a search costs one page, and repeats cost nothing`() {
         arte.on("/zones/${ArteHttp.SEARCH_ZONE}/", arteZone(*(1..9).map { arteItem("$it-001-A", "Guerre $it", genreId = 2) }.toTypedArray()))
         (1..9).forEach { arte.on("/programs/$it-001-A/", arteProgramPage(arteItem("$it-001-A", "Guerre $it"))) }
         val provider = provider()
@@ -278,7 +278,7 @@ class ArteProviderTest {
 
         assertThat(shows).hasSize(9)
         assertThat(shows.first().genres).containsExactly(Genre.MOVIES)
-        assertThat(arte.urls).hasSize(1 + ArteProvider.MAX_SEARCH_QUESTIONS)
+        assertThat(arte.urls).hasSize(1)
     }
 
     @Test
@@ -307,5 +307,59 @@ class ArteProviderTest {
             blocking { provider().stream(EpisodeId("arte:1-000-A")) }
         }
         assertThat(error.reason).isEqualTo(ContentUnavailableException.Reason.EXPIRED)
+    }
+
+    // ---- Review of PR 105 ----
+
+    @Test
+    fun `a family keeps its id when a wholly new Épisode replaces the listed one`() {
+        arte.fail("/programs/")
+        listing("HIS", arteItem("131284-222-A", "Pourquoi le ciel est bleu"))
+        val before = blocking { provider().shows(null) }.single()
+        now += 12 * 3_600_000L
+        listing("HIS", arteItem("131284-223-A", "Pourquoi la mer est salée"))
+
+        assertThat(blocking { provider().shows(null) }.single().id).isEqualTo(before.id)
+    }
+
+    @Test
+    fun `a family whose first Épisode expired opens on another member`() {
+        listing("HIS", arteItem("7-002-A", "Deux", "Le magazine"), arteItem("7-001-A", "Un", "Le magazine"))
+        arte.fail("/programs/")
+        val provider = provider()
+        val family = blocking { provider.shows(null) }.single().id
+        assertThat(family).isEqualTo(ShowId("arte:7-002-A"))
+        arte.failing.clear()
+        // 7-002-A answers 404.
+        arte.on("/programs/7-001-A/", arteProgramPage(arteItem("7-001-A", "Un", "Le magazine")))
+
+        val seasons = blocking { provider.seasons(family) }
+
+        assertThat(blocking { provider.episodes(seasons.single().id) }.map { it.id.value }).containsExactly("arte:7-001-A")
+    }
+
+    @Test
+    fun `a Programme nobody knows any more is empty, not an error`() {
+        val provider = provider()
+        val seasons = blocking { provider.seasons(ShowId("arte:7-002-A")) }
+        assertThat(blocking { provider.episodes(seasons.single().id) }).isEmpty()
+    }
+
+    @Test
+    fun `a neighbour's collection is not the programme's`() {
+        arte.on(
+            "/programs/7-002-A/",
+            arteProgramPage(arteItem("7-002-A", "Deux"), arteItem("8-001-A", "Voisin", parents = arteParent("RC-8", "Le voisin"))),
+        )
+        val provider = provider()
+        blocking { provider.seasons(ShowId("arte:7-002-A")) }
+        assertThat(store.load().parents["7"]?.collectionId).isNull()
+        assertThat(arte.count("/collections/")).isEqualTo(0)
+    }
+
+    @Test
+    fun `an id outside the pattern skips the item, not the listing`() {
+        listing("HIS", arteItem("../7-001-A", "Piège"), arteItem("8-000-A", "Un film"))
+        assertThat(blocking { provider().shows(null) }.titles()).containsExactly("Un film")
     }
 }

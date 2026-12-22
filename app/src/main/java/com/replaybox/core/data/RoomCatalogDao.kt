@@ -83,6 +83,20 @@ interface RoomRawDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertEpisodes(episodes: List<EpisodeEntity>)
 
+    /**
+     * The Saisons of other Programmes that hold some of [ids]. Not those of the same Programme:
+     * a broadcaster listing an Épisode in two Saisons would have both read again at every visit.
+     */
+    @Query(
+        "SELECT DISTINCT seasonId FROM episodes WHERE id IN (:ids) AND seasonId != :seasonId AND seasonId NOT IN " +
+            "(SELECT id FROM seasons WHERE showId = (SELECT showId FROM seasons WHERE id = :seasonId))",
+    )
+    suspend fun otherSeasonsHolding(ids: List<String>, seasonId: String): List<String>
+
+    /** The Saison and its Programme stop counting as fetched. */
+    @Query("DELETE FROM programs WHERE `key` = :seasonId OR `key` IN (SELECT showId FROM seasons WHERE id = :seasonId)")
+    suspend fun forgetProgram(seasonId: String)
+
     @Query("SELECT * FROM episodes WHERE seasonId = :seasonId ORDER BY rowid")
     suspend fun episodes(seasonId: String): List<EpisodeEntity>
 
@@ -309,6 +323,11 @@ class RoomCatalogDao(
         }
 
     override suspend fun putEpisodes(seasonId: String, episodes: List<Episode>, at: Long) = db.withTransaction {
+        // An Épisode has one row: storing it here takes it from any other Programme listing it,
+        // whose cache would otherwise stay « fresh » with rows missing.
+        episodes.map { it.id.value }.chunked(500)
+            .flatMapTo(LinkedHashSet()) { raw.otherSeasonsHolding(it, seasonId) }
+            .forEach { raw.forgetProgram(it) }
         raw.clearEpisodes(seasonId)
         raw.insertEpisodes(episodes.map { it.toEntity() })
         raw.insertProgramMeta(ProgramMetaEntity(seasonId, at))

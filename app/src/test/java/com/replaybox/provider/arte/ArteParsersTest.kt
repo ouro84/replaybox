@@ -101,7 +101,7 @@ class ArteParsersTest {
     fun `a programme page names its collections`() {
         val page = ArteParsers.page(arteFixture("arte_program_magazine_episode.json"))
 
-        val parents = page.zones.flatMap { it.parents }
+        val parents = page.zones.flatMap { it.content.items }.flatMap { it.parents }
         assertThat(parents.map { it.catalogType to it.id }).containsExactly("TOPIC" to "RC-016723", "MAGAZINE" to "RC-014095")
     }
 
@@ -143,6 +143,20 @@ class ArteParsersTest {
         // Even once the trailer's own rights are over.
         assertThat(reason("arte_config_upcoming_clip.json", Instant.parse("2027-02-01T00:00:00Z")))
             .isEqualTo(Reason.NOT_YET_AVAILABLE)
+    }
+
+    @Test
+    fun `a programme whose rights have not begun is not yet online, whatever else its config says`() {
+        val before = Instant.parse("2026-12-01T00:00:00Z")
+        assertThat(reason("arte_config_film.json", before)).isEqualTo(Reason.NOT_YET_AVAILABLE)
+        assertThat(reason("arte_config_age16_closed.json", before)).isEqualTo(Reason.NOT_YET_AVAILABLE)
+    }
+
+    @Test
+    fun `only Arte's age errors mean the age slot`() {
+        assertThrows(java.io.IOException::class.java) {
+            ArteParsers.stream("""{"data":{"attributes":{"streams":[],"error":{"code":"ERROR_PACKAGE"}}}}""", ARTE_NOW)
+        }
     }
 
     @Test

@@ -97,7 +97,10 @@ data class SearchHits(val query: String, val channels: List<ChannelHits>) {
         val (late, onTime) = kept.partition { it.late }
         val first = SearchFusion.fuse(query, onTime.map { it.shows.orEmpty() })
         val titles = first.mapTo(HashSet()) { Titles.normalize(it.title) }
-        val fused = first + SearchFusion.fuse(query, late.map { it.shows.orEmpty() }).filter { Titles.normalize(it.title) !in titles }
+        // By id too: the cache may hold a Programme under a title its server has changed since.
+        val ids = first.mapTo(HashSet()) { it.id }
+        val fused = first + SearchFusion.fuse(query, late.map { it.shows.orEmpty() })
+            .filter { it.id !in ids && Titles.normalize(it.title) !in titles }
         val origin = HashMap<ShowId, String>()
         for (hits in kept) for (show in hits.shows.orEmpty()) origin.putIfAbsent(show.id, hits.channelId)
         return fused.map { SearchEntry(it, origin[it.id]) }

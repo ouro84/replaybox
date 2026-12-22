@@ -95,7 +95,8 @@ class RecentListingTest {
         val at = dao.listingAt("arte")
         now += hour
 
-        catalog.remember("arte", show("found", "Trouvé"))
+        catalog.remember("arte", show("found", "Trouvé", com.replaybox.core.model.Genre.MOVIES))
+        assertThat(catalog.genreRails(listOf("arte"))).isEmpty()
         catalog.remember("arte", show("a", "Autre titre"))
 
         assertThat(catalog.listedShow(ShowId("found"), listOf("arte"))?.show?.title).isEqualTo("Trouvé")

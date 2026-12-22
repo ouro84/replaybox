@@ -202,11 +202,13 @@ class CatalogStore(
     /**
      * [show], found by a remote search on [channelId], is being opened: its page reads art,
      * synopsis and Chaîne from the listing, and so do pins. The next refresh drops it again
-     * unless the household pinned or watched it. No tick: nothing on screen changes yet.
+     * unless the household pinned or watched it. Without Genres, like the other rows the Chaîne
+     * does not list now: opening a result must not put it at the front of its Home rail. No
+     * tick: nothing on screen changes yet.
      */
     suspend fun remember(channelId: String, show: Show) {
         if (listing(channelId).any { it.id == show.id }) return
-        dao.addShow(channelId, show, clock())
+        dao.addShow(channelId, show.copy(genres = emptySet()), clock())
         forget(channelId)
     }
 

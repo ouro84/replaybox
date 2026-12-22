@@ -74,7 +74,9 @@ object ArteFamilies {
         }
 
         val groups = known.groups.toMutableMap()
-        val shows = mergeSameTitle(families).map { (key, members) ->
+        val merged = mergeSameTitle(families)
+        reuseGroups(merged.filterKeys { it.startsWith(GROUP) }, parents, groups)
+        val shows = merged.map { (key, members) ->
             when {
                 key.startsWith(LONE) -> lone(members.single())
                 key in collections && !key.startsWith(GROUP) -> collection(key, collections.getValue(key), members)
@@ -86,7 +88,7 @@ object ArteFamilies {
             }
         }
         return ArteArrangement(
-            shows = shows,
+            shows = shows.distinctBy { it.id },
             toAsk = unknown.values
                 // Only Séries lists collections, the one place an Épisode could sit beside its own.
                 .sortedWith(
@@ -125,6 +127,32 @@ object ArteFamilies {
             merged.getOrPut(target) { mutableListOf() }.addAll(members)
         }
         return merged
+    }
+
+    /**
+     * A family's key follows its titles, and changes when another Épisode is the listed one: its
+     * group is then found again by a common member, else by its production while Arte has not
+     * said that production has no collection. Each group serves one family, so ids stay unique.
+     */
+    private fun reuseGroups(
+        families: Map<String, List<ArteListed>>,
+        parents: Map<String, ArteLinks.Parent>,
+        groups: MutableMap<String, ArteLinks.Group>,
+    ) {
+        fun move(key: String, found: (ArteLinks.Group) -> Boolean) {
+            if (key in groups) return
+            val old = groups.entries.firstOrNull { it.key !in families && found(it.value) }?.key ?: return
+            groups[key] = groups.getValue(old)
+            groups.remove(old)
+        }
+        for ((key, members) in families) {
+            val ids = members.mapTo(HashSet()) { it.item.programId }
+            move(key) { group -> group.members.any { it in ids } }
+        }
+        for ((key, members) in families) {
+            val productions = members.map { it.item.production }.filterTo(HashSet()) { parents[it] == null }
+            move(key) { group -> group.members.any { it.substringBefore('-') in productions } }
+        }
     }
 
     private fun group(known: ArteLinks.Group?, members: List<ArteListed>, now: Long): ArteLinks.Group {

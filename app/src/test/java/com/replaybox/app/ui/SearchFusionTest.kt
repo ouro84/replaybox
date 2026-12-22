@@ -193,4 +193,14 @@ class SearchFusionTest {
         state.hits = SearchHits("guerre", listOf(ChannelHits("tf1", emptyList()), ChannelHits("arte", emptyList())))
         assertThat(state.needsSearch(fromRetry = false)).isFalse()
     }
+
+    @Test
+    fun `a late answer already on screen under another title is not listed twice`() {
+        val known = show("arte:RC-1", "La guerre, le magazine")
+        val hits = SearchHits(
+            "guerre",
+            listOf(ChannelHits("arte", listOf(known)), ChannelHits("arte", listOf(show("arte:RC-1", "Sujet de guerre")), late = true)),
+        )
+        assertThat(hits.filtered(null, null).map { it.show.id.value }).containsExactly("arte:RC-1")
+    }
 }

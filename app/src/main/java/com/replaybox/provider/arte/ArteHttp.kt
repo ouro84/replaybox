@@ -57,10 +57,11 @@ class ArteHttp(
         gate.withPermit { transport.get("$PLAYER/config/fr/${checked(programId)}") }
 
     /** An answer that is not the expected JSON (a proxy page) is a failed request like any other. */
-    private inline fun <T> parsed(body: String, parse: (String) -> T): T = try {
+    inline fun <T> parsed(body: String, parse: (String) -> T): T = try {
         parse(body)
     } catch (error: IllegalArgumentException) {
-        throw IOException("Unreadable answer from Arte", error)
+        // French: the player and Santé show it as it is.
+        throw IOException("Réponse illisible d'Arte.", error)
     }
 
     private suspend fun get(url: String): String = gate.withPermit {
@@ -88,9 +89,11 @@ class ArteHttp(
 
         /** Ids also arrive from stored rows (Favoris, Synchro): nothing but an id reaches a path. */
         private fun checked(id: String): String {
-            require(ID.matches(id)) { "Not an Arte id" }
+            require(isId(id)) { "Not an Arte id" }
             return id
         }
+
+        internal fun isId(id: String): Boolean = ID.matches(id)
 
         private val ID = Regex("[A-Za-z0-9-]+")
 
