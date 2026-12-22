@@ -10,6 +10,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import com.replaybox.R
+import com.replaybox.core.model.LiveChannelId
 
 /** What [PlayerTracks] asks of the player. */
 internal interface TrackSelector {
@@ -55,6 +56,29 @@ internal class ExoTrackSelector(private val player: Player) : TrackSelector {
     }
 }
 
+/** Another language chosen in Options: no preference keeps it. */
+internal class OneOffTracks {
+    var audio: AudioChoice? = null
+    var subtitle: SubtitleChoice? = null
+}
+
+/**
+ * The [OneOffTracks] of the Chaîne that plays: its next Flux, after a silent recovery, starts on
+ * them too. Another Chaîne starts on the Profile's choices.
+ */
+internal class LiveOneOffs {
+    private var channel: LiveChannelId? = null
+    private var tracks = OneOffTracks()
+
+    fun of(channel: LiveChannelId): OneOffTracks {
+        if (channel != this.channel) {
+            this.channel = channel
+            tracks = OneOffTracks()
+        }
+        return tracks
+    }
+}
+
 /**
  * Tracks and Options of one Flux (decisions Q3-Q10): every choice comes from the tracks the player
  * has. Audio, quality and subtitles (on/off and kind, PRD story 2) follow the remembered
@@ -68,6 +92,7 @@ internal class PlayerTracks(
     private val selector: TrackSelector,
     private val store: PlaybackPreferenceStore,
     private val live: Boolean = false,
+    private val oneOff: OneOffTracks = OneOffTracks(),
 ) {
     var preferences by mutableStateOf(store.load())
         private set
@@ -79,9 +104,6 @@ internal class PlayerTracks(
         private set
     var subtitlesOn by mutableStateOf(preferences.subtitlesOn)
         private set
-    /** Another language chosen in Options: a one-off no preference keeps, for this Flux only. */
-    private var chosenAudio: AudioChoice? = null
-    private var chosenSubtitle: SubtitleChoice? = null
     private var audioDefaulted = false
     private var textDefaulted = false
 
@@ -102,7 +124,7 @@ internal class PlayerTracks(
         if ((!audioDefaulted || changed) && audio.isNotEmpty()) {
             audioDefaulted = true
             // What the viewer or the Profile chose, never the fallback of the tracks before.
-            val chosen = chosenAudio?.let { choice -> audio.firstOrNull { it.kind == choice.kind && it.track.language == choice.track.language } }
+            val chosen = oneOff.audio?.let { choice -> audio.firstOrNull { it.kind == choice.kind && it.track.language == choice.track.language } }
             val toApply = if (chosen != null) {
                 chosen.takeIf { playingAudio?.language != it.track.language }
             } else {
@@ -113,7 +135,7 @@ internal class PlayerTracks(
         val text = subtitles
         if ((!textDefaulted || changed) && text.isNotEmpty()) {
             textDefaulted = true
-            val chosen = chosenSubtitle?.let { choice -> text.firstOrNull { it.kind == choice.kind && it.track.language == choice.track.language } }
+            val chosen = oneOff.subtitle?.let { choice -> text.firstOrNull { it.kind == choice.kind && it.track.language == choice.track.language } }
             applySubtitle(
                 chosen.takeIf { preferences.subtitlesOn }
                     ?: PlaybackChoices.subtitleToApply(text, preferences.subtitlesOn, preferences.subtitleKind),
@@ -122,14 +144,14 @@ internal class PlayerTracks(
     }
 
     fun chooseAudio(choice: AudioChoice) {
-        chosenAudio = choice.takeIf { it.kind == AudioKind.OTHER }
+        oneOff.audio = choice.takeIf { it.kind == AudioKind.OTHER }
         applyAudio(choice)
         save(preferences.withAudio(choice.kind))
     }
 
     /** [choice] null turns the subtitles off. */
     fun chooseSubtitle(choice: SubtitleChoice?) {
-        if (choice != null) chosenSubtitle = choice.takeIf { it.kind == SubtitleKind.OTHER }
+        if (choice != null) oneOff.subtitle = choice.takeIf { it.kind == SubtitleKind.OTHER }
         save(preferences.withSubtitle(choice?.kind, hasText))
         applySubtitle(choice)
     }

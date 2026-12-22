@@ -118,6 +118,10 @@ internal class LivePlayhead(private val start: LiveStart) {
         return LiveStart.At(wallClock)
     }
 
+    /** Where a Flux that failed meanwhile starts again after a move to [positionMs]; null without a clock. */
+    fun movedTo(window: LiveWindow, positionMs: Long): LiveStart? =
+        if (goingLive) LiveStart.Live else window.wallClock(positionMs)?.let(LiveStart::At)
+
     private fun moveTo(window: LiveWindow, positionMs: Long): Long {
         goingLive = false
         if (paused) hold(window, positionMs)

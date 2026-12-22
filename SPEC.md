@@ -520,8 +520,8 @@ d'aucune API : ils sont dans le code.
 | LCP-Public Sénat (8) | France TV `733d60e7-914f-40ed-b296-0ddbc4b6d414` | oui | DASH clair 1080p | 4 h |
 | LCI (15) | TF1+ `L_LCI` | oui | DASH clair 720p | 63 s |
 | franceinfo (16) | France TV `35be22fb-1569-43ff-857c-99bf81defa2e` | oui | DASH clair 1080p | 4 h |
-| NOVO19 (19) | TF1+ `L_NOVO19` | non | DASH 1080p | 60 s |
-| L'Équipe (21) | TF1+ `L_L-EQUIPE` | non | DASH 1080p | 60 s |
+| NOVO19 (19) | TF1+ `L_NOVO19` | non | DASH clair 1080p | 60 s |
+| L'Équipe (21) | TF1+ `L_L-EQUIPE` | non | DASH clair 1080p | 60 s |
 
 Arte et LCP-Public Sénat existent aussi dans TF1+ (`L_ARTE`, `L_LCP-PUBLIC-SENAT`, compte exigé), et
 Arte publie son propre Direct (720p, 30 min, voir Provider Arte) : le Flux de France TV est retenu.
@@ -664,7 +664,8 @@ spike (à consigner ici).
   dans Options (audio, sous-titres, qualité) et le bouton Sous-titres sont mémorisés, comme en replay ;
   un repli automatique ne l'est jamais.
 - **Synchro** : retenue tant que le Direct est censé jouer, comme en replay ; une pause, « Flux
-  indisponible » ou la sortie la libère, un zap non.
+  indisponible » ou la sortie la libère, un zap non. Accueil et veille la libèrent dès `ON_STOP`, même si
+  un Flux est encore en cours de résolution.
 - **Zapping** : le bandeau change tout de suite, le Flux est résolu 700 ms après le dernier zap. Une
   résolution remplacée est annulée sans être attendue et sa réponse tardive est ignorée. Un seul
   ExoPlayer à la fois.
@@ -672,8 +673,8 @@ spike (à consigner ici).
   pour une Chaîne seulement traversée.
 - **Position** : heure du flux = début de fenêtre du manifest + position. L'horloge de l'appareil ne sert
   ni au retard affiché ni à « Recommencer ». Si le point de direct de Media3 tombe à moins de 4 s ou à
-  plus de 60 s du bord (horloge fausse), le décalage visé (15 s en DASH, trois segments en HLS) avant le
-  bord le remplace.
+  plus de 60 s du bord (horloge fausse), ou si le manifest DASH ne donne pas l'heure, le décalage visé
+  (15 s en DASH, trois segments en HLS) avant le bord le remplace.
 - **Heure du manifest DASH** : sans `UTCTiming` (France TV, LCI), Media3 interroge un serveur NTP avant
   de jouer, jusqu'à 10 s perdues par zap si UDP 123 est bloqué. `LiveDashManifestParser` y met l'heure de
   `LiveCatalog.now()` (`urn:mpeg:dash:utc:direct:2014`), sans requête. Un `UTCTiming` présent est gardé.
@@ -694,20 +695,23 @@ spike (à consigner ici).
 - **Application pas au premier plan** (boîte de dialogue système) : un Flux résolu à ce moment démarre
   en pause.
 - **Erreurs** : une résolution ratée est retentée une fois ; une erreur de lecture signe un nouveau Flux
-  à la même heure, une deuxième affiche « Flux indisponible ». Seules 30 s de lecture sans coupure
-  remettent ce compte à zéro. Toute erreur suit cette règle, même inattendue : le HLS de TF1 a fini une
-  fois sur le Pixel en `IndexOutOfBoundsException` dans Media3, lecteur en IDLE. La fin inattendue du
-  Flux et la sortie de la fenêtre comptent comme des erreurs. Si le nouveau Flux échoue avant son
-  manifest, « Réessayer » reprend l'heure demandée. Une URL n'est jamais préparée deux fois : chaque
-  relance résout à nouveau et crée un nouveau lecteur (M6 a refusé, en 403, une licence redemandée avec
-  l'ancien jeton upfront). Pendant une pause, rien ne bouge avant la reprise, qui part de là où l'on
+  à la même heure, une deuxième affiche « Flux indisponible ». Hors de la fenêtre, une chance de plus :
+  le plus vieux point, puis le direct, puis « Flux indisponible », car une première image lente peut
+  épuiser la marge du plus vieux point. Seules 30 s de lecture depuis la dernière erreur, en une ou
+  plusieurs fois, remettent ce compte à zéro. Toute erreur suit cette règle, même inattendue : le HLS de
+  TF1 a fini une fois sur le Pixel en `IndexOutOfBoundsException` dans Media3, lecteur en IDLE. La fin
+  inattendue du Flux et la sortie de la fenêtre comptent comme des erreurs. Si le nouveau Flux échoue
+  avant son manifest, « Réessayer » reprend l'heure demandée. Une URL n'est jamais préparée deux fois :
+  chaque relance résout à nouveau et crée un nouveau lecteur (M6 a refusé, en 403, une licence redemandée
+  avec l'ancien jeton upfront). Pendant une pause, rien ne bouge avant la reprise, qui part de là où l'on
   s'est déplacé entre-temps (±10 s, « Recommencer », « Revenir au direct »).
 - **Accueil ou veille** : le lecteur est libéré ; au retour, la même Chaîne reprend au direct.
 - **MediaSession** : lecture, pause et ±10 s ; précédent, suivant, vitesse et déplacement libre sont sans
   effet.
 - **Sous-titres** : le rôle compte en plus de la langue, en Direct seulement. `fr` de rôle `caption` ou
   « musique et sons », `qsm` et `qfr` : sourds et malentendants. Quand les pistes changent en cours de
-  Flux, les choix du Profil et ceux faits dans Options s'appliquent à nouveau, jamais un repli.
+  Flux, les choix du Profil et ceux faits dans Options s'appliquent à nouveau, jamais un repli. Une
+  langue sans préférence (allemand sur Arte) survit à une relance du Flux, pas à un changement de Chaîne.
 
 ### Géographie
 

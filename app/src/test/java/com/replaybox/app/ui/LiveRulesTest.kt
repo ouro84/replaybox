@@ -200,6 +200,17 @@ class LiveWindowTest {
     }
 
     @Test
+    fun `without a time of its own, the manifest's live point is not believed, even when it looks right`() {
+        // Our clock 5 s ahead, right, then 27 s late.
+        for (offset in listOf(10_000L, 15_000L, 42_000L)) {
+            val window = hours4.copy(defaultPositionMs = 4 * HOUR - offset, ownTime = false)
+            assertThat(window.livePointMs).isEqualTo(4 * HOUR - 15_000)
+        }
+        val late = hours4.copy(defaultPositionMs = 4 * HOUR - 42_000, ownTime = false)
+        assertThat(late.startPosition(LiveStart.Live)).isEqualTo(4 * HOUR - 15_000)
+    }
+
+    @Test
     fun `an HLS window falls back on its own live offset`() {
         val clockLate = hours4.copy(defaultPositionMs = 4 * HOUR - 600_000, targetOffsetMs = 18_000)
         assertThat(clockLate.livePointMs).isEqualTo(4 * HOUR - 18_000)

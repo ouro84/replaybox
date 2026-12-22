@@ -1,6 +1,7 @@
 package com.replaybox.app.ui
 
 import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.model.LiveChannelId
 import org.junit.Test
 
 /** What a Flux starts on, and what the viewer's choices in Options leave behind. */
@@ -149,6 +150,26 @@ class PlayerTracksTest {
         tracks.onTracks(full, playingAudio = full[0])
         assertThat(selector.calls).containsExactly("select AUDIO 2", "select TEXT 4").inOrder()
         assertThat(store.saves).isEqualTo(0)
+    }
+
+    @Test
+    fun `a language chosen once survives a silent recovery, not a zap`() {
+        val oneOffs = LiveOneOffs()
+        val store = FakeStore()
+        val arte = LiveChannelId("arte")
+        val tracks = listOf(audio(1, "fr"), audio(2, "de"), text(3, "fr"), text(4, "de"))
+        fun flux(channel: LiveChannelId) = PlayerTracks(selector, store, live = true, oneOff = oneOffs.of(channel))
+            .apply { onTracks(tracks, playingAudio = tracks[0]) }
+        val first = flux(arte)
+        first.chooseAudio(PlaybackChoices.audio(tracks).first { it.kind == AudioKind.OTHER })
+        first.chooseSubtitle(first.subtitles.first { it.kind == SubtitleKind.OTHER })
+        selector.calls.clear()
+        flux(arte)
+        assertThat(selector.calls).containsExactly("select AUDIO 2", "select TEXT 4").inOrder()
+        selector.calls.clear()
+        flux(LiveChannelId("france-2"))
+        flux(arte)
+        assertThat(selector.calls).containsExactly("select TEXT 3", "select TEXT 3")
     }
 
     @Test

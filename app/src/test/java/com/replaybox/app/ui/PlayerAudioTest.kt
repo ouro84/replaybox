@@ -7,6 +7,22 @@ import org.junit.Test
 class PlayerAudioTest {
 
     @Test
+    fun theSyncHoldIsReleasedOnce() {
+        // ON_STOP releases it, then the screen leaves: one Sync, not two.
+        val calls = mutableListOf<Boolean>()
+        val hold = SyncHold { calls += it }
+        hold.set(false)
+        assertThat(calls).isEmpty()
+        hold.set(true)
+        hold.set(true)
+        hold.set(false)
+        hold.set(false)
+        assertThat(calls).containsExactly(true, false).inOrder()
+        hold.set(true)
+        assertThat(calls).containsExactly(true, false, true).inOrder()
+    }
+
+    @Test
     fun mediaMovieAttributes() {
         assertThat(PlayerAudio.attributes.usage).isEqualTo(C.USAGE_MEDIA)
         assertThat(PlayerAudio.attributes.contentType).isEqualTo(C.AUDIO_CONTENT_TYPE_MOVIE)

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -151,6 +152,7 @@ fun LivePlayerScreen(
 
     // One player alive: DisposableEffect releases the last Flux before it builds the next.
     val request = (flux as? LiveFlux.Ready)?.request
+    val oneOffs = remember { LiveOneOffs() }
     DisposableEffect(request) {
         if (flux is LiveFlux.Ready) {
             // Resolved under a system dialog, or on the way out: nothing plays behind them.
@@ -160,6 +162,7 @@ fun LivePlayerScreen(
                 flux,
                 mobile,
                 ReplayboxApplication.playbackPreferences,
+                oneOffs.of(flux.channel),
                 startPaused,
                 clock = catalog::now,
                 object : LivePlayback.Events {
@@ -184,6 +187,7 @@ fun LivePlayerScreen(
     // observer: Compose applies no effect while the app is stopped. A pause alone (a system
     // dialog on top) keeps its position.
     var started by remember { mutableStateOf(false) }
+    val syncHold = remember { SyncHold(ReplayboxApplication.syncOrchestrator::setPlaying) }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -197,6 +201,8 @@ fun LivePlayerScreen(
                     started = false
                     closePlayback()
                     model.stop()
+                    // Here: a Flux on its way has no player whose pause would have released it.
+                    syncHold.set(false)
                 }
                 else -> Unit
             }
@@ -211,10 +217,9 @@ fun LivePlayerScreen(
     // Synchro (SPEC « Synchro : déclencheurs »): held while the Direct is meant to play, as in replay. A
     // zap is no pause, or each one would ask for a Sync.
     val holdsSync = PlayerAudio.holdsSync(playWhenReady = state.meantToPlay(playback?.playIntent), ended = false, started = started)
-    DisposableEffect(holdsSync) {
-        if (holdsSync) ReplayboxApplication.syncOrchestrator.setPlaying(true)
-        onDispose { if (holdsSync) ReplayboxApplication.syncOrchestrator.setPlaying(false) }
-    }
+    // Each time, not on a change: back from Home the value may be the one before leaving.
+    SideEffect { syncHold.set(holdsSync) }
+    DisposableEffect(Unit) { onDispose { syncHold.set(false) } }
 
     // Mobile: « Tourne l'appareil » covers a portrait window and pauses, as in replay.
     val blocked = portraitBlocked()
