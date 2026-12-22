@@ -60,8 +60,15 @@ internal class ExoTrackSelector(private val player: Player) : TrackSelector {
  * has. Audio, quality and subtitles (on/off and kind, PRD story 2) follow the remembered
  * preferences; subtitles start on, French first (Q7), until the viewer chooses otherwise. What the
  * viewer chooses is remembered ([store]); what the Flux starts on never is.
+ *
+ * [live]: in Direct a new period of the broadcast may bring other tracks, so the choices apply again
+ * when the tracks change, and turning subtitles on never writes a kind the viewer did not choose.
  */
-internal class PlayerTracks(private val selector: TrackSelector, private val store: PlaybackPreferenceStore) {
+internal class PlayerTracks(
+    private val selector: TrackSelector,
+    private val store: PlaybackPreferenceStore,
+    private val live: Boolean = false,
+) {
     var preferences by mutableStateOf(store.load())
         private set
     var refs by mutableStateOf(emptyList<TrackRef>())
@@ -77,19 +84,26 @@ internal class PlayerTracks(private val selector: TrackSelector, private val sto
 
     val hasText: Boolean get() = refs.any { it.type == TrackKind.TEXT }
 
+    /** The subtitle choices of this Flux. */
+    val subtitles: List<SubtitleChoice> get() = PlaybackChoices.subtitles(refs, live)
+
     /** The player's tracks changed; [playingAudio] is what plays, among all audio tracks. */
     fun onTracks(tracks: List<TrackRef>, playingAudio: TrackRef?) {
+        val changed = live && tracks != refs
         refs = tracks
         val audio = PlaybackChoices.audio(tracks)
-        if (!audioDefaulted && audio.isNotEmpty()) {
+        if ((!audioDefaulted || changed) && audio.isNotEmpty()) {
+            val wanted = audioKind.takeIf { audioDefaulted } ?: preferences.audio
             audioDefaulted = true
-            val toApply = PlaybackChoices.audioToApply(audio, preferences.audio, playingAudio)
+            val toApply = PlaybackChoices.audioToApply(audio, wanted, playingAudio)
             if (toApply != null) applyAudio(toApply) else audioKind = playingAudio?.let(PlaybackChoices::kindOf)
         }
-        val text = PlaybackChoices.subtitles(tracks)
-        if (!textDefaulted && text.isNotEmpty()) {
+        val text = subtitles
+        if ((!textDefaulted || changed) && text.isNotEmpty()) {
+            val wanted = subtitleKind.takeIf { textDefaulted } ?: preferences.subtitleKind
+            val on = if (textDefaulted) subtitlesOn else preferences.subtitlesOn
             textDefaulted = true
-            applySubtitle(PlaybackChoices.subtitleToApply(text, preferences.subtitlesOn, preferences.subtitleKind))
+            applySubtitle(PlaybackChoices.subtitleToApply(text, on, wanted))
         }
     }
 
@@ -105,12 +119,16 @@ internal class PlayerTracks(private val selector: TrackSelector, private val sto
     }
 
     fun toggleSubtitles() {
-        val choices = PlaybackChoices.subtitles(refs)
-        chooseSubtitle(
-            if (subtitlesOn) null
-            else choices.firstOrNull { it.kind == subtitleKind }
-                ?: PlaybackChoices.subtitleToApply(choices, true, preferences.subtitleKind),
-        )
+        val choices = subtitles
+        val choice = if (subtitlesOn) null
+        else choices.firstOrNull { it.kind == subtitleKind }
+            ?: PlaybackChoices.subtitleToApply(choices, true, preferences.subtitleKind)
+        if (live) {
+            if (hasText) save(preferences.copy(subtitlesOn = choice != null))
+            applySubtitle(choice)
+        } else {
+            chooseSubtitle(choice)
+        }
     }
 
     fun chooseQuality(cap: Int?) {
@@ -148,6 +166,8 @@ internal class PlayerTracks(private val selector: TrackSelector, private val sto
     }
 }
 
+private const val HEARING_ROLES = C.ROLE_FLAG_CAPTION or C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND
+
 /** Media3 tracks to Media3-free [TrackRef]s; unsupported tracks are never offered (Q10). */
 internal fun Tracks.toTrackRefs(): List<TrackRef> =
     groups.flatMapIndexed { groupIndex, group ->
@@ -167,6 +187,7 @@ internal fun Tracks.toTrackRefs(): List<TrackRef> =
                 label = format.label,
                 describesVideo = format.roleFlags and C.ROLE_FLAG_DESCRIBES_VIDEO != 0,
                 height = format.height.coerceAtLeast(0),
+                hearingImpaired = format.roleFlags and HEARING_ROLES != 0,
             )
         }
     }
@@ -178,11 +199,11 @@ private fun otherName(track: TrackRef): String =
             ?.takeIf { it.isNotBlank() }?.replaceFirstChar { it.uppercase() }
         ?: "?"
 
-/** Rows of the Options panel; a row with nothing to choose is left out (Q6, Q10). */
+/** Rows of the Options panel; a row with nothing to choose is left out (Q6, Q10). [speed] null: no Vitesse (Direct). */
 @Composable
 internal fun optionRows(
     tracks: PlayerTracks,
-    speed: Float,
+    speed: Float?,
     style: SubtitleStyle,
     onStyle: (SubtitleStyle) -> Unit,
     onSpeed: (Float) -> Unit,
@@ -203,7 +224,7 @@ internal fun optionRows(
             },
         )
     }
-    val subtitles = PlaybackChoices.subtitles(tracks.refs)
+    val subtitles = tracks.subtitles
     val subtitleKind = tracks.subtitleKind.takeIf { tracks.subtitlesOn }
     if (subtitles.isNotEmpty()) {
         rows += OptionRow(
@@ -244,7 +265,7 @@ internal fun optionRows(
                 },
         )
     }
-    rows += OptionRow(
+    if (speed != null) rows += OptionRow(
         stringResource(R.string.options_speed),
         PlaybackChoices.SPEEDS.map { value ->
             OptionChip(PlaybackChoices.speedLabel(value), selected = value == speed) { onSpeed(value) }

@@ -103,6 +103,41 @@ class PlayerTracksTest {
         assertThat(store.stored.subtitlesOn).isTrue()
     }
 
+    private fun caption(group: Int) = text(group, "fr").copy(hearingImpaired = true)
+
+    @Test
+    fun `in Direct the toggle never remembers a kind the viewer did not choose`() {
+        val store = FakeStore()
+        val tracks = PlayerTracks(selector, store, live = true)
+        // France TV in Direct: one track, for the hard of hearing.
+        tracks.onTracks(listOf(caption(3)), playingAudio = null)
+        assertThat(tracks.subtitleKind).isEqualTo(SubtitleKind.HEARING_IMPAIRED)
+        tracks.toggleSubtitles()
+        tracks.toggleSubtitles()
+        assertThat(tracks.subtitlesOn).isTrue()
+        assertThat(store.stored).isEqualTo(PlaybackPreferences())
+        // Chosen in Options, it is remembered as in replay.
+        tracks.chooseSubtitle(tracks.subtitles.single())
+        assertThat(store.stored.subtitleKind).isEqualTo(SubtitleKind.HEARING_IMPAIRED)
+    }
+
+    @Test
+    fun `in Direct the choices follow the tracks of a new period, unwritten`() {
+        val store = FakeStore()
+        val tracks = PlayerTracks(selector, store, live = true)
+        tracks.onTracks(full, playingAudio = full[0])
+        tracks.chooseAudio(PlaybackChoices.audio(full)[1])
+        tracks.chooseSubtitle(null)
+        val saves = store.saves
+        selector.calls.clear()
+        tracks.onTracks(full, playingAudio = full[1])
+        assertThat(selector.calls).isEmpty()
+        val period = listOf(audio(5, "fr"), audio(6, "qaa"), text(7, "fr"))
+        tracks.onTracks(period, playingAudio = period[0])
+        assertThat(selector.calls).containsExactly("select AUDIO 6", "subtitles off").inOrder()
+        assertThat(store.saves).isEqualTo(saves)
+    }
+
     @Test
     fun `no text track, no subtitles button`() {
         val tracks = PlayerTracks(selector, FakeStore())

@@ -57,6 +57,16 @@ class TrackRefsTest {
     }
 
     @Test
+    fun `the caption and music-and-sound roles mark subtitles for the hard of hearing`() {
+        fun text(role: Int) = Format.Builder().setSampleMimeType("text/vtt").setLanguage("fr").setRoleFlags(role).build()
+        val refs = Tracks(
+            listOf(C.ROLE_FLAG_SUBTITLE, C.ROLE_FLAG_CAPTION, C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND)
+                .map { group(intArrayOf(C.FORMAT_HANDLED), text(it)) },
+        ).toTrackRefs()
+        assertThat(refs.map { it.hearingImpaired }).containsExactly(false, true, true).inOrder()
+    }
+
+    @Test
     fun `metadata and other tracks are left out`() {
         val id3 = Format.Builder().setSampleMimeType("application/id3").build()
         assertThat(Tracks(listOf(group(intArrayOf(C.FORMAT_HANDLED), id3))).toTrackRefs()).isEmpty()
