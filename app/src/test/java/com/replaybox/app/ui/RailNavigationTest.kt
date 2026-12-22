@@ -17,9 +17,26 @@ class RailNavigationTest {
     @Test
     fun everyDestinationSitsOnHome() {
         assertThat(RailNavigation.stackFor(RailDestination.HOME)).containsExactly(Screen.Home)
+        assertThat(RailNavigation.stackFor(RailDestination.LIVE)).containsExactly(Screen.Home, Screen.LiveChannels).inOrder()
         assertThat(RailNavigation.stackFor(RailDestination.SEARCH)).containsExactly(Screen.Home, Screen.Search).inOrder()
         assertThat(RailNavigation.stackFor(RailDestination.GENRES)).containsExactly(Screen.Home, Screen.Genres).inOrder()
         assertThat(RailNavigation.stackFor(RailDestination.SETTINGS)).containsExactly(Screen.Home, Screen.Settings).inOrder()
+    }
+
+    @Test
+    fun directSitsRightUnderAccueil() {
+        assertThat(RailDestination.values().toList()).containsExactly(
+            RailDestination.HOME, RailDestination.LIVE, RailDestination.GENRES, RailDestination.SEARCH, RailDestination.SETTINGS,
+        ).inOrder()
+    }
+
+    @Test
+    fun theDirectScreenIsItsOwnDestinationWithTheBackArrow() {
+        val stack = listOf(Screen.Home, Screen.LiveChannels)
+        assertThat(RailNavigation.destinationFor(stack)).isEqualTo(RailDestination.LIVE)
+        assertThat(RailNavigation.showsBack(stack)).isTrue()
+        assertThat(RailNavigation.next(stack, RailDestination.LIVE)).isNull()
+        assertThat(RailNavigation.keepsState(stack, RailDestination.LIVE)).isFalse()
     }
 
     @Test

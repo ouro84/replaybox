@@ -100,6 +100,10 @@ components:
     backgroundColor: "{colors.surface-raised}"
     rounded: "{rounded.card}"
     width: "176dp"
+  card-live:
+    backgroundColor: "{colors.surface-raised}"
+    rounded: "{rounded.card}"
+    width: "176dp"
   nav-rail:
     backgroundColor: "{colors.ground}"
     width: "{spacing.rail-collapsed}"
@@ -262,7 +266,7 @@ The Material3 mapping covers screens that still read `MaterialTheme.typography`:
 
 **The Wrap, Don't Truncate Rule.** A long display title steps down to Display Compact on two lines before anything is cut.
 
-**The Name Once Rule.** The Chaîne is named once, in the metadata line under the title, never as an eyebrow above it and never repeated on the card.
+**The Name Once Rule.** The Chaîne is named once, in the metadata line under the title, never as an eyebrow above it and never repeated on the card. A live card is the exception: there the Chaîne is the content, so it is the card's title.
 
 ## Layout
 
@@ -325,6 +329,11 @@ Quiet at rest, unmistakable on focus.
 - **« À suivre » card (Épisode):** 16:9 thumbnail, 176 dp wide, 10 dp corners. Below it, 14 dp down: the Programme title (Card Title, Paper White, 1 line), then one line. It shows no Chaîne. One card per Programme.
   - **In progress:** a 4 dp progress bar along the bottom edge (amber over track) and the remaining time in words (Meta, Mist). When the Épisode ends within 7 days, a freshness pill (« Dernier jour », « Plus qu'un jour », « Plus que N jours ») replaces the remaining-time line, 2 dp below the title, never next to it; the bar stays. « Hier soir » and « Nouveau » never appear on these cards.
   - **New Épisode of a pinned Programme:** no bar. Its freshness pill (« Hier soir », « Nouveau » or the expiry, the one `FreshnessPolicy` picks), else its label in Meta Mist: « S2 E4 · Titre » with the numbers the Chaîne gives (the title alone when it already reads « S02 E04 » or a number is missing).
+- **Live card (Chaîne in Direct):** 16:9 Raised Slate plate, 176 dp wide in Home's row (as the « À suivre » cards above it), 10 dp corners. The logo is centred on it, fitted in 112 x 48 dp: France TV's light logos read on the slate, LCI's opaque rectangle sits on it as a plate of its own. No programme image on the card: it is the backdrop of the detail panel. Below, 14 dp down, three lines: « 2 · France 2 » in Card Title Paper White (the name alone without a TNT number), the current programme in Meta Mist, its hours in Meta Mist (« 20:55 – 22:40 »), each on one line.
+  - **Broadcast bar:** 4 dp along the bottom edge, inside the card clip, Paper White over the track, as the live player's programme bar. Never amber: it says how far the broadcast is, not a Progression (The One Amber Rule). Its words are the hours below. It moves twice a minute, by redrawing only.
+  - **Programme unknown** (not answered yet, a source down, the programme over): « En direct » in place of its title, no bar, and an empty third line, so nothing moves when it comes back.
+  - **No logo, or one that fails:** the Chaîne's name, bottom-left, as on missing art.
+  - **OK** opens the live player; held, it opens it on release, as on a poster card. No options, on MENU or a long press: a Chaîne has no Progression to mark and nothing to take off the row.
 - **Focus:** scale 1.1 in 200 ms plus the concentric white ring (see Shapes).
 - **Missing art:** a flat raised-slate plate with the title in Card Title, bottom-left, 12 dp inset, max 3 lines.
 - **Options key** on an « À suivre » card opens its options dialog (see Options dialogs).
@@ -337,6 +346,13 @@ The first rail of Home, replacing « Reprendre ».
 - **Freshness:** each time Home opens, pinned Programmes whose Épisodes are older than 12 h refetch in the background, three at a time. The rail updates in place without moving focus; a failure keeps the cache and shows nothing.
 - **Focus line:** the card keeps its focus when its content changes (one key per Programme, so an Épisode in progress that becomes the next one stays focused); after a dialog action takes the card off, focus returns to the billboard.
 
+### « En direct » rail
+Right under « À suivre », else first. The Chaînes that can be played, in TNT order, never reordered by use. Hidden while no Chaîne is known, and while the skeletons show. It does not need the replay catalogue: with « Catalogue indisponible », it sits under « Réessayer », one DOWN away; « Réessayer » keeps the initial focus, and Back from the row returns to it.
+- **Arrival:** the Chaînes kept on the device show with Home's own rails, which never wait for them; the programmes follow from the network. A row that comes later never moves what the viewer is on. Above the first visible rail it slips in unseen, one UP away; on the billboard with the list at rest, Home shows it at once, back at the top if it is the first rail; under « À suivre » while the focus is lower, it waits until the focus or the list goes back up.
+- **Refresh:** only while Home or « Direct » is on screen, at the end of the earliest programme, once a minute at most. Only the cards that changed are drawn again; the focus, the scroll and the logos stay.
+- **Focus line:** the focus enters the row on the last Chaîne this Profil watched on this device, app restarts included; once a card of the row was focused, on that card, until a Chaîne plays. No longer listed: the first Chaîne. The row scrolls only as far as needed to show it; on a phone, once, then only after another Chaîne played, so the viewer's own scroll stays. Home's initial focus does not change: the billboard, and without one the first card, so the row's when it is first. Back from another card of a first row goes to that one before it asks to quit. The billboard never shows a Chaîne.
+- **Detail panel:** the programme's title, « France 2 · 20:55 – 22:40 », the Épisode when it says more, the programme image as backdrop. Without a programme, the Chaîne's name over « En direct ». It follows the focused Chaîne live.
+
 ### Detail panel (billboard)
 The top of Home always describes something. On launch it shows the first « À suivre » item with its primary action focused, plus "Épisodes": "Reprendre" (play icon) then the remaining time and a 120 x 4 dp progress bar for an Épisode in progress; "Lecture" (play icon) for a new Épisode, whose metadata line reads « Chaîne · S2 E4 · Titre » over its synopsis. With no « À suivre » item, it falls back to the most recently pinned favourite with a single "Épisodes" button. When a card has focus, the panel shows that card instead: the synopsis for a Programme, the remaining time and progress for an Épisode in progress, the label and synopsis for a new Épisode. In that state the panel has no buttons. With nothing to show, the panel is empty and focus starts on the first card. When « À suivre » arrives after Home is on screen (first launch after the local handoff: it waits for the Épisode lists) while the viewer is still at the top (focus on the billboard or in the first rail, list not scrolled), Home returns to the top so the new rail shows and the billboard follows it; the focused primary button keeps the focus through the switch. Never once the viewer scrolled down or went deeper.
 
@@ -344,12 +360,12 @@ The top of Home always describes something. On launch it shows the first « À s
 A 4 dp pill, amber fill over the track, always paired with the remaining time in words ("34 min restantes", "1 h 05 restantes", "Moins d'une minute"). Progression is never coded by the bar alone.
 
 ### Navigation (nav rail)
-- **Collapsed (content focused):** 72 dp, on the ground, icons only, 24 dp. Four destinations in this order: Accueil (Home), Genres (Material « Category »: triangle, circle, square), Recherche (Search), Paramètres (Settings). Items are 48 dp pills with 12 dp inset and 8 dp spacing, starting 27 + 72 dp from the top.
-- **Expanded (focus inside):** widens to 232 dp over a slate-surface panel in 200 ms, labels fade in ("Accueil", "Genres", "Recherche", "Paramètres", Body Strong, 16 dp after the icon), and the content dims to 72 %.
+- **Collapsed (content focused):** 72 dp, on the ground, icons only, 24 dp. Five destinations in this order: Accueil (Home), Direct (Material « Live TV »: a television with its aerial and a play triangle), Genres (Material « Category »: triangle, circle, square), Recherche (Search), Paramètres (Settings). Items are 48 dp pills with 12 dp inset and 8 dp spacing, starting 27 + 72 dp from the top.
+- **Expanded (focus inside):** widens to 232 dp over a slate-surface panel in 200 ms, labels fade in ("Accueil", "Direct", "Genres", "Recherche", "Paramètres", Body Strong, 16 dp after the icon), and the content dims to 72 %.
 - **Selected:** raised-slate pill, amber icon, Paper White label.
 - **Focused:** white pill, ink icon and label, scaled 1.06 over 200 ms (same lift as panel buttons), so focus never relies on color alone.
 - **Entry:** focus entering the rail always lands on the current destination.
-- **Mobile (`RailMetrics.mobile`):** items reach at least 48 real dp: 48 / canvas scale rounded up to 8 dp, icon half the item, rail = item + 2 × 12 dp, first item one item + 8 dp below the top (room for the back arrow), content-start = rail + 32 dp. Pixel 7 landscape (383 dp window, scale 0.709): 72 dp items (51 real dp), 36 dp icons, 96 dp rail, content at 128 dp.
+- **Mobile (`RailMetrics.mobile`):** items reach at least 48 real dp: 48 / canvas scale rounded up to 8 dp, icon half the item, rail = item + 2 × 12 dp, first item one item + 8 dp below the top (room for the back arrow), content-start = rail + 32 dp. Pixel 7 landscape (383 dp window, scale 0.709): 72 dp items (51 real dp), 36 dp icons, 96 dp rail, content at 128 dp. With the avatar, « Retour » and five destinations are seven slots: when they do not fit the canvas at 8 dp apart, the gap tightens (under 1 dp on the Pixel 7) and the items keep their 48 real dp. The back slot counts even when empty, so the destinations never move between screens. A window still too short (under 360 dp: a phone 360 dp wide reports about 336) scrolls the rail; at rest, half of Paramètres still shows there, and all of it without the avatar.
 - **Profil avatar (2 Profils or more):** the current Profil's round avatar (48 dp on the box, the rail item size on mobile, initial in Rail Title) takes the first slot, above « Retour » on mobile; everything below moves down one slot, the top padding stays. Never selected (no pill, no amber). Focus keeps the avatar colour and adds the white ring 3 dp outside plus the 1.06 lift. Expanded: the Profil name in Body Strong Paper White, 16 dp after it. OK opens « Qui regarde ? ». Rail entry still lands on the current destination. With one Profil the slot does not exist.
 - **Back (mobile, every screen but Home and the player):** a « Retour » arrow (system Back) in the slot above Accueil, same pill size, Mist icon on the ground, never selected. No pressed state (like the destinations, the screen change answers the tap) and no hairline: the 8 dp rail-stack gap and the glyph set it apart; the destinations never move for it. Expanded (D-pad on mobile): label « Retour », Body Strong Mist like an unselected destination; never the focus entry.
 
@@ -506,10 +522,11 @@ com.replaybox once the new package is installed: the only screen of the old app.
 
 ### Failure states
 A failure is never shown as an empty result, and every error screen has one focused way out. The complete list:
-- **Catalogue (Home).** With a cache, Home keeps its rails and shows the dated stale notice (« Catalogue du 05/11 · TF1 injoignable »). Empty after a refresh where every Chaîne failed: « Catalogue indisponible. Vérifie la connexion. » with a focused « Réessayer ».
+- **Catalogue (Home).** With a cache, Home keeps its rails and shows the dated stale notice (« Catalogue du 05/11 · TF1 injoignable »). Empty after a refresh where every Chaîne failed: « Catalogue indisponible. Vérifie la connexion. » with a focused « Réessayer », and « En direct » below when Chaînes are known.
 - **Search.** Every Provider failing: « Recherche indisponible. » with « Réessayer » (RIGHT from the keyboard reaches it). One Provider failing: the others' results as they are, no message.
 - **Programme page.** « Impossible de charger les Épisodes. » with a focused « Réessayer »; « Aucun Épisode disponible. » when the list is empty.
 - **Genres / Tout voir.** Read from the cache only, so no network error: an empty Genre or filter reads « Aucun Programme dans ce Genre. ». A cover that fails to load leaves the text tile, with no message.
+- **Direct.** No Chaîne kept on the device and none answered: « Direct indisponible. Vérifie la connexion. » with a focused « Réessayer »; Home shows no « En direct » row, without a message. A source that fails leaves its Chaînes listed without their programme.
 - **Player.** The Flux resolution error and the second playback error in a row use one panel: title « Flux indisponible » in Display Compact, one Body Mist line, a focused « Réessayer ». The line names the cause when it is known: « TF1 exige désormais un compte connecté… » / « M6+ exige un compte connecté… » (both point to Paramètres), « Ce contenu reste indisponible avec ce compte (droits TF1 ou zone). », « Ce contenu est bloqué dans ta zone. », « La lecture s'est interrompue. », else « Impossible de résoudre le Flux pour cet Épisode. ».
 - **Direct player.** The same panel and the same « Réessayer », with how to change Chaîne. Causes: « TF1+ exige un compte connecté pour cette Chaîne… » (points to Paramètres), « Cette Chaîne reste indisponible avec ce compte (droits TF1 ou zone). », « Ce contenu est bloqué dans ta zone. », « La lecture s'est interrompue. », else « Cette Chaîne ne répond pas pour l'instant. ». The panel comes at the second failure with less than 30 s of playback in all since the first; out of the window, at the third. A Flux that fails during a pause says nothing: it is resolved again on resume, where the viewer last moved.
 - **Account form.** One Body Soft Coral line in French: wrong e-mail or password, account locked, connection refused (with the code), service not answering, no network.
@@ -522,6 +539,8 @@ Every screen's initial focus, Back target and focus on return, checked on the Bb
 | Screen | Initial focus | Back | Focus on return |
 |---|---|---|---|
 | Home | Billboard primary (« Reprendre » / « Lecture »), else the first card | Scrolled down: back to the top; at the top: « Quitter Replaybox ? » | The card or button that opened the next screen; if an edge cut its rail, the rail scrolls fully into view, its top at the list's 16 % pivot or higher to stay whole, once any focus scroll has ended, and only if the focus is still on that card (code) |
+| Home, « En direct » row (code) | Entering it: the last Chaîne watched, else the first; then the card focused last | As Home | From the live player: the Chaîne it played last, else the card that opened it |
+| Direct (code) | The last Chaîne watched, else the first; « Réessayer » when unavailable | Home | The Chaîne the live player played last, else the card that opened it |
 | Nav rail | Current destination (entering it) | As Home (on Home); elsewhere on mobile, the screen's own Back | — |
 | Genres | First tile (Séries) | Home | The tile that opened the grid |
 | Tout voir | First poster (selected chip when empty) | Genres page (tile) or Home (« Tout voir » card) | The poster, filter and scroll |
@@ -629,6 +648,12 @@ The grid of one Genre, opened from a Genres tile or from the « Tout voir » car
 - **Order:** most recent first, then title (case- and accent-insensitive). Recency is the latest sign of a new Épisode each Chaîne's own listing gives (`recencyAt`, measured 2026-11-07, SPEC per Provider): M6 dates every Programme by the publication of its latest full Épisode; France TV dates only the Programmes whose Épisode its Chaîne page features (about one in eight); TF1 gives no date, only a count of Épisodes aired in the last day or so, so a Programme with such a count is dated to that refresh. The box keeps the latest date it has seen, so a TF1 Programme stays dated by the last refresh that saw it recent. The day a Programme first appeared on the box (`firstSeenAt`) never ranks: on the Bbox a few Programmes listed the day before made almost the whole TF1 Index look new and the grid read alphabetically again (fixed and re-checked 2026-11-07). Only the last 30 days rank, by Paris calendar day (one refresh writes the Chaînes seconds apart, so the exact time is ignored); within a day, and for all older or undated Programmes after them, the title decides. Old M6 dates do not outrank undated France TV and TF1 Programmes: that would bury the Chaînes that date less. On a fresh install the grid opens on the Programmes with an Épisode from the last 30 days, then lists the rest alphabetically. The Home rails keep their own order (first-seen, Chaîne by Chaîne).
 - **States:** loading shows two rows of skeleton posters (slate surface, with a caption bar), no spinner. Empty reads « Aucun Programme dans ce Genre. » in Body Mist at 104 dp.
 - **Focus line:** initial focus is the first poster (the selected chip when the grid is empty). Back goes to where the grid was opened: the Genres page, on the tile, or Home, on the « Tout voir » card. On return from a Programme page, the filter, scroll and focused poster (or chip) are restored.
+
+### Direct
+The nav rail's « Direct » destination: every Chaîne that can be played, no programme grid, no video preview.
+- **Layout:** title « Direct » in Display Compact at 104 dp, then 28 dp below, the live cards (see Cards) in TNT order, 20 dp apart, 28 dp between rows, from 104 dp to the 48 dp safe edge. Four 187 dp cards per row on the box: the eight Chaînes read without an account hold on one screen. Columns are at least 176 dp wide, so a phone shows more of them.
+- **States:** no Chaîne known yet: eight skeleton cards. Nothing after the first answer: « Direct indisponible. Vérifie la connexion. » in Body Mist with a focused « Réessayer » 20 dp below. One Provider down: its Chaînes stay, reading « En direct ».
+- **Focus line:** initial focus is the last Chaîne watched by this Profil on this device, else the first. While the first answers come in, the focus follows that target until the viewer presses a key. Back goes to Home. On return from the live player, the Chaîne it played last, wherever zapping led; if none played, the card that opened it. A refresh never moves the focus, unless the focused Chaîne leaves the list; on a phone it never scrolls the grid.
 
 ### Logo and launcher banner
 Chosen 2026-11-07 (piste A « Reprise »), verified in the Bbox launcher (« Mes services » row).

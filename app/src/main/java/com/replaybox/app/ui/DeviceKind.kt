@@ -14,6 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
 
 /**
  * One APK for the box and for phones/tablets (mobile milestone, 2026-11-10). Every touch
@@ -87,6 +89,13 @@ object CompactCanvas {
 
 /** [CompactCanvas.textRatio] on the compact canvas, 1 elsewhere (box and tablet: unchanged). */
 val LocalTextRatio = staticCompositionLocalOf { 1f }
+
+/** Height of the canvas the screens draw on, in its own dp: 540 on the compact class, else the window's. */
+@Composable
+internal fun canvasHeight(): Dp {
+    val heightDp = LocalConfiguration.current.screenHeightDp
+    return (if (LayoutClass.of(LocalMobile.current, heightDp) == LayoutClass.COMPACT) CompactCanvas.HEIGHT_DP else heightDp).dp
+}
 
 /** A fixed width sized for TV text, grown on the compact canvas so its text still fits. */
 @Composable

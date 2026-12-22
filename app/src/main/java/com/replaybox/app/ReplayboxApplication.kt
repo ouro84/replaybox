@@ -58,6 +58,7 @@ import com.replaybox.core.health.SharedPrefsCiHealthStore
 import com.replaybox.core.health.LocalHealthStore
 import com.replaybox.core.health.SharedPrefsLocalHealthStore
 import com.replaybox.core.data.CatalogStore
+import com.replaybox.core.data.LastLiveChannels
 import com.replaybox.core.data.LiveAccount
 import com.replaybox.core.data.LiveCatalog
 import com.replaybox.core.data.LiveOutages
@@ -65,6 +66,7 @@ import com.replaybox.core.data.ProgressRecorder
 import com.replaybox.core.data.ReplayboxDatabase
 import com.replaybox.core.data.RoomCatalogDao
 import com.replaybox.core.data.RoomProfileDao
+import com.replaybox.core.data.SharedPrefsLastLiveChannelStore
 import com.replaybox.core.data.SharedPrefsLiveChannelStore
 import com.replaybox.core.profile.ProfileDao
 import com.replaybox.core.profile.ProfileRepository
@@ -485,6 +487,16 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         /** [account] for Paramètres: [liveCatalog] gains and loses [channels] with it. */
         fun liveAccount(account: ProviderAccount, channels: Set<LiveChannelId>): ProviderAccount =
             LiveAccount(account, channels, { liveCatalog }, appScope)
+
+        /** The last Chaîne each Profile watched in Direct: the live player calls `played(id)`, the screens read it. */
+        val lastLiveChannels: LastLiveChannels by lazy {
+            LastLiveChannels(
+                SharedPrefsLastLiveChannelStore(instance),
+                profiles.currentProfile,
+                profiles.profiles,
+                appScope,
+            )
+        }
 
         /** On the clock that also dates the live successes in [Providers.liveSources]. */
         private val liveOutages: LiveOutages by lazy { LiveOutages(ciHealth, localHealth, Providers.liveClock::now) }

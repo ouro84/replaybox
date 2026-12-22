@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.ceil
@@ -111,9 +112,16 @@ data class RailMetrics(val item: Dp, val icon: Dp, val width: Dp, val itemsTop: 
 
     /**
      * Top padding of the rail below [Rb.safeVertical]: the back slot (one item + [GAP]) comes out
-     * of [itemsTop], so the destinations sit at the same height with or without it.
+     * of [itemsTop], so the destinations sit at the same height with or without it, whatever [gap]
+     * the stack uses.
      */
-    fun topPadding(showBack: Boolean): Dp = itemsTop - if (showBack) item + GAP else 0.dp
+    fun topPadding(showBack: Boolean, gap: Dp = GAP): Dp = itemsTop - (item + GAP) + if (showBack) 0.dp else item + gap
+
+    /**
+     * Space between the items when [slots] of them (destinations, back slot, avatar) share [room]:
+     * [GAP], less when they would not fit. Never below 0: the rail then scrolls (mobile only).
+     */
+    fun gap(slots: Int, room: Dp): Dp = ((room - item * slots) / (slots - 1)).coerceIn(0.dp, GAP)
 
     companion object {
         /** Material minimum touch target, in real (unscaled) dp. */

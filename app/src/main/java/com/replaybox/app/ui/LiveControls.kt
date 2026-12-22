@@ -183,7 +183,8 @@ private fun ProgrammeBar(programme: LiveProgramme, watchedAtMs: Long, onAirAtMs:
 
 private val CLOCK = DateTimeFormatter.ofPattern("HH:mm")
 
-private fun clockTime(epochMs: Long): String = CLOCK.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))
+/** « 20:55 », on the device's clock: the banner and the live cards alike. */
+internal fun clockTime(epochMs: Long): String = CLOCK.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))
 
 /**
  * The control row: [controls] in order, panel buttons as in replay. [firstRequester] is on the
