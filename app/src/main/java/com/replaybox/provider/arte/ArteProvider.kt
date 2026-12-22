@@ -282,12 +282,12 @@ class ArteProvider(
         val page = orNullIfMissing { http.collection(id) } ?: return NOTHING_LEFT
         describe(id, page)
         val items = ArrayList<ArteItem>()
-        var budget = MAX_COLLECTION_PAGES - 1
+        var left = MAX_COLLECTION_PAGES - 1
         for (zone in ArteParsers.episodeZones(page)) {
             var content: ArteContent? = zone.content
             while (content != null) {
                 items += content.items
-                content = content.next?.takeIf { budget-- > 0 }?.let { http.next(it) }
+                content = content.next?.takeIf { left-- > 0 }?.let { http.next(it) }
             }
         }
         val playable = ArteParsers.playable(items, now())

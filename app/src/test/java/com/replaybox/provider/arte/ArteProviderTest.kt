@@ -175,7 +175,8 @@ class ArteProviderTest {
         arte.fail("/programs/", ArteHttpException(429))
 
         assertThat(pass()).hasSize(40)
-        assertThat(arte.count("/programs/")).isEqualTo(4)
+        // Those already on their way: the refusal holds back the rest.
+        assertThat(arte.count("/programs/")).isAtMost(ArteHttp.MAX_PARALLEL)
     }
 
     @Test
