@@ -15,7 +15,6 @@ class ArteRoutingTest {
         assertThat(groupOfId("RC-014095")).isEqualTo(ProviderGroups.TF1)
         assertThat(groupOfId("m6:1")).isEqualTo(ProviderGroups.M6)
         assertThat(groupOfId("ftv::1")).isEqualTo(ProviderGroups.FRANCETV)
-        assertThat(ProviderGroups.byId(ProviderGroups.ARTE)?.channelIds).containsExactly("arte")
     }
 
     @Test

@@ -250,12 +250,15 @@ class CatalogStore(
      * move, and a pinned Programme of a [Provider.listsRecentOnly] Chaîne that no listing holds is
      * read once from its own page, or it would never show.
      */
-    suspend fun adoptHousehold(channelIds: List<String>, providerFor: (ShowId) -> Provider) = withContext(BackgroundWork) {
+    suspend fun adoptHousehold(channelIds: List<String>, providerFor: (ShowId) -> Provider) =
+        withContext(BackgroundWork) { adoptHousehold(profile(), channelIds, providerFor) }
+
+    private suspend fun adoptHousehold(profile: String, channelIds: List<String>, providerFor: (ShowId) -> Provider) {
         for (id in dao.trackedShowIds().map(::ShowId)) {
             val provider = providerFor(id)
             if (provider.listsRecentOnly) currentShow(provider, id)
         }
-        val pins = dao.favoriteIds(profile())
+        val pins = dao.favoriteIds(profile)
         val listed = listedByIds(pins, channelIds).keys
         for (id in pins.filter { it !in listed }.map(::ShowId)) {
             val provider = providerFor(id)
@@ -530,8 +533,9 @@ class CatalogStore(
         providerFor: (ShowId) -> Provider,
         parallelism: Int = PINNED_PARALLELISM,
     ): Int = withContext(BackgroundWork) {
-        adoptHousehold(channelIds, providerFor)
-        val stale = favoriteChannelShows(channelIds).map { it.show.id }
+        val profile = profile()
+        adoptHousehold(profile, channelIds, providerFor)
+        val stale = favoriteChannelShows(profile, channelIds).map { it.show.id }
             .filter { id -> dao.programAt(id.value)?.let { clock() - it < TTL_MS } != true }
         if (stale.isEmpty()) return@withContext 0
         val gate = Semaphore(parallelism)
