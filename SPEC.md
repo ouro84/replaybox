@@ -553,6 +553,15 @@ réponse sans `items`, ou sans aucune des Chaînes connues de France TV, est un 
 - **`forget(ids)`** : retire des Chaînes de la liste et de l'appareil, sans réseau (déconnexion).
 - **`now()`** : l'heure à comparer aux programmes.
 
+Accueil et l'écran « Direct » lancent `keepFresh()` tant qu'ils sont affichés et que l'app est au premier
+plan (`repeatOnLifecycle(STARTED)`) ; Accueil attend d'abord que ses propres rails soient à l'écran.
+
+Dernière Chaîne (`LastLiveChannels`, `ReplayboxApplication.lastLiveChannels`) : une par Profil, sur
+l'appareil seulement (SharedPreferences `replaybox_last_live`, id du Profil → id de la Chaîne), jamais
+dans le document de la Synchro. Le lecteur du Direct appelle `played(id)` à la première image de chaque
+Chaîne vraiment lue. Un Profil qui disparaît de la liste (supprimé ici, par une Synchro ou pendant que
+l'app était fermée) emporte la sienne.
+
 Horloge (`ServerClock`) : l'horloge d'une box peut se tromper de plusieurs minutes. L'en-tête `Date` des
 deux listes (plus `Age` s'il est présent) donne l'heure du serveur ; la plus tardive entendue est gardée,
 car un cache ne peut que la retarder. Elle remplace l'horloge de l'appareil si celle-ci retarde de plus
