@@ -210,8 +210,7 @@ class ArteProviderTest {
     @Test
     fun `too many failed pages end the refresh early, and the next one asks only for what is missing`() {
         arte.on("/zones/${ArteHttp.LISTING_ZONE}/", arteZone(arteItem("1-000-A", "Un film")))
-        val bad = ArteGenres.LISTING.last().code
-        listOf(bad, "ACT", "SCI").forEach { arte.fail("category=$it") }
+        listOf("SCI", "CPO", "ACT").forEach { arte.fail("category=$it") }
         val provider = provider()
         assertThrows(IOException::class.java) { blocking { provider.listing() } }
         val good = arte.urls.filter { url -> arte.failing.keys.none { it in url } }.toSet()
