@@ -504,9 +504,9 @@ Au démarrage à froid, toutes les images (toutes Chaînes) mettent 1 à 2,2 s, 
 ## Direct
 
 Jalon 1.2.0 (#89, #90). Tout ce qui suit est mesuré en **anonyme** depuis la France le 2026-12-21, de
-22:35 à 22:52 UTC, sauf TF1, TMC, TFX, TF1 Séries Films, NOVO19 et L'Équipe, mesurés sur le Pixel le
-2026-12-22 avec un compte gratuit, et sauf mention « non vérifié ». Les numéros de la TNT ne viennent
-d'aucune API : ils sont dans le code.
+22:35 à 22:52 UTC, sauf mention « non vérifié ». Les Chaînes qui demandent un compte sont mesurées le
+2026-12-22, avec des comptes gratuits, sur la box (Bouygtel4K, Android 11) et un Pixel 7 (Android 17).
+Les numéros de la TNT ne viennent d'aucune API : ils sont dans le code.
 
 | Chaîne (TNT) | Diffuseur, id | Sans compte | Format | Fenêtre |
 |---|---|---|---|---|
@@ -528,8 +528,8 @@ Arte publie son propre Direct (720p, 30 min, voir Provider Arte) : le Flux de Fr
 
 ### Sources et LiveCatalog
 
-`FtvLiveSource` (France 2 à 5, Arte, LCP-Public Sénat, franceinfo) et `Tf1LiveSource` (LCI ; la liste
-des Chaînes est relue à chaque appel, pour celles qui dépendront du compte) donnent leurs Chaînes et le
+`FtvLiveSource` (France 2 à 5, Arte, LCP-Public Sénat, franceinfo), `Tf1LiveSource` (LCI, et six autres
+avec le compte TF1+) et `M6LiveSource` (quatre, toutes avec le compte M6+) donnent leurs Chaînes et le
 programme en cours. Id, nom et numéro de la TNT sont dans le code ; logo, programme et image viennent
 de l'API. `LiveProgramme.title` est le Programme, `subtitle` l'Épisode quand il dit autre chose. Une
 réponse sans `items`, ou sans aucune des Chaînes connues de France TV, est un échec, pas un Direct vide.
@@ -553,8 +553,16 @@ réponse sans `items`, ou sans aucune des Chaînes connues de France TV, est un 
 - **`forget(ids)`** : retire des Chaînes de la liste et de l'appareil, sans réseau (déconnexion).
 - **`now()`** : l'heure à comparer aux programmes.
 
+Comptes : une Chaîne qui exige un compte n'est listée que tant qu'il est enregistré ; la source relit
+sa présence à chaque appel. Paramètres passe par `LiveAccount`, qui enveloppe le compte du Provider :
+connexion réussie → `refresh(force = true)`, déconnexion → compte effacé, puis `forget(ids)` et
+`refresh(force = true)`, sans redémarrage et même hors réseau. Les listes sont anonymes : un compte
+expiré ou refusé laisse les Chaînes en place. Il se voit à la lecture (`AccountException`), avec un
+message par cause (`LiveErrors`) : aucun compte, e-mail ou mot de passe refusé, compte bloqué,
+connexion refusée, Chaîne hors des droits du compte, service en panne.
+
 Horloge (`ServerClock`) : l'horloge d'une box peut se tromper de plusieurs minutes. L'en-tête `Date` des
-deux listes (plus `Age` s'il est présent) donne l'heure du serveur ; la plus tardive entendue est gardée,
+listes de France TV et de TF1+ (plus `Age` s'il est présent) donne l'heure du serveur ; la plus tardive entendue est gardée,
 car un cache ne peut que la retarder. Elle remplace l'horloge de l'appareil si celle-ci retarde de plus
 de 30 s, ou avance de plus de 5 min (un `Date` resté 300 s en cache ressemble à un appareil en avance).
 Mesuré le 2026-12-22 : les deux CDN récrivent `Date` à chaque réponse et n'envoient pas d'`Age`. Sans
@@ -562,7 +570,9 @@ Mesuré le 2026-12-22 : les deux CDN récrivent `Date` à chaque réponse et n'e
 
 Santé du Direct : `HealthTrackingLiveSource` enregistre l'issue de chaque `liveStream` par Chaîne
 (`LocalHealthStore`, `Kind.LIVE`) ; `readLive(id)` donne la dernière issue et la date du dernier succès,
-que les échecs suivants n'effacent pas. Rien n'est enregistré une fois l'appel annulé (zapping). Le badge
+que les échecs suivants n'effacent pas. Rien n'est enregistré une fois l'appel annulé (zapping), ni quand
+le compte est refusé ou absent : la Chaîne n'y est pour rien. Une panne du service de connexion
+(`AccountFailure.SERVICE`) compte, elle, comme un échec. Le badge
 du Provider n'en tient pas compte. La liste n'est pas suivie : une Chaîne listée n'est pas forcément
 lisible.
 
@@ -617,20 +627,52 @@ Flux : la requête mediainfo du replay avec l'id `L_…`. Sans compte, HTTP 200 
 `delivery.code: 403` et `media.error_code: PERMISSION_DENIED`, sauf LCI (`delivery.code: 200`).
 Fixtures : `tf1_mediainfo_live_lci.json`, `tf1_mediainfo_live_permission_denied.json`. LCI : jeton de
 4 h dans le chemin, `suggestedPresentationDelay` PT10S, pas d'`UTCTiming` ; audio `fr` ; sous-titres
-`fr` et `qfr` (sourds, wvtt). TF1 vend le start-over dans son offre payante ; le Flux du Direct donné à
-un compte gratuit porte pourtant déjà la fenêtre de 4 h (mesuré sur le Pixel). Arnaud a choisi le
-2026-12-22 d'y proposer « Recommencer » comme ailleurs (voir Lecteur du Direct). Mesuré le même
-jour sur TF1 avec un compte gratuit : après un recul de 30 min, la lecture repart en 265 ms sur la box,
-de 3 h 30 en 544 ms sur le Pixel ; le retour au direct prend environ 1 s. Avec compte : voir le
-spike (à consigner ici).
+`fr` et `qfr` (sourds, wvtt).
+
+Avec un compte gratuit (mesuré le 2026-12-22) : la même requête avec `Authorization: Bearer <jeton
+TF1>`, celui du replay (`Tf1Auth`, valable 12 h). Réponse : `delivery.code` 200, `delivery.format`,
+`delivery.url`, pas de `drms`. Un refus demande un nouveau jeton une fois. Un second
+`PERMISSION_DENIED` est un refus du compte pour cette Chaîne, un second 401 ou 403 un refus de la
+connexion. LCI ne reçoit jamais le jeton. Fixture : `tf1_mediainfo_live_account_shape.json` (**forme**
+tirée des journaux du spike, pas une réponse enregistrée).
+- **TF1, TMC, TFX, TF1 Séries Films** : HLS non chiffré, 576p à 720p, hôte « ssai », fenêtre de 4 h,
+  `PROGRAM-DATE-TIME` présent, écart au direct de 32 à 35 s. `delivery.fallback` est un HLS sans
+  « ssai », en 720p, avec une fenêtre de 61 s : non utilisé.
+- **NOVO19, L'Équipe** : DASH non chiffré, 576p à 1080p, fenêtre de 60 s, pas d'`UTCTiming`.
+- **URL** : jeton de 4 h dans le chemin. Lecture au-delà de 4 h : non vérifiée.
+- **Audio** : `fr`, `mul` « Version originale », `qfr` « Audiodescription ». En Direct seulement, `mul`
+  est la version originale et `qfr` l'audiodescription dans Options.
+- **Sous-titres** : TF1 `fr` et `qfr` (rôle 1024) ; NOVO19 `qfr` seul ; L'Équipe aucun ; LCI `fr` (rôle
+  128) et `qfr` (rôle 2112). Aucune réplique reçue en 30 min de TF1 avec `fr` ; avec `qfr`, et rendu à
+  l'écran : non vérifiés.
+
+Tenue sur la box : 30 min de TF1 sans remise en tampon, image perdue ni erreur ; pause de 30 s reprise à
+la même position ; première image en 0,9 à 2,5 s en zappant. Un recul de 30 min repart en 265 ms sur la
+box, un recul de 3 h 30 en 544 ms sur le Pixel ; le retour au direct prend environ 1 s. Reculer dans TMC, TFX et TF1 Séries Films, qui annoncent la même fenêtre : non vérifié. Pause
+de L'Équipe : non vérifiée.
+
+Erreur vue une fois sur le Pixel, après 5 min de TF1 : `ERROR_CODE_UNSPECIFIED`, « Unexpected runtime
+error », `IndexOutOfBoundsException(index (3743) must be less than size (3741))`. Pas revue en 15 min
+sur le Pixel ni en 30 min sur la box. Cause non vérifiée : une playlist HLS plus ancienne de deux
+segments que la précédente. Le lecteur du Direct la traite comme toute erreur de lecture : nouveau Flux,
+sans message (`LivePlaybackErrorTest`).
+
+TF1 vend le start-over dans son offre payante, et mediainfo n'en porte aucune clé ; le Flux donné à un
+compte gratuit porte pourtant déjà la fenêtre de 4 h. Arnaud a choisi le 2026-12-22 d'y proposer
+« Recommencer » comme ailleurs (voir Lecteur du Direct). L'heure de début vient de la liste. Pour NOVO19
+et L'Équipe, `now` n'est qu'un créneau d'une heure au titre générique (`isTimeslotAvailable: false`).
 
 ### Direct M6+
 
 `GET {host}/services/m6replay/live?channel=M6,W9,6T,gulli&with=service_display_images,nextdiffusion,extra_data`
 (mêmes en-têtes que le replay). Codes sensibles à la casse : `GULLI` et `6TER` donnent une liste vide,
-un code inconnu fait échouer toute la requête (400). Programme en cours : `title`, `subtitle`,
-`diffusion_start_date`, `diffusion_end_date` (**heure de Paris, sans décalage**), `display_image`.
-Fixture : `m6_live.json`.
+un code inconnu fait échouer toute la requête (400). Programme en cours : `program.title`, `subtitle`
+(l'Épisode ; il répète le titre quand il n'y en a pas, ou finit sur son tiret, « S1 E8 - »),
+`diffusion_start_date`, `diffusion_end_date` (**heure de Paris, sans décalage**), `display_image`. Pas de
+programme suivant. Cache 30 s, ou jusqu'à 300 s de plus (`stale-while-revalidate`). Logo :
+`service_display.images[]` de rôle `logo` (PNG sur fond transparent, 72 à 300 px) ; Gulli n'en a pas, son
+nom le remplace. Fixtures : `m6_live.json` (nuit, avec Paris Première), `m6_live_logos.json`
+(2026-12-22, 14:31 UTC, avec logos et Épisodes).
 
 `live.assets[]` : garder `delta_dashcenc_h264` (`sd` 720p, `hd` 1080p). Les assets `noyo*` passent par
 un hôte Yospace qui ne se résout pas ; les `*_hlsfp_*` sont en FairPlay. Le manifest `delta` répond 200
@@ -639,10 +681,33 @@ après un 302, une Period, `UTCTiming` présent, une seule clé par Chaîne, sou
 
 Licence : l'upfront-token du Direct n'est pas celui du replay :
 `https://drm.6cloud.fr/v1/customers/m6web/platforms/m6group_web/services/{serviceCode}/users/{UID}/live/{contentId}/upfront-token`,
-`serviceCode` `6play` et `contentId` `dashcenc_M6` pour M6, puis le même serveur drmtoday. Pour W9,
-6ter et Gulli, le `contentId` suit `dashcenc_<code>` ; leur `serviceCode` est non vérifié. Aucune URL
-de start-over exposée. Paris Première et Téva n'ont aucun asset (offre payante). Avec compte : voir le
-spike (à consigner ici).
+puis le même serveur drmtoday et le même déballage `license` qu'en replay. `contentId` est
+`dashcenc_{M6|W9|6T|gulli}` et `serviceCode` `6play` pour les quatre Chaînes (mesuré le 2026-12-22 :
+jeton et licence acceptés ; `w9replay` marche aussi pour W9). Paris Première et Téva n'ont aucun asset
+(offre payante).
+
+**Un nouveau jeton upfront pour chaque préparation du lecteur.** Le jeton n'a pas d'`exp`, mais une
+seconde licence demandée avec un jeton d'environ 36 min a été refusée (HTTP 403, code drmtoday 20002) ;
+un nouveau jeton a marché aussitôt. Trop vieux ou à usage unique : non établi. `M6LiveSource.liveStream`
+en demande donc un à chaque appel et ne garde rien ; une relance silencieuse du lecteur passe par là. Le
+JWT (30 min) est réutilisé jusqu'à son `exp`, et renouvelé une fois sur 401 ou 498.
+
+Mesuré avec un compte gratuit le 2026-12-22 :
+- **Flux** : 360p à 1080p, fenêtre de 2 min, écart au direct de 13 à 14 s. L'asset `sd` se lit en 720p.
+- **Protection** : Widevine L1 et 1080p sur la box et le Pixel, HDCP 2.2 sur la box. Licence de
+  streaming, sans limite de durée ni renouvellement. Téléviseur sans HDCP : non vérifié.
+- **Tenue sur la box** : 30 min de M6 sans remise en tampon, image perdue ni erreur ; pause de 30 s
+  reprise à la même position ; première image en 1,2 à 1,7 s en zappant, sans refus de licence. Deux
+  lectures simultanées sur un même compte : non vérifié.
+- **Pause de 4 min** : 51 s de tampon, puis `ERROR_CODE_BEHIND_LIVE_WINDOW`. Relancer le même Flux échoue
+  sur la licence : il faut résoudre à nouveau, ce que fait le lecteur.
+- **Audio** : `fr`, `qad`, `qaa`. **Sous-titres** : deux pistes `fr`, que seul le rôle distingue (128 :
+  sous-titres ; 64 : sourds et malentendants). Répliques reçues sur W9 et Gulli ; rendu à l'écran non
+  vérifié.
+- **Start-over** : `program.functionality_right.start_over` vaut 1 selon le programme, sans aucune URL.
+  La fenêtre de 2 min ne permet pas de revenir plus loin.
+
+Coupure pub ou changement de Period pendant la lecture, TF1+ comme M6+ : non vérifié.
 
 ### Lecteur du Direct
 
