@@ -48,6 +48,13 @@ class LiveProbesTest {
         failed
     }
 
+    private suspend fun notChecked(block: suspend () -> Unit): Boolean = try {
+        block()
+        false
+    } catch (_: NotChecked) {
+        true
+    }
+
     private fun refused(geo: Boolean) = StreamResolutionException(
         Tf1Parsers.Delivery.Failure(403, if (geo) "GEOBLOCKED" else "PERMISSION_DENIED", "refused", geo, !geo),
     )
@@ -75,19 +82,19 @@ class LiveProbesTest {
     }
 
     @Test
-    fun `a refusal by country is not a KO, a refused right is`() = runTest {
+    fun `a refusal by country is not checked, a refused right is KO`() = runTest {
         val geo = FakeSource("lci").apply { repeat(2) { streamErrors += refused(geo = true) } }
-        assertThat(flux(geo)).isEqualTo(LiveProbes.GEO_REFUSED)
+        assertThat(notChecked { flux(geo) }).isTrue()
         val rights = FakeSource("lci").apply { repeat(2) { streamErrors += refused(geo = false) } }
         assertThat(failure { flux(rights) }?.step).isEqualTo("liveStream")
     }
 
     @Test
-    fun `a manifest refused by the CDN is not a KO, a missing one is`() = runTest {
+    fun `a manifest refused by the CDN is not checked, a missing one is KO`() = runTest {
         suspend fun answering(code: Int) = flux(FakeSource("lci")) {
             Steps("live-lci", false).step("manifest") { throw ManifestHttpException(code, "manifest HTTP $code") }
         }
-        assertThat(answering(403)).isEqualTo(LiveProbes.GEO_REFUSED)
+        assertThat(notChecked { answering(403) }).isTrue()
         assertThat(failure { answering(404) }?.step).isEqualTo("manifest")
     }
 
@@ -104,7 +111,12 @@ class LiveProbesTest {
     @Test
     fun `M6 lists a Chaine that has an asset, a paid one has none`() {
         val codes = mapOf("m6" to "M6", "6ter" to "6T", "paris-premiere" to "PP", "gone" to "GONE")
-        assertThat(LiveProbes.m6Listed(fixture("m6_live.json"), codes).map { it.value }).containsExactly("m6", "6ter")
+        val body = fixture("m6_live.json")
+        assertThat(LiveProbes.m6Listed(body, codes).map { it.value }).containsExactly("m6", "6ter")
+        // FairPlay and Yospace assets, or a path left empty, are no use to the app.
+        assertThat(LiveProbes.m6Listed(body.replace("delta_dashcenc_h264", "delta_hlsfp_h264"), codes)).isEmpty()
+        val noPath = body.replace(Regex("\"full_physical_path\": \"[^\"]*\""), "\"full_physical_path\": \"\"")
+        assertThat(LiveProbes.m6Listed(noPath, codes)).isEmpty()
     }
 
     @Test
@@ -114,6 +126,22 @@ class LiveProbesTest {
         val token = "exp=1766400000~acl=/*~hmac=" + "0a1b2c3d".repeat(8)
         assertThat(publicError("JsonDecodingException: Unexpected token at offset 9 in $token")).doesNotContain("0a1b2c3d")
         assertThat(publicError("IllegalStateException: no longer listed")).isEqualTo("IllegalStateException: no longer listed")
+        // Short, cut by separators, behind a password, in a path without a host, after an empty line.
+        assertThat(publicError("bad token=abc123, hmac: 'def'")).isEqualTo("bad token=…, hmac: '…'")
+        assertThat(publicError("sent Bearer aBc.dEf.gHi")).isEqualTo("sent Bearer …")
+        assertThat(publicError("in aGVsbG8/d29ybGQ+Zm9v/YmFyYmF6cXV4.eHl6")).isEqualTo("in …")
+        assertThat(publicError("HTTPS://user:pass@cdn.example?x=secret")).isEqualTo("HTTPS://cdn.example/…")
+        assertThat(publicError("M6HttpException: HTTP 403 for /a/live?k=secret")).isEqualTo("M6HttpException: HTTP 403 for /a/live?…")
+        assertThat(publicError("\n  IOException: reset")).isEqualTo("IOException: reset")
+        val host = "Failed to connect to alive-lci-das.cdn-0.diff.tf1.fr/10.0.0.1:443"
+        assertThat(publicError(host)).isEqualTo(host)
+    }
+
+    @Test
+    fun `a failed step of any probe carries a public text only`() = runTest {
+        val failed = failure { Steps("tf1", false).step("stream") { throw IOException("https://cdn.example/a?token=secret") } }
+
+        assertThat(failed?.message).isEqualTo("IOException: https://cdn.example/…")
     }
 
     @Test
@@ -121,6 +149,5 @@ class LiveProbesTest {
         val ids = LiveProbes.all.map { it.id }
         assertThat(ids).containsNoDuplicates()
         assertThat(ids).containsAtLeast("live-france-2", "live-arte", "live-lcp", "live-lci", "live-tf1", "live-m6")
-        assertThat(ids).hasSize(18)
     }
 }

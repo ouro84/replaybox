@@ -22,7 +22,7 @@ object Manifests {
     fun host(url: String): String = runCatching { URI(url).host }.getOrNull() ?: "?"
 
     /** GET the manifest: HTTP 200 and a DASH MPD body. */
-    fun checkDash(url: String) {
+    fun checkDash(url: String, client: OkHttpClient = this.client) {
         val request = Request.Builder().url(url).header("User-Agent", BROWSER_UA).build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
