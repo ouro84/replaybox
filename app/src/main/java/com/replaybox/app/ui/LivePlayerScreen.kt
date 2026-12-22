@@ -1,5 +1,6 @@
 package com.replaybox.app.ui
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -84,12 +85,16 @@ fun LivePlayerScreen(
                 stream
             },
             next = catalog::next,
+            elapsed = SystemClock::elapsedRealtime,
         )
     }
     val channelPlaying by rememberUpdatedState(onChannelPlaying)
     val state by model.state.collectAsState()
     val flux = state.flux
     val unavailable = state.unavailable
+    // What the error panel is about, null without it. The same through the automatic attempts of
+    // « Connexion perdue »: neither the panel nor its focus moves.
+    val failure: Any? = if (state.lost) CONNECTION_LOST else unavailable
     val settling = state.settling
 
     // The Chaînes as last listed: the one playing may leave the listing meanwhile.
@@ -98,7 +103,7 @@ fun LivePlayerScreen(
     channels.forEach { known[it.id] = it }
     val channel = known[state.channel] ?: LiveChannels.unlisted(state.channel)
 
-    // Overlays: at most one of the controls, Options and the banner; « Flux indisponible » covers all.
+    // Overlays: at most one of the controls, Options and the banner; the error panel covers all.
     var controlsVisible by remember { mutableStateOf(false) }
     var optionsOpen by remember { mutableStateOf(false) }
     var bannerVisible by remember { mutableStateOf(true) }
@@ -149,7 +154,7 @@ fun LivePlayerScreen(
     DisposableEffect(request) {
         if (flux is LiveFlux.Ready) {
             // Resolved under a system dialog, or on the way out: nothing plays behind them.
-            val startPaused = !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            val startPaused = flux.paused || !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
             playback = LivePlayback(
                 context,
                 flux,
@@ -160,18 +165,25 @@ fun LivePlayerScreen(
                 clock = catalog::now,
                 object : LivePlayback.Events {
                     override fun onPlaying(request: Int, playing: Boolean) = model.onPlaying(request, playing)
-                    override fun onFirstFrame(channel: LiveChannelId) = channelPlaying(channel)
-                    override fun onError(request: Int, behindWindow: Boolean, at: LiveStart, paused: Boolean) =
-                        model.onError(request, behindWindow, at, paused)
+                    override fun onFirstFrame(request: Int, channel: LiveChannelId) {
+                        channelPlaying(channel)
+                        if (!model.state.value.lost) return
+                        model.onImage(request)
+                        // Back from « Connexion perdue »: where the viewer is, as after « Réessayer ».
+                        if (playback?.playIntent == false) showControls() else showBanner()
+                    }
+                    override fun onError(request: Int, behindWindow: Boolean, at: LiveStart, paused: Boolean, cause: Exception?) =
+                        model.onError(request, behindWindow, at, paused, cause)
                     override fun onMoved(to: LiveStart) = model.onMoved(to)
                     override fun onPaused() {
                         // A pause of the Chaîne being left says nothing of the one on the banner.
-                        if (!optionsOpen && !model.state.value.settling) showControls()
+                        val now = model.state.value
+                        if (!optionsOpen && !now.settling && !now.lost) showControls()
                     }
                     override fun onResume(): Boolean = model.resume()
                 },
             )
-            if (startPaused) showControls()
+            if (startPaused && !state.lost) showControls()
         }
         onDispose { closePlayback() }
     }
@@ -180,20 +192,28 @@ fun LivePlayerScreen(
     // observer: Compose applies no effect while the app is stopped. A pause alone (a system
     // dialog on top) keeps its position.
     var started by remember { mutableStateOf(false) }
+    val network = remember { DefaultNetwork(context.applicationContext, onChange = model::onNetwork) }
     val syncHold = remember { SyncHold(ReplayboxApplication.syncOrchestrator::setPlaying) }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> {
                     started = true
+                    network.start()
                     model.start()
                     showBanner()
                 }
-                Lifecycle.Event.ON_PAUSE -> playback?.pause()
+                Lifecycle.Event.ON_RESUME -> model.onFront(true)
+                Lifecycle.Event.ON_PAUSE -> {
+                    // Before the pause below, which is not the viewer's.
+                    model.onFront(false, paused = playback?.let { !it.playIntent })
+                    playback?.pause()
+                }
                 Lifecycle.Event.ON_STOP -> {
                     started = false
                     closePlayback()
                     model.stop()
+                    network.stop()
                     // Here: a Flux on its way has no player whose pause would have released it.
                     syncHold.set(false)
                 }
@@ -201,7 +221,10 @@ fun LivePlayerScreen(
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            network.stop()
+        }
     }
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { catalog.keepFresh() }
@@ -287,9 +310,9 @@ fun LivePlayerScreen(
     }
     // The Flux went away under the panel (a silent recovery): no empty panel.
     LaunchedEffect(optionsOpen, rows.isEmpty()) { if (rows.isEmpty()) optionsOpen = false }
-    // Nothing waits under « Flux indisponible ».
-    LaunchedEffect(unavailable) {
-        if (unavailable == null) return@LaunchedEffect
+    // Nothing waits under the error panel.
+    LaunchedEffect(failure) {
+        if (failure == null) return@LaunchedEffect
         controlsVisible = false
         optionsOpen = false
     }
@@ -325,10 +348,10 @@ fun LivePlayerScreen(
 
     val rootFocus = remember { FocusRequester() }
     val rowFocus = remember { FocusRequester() }
-    LaunchedEffect(controlsVisible, optionsOpen, unavailable) {
+    LaunchedEffect(controlsVisible, optionsOpen, failure) {
         withFrameNanos { }
-        // Options focuses its selected chip, « Flux indisponible » its button.
-        if (optionsOpen || unavailable != null) return@LaunchedEffect
+        // Options focuses its selected chip, the error panel its button.
+        if (optionsOpen || failure != null) return@LaunchedEffect
         runCatching { rootFocus.requestFocus() }
     }
     // « Revenir au direct » leaves the row once pressed: no button has focus, OK pauses again.
@@ -341,7 +364,7 @@ fun LivePlayerScreen(
             runCatching { rootFocus.requestFocus() }
         }
     }
-    fun keyFocus() = LiveKeys.focus(controlsVisible, optionsOpen, focused != null, unavailable != null)
+    fun keyFocus() = LiveKeys.focus(controlsVisible, optionsOpen, focused != null, unavailable = failure != null)
     // Neither is on: Back leaves the player.
     val back = LiveKeys.back(keyFocus())
     BackHandler(enabled = back == LiveKeys.Back.HIDE_CONTROLS) { controlsVisible = false }
@@ -359,9 +382,9 @@ fun LivePlayerScreen(
         )
     }
 
-    val glyph = playback?.let {
+    val glyph = if (failure != null) CentreGlyph.Kind.NONE else playback?.let {
         CentreGlyph.of(it.playIntent, it.callSilenced, it.buffering, ended = false, resumePrompt = false, nextUp = false, optionsOpen = optionsOpen)
-    } ?: if (unavailable == null) CentreGlyph.Kind.LOADING else CentreGlyph.Kind.NONE
+    } ?: CentreGlyph.Kind.LOADING
     var lastGlyph by remember { mutableStateOf(CentreGlyph.Kind.NONE) }
     var playFlash by remember { mutableStateOf(0) }
     LaunchedEffect(glyph) {
@@ -405,7 +428,7 @@ fun LivePlayerScreen(
         if (mobile) {
             LiveTouchLayer(
                 optionsOpen = optionsOpen,
-                playIntent = playback?.takeUnless { settling }?.let { PlayerAudio.playing(it.playIntent, it.callSilenced) },
+                playIntent = playback?.takeUnless { settling || failure != null }?.let { PlayerAudio.playing(it.playIntent, it.callSilenced) },
                 onTogglePlay = { playback?.togglePlayPause() },
                 onCloseOptions = { closeOptions() },
                 onSeek = { seek ->
@@ -417,14 +440,23 @@ fun LivePlayerScreen(
         }
         PlayerCentre(glyph, playFlash, Modifier.align(Alignment.Center))
         when {
-            unavailable != null -> {
+            failure != null -> {
+                val otherChannel = stringResource(if (mobile) R.string.live_error_zap_touch else R.string.live_error_zap)
                 PlayerErrorPanel(
                     title = channel.name,
-                    message = listOf(
-                        LiveErrors.text(context, unavailable.channel, unavailable.cause) { ProviderGroups.byId(it)?.account?.hasCredentials() == true },
-                        stringResource(if (mobile) R.string.live_error_zap_touch else R.string.live_error_zap),
+                    headline = stringResource(if (state.lost) R.string.live_lost_title else R.string.player_error_title),
+                    message = listOfNotNull(
+                        when (state.loss) {
+                            LiveLoss.OFFLINE, LiveLoss.RETRYING -> stringResource(R.string.live_lost_message)
+                            LiveLoss.STOPPED -> stringResource(R.string.live_lost_stopped)
+                            null -> unavailable?.let { error ->
+                                LiveErrors.text(context, error.channel, error.cause) { ProviderGroups.byId(it)?.account?.hasCredentials() == true }
+                            }
+                        },
+                        // Without a network no other Chaîne plays either.
+                        otherChannel.takeIf { state.loss != LiveLoss.OFFLINE },
                     ).joinToString(" "),
-                    focusKey = unavailable,
+                    focusKey = failure,
                     onRetry = {
                         model.retry()
                         showBanner()
@@ -463,7 +495,7 @@ fun LivePlayerScreen(
             bannerVisible -> LiveOverlay({ onScreen() }, Modifier.align(Alignment.BottomStart))
         }
         // Mobile: a way out while nothing plays and with the controls, as in replay.
-        if (mobile && !optionsOpen && (controlsVisible || playback == null)) {
+        if (mobile && !optionsOpen && (controlsVisible || playback == null || failure != null)) {
             PlayerBackArrow(onBack, Modifier.align(Alignment.TopStart))
         }
     }
@@ -569,6 +601,9 @@ private fun LiveTouchLayer(
     )
     SeekFlash(flash, Modifier.fillMaxSize())
 }
+
+/** « Connexion perdue », for what follows the error panel. */
+private val CONNECTION_LOST = Any()
 
 /** The banner and the controls leave after this long without a key while the video plays. */
 private const val OVERLAY_MS = 5_000L

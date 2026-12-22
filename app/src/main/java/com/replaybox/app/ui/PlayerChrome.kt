@@ -77,11 +77,17 @@ internal const val CAPTIONS_ABOVE_CONTROLS = 0.34f
 internal const val CAPTIONS_ABOVE_OPTIONS = 0.62f
 
 /**
- * « Flux indisponible »: [title] names what was asked, [message] the cause, « Réessayer » takes
- * the focus each time [focusKey] changes.
+ * « Flux indisponible », or another [headline]: [title] names what was asked, [message] the cause,
+ * « Réessayer » takes the focus each time [focusKey] changes.
  */
 @Composable
-internal fun PlayerErrorPanel(title: String, message: String, focusKey: Any?, onRetry: () -> Unit) {
+internal fun PlayerErrorPanel(
+    title: String,
+    message: String,
+    focusKey: Any?,
+    headline: String = stringResource(R.string.player_error_title),
+    onRetry: () -> Unit,
+) {
     val retry = remember { FocusRequester() }
     LaunchedEffect(focusKey) { runCatching { retry.requestFocus() } }
     Column(
@@ -91,7 +97,7 @@ internal fun PlayerErrorPanel(title: String, message: String, focusKey: Any?, on
     ) {
         Text(title, style = RbType.bodyStrong, color = Rb.textSecondary, maxLines = 1)
         Text(
-            stringResource(R.string.player_error_title),
+            headline,
             style = RbType.displayCompact,
             color = Rb.text,
             modifier = Modifier.padding(top = 4.dp),
