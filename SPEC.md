@@ -1330,7 +1330,8 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
   `live-<channel>.json` : `channel` et `group` au lieu de `provider`. L'erreur publiée tient sur une
   ligne ; les URL y sont réduites à leur hôte et les jetons retirés (`publicError`). Simuler un KO en
   local : `HEALTHCHECK_SIMULATE_FAILURE=live-<channel>`.
-- Alerte : au moindre KO, Provider ou Chaîne en Direct (« Direct — France 3 »), l'issue ouverte au titre « health-check KO » (label `alerte`) est
+- Alerte : au moindre KO, d'un Provider ou d'une Chaîne en Direct (« Direct — France 3 »), l'issue
+  ouverte au titre « health-check KO » (label `alerte`) est
   **commentée** (date, provider, étape, erreur, lien du run) ; s'il n'y en a pas, elle est créée
   avec les labels `ci` + `alerte` (créés au besoin). Au premier run entièrement OK, l'issue reçoit
   un commentaire « rétabli » et se ferme. Pas de résultat du tout (build cassé) → KO à l'étape
