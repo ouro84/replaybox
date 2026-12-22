@@ -140,7 +140,7 @@ internal class PlayerTracks(
             // What the viewer or the Profile chose, never the fallback of the tracks before.
             val chosen = oneOff.audio?.let { choice -> audio.firstOrNull { it.kind == choice.kind && it.track.sameAs(choice.track) } }
             val toApply = if (chosen != null) {
-                chosen.takeIf { playingAudio?.language != it.track.language || playingAudio?.speechBoost == true }
+                chosen.takeIf { playingAudio == null || playingAudio.speechBoost || !it.track.sameAs(playingAudio) }
             } else {
                 PlaybackChoices.audioToApply(audio, preferences.audio, playingAudio, roles)
             }
