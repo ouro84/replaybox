@@ -5,19 +5,25 @@ import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.dash.DashMediaSource
 import com.replaybox.core.model.Stream
 import com.replaybox.core.model.StreamType
 
 /** Builds the ExoPlayer of a Flux, replay or Direct: not prepared yet, on the remembered choices. */
 internal object PlayerSetup {
 
-    /** [configure] completes the MediaItem (the Direct's live offset). */
+    /**
+     * [configure] completes the MediaItem (the Direct's live offset). [liveClock], Direct only, dates
+     * the DASH manifests that give no time ([LiveDashManifestParser]).
+     */
     fun build(
         context: Context,
         stream: Stream,
         mobile: Boolean,
         preferences: PlaybackPreferences,
+        liveClock: (() -> Long)? = null,
         configure: MediaItem.Builder.() -> Unit = {},
     ): ExoPlayer = ExoPlayer.Builder(context)
         .apply {
@@ -26,6 +32,11 @@ internal object PlayerSetup {
             if (stream.licenseUrl != null && stream.licenseResponseField != null) {
                 setMediaSourceFactory(
                     jsonLicenseMediaSourceFactory(context, stream.licenseUrl, stream.licenseHeaders, stream.licenseResponseField),
+                )
+            } else if (liveClock != null && stream.type == StreamType.DASH) {
+                // M6+ stays above: its manifests carry an UTCTiming (SPEC « Direct M6+ »).
+                setMediaSourceFactory(
+                    DashMediaSource.Factory(DefaultDataSource.Factory(context)).setManifestParser(LiveDashManifestParser(liveClock)),
                 )
             }
         }
