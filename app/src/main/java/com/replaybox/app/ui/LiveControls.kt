@@ -53,11 +53,12 @@ internal data class LiveOnScreen(
 /**
  * The Direct over the video (DESIGN.md « Direct player »), on the controls' own scrim and safe
  * frame. Without [controls] it is the banner; with them, the same lines stay in place above the
- * control row. No button has focus when the row appears.
+ * control row. No button has focus when the row appears. [onScreen] changes twice a second: only
+ * [LiveStatus] reads it.
  */
 @Composable
 internal fun LiveOverlay(
-    onScreen: LiveOnScreen,
+    onScreen: () -> LiveOnScreen,
     modifier: Modifier = Modifier,
     controls: (@Composable () -> Unit)? = null,
 ) {
@@ -71,9 +72,18 @@ internal fun LiveOverlay(
             .then(if (mobile && controls != null) Modifier.pointerInput(Unit) { detectTapGestures { } } else Modifier)
             .padding(start = Rb.safeHorizontal, end = Rb.safeHorizontal, bottom = Rb.safeVertical),
     ) {
-        LiveHeader(onScreen)
-        onScreen.programme?.let { ProgrammeBar(it, onScreen.watchedAtMs, onScreen.onAirAtMs, Modifier.padding(top = 14.dp)) }
+        LiveStatus(onScreen)
         if (controls != null) Box(Modifier.padding(top = 16.dp)) { controls() }
+    }
+}
+
+@Composable
+private fun LiveStatus(onScreen: () -> LiveOnScreen) {
+    val now = onScreen()
+    // One node: a composable called in a Column places each of its children itself.
+    Column {
+        LiveHeader(now)
+        now.programme?.let { ProgrammeBar(it, now.watchedAtMs, now.onAirAtMs, Modifier.padding(top = 14.dp)) }
     }
 }
 
@@ -83,7 +93,8 @@ private fun LiveHeader(onScreen: LiveOnScreen) {
     val channel = onScreen.channel
     val programme = onScreen.programme
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(channel.number.toString(), style = RbType.display.copy(fontFeatureSettings = "tnum"), color = Rb.text, maxLines = 1)
+        val numbered = channel.number > 0
+        if (numbered) Text(channel.number.toString(), style = RbType.display.copy(fontFeatureSettings = "tnum"), color = Rb.text, maxLines = 1)
         if (channel.logoUrl != null) {
             // Decorative: the name is written beside it.
             key(channel.id) {
@@ -91,11 +102,11 @@ private fun LiveHeader(onScreen: LiveOnScreen) {
                     model = channel.logoUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.padding(start = 20.dp).size(width = 72.dp, height = 40.dp),
+                    modifier = Modifier.padding(start = if (numbered) 20.dp else 0.dp).size(width = 72.dp, height = 40.dp),
                 )
             }
         }
-        Column(Modifier.padding(start = 20.dp).weight(1f)) {
+        Column(Modifier.padding(start = if (numbered || channel.logoUrl != null) 20.dp else 0.dp).weight(1f)) {
             Text(
                 programme?.title ?: channel.name,
                 style = RbType.railTitle,

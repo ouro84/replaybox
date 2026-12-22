@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,7 +60,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * The Direct (SPEC « Lecteur du Direct », DESIGN.md « Direct player »): [channelId] at live, then
  * whatever Chaîne the viewer zaps to. The rules are in LivePlayerModel.kt, Media3 in
  * [LivePlayback]. Writes nothing but the choices made in Options: no Progression, no « vu », no
- * « À suivre », no Synchro.
+ * « À suivre », nothing for the Synchro to send.
  */
 @Composable
 fun LivePlayerScreen(
@@ -94,15 +96,15 @@ fun LivePlayerScreen(
     val state by model.state.collectAsState()
     val flux = state.flux
     val unavailable = state.unavailable
-    val settling = (flux as? LiveFlux.Ready)?.channel != state.channel
+    val settling = state.settling
 
     // The Chaînes as last listed: the one playing may leave the listing meanwhile.
     val channels by catalog.channels.collectAsState()
     val known = remember { HashMap<LiveChannelId, LiveChannel>() }
     channels.forEach { known[it.id] = it }
-    val channel = known[state.channel]
+    val channel = known[state.channel] ?: LiveChannels.unlisted(state.channel)
 
-    // Overlays: at most one of the controls, Options and the banner (with « Flux indisponible »).
+    // Overlays: at most one of the controls, Options and the banner; « Flux indisponible » covers all.
     var controlsVisible by remember { mutableStateOf(false) }
     var optionsOpen by remember { mutableStateOf(false) }
     var bannerVisible by remember { mutableStateOf(true) }
@@ -112,7 +114,17 @@ fun LivePlayerScreen(
     var playback by remember { mutableStateOf<LivePlayback?>(null) }
     val viewRef = remember { mutableStateOf<PlayerView?>(null) }
 
+    // Where the viewer is. It changes twice a second while something shows it: read it in callbacks,
+    // derived states and the overlay, never here.
+    var position by remember { mutableStateOf<LivePosition?>(null) }
+
+    fun refreshPosition() {
+        position = playback?.position()
+    }
+
     fun showControls() {
+        // Before they draw: the row and the delay of the last time would flash.
+        refreshPosition()
         bannerVisible = false
         controlsVisible = true
         interaction++
@@ -128,31 +140,42 @@ fun LivePlayerScreen(
     fun closePlayback() {
         val closing = playback ?: return
         playback = null
+        // The next Flux has its own place: never this one's on its banner.
+        position = null
         // Off the view first: it must not hand a surface to a released player.
         viewRef.value?.player = null
         closing.release()
     }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+
     // One player alive: DisposableEffect releases the last Flux before it builds the next.
     val request = (flux as? LiveFlux.Ready)?.request
     DisposableEffect(request) {
         if (flux is LiveFlux.Ready) {
+            // Resolved under a system dialog, or on the way out: nothing plays behind them.
+            val startPaused = !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
             playback = LivePlayback(
                 context,
                 flux,
                 mobile,
                 ReplayboxApplication.playbackPreferences,
+                startPaused,
+                clock = catalog::now,
                 object : LivePlayback.Events {
-                    override fun onPlaying(request: Int) = model.onPlaying(request)
+                    override fun onPlaying(request: Int, playing: Boolean) = model.onPlaying(request, playing)
                     override fun onFirstFrame(channel: LiveChannelId) = channelPlaying(channel)
-                    override fun onError(request: Int, behindWindow: Boolean, wallClockMs: Long?, paused: Boolean) =
-                        model.onError(request, behindWindow, wallClockMs, paused)
+                    override fun onError(request: Int, behindWindow: Boolean, at: LiveStart, paused: Boolean) =
+                        model.onError(request, behindWindow, at, paused)
+                    override fun onMoved(to: LiveStart) = model.onMoved(to)
                     override fun onPaused() {
-                        if (!optionsOpen) showControls()
+                        // A pause of the Chaîne being left says nothing of the one on the banner.
+                        if (!optionsOpen && !model.state.value.settling) showControls()
                     }
                     override fun onResume(): Boolean = model.resume()
                 },
             )
+            if (startPaused) showControls()
         }
         onDispose { closePlayback() }
     }
@@ -160,16 +183,18 @@ fun LivePlayerScreen(
     // Home or standby stops and releases; coming back starts the same Chaîne at live. Done in the
     // observer: Compose applies no effect while the app is stopped. A pause alone (a system
     // dialog on top) keeps its position.
-    val lifecycleOwner = LocalLifecycleOwner.current
+    var started by remember { mutableStateOf(false) }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> {
+                    started = true
                     model.start()
                     showBanner()
                 }
                 Lifecycle.Event.ON_PAUSE -> playback?.pause()
                 Lifecycle.Event.ON_STOP -> {
+                    started = false
                     closePlayback()
                     model.stop()
                 }
@@ -183,61 +208,76 @@ fun LivePlayerScreen(
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { catalog.keepFresh() }
     }
 
+    // Synchro (SPEC « Synchro : déclencheurs »): held while the Direct is meant to play, as in replay. A
+    // zap is no pause, or each one would ask for a Sync.
+    val holdsSync = PlayerAudio.holdsSync(playWhenReady = state.meantToPlay(playback?.playIntent), ended = false, started = started)
+    DisposableEffect(holdsSync) {
+        if (holdsSync) ReplayboxApplication.syncOrchestrator.setPlaying(true)
+        onDispose { if (holdsSync) ReplayboxApplication.syncOrchestrator.setPlaying(false) }
+    }
+
     // Mobile: « Tourne l'appareil » covers a portrait window and pauses, as in replay.
     val blocked = portraitBlocked()
     LaunchedEffect(blocked, playback) { if (blocked) playback?.pause() }
 
-    // Where the viewer is, read twice a second while something shows it.
-    var position by remember { mutableStateOf<LivePosition?>(null) }
     LaunchedEffect(playback, controlsVisible, bannerVisible) {
-        position = playback?.position()
+        refreshPosition()
         while (controlsVisible || bannerVisible) {
-            position = playback?.position()
             delay(500)
+            refreshPosition()
         }
     }
 
     // Programmes of this Chaîne since it is on: late, the viewer may still be in the one before.
     val seen = remember(state.channel) { mutableStateListOf<LiveProgramme>() }
-    LaunchedEffect(state.channel, channel?.now) {
-        val now = channel?.now ?: return@LaunchedEffect
+    LaunchedEffect(state.channel, channel.now) {
+        val now = channel.now ?: return@LaunchedEffect
         val updated = LiveProgrammes.add(seen, now)
         seen.clear()
         seen.addAll(updated)
     }
-    val onScreen = channel?.let {
-        val at = position.takeUnless { settling }
+    fun onScreen(): LiveOnScreen {
+        val at = position.takeUnless { state.settling }
         val watchedAt = at?.wallClockMs
         // Without the stream's clock (Flux on its way, no time in the manifest): what the guide says.
         val guideAt = catalog.now()
-        LiveOnScreen(
-            channel = it,
-            programme = if (watchedAt != null) LiveProgrammes.at(seen, watchedAt) else it.now?.takeIf { now -> guideAt < now.endAt },
+        return LiveOnScreen(
+            channel = channel,
+            programme = if (watchedAt != null) LiveProgrammes.at(seen, watchedAt) else channel.now?.takeIf { guideAt < it.endAt },
             watchedAtMs = watchedAt ?: guideAt,
             onAirAtMs = watchedAt?.plus(at.behindMs) ?: guideAt,
             behindMs = at?.behindMs,
         )
     }
 
-    val tracks = playback?.tracks
-    val subtitleStyle by ReplayboxApplication.subtitleStyle.style.collectAsState()
-    val rows = tracks?.let {
-        optionRows(it, speed = null, style = subtitleStyle, onStyle = { style -> ReplayboxApplication.subtitleStyle.set(style) }, onSpeed = {})
-    }.orEmpty()
-    val restartAt = onScreen?.programme?.startAt?.takeIf { start -> position?.window?.restartPosition(start) != null }
-    val controls = LiveRow.controls(
-        behind = position?.behind == true,
-        canRestart = restartAt != null && !settling,
-        hasSubtitles = tracks?.hasText == true,
-        hasOptions = rows.isNotEmpty(),
-    )
+    /** The start « Recommencer » goes back to: that of the programme on screen, behind the viewer. */
+    fun restartAt(): Long? {
+        val at = position?.takeUnless { state.settling } ?: return null
+        val watchedAt = at.wallClockMs ?: return null
+        return LiveProgrammes.at(seen, watchedAt)?.startAt?.takeIf { at.window.restartPosition(it, at.positionMs) != null }
+    }
 
-    fun refreshPosition() {
-        position = playback?.position()
+    val tracks = playback?.tracks
+    // Derived: this screen recomposes when the row changes, not at each position.
+    val controls by remember(seen, tracks) {
+        derivedStateOf(structuralEqualityPolicy()) {
+            LiveRow.controls(
+                behind = position?.behind == true && !state.settling,
+                canRestart = restartAt() != null,
+                hasSubtitles = tracks?.hasText == true,
+                hasOptions = tracks?.hasOptions == true,
+            )
+        }
+    }
+    val subtitleStyle by ReplayboxApplication.subtitleStyle.style.collectAsState()
+    val rows = if (tracks != null && optionsOpen) {
+        optionRows(tracks, speed = null, style = subtitleStyle, onStyle = { ReplayboxApplication.subtitleStyle.set(it) }, onSpeed = {})
+    } else {
+        emptyList()
     }
 
     fun openOptions() {
-        if (rows.isEmpty()) return
+        if (tracks?.hasOptions != true) return
         controlsVisible = false
         bannerVisible = false
         optionsOpen = true
@@ -248,7 +288,13 @@ fun LivePlayerScreen(
         showControls()
     }
     // The Flux went away under the panel (a silent recovery): no empty panel.
-    LaunchedEffect(rows.isEmpty()) { if (rows.isEmpty()) optionsOpen = false }
+    LaunchedEffect(optionsOpen, rows.isEmpty()) { if (rows.isEmpty()) optionsOpen = false }
+    // Nothing waits under « Flux indisponible ».
+    LaunchedEffect(unavailable) {
+        if (unavailable == null) return@LaunchedEffect
+        controlsVisible = false
+        optionsOpen = false
+    }
 
     fun zap(step: Int) {
         if (model.zap(step)) showBanner()
@@ -261,10 +307,11 @@ fun LivePlayerScreen(
 
     fun seekForward(): Boolean = (playback?.seekForward() == true).also { refreshPosition() }
 
-    // The banner leaves 5 s after the last zap, never before the Chaîne plays.
+    // The banner leaves 5 s after the last zap, never before the first image.
     val playing = !settling && playback?.isPlaying == true
-    LaunchedEffect(bannerTick, bannerVisible, playing) {
-        if (bannerVisible && playing) {
+    val bannerLeaves = LiveBanner.leaves(settling, imageShown = playback?.firstFrameSeen == true)
+    LaunchedEffect(bannerTick, bannerVisible, bannerLeaves) {
+        if (bannerVisible && bannerLeaves) {
             delay(OVERLAY_MS)
             bannerVisible = false
         }
@@ -296,9 +343,11 @@ fun LivePlayerScreen(
             runCatching { rootFocus.requestFocus() }
         }
     }
-    // Declared from the outermost to the innermost: Back closes Options, then the controls, then leaves.
-    BackHandler(enabled = controlsVisible) { controlsVisible = false }
-    BackHandler(enabled = optionsOpen) { closeOptions() }
+    fun keyFocus() = LiveKeys.focus(controlsVisible, optionsOpen, focused != null, unavailable != null)
+    // Neither is on: Back leaves the player.
+    val back = LiveKeys.back(keyFocus())
+    BackHandler(enabled = back == LiveKeys.Back.HIDE_CONTROLS) { controlsVisible = false }
+    BackHandler(enabled = back == LiveKeys.Back.CLOSE_OPTIONS) { closeOptions() }
 
     LaunchedEffect(subtitleStyle) { viewRef.value?.subtitleView?.applyStyle(subtitleStyle) }
     LaunchedEffect(controlsVisible, optionsOpen, bannerVisible) {
@@ -331,8 +380,7 @@ fun LivePlayerScreen(
                 val native = event.nativeKeyEvent
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent LiveKeys.isChannelKey(native.keyCode)
                 interaction++
-                val focus = LiveKeys.focus(controlsVisible, optionsOpen, focused != null, unavailable != null)
-                when (LiveKeys.action(native.keyCode, focus, native.repeatCount)) {
+                when (LiveKeys.action(native.keyCode, keyFocus(), native.repeatCount)) {
                     LiveKeys.Action.NONE -> false
                     LiveKeys.Action.SWALLOW -> true
                     LiveKeys.Action.SHOW -> { showControls(); true }
@@ -373,7 +421,7 @@ fun LivePlayerScreen(
         when {
             unavailable != null -> {
                 PlayerErrorPanel(
-                    title = channel?.name.orEmpty(),
+                    title = channel.name,
                     message = listOf(
                         stringResource(unavailable.message),
                         stringResource(if (mobile) R.string.live_error_zap_touch else R.string.live_error_zap),
@@ -391,7 +439,7 @@ fun LivePlayerScreen(
                 // Mobile: a tap between two chips stays in the panel; above the rows it closes it.
                 rowsModifier = if (mobile) Modifier.pointerInput(Unit) { detectTapGestures { } } else Modifier,
             )
-            controlsVisible && onScreen != null -> LiveOverlay(onScreen, Modifier.align(Alignment.BottomStart)) {
+            controlsVisible -> LiveOverlay({ onScreen() }, Modifier.align(Alignment.BottomStart)) {
                 LiveControlRow(
                     controls = controls,
                     subtitlesOn = tracks?.subtitlesOn == true,
@@ -405,7 +453,7 @@ fun LivePlayerScreen(
                         when (control) {
                             LiveControl.BACK10 -> seekBack()
                             LiveControl.FORWARD10 -> seekForward()
-                            LiveControl.RESTART -> restartAt?.let { playback?.restart(it) }
+                            LiveControl.RESTART -> restartAt()?.let { playback?.restart(it) }
                             LiveControl.GO_LIVE -> playback?.goLive()
                             LiveControl.SUBTITLES -> tracks?.toggleSubtitles()
                             LiveControl.OPTIONS -> openOptions()
@@ -414,7 +462,7 @@ fun LivePlayerScreen(
                     },
                 )
             }
-            bannerVisible && onScreen != null -> LiveOverlay(onScreen, Modifier.align(Alignment.BottomStart))
+            bannerVisible -> LiveOverlay({ onScreen() }, Modifier.align(Alignment.BottomStart))
         }
         // Mobile: a way out while nothing plays and with the controls, as in replay.
         if (mobile && !optionsOpen && (controlsVisible || playback == null)) {
@@ -477,22 +525,16 @@ private fun LiveTouchLayer(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     press.down(down.position, down.uptimeMillis)
-                    var end = down.position
-                    var cancelled = false
+                    val gesture = LiveGesture(down.position.x, down.position.y)
                     do {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
-                        event.changes.firstOrNull { it.id == down.id }?.let {
-                            press.move(it.position, it.uptimeMillis)
-                            end = it.position
-                            // A gesture taken by the system ends with its changes already consumed.
-                            cancelled = it.isConsumed
-                        }
-                        // Two fingers are no swipe.
-                        if (event.changes.size > 1) cancelled = true
+                        val first = event.changes.firstOrNull { it.id == down.id }
+                        first?.let { press.move(it.position, it.uptimeMillis) }
+                        // A gesture taken by the system ends with its changes already consumed.
+                        gesture.move(first?.position?.x, first?.position?.y, fingers = event.changes.size, taken = first?.isConsumed == true)
                     } while (event.changes.any { it.pressed })
-                    val moved = end - down.position
-                    val step = LiveTouch.swipe(moved.x, moved.y, down.position.y, size.height.toFloat(), SWIPE_MIN.toPx(), SWIPE_EDGE.toPx())
-                    if (step != 0 && !cancelled) zap(step)
+                    val step = gesture.step(size.height.toFloat(), SWIPE_MIN.toPx(), SWIPE_EDGE.toPx())
+                    if (step != 0) zap(step)
                 }
             }
             .pointerInput(Unit) {

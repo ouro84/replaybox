@@ -41,6 +41,15 @@ object LiveKeys {
         else -> Focus.CONTROLS
     }
 
+    /** What Back does: « Flux indisponible » is left in one press, whatever it covered. */
+    enum class Back { CLOSE_OPTIONS, HIDE_CONTROLS, LEAVE }
+
+    fun back(focus: Focus): Back = when (focus) {
+        Focus.PANEL -> Back.CLOSE_OPTIONS
+        Focus.CONTROLS, Focus.ROW -> Back.HIDE_CONTROLS
+        Focus.HIDDEN, Focus.ERROR -> Back.LEAVE
+    }
+
     fun isChannelKey(keyCode: Int): Boolean =
         keyCode == KeyEvent.KEYCODE_CHANNEL_UP || keyCode == KeyEvent.KEYCODE_CHANNEL_DOWN
 
@@ -125,6 +134,28 @@ object LiveTouch {
     }
 }
 
+/** One gesture on the video, from its first finger down at ([startX], [startY]). */
+class LiveGesture(private val startX: Float, private val startY: Float) {
+    private var x = startX
+    private var y = startY
+
+    /** For good: a second finger may land or leave at any time, the system may take the gesture. */
+    private var cancelled = false
+
+    /** The first finger is at ([x], [y]), null once it is up; [fingers] are on the screen. */
+    fun move(x: Float?, y: Float?, fingers: Int, taken: Boolean) {
+        if (x != null && y != null) {
+            this.x = x
+            this.y = y
+        }
+        if (fingers > 1 || taken) cancelled = true
+    }
+
+    /** All fingers are up: the zap step, 0 for none ([LiveTouch.swipe]). */
+    fun step(height: Float, minPx: Float, edgePx: Float): Int =
+        if (cancelled) 0 else LiveTouch.swipe(x - startX, y - startY, startY, height, minPx, edgePx)
+}
+
 /** Where a new Flux starts. */
 sealed interface LiveStart {
     object Live : LiveStart
@@ -139,20 +170,26 @@ sealed interface LiveStart {
 /**
  * The window of a live Flux at one instant; positions are ms from its start, which moves forward.
  * [startTimeMs] is the stream's own wall clock at position 0, null when the manifest gives none:
- * the device's clock is never used for it.
+ * the device's clock is never used for it. [targetOffsetMs] is how far behind the end this format
+ * plays live.
  */
-data class LiveWindow(val startTimeMs: Long?, val durationMs: Long, val defaultPositionMs: Long) {
+data class LiveWindow(
+    val startTimeMs: Long?,
+    val durationMs: Long,
+    val defaultPositionMs: Long,
+    val targetOffsetMs: Long = TARGET_OFFSET_MS,
+) {
 
     /**
      * Where « Revenir au direct » lands: the player's own live point, unless it sits on the edge or
-     * far from it. It is then the product of a wrong device clock, and [TARGET_OFFSET_MS] before the
+     * far from it. It is then the product of a wrong device clock, and [targetOffsetMs] before the
      * end of the window replaces it.
      */
     val livePointMs: Long
         get() = if (durationMs - defaultPositionMs in SANE_OFFSET_MS && defaultPositionMs >= oldestPointMs) {
             defaultPositionMs
         } else {
-            maxOf(durationMs - TARGET_OFFSET_MS, durationMs / 2)
+            maxOf(durationMs - targetOffsetMs, durationMs / 2)
         }
 
     /** The oldest position to play from: right on the edge, the window would overtake the player at once. */
@@ -169,20 +206,18 @@ data class LiveWindow(val startTimeMs: Long?, val durationMs: Long, val defaultP
         is LiveStart.At -> startTimeMs?.let { (start.wallClockMs - it).coerceIn(oldestPointMs, livePointMs) }
     }
 
-    /** After a pause: the oldest point when [positionMs] left the window, null when it is still in it. */
-    fun resumePosition(positionMs: Long): Long? = oldestPointMs.takeIf { positionMs < it }
-
     /**
      * « Recommencer »: the position of the programme's start, null when it is unknown, has left the
-     * window, or is not reached yet. The same rule for every Chaîne.
+     * window, or is not behind [positionMs], where the viewer is: it never jumps forward. The same
+     * rule for every Chaîne.
      */
-    fun restartPosition(programmeStartMs: Long?): Long? {
+    fun restartPosition(programmeStartMs: Long?, positionMs: Long): Long? {
         if (programmeStartMs == null || startTimeMs == null) return null
-        return (programmeStartMs - startTimeMs).takeIf { it in oldestPointMs..livePointMs }
+        return (programmeStartMs - startTimeMs).takeIf { it in oldestPointMs..positionMs }
     }
 
     companion object {
-        /** About 15 s behind the broadcast's edge. */
+        /** DASH: about 15 s behind the broadcast's edge. */
         const val TARGET_OFFSET_MS = 15_000L
 
         /** A live point this far from the end is the manifest's; outside, the device clock is wrong. */
@@ -267,6 +302,31 @@ sealed interface LiveFlux {
 data class LiveState(val channel: LiveChannelId, val flux: LiveFlux) {
     /** « Flux indisponible » is about the Chaîne on the banner. */
     val unavailable: LiveFlux.Unavailable? get() = (flux as? LiveFlux.Unavailable)?.takeIf { it.channel == channel }
+
+    /** The Chaîne on the banner has no player yet: one that still plays is the Chaîne being left. */
+    val settling: Boolean get() = (flux as? LiveFlux.Ready)?.channel != channel
+
+    /** [playIntent] is the player's, null without one. A Flux on its way is meant to play. */
+    fun meantToPlay(playIntent: Boolean?): Boolean = unavailable == null && (playIntent ?: true)
+}
+
+/** When the few seconds of the banner may start to run: never before its Chaîne is there. */
+object LiveBanner {
+    /**
+     * [imageShown]: a first image takes up to 7 s on the box. Once it is there a pause does not
+     * matter: a Chaîne left paused and found again within the zap delay has nothing to wait for.
+     */
+    fun leaves(settling: Boolean, imageShown: Boolean): Boolean = !settling && imageShown
+}
+
+object LiveChannels {
+    /** A Chaîne the listing does not have (yet, or any more): named after its id, number 0 for none. */
+    fun unlisted(id: LiveChannelId): LiveChannel {
+        val name = id.value.split('-').filter { it.isNotEmpty() }.joinToString(" ") { word ->
+            if (word.length <= 3 && word.any { it.isLetter() }) word.uppercase() else word.replaceFirstChar { it.uppercase() }
+        }
+        return LiveChannel(id, name, number = 0, logoUrl = null, now = null)
+    }
 }
 
 /**
@@ -290,8 +350,9 @@ class LivePlayerModel(
     private var resolving: Job? = null
     private var settling: Job? = null
 
-    /** Playback errors since the Flux last played. */
+    /** Playback errors since [STEADY_MS] of playback without a break. */
     private var failures = 0
+    private var steady: Job? = null
 
     /** Where « Réessayer », or a resume after an error during a pause, starts again. */
     private var restart: LiveStart = LiveStart.Live
@@ -339,6 +400,11 @@ class LivePlayerModel(
         open(restart)
     }
 
+    /** The viewer moved: a Flux that failed during the pause starts again there, not where it failed. */
+    fun onMoved(to: LiveStart) {
+        if (broken) restart = to
+    }
+
     /** True when a Flux that failed during the pause is resolved again, instead of played. */
     fun resume(): Boolean {
         if (!broken) return false
@@ -346,30 +412,36 @@ class LivePlayerModel(
         return true
     }
 
-    fun onPlaying(request: Int) {
-        if (request == this.request) failures = 0
+    /** Playback of [request] began, or stopped (a pause, a stall): only [STEADY_MS] in a row proves the Flux. */
+    fun onPlaying(request: Int, playing: Boolean) {
+        if (request != this.request) return
+        steady?.cancel()
+        if (!playing) return
+        steady = scope.launch {
+            delay(STEADY_MS)
+            failures = 0
+        }
     }
 
     /**
-     * The player of [request] failed. [behindWindow]: it fell out of the live window.
-     * [wallClockMs]: the stream's time on screen, null when it was live. The first error resolves a
-     * new Flux silently (a signed URL is never prepared twice), a second one in a row shows the
-     * panel; out of the window twice in a row, it goes back to live first.
+     * The player of [request] failed or ended. [behindWindow]: it fell out of the live window.
+     * [at]: where the next Flux starts. Whatever the error, the first one resolves a new Flux
+     * silently, for a new player: a signed URL or a licence token never serves twice, and Media3
+     * does not say what an unexpected error leaves behind. Another before [STEADY_MS] of playback
+     * shows the panel, whose « Réessayer » goes back to live when the window was lost again.
      */
-    fun onError(request: Int, behindWindow: Boolean, wallClockMs: Long?, paused: Boolean) {
+    fun onError(request: Int, behindWindow: Boolean, at: LiveStart, paused: Boolean) {
         val ready = state.value.flux as? LiveFlux.Ready ?: return
         if (request != ready.request || broken) return
+        steady?.cancel()
         failures++
-        restart = when {
-            behindWindow -> if (failures == 1) LiveStart.Oldest else LiveStart.Live
-            wallClockMs != null -> LiveStart.At(wallClockMs)
-            else -> LiveStart.Live
-        }
+        // A long pause leaves the window by itself: that is no failure of its oldest point.
+        restart = if (behindWindow && !paused && failures > 1) LiveStart.Live else at
         when {
             paused -> broken = true
             // Another Chaîne is about to play: no Flux for the one left behind.
             ready.channel != state.value.channel -> abandon()
-            failures > (if (behindWindow) 2 else 1) -> {
+            failures > 1 -> {
                 abandon()
                 published.value = state.value.copy(flux = LiveFlux.Unavailable(ready.channel, cause = null))
             }
@@ -388,6 +460,7 @@ class LivePlayerModel(
     private fun abandon() {
         request++
         resolving?.cancel()
+        steady?.cancel()
         broken = false
         published.value = state.value.copy(flux = LiveFlux.Idle)
     }
@@ -424,5 +497,8 @@ class LivePlayerModel(
     companion object {
         /** Without a key for this long, the Chaîne on the banner starts. */
         const val ZAP_SETTLE_MS = 700L
+
+        /** Playback this long without a break: the next error is a new one. */
+        const val STEADY_MS = 30_000L
     }
 }

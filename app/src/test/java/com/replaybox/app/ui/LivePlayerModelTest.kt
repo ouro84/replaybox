@@ -158,13 +158,13 @@ class LivePlayerModelTest {
     @Test
     fun `the first playback error signs a new Flux at the same time, the second shows the panel`() = live { model ->
         val first = model.ready
-        model.onPlaying(first.request)
-        model.onError(first.request, behindWindow = false, wallClockMs = 5_000, paused = false)
+        model.onPlaying(first.request, playing = true)
+        model.onError(first.request, behindWindow = false, at = LiveStart.At(5_000), paused = false)
         runCurrent()
         val second = model.ready
         assertThat(second.start).isEqualTo(LiveStart.At(5_000))
         assertThat(second.stream.manifestUrl).isNotEqualTo(first.stream.manifestUrl)
-        model.onError(second.request, behindWindow = false, wallClockMs = 5_000, paused = false)
+        model.onError(second.request, behindWindow = false, at = LiveStart.At(5_000), paused = false)
         assertThat(model.state.value.unavailable).isEqualTo(LiveFlux.Unavailable(LiveChannelId("france-2"), cause = null))
         // « Réessayer » goes back to the same time.
         model.retry()
@@ -173,32 +173,128 @@ class LivePlayerModelTest {
     }
 
     @Test
-    fun `playing again restores the silent retry`() = live { model ->
+    fun `a Flux that plays a few seconds and dies again shows the panel`() = live { model ->
+        repeat(2) {
+            val request = model.ready.request
+            model.onPlaying(request, playing = true)
+            advanceTimeBy(29_000)
+            model.onError(request, behindWindow = false, at = LiveStart.Live, paused = false)
+            runCurrent()
+        }
+        assertThat(model.state.value.unavailable).isNotNull()
+        assertThat(resolved).hasSize(2)
+    }
+
+    @Test
+    fun `30 s of playback restore the silent retry`() = live { model ->
         repeat(3) {
             val request = model.ready.request
-            model.onPlaying(request)
-            model.onError(request, behindWindow = false, wallClockMs = null, paused = false)
+            model.onPlaying(request, playing = true)
+            advanceTimeBy(30_001)
+            model.onError(request, behindWindow = false, at = LiveStart.Live, paused = false)
             runCurrent()
             assertThat(model.ready.start).isEqualTo(LiveStart.Live)
         }
     }
 
     @Test
-    fun `out of the window, the oldest point silently, then live, then the panel`() = live { model ->
-        model.onError(model.ready.request, behindWindow = true, wallClockMs = null, paused = false)
+    fun `30 s cut by a pause or a stall prove nothing`() = live { model ->
+        repeat(2) {
+            val request = model.ready.request
+            model.onPlaying(request, playing = true)
+            advanceTimeBy(20_000)
+            model.onPlaying(request, playing = false)
+            advanceTimeBy(60_000)
+            model.onPlaying(request, playing = true)
+            advanceTimeBy(20_000)
+            model.onError(request, behindWindow = false, at = LiveStart.Live, paused = false)
+            runCurrent()
+        }
+        assertThat(model.state.value.unavailable).isNotNull()
+    }
+
+    @Test
+    fun `out of the window, the oldest point silently, then the panel, whose retry is live`() = live { model ->
+        model.onError(model.ready.request, behindWindow = true, at = LiveStart.Oldest, paused = false)
         runCurrent()
         assertThat(model.ready.start).isEqualTo(LiveStart.Oldest)
-        model.onError(model.ready.request, behindWindow = true, wallClockMs = null, paused = false)
+        model.onError(model.ready.request, behindWindow = true, at = LiveStart.Oldest, paused = false)
+        assertThat(model.state.value.unavailable).isNotNull()
+        model.retry()
         runCurrent()
         assertThat(model.ready.start).isEqualTo(LiveStart.Live)
-        model.onError(model.ready.request, behindWindow = true, wallClockMs = null, paused = false)
-        assertThat(model.state.value.unavailable).isNotNull()
+    }
+
+    @Test
+    fun `a pause that left the window resumes at the oldest point, even after an earlier error`() = live { model ->
+        model.onError(model.ready.request, behindWindow = false, at = LiveStart.Live, paused = false)
+        runCurrent()
+        model.onError(model.ready.request, behindWindow = true, at = LiveStart.Oldest, paused = true)
+        assertThat(model.resume()).isTrue()
+        runCurrent()
+        assertThat(model.ready.start).isEqualTo(LiveStart.Oldest)
+    }
+
+    @Test
+    fun `every recovery, silent, asked or on resume, resolves again for a new player`() = live { model ->
+        // An unexpected Media3 error (TF1, seen once) or a licence refused comes here like any other.
+        model.onError(model.ready.request, behindWindow = false, at = LiveStart.Live, paused = false)
+        runCurrent()
+        val silent = model.ready
+        model.onError(silent.request, behindWindow = false, at = LiveStart.Live, paused = false)
+        model.retry()
+        runCurrent()
+        val asked = model.ready
+        model.onError(asked.request, behindWindow = false, at = LiveStart.Live, paused = true)
+        model.resume()
+        runCurrent()
+        assertThat(resolved).hasSize(4)
+        assertThat(setOf(silent.request, asked.request, model.ready.request)).hasSize(3)
+        assertThat(setOf(silent.stream.manifestUrl, asked.stream.manifestUrl, model.ready.stream.manifestUrl)).hasSize(3)
+    }
+
+    @Test
+    fun `after an error during a pause, the resume starts where the viewer moved`() = live { model ->
+        model.onError(model.ready.request, behindWindow = false, at = LiveStart.At(9_000), paused = true)
+        model.onMoved(LiveStart.At(4_000))
+        model.onMoved(LiveStart.Live)
+        assertThat(model.resume()).isTrue()
+        runCurrent()
+        assertThat(model.ready.start).isEqualTo(LiveStart.Live)
+    }
+
+    @Test
+    fun `a move of a healthy Flux changes nothing for the next one`() = live { model ->
+        model.onMoved(LiveStart.At(4_000))
+        assertThat(model.resume()).isFalse()
+        model.onError(model.ready.request, behindWindow = false, at = LiveStart.At(9_000), paused = false)
+        runCurrent()
+        assertThat(model.ready.start).isEqualTo(LiveStart.At(9_000))
+    }
+
+    @Test
+    fun `a zap is settling until its own player is there, and stays meant to play`() = live { model ->
+        assertThat(model.state.value.settling).isFalse()
+        model.zap(1)
+        assertThat(model.state.value.settling).isTrue()
+        assertThat(model.state.value.meantToPlay(playIntent = null)).isTrue()
+        advanceTimeBy(701)
+        assertThat(model.state.value.settling).isFalse()
+        assertThat(model.state.value.meantToPlay(playIntent = false)).isFalse()
+    }
+
+    @Test
+    fun `an unavailable Chaîne is not meant to play`() = live(start = false) { model ->
+        failing += "france-2"
+        model.start()
+        runCurrent()
+        assertThat(model.state.value.meantToPlay(playIntent = null)).isFalse()
     }
 
     @Test
     fun `an error during a pause waits for the resume`() = live { model ->
         val paused = model.ready
-        model.onError(paused.request, behindWindow = false, wallClockMs = 9_000, paused = true)
+        model.onError(paused.request, behindWindow = false, at = LiveStart.At(9_000), paused = true)
         runCurrent()
         assertThat(model.ready).isEqualTo(paused)
         assertThat(resolved).hasSize(1)
@@ -212,12 +308,12 @@ class LivePlayerModelTest {
     fun `an error of a released player, or of a Chaîne being left, opens nothing`() = live { model ->
         val old = model.ready.request
         model.zap(1)
-        model.onError(old, behindWindow = false, wallClockMs = null, paused = false)
+        model.onError(old, behindWindow = false, at = LiveStart.Live, paused = false)
         runCurrent()
         assertThat(resolved).hasSize(1)
         advanceTimeBy(701)
         val now = model.ready
-        model.onError(old, behindWindow = false, wallClockMs = null, paused = false)
+        model.onError(old, behindWindow = false, at = LiveStart.Live, paused = false)
         runCurrent()
         assertThat(model.ready).isEqualTo(now)
     }

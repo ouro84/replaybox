@@ -14,23 +14,15 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.hls.HlsManifest
 import androidx.media3.session.MediaSession
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.StreamType
 
-/** Where the viewer is in the Direct, at one instant. */
-internal data class LivePosition(
-    val window: LiveWindow,
-    /** The stream's own time on screen, null when the manifest gives none. */
-    val wallClockMs: Long?,
-    val behindMs: Long,
-) {
-    val behind: Boolean get() = LiveLag.isBehind(behindMs)
-}
-
 /**
- * The one player of a live Flux: Media3 under the rules of LivePlayerModel.kt. A new Flux is a new
- * instance; [release] always comes first.
+ * The one player of a live Flux: Media3 under the rules of LivePlayerModel.kt and [LivePlayhead]. A
+ * new Flux is a new instance; [release] always comes first. [startPaused]: the app is not in front.
+ * [clock] is the server-corrected time, for the manifests that give none.
  */
 @OptIn(UnstableApi::class)
 internal class LivePlayback(
@@ -38,14 +30,19 @@ internal class LivePlayback(
     private val flux: LiveFlux.Ready,
     mobile: Boolean,
     preferences: PlaybackPreferenceStore,
+    startPaused: Boolean,
+    clock: () -> Long,
     private val events: Events,
 ) {
     interface Events {
-        fun onPlaying(request: Int)
+        fun onPlaying(request: Int, playing: Boolean)
 
         /** The first image of this Flux is on screen: its Chaîne really plays. Once per Flux. */
         fun onFirstFrame(channel: LiveChannelId)
-        fun onError(request: Int, behindWindow: Boolean, wallClockMs: Long?, paused: Boolean)
+        fun onError(request: Int, behindWindow: Boolean, at: LiveStart, paused: Boolean)
+
+        /** The viewer moved within the window. */
+        fun onMoved(to: LiveStart)
 
         /** Playback paused or was silenced by a call: the controls show (PauseReveal). */
         fun onPaused()
@@ -61,32 +58,28 @@ internal class LivePlayback(
         private set
 
     /** The intent to play (playWhenReady), not [isPlaying]: see [CentreGlyph]. */
-    var playIntent by mutableStateOf(true)
+    var playIntent by mutableStateOf(!startPaused)
         private set
     var buffering by mutableStateOf(true)
         private set
     var callSilenced by mutableStateOf(false)
         private set
 
-    private val exo = PlayerSetup.build(context, flux.stream, mobile, preferences.load()) {
+    private val exo = PlayerSetup.build(context, flux.stream, mobile, preferences.load(), liveClock = clock) {
         setLiveConfiguration(liveConfiguration(flux.stream.type))
     }
     private val session: MediaSession
-    private val lag = LiveLag()
-
-    /** The start position is applied once the manifest gives the window. */
-    private var placed = false
-
-    /** Playback is on its way to the live point: its first frame there is the reference of [lag]. */
-    private var goingLive = flux.start == LiveStart.Live
+    private val playhead = LivePlayhead(flux.start)
     private var released = false
-    private var firstFrameSeen = false
+    var firstFrameSeen by mutableStateOf(false)
+        private set
 
     init {
         tracks = PlayerTracks(ExoTrackSelector(exo), preferences, live = true)
         exo.addListener(tracks.listener())
         exo.addListener(PlayerListener())
-        exo.playWhenReady = true
+        if (startPaused) playhead.onPause(null, 0)
+        exo.playWhenReady = !startPaused
         exo.prepare()
         session = MediaSession.Builder(context, SessionPlayer()).build()
     }
@@ -95,9 +88,7 @@ internal class LivePlayback(
     fun position(): LivePosition? {
         if (released) return null
         val window = window() ?: return null
-        val position = exo.currentPosition
-        val behindMs = if (goingLive) 0 else lag.behindMs(window, position, SystemClock.elapsedRealtime())
-        return LivePosition(window, window.wallClock(position), behindMs)
+        return playhead.at(window, exo.currentPosition, SystemClock.elapsedRealtime())
     }
 
     fun togglePlayPause() {
@@ -110,39 +101,40 @@ internal class LivePlayback(
 
     fun play() {
         if (released || events.onResume()) return
-        // A pause longer than the window: from its oldest point, without a word.
-        window()?.resumePosition(exo.currentPosition)?.let(exo::seekTo)
+        playhead.onPlay(window(), exo.currentPosition)?.let(exo::seekTo)
         exo.play()
     }
 
     fun seekBack() {
         val window = window() ?: return
-        goingLive = false
-        exo.seekTo(window.back(exo.currentPosition, PlayerSetup.SEEK_MS))
+        moveTo(window, playhead.back(window, exo.currentPosition))
     }
 
     /** +10 s, never past the live point; nothing at live. False when there is nothing ahead. */
     fun seekForward(): Boolean {
-        val now = position() ?: return false
-        if (!now.behind) return false
-        if (now.behindMs <= PlayerSetup.SEEK_MS) goLive(resume = false) else exo.seekTo(exo.currentPosition + PlayerSetup.SEEK_MS)
+        val window = window() ?: return false
+        val target = playhead.forward(window, exo.currentPosition, SystemClock.elapsedRealtime()) ?: return false
+        moveTo(window, target)
         return true
     }
 
     /** « Revenir au direct ». */
     fun goLive(resume: Boolean = true) {
-        val window = window() ?: return
-        goingLive = true
-        exo.seekTo(window.livePointMs)
+        window()?.let { exo.seekTo(playhead.goLive(it)) }
+        events.onMoved(LiveStart.Live)
         if (resume) play()
     }
 
     /** « Recommencer »: nothing once the start has left the window. */
     fun restart(programmeStartMs: Long) {
-        val position = window()?.restartPosition(programmeStartMs) ?: return
-        goingLive = false
-        exo.seekTo(position)
+        val window = window() ?: return
+        moveTo(window, playhead.restart(window, exo.currentPosition, programmeStartMs) ?: return)
         play()
+    }
+
+    private fun moveTo(window: LiveWindow, positionMs: Long) {
+        exo.seekTo(positionMs)
+        window.wallClock(positionMs)?.let { events.onMoved(LiveStart.At(it)) }
     }
 
     fun release() {
@@ -160,16 +152,13 @@ internal class LivePlayback(
         val window = timeline.getWindow(exo.currentMediaItemIndex, Timeline.Window())
         // The placeholder stands for a manifest not read yet.
         if (window.isPlaceholder || window.durationUs == C.TIME_UNSET) return null
-        return LiveWindow(window.windowStartTimeMs.takeIf { it != C.TIME_UNSET }, window.durationMs, window.defaultPositionMs)
+        return LiveWindow(window.windowStartTimeMs.takeIf { it != C.TIME_UNSET }, window.durationMs, window.defaultPositionMs, targetOffsetMs(window.manifest))
     }
 
     private inner class PlayerListener : Player.Listener {
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
             val window = window() ?: return
-            lag.onWindow(window, SystemClock.elapsedRealtime())
-            if (placed) return
-            placed = true
-            window.startPosition(flux.start)?.let(exo::seekTo)
+            playhead.onWindow(window, SystemClock.elapsedRealtime())?.let(exo::seekTo)
         }
 
         override fun onRenderedFirstFrame() {
@@ -181,24 +170,23 @@ internal class LivePlayback(
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             buffering = playbackState == Player.STATE_BUFFERING
-            if (playbackState == Player.STATE_READY && goingLive) {
-                window()?.let {
-                    lag.onLive(it, exo.currentPosition, SystemClock.elapsedRealtime())
-                    goingLive = false
-                }
+            if (playbackState == Player.STATE_READY) {
+                window()?.let { playhead.onReady(it, exo.currentPosition, SystemClock.elapsedRealtime()) }
             }
             // A Direct does not end: its manifest closed, a new Flux takes over.
-            if (playbackState == Player.STATE_ENDED) events.onError(flux.request, false, null, !exo.playWhenReady)
+            if (playbackState == Player.STATE_ENDED) events.onError(flux.request, false, LiveStart.Live, !exo.playWhenReady)
         }
 
         override fun onIsPlayingChanged(playing: Boolean) {
             isPlaying = playing
-            if (playing) events.onPlaying(flux.request)
+            events.onPlaying(flux.request, playing)
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             playIntent = playWhenReady
-            if (!playWhenReady) events.onPaused()
+            if (playWhenReady) return
+            playhead.onPause(window(), exo.currentPosition)
+            events.onPaused()
         }
 
         override fun onPlaybackSuppressionReasonChanged(reason: Int) {
@@ -207,19 +195,18 @@ internal class LivePlayback(
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            val paused = !exo.playWhenReady
-            val now = position()
-            // Live stays live; late or paused, the new Flux starts where the picture stopped.
-            val wallClock = now?.wallClockMs?.takeIf { now.behind || paused }
-            events.onError(flux.request, error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW, wallClock, paused)
+            val behindWindow = error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW
+            val at = playhead.startAgain(window(), exo.currentPosition, SystemClock.elapsedRealtime(), behindWindow)
+            events.onError(flux.request, behindWindow, at, paused = !exo.playWhenReady)
         }
     }
 
     /**
      * What the MediaSession drives (remote media keys, HDMI-CEC, a headset): play, pause and the
      * 10 s steps, under the same rules as the controls. Previous and next do nothing, where
-     * Media3 would jump to the start of the window or to live; the speed stays 1×; and a Flux is
-     * never prepared twice, since its URL is signed.
+     * Media3 would jump to the start of the window or to live, and so does a free seek, which could
+     * leave the window; the speed stays 1×; and a Flux is never prepared twice, since its URL is
+     * signed.
      */
     private inner class SessionPlayer : ForwardingPlayer(exo) {
         override fun getAvailableCommands(): Player.Commands =
@@ -236,7 +223,10 @@ internal class LivePlayback(
         override fun seekForward() {
             this@LivePlayback.seekForward()
         }
-        override fun seekToDefaultPosition() = goLive(resume = false)
+        override fun seekTo(positionMs: Long) = Unit
+        override fun seekTo(mediaItemIndex: Int, positionMs: Long) = Unit
+        override fun seekToDefaultPosition() = Unit
+        override fun seekToDefaultPosition(mediaItemIndex: Int) = Unit
         override fun seekToNext() = Unit
         override fun seekToNextMediaItem() = Unit
         override fun seekToPrevious() = Unit
@@ -247,6 +237,9 @@ internal class LivePlayback(
 
     private companion object {
         val NOT_IN_DIRECT = intArrayOf(
+            Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
+            Player.COMMAND_SEEK_TO_MEDIA_ITEM,
+            Player.COMMAND_SEEK_TO_DEFAULT_POSITION,
             Player.COMMAND_SEEK_TO_NEXT,
             Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
             Player.COMMAND_SEEK_TO_PREVIOUS,
@@ -265,5 +258,11 @@ internal class LivePlayback(
                 .setMaxPlaybackSpeed(1f)
                 .apply { if (type == StreamType.DASH) setTargetOffsetMs(LiveWindow.TARGET_OFFSET_MS) }
                 .build()
+
+        /** The live offset of this Flux: three segments in HLS, as Media3 aims at. */
+        fun targetOffsetMs(manifest: Any?): Long = when (manifest) {
+            is HlsManifest -> 3 * manifest.mediaPlaylist.targetDurationUs / 1000
+            else -> LiveWindow.TARGET_OFFSET_MS
+        }
     }
 }

@@ -4,6 +4,7 @@ import android.view.KeyEvent
 import com.google.common.truth.Truth.assertThat
 import com.replaybox.app.ui.LiveKeys.Action
 import com.replaybox.app.ui.LiveKeys.Focus
+import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
 import org.junit.Test
 
@@ -71,6 +72,33 @@ class LiveKeysTest {
     }
 
     @Test
+    fun `Back leaves « Flux indisponible » at once, and closes one overlay otherwise`() {
+        assertThat(Focus.values().map(LiveKeys::back)).containsExactly(
+            LiveKeys.Back.LEAVE,
+            LiveKeys.Back.HIDE_CONTROLS,
+            LiveKeys.Back.HIDE_CONTROLS,
+            LiveKeys.Back.CLOSE_OPTIONS,
+            LiveKeys.Back.LEAVE,
+        ).inOrder()
+    }
+
+    @Test
+    fun `the banner waits for the first image of its own Chaîne`() {
+        // The Chaîne being left has its image, not the one named.
+        assertThat(LiveBanner.leaves(settling = true, imageShown = true)).isFalse()
+        assertThat(LiveBanner.leaves(settling = false, imageShown = false)).isFalse()
+        // Also when paused, zapped away and back within 700 ms.
+        assertThat(LiveBanner.leaves(settling = false, imageShown = true)).isTrue()
+    }
+
+    @Test
+    fun `an unlisted Chaîne still has a name`() {
+        assertThat(LiveChannels.unlisted(LiveChannelId("france-2")).name).isEqualTo("France 2")
+        assertThat(LiveChannels.unlisted(LiveChannelId("lci")).name).isEqualTo("LCI")
+        assertThat(LiveChannels.unlisted(LiveChannelId("lci")).number).isEqualTo(0)
+    }
+
+    @Test
     fun `a held key steps at a readable pace, fresh presses always count`() {
         val pace = ZapPace()
         assertThat(pace.accepts(repeatCount = 0, atMs = 1_000)).isTrue()
@@ -112,6 +140,36 @@ class LiveKeysTest {
         assertThat(swipe(dy = 300f, startY = 20f)).isEqualTo(0)
         assertThat(swipe(dy = -300f, startY = 990f)).isEqualTo(0)
     }
+
+    private fun gesture() = LiveGesture(startX = 300f, startY = 500f)
+
+    private fun LiveGesture.step() = step(height = 1000f, minPx = 100f, edgePx = 60f)
+
+    @Test
+    fun `one finger up the screen zaps`() {
+        val gesture = gesture()
+        gesture.move(300f, 400f, fingers = 1, taken = false)
+        gesture.move(300f, 250f, fingers = 1, taken = false)
+        gesture.move(null, null, fingers = 1, taken = false)
+        assertThat(gesture.step()).isEqualTo(1)
+    }
+
+    @Test
+    fun `a second finger cancels the zap, even when it lands late or leaves first`() {
+        val gesture = gesture()
+        gesture.move(300f, 400f, fingers = 1, taken = false)
+        gesture.move(300f, 350f, fingers = 2, taken = false)
+        gesture.move(300f, 250f, fingers = 1, taken = false)
+        assertThat(gesture.step()).isEqualTo(0)
+    }
+
+    @Test
+    fun `a gesture the system took stays taken`() {
+        val gesture = gesture()
+        gesture.move(300f, 400f, fingers = 1, taken = true)
+        gesture.move(300f, 250f, fingers = 1, taken = false)
+        assertThat(gesture.step()).isEqualTo(0)
+    }
 }
 
 /** Window, delay and « Recommencer »: the stream's own clock, never the device's. */
@@ -119,6 +177,7 @@ class LiveWindowTest {
 
     private val at = 1_800_000_000_000L
     private val hours4 = LiveWindow(at, durationMs = 4 * HOUR, defaultPositionMs = 4 * HOUR - 15_000)
+    private val live4 = 4 * HOUR - 15_000
     private val minute = LiveWindow(at, durationMs = 63_000, defaultPositionMs = 48_000)
 
     @Test
@@ -141,9 +200,13 @@ class LiveWindowTest {
     }
 
     @Test
-    fun `a pause within the window keeps its position, a longer one resumes at the oldest point`() {
-        assertThat(hours4.resumePosition(2 * HOUR)).isNull()
-        assertThat(minute.resumePosition(-200_000)).isEqualTo(10_000)
+    fun `an HLS window falls back on its own live offset`() {
+        val clockLate = hours4.copy(defaultPositionMs = 4 * HOUR - 600_000, targetOffsetMs = 18_000)
+        assertThat(clockLate.livePointMs).isEqualTo(4 * HOUR - 18_000)
+    }
+
+    @Test
+    fun `the oldest point is a little inside the window`() {
         assertThat(minute.startPosition(LiveStart.Oldest)).isEqualTo(10_000)
     }
 
@@ -164,24 +227,31 @@ class LiveWindowTest {
     @Test
     fun `« Recommencer » in a 4 h window reaches the start of the programme`() {
         // TF1, TMC, TFX, TF1 Séries Films and France TV: 4 h.
-        assertThat(hours4.restartPosition(at + 3 * HOUR)).isEqualTo(3 * HOUR)
-        assertThat(hours4.restartPosition(at - 1)).isNull()
+        assertThat(hours4.restartPosition(at + 3 * HOUR, live4)).isEqualTo(3 * HOUR)
+        assertThat(hours4.restartPosition(at - 1, live4)).isNull()
     }
 
     @Test
     fun `« Recommencer » in a 60 s window goes away with the start`() {
         // LCI, NOVO19, L'Équipe: about 60 s.
-        assertThat(minute.restartPosition(at + 30_000)).isEqualTo(30_000)
-        assertThat(minute.restartPosition(at - 20 * 60_000)).isNull()
+        assertThat(minute.restartPosition(at + 30_000, 48_000)).isEqualTo(30_000)
+        assertThat(minute.restartPosition(at - 20 * 60_000, 48_000)).isNull()
         // Still listed by the manifest, but the window would overtake it at once.
-        assertThat(minute.restartPosition(at + 2_000)).isNull()
+        assertThat(minute.restartPosition(at + 2_000, 48_000)).isNull()
     }
 
     @Test
     fun `no « Recommencer » without a known start, a clock, or before the start is on air`() {
-        assertThat(hours4.restartPosition(null)).isNull()
-        assertThat(hours4.copy(startTimeMs = null).restartPosition(at + HOUR)).isNull()
-        assertThat(hours4.restartPosition(at + 4 * HOUR - 5_000)).isNull()
+        assertThat(hours4.restartPosition(null, live4)).isNull()
+        assertThat(hours4.copy(startTimeMs = null).restartPosition(at + HOUR, live4)).isNull()
+        assertThat(hours4.restartPosition(at + 4 * HOUR - 5_000, live4)).isNull()
+    }
+
+    @Test
+    fun `« Recommencer » never jumps forward`() {
+        // Rewound to 1 h: the programme that starts at 3 h is ahead.
+        assertThat(hours4.restartPosition(at + 3 * HOUR, HOUR)).isNull()
+        assertThat(hours4.restartPosition(at + HOUR / 2, HOUR)).isEqualTo(HOUR / 2)
     }
 
     @Test
