@@ -179,6 +179,24 @@ class RecentListingTest {
     }
 
     @Test
+    fun `a refresh that names the collection moves the pins and the Progress with it`() = blocking<Unit> {
+        catalog.refreshListings(listOf(provider(show("7-1", "Le magazine"))))
+        catalog.toggleFavorite(ShowId("7-1"))
+        catalog.saveProgress(EpisodeId("e"), 600, 3_000, ProgressContext(ShowId("7-1"), "Le magazine", "É", null))
+        now += 12 * hour
+        val told = FakeProvider(
+            channel = arte, showsResult = listOf(show("RC-7", "Le magazine")), listingMaxAgeMs = 12 * hour,
+            listsRecentOnly = true, moved = mapOf("7-1" to "RC-7"),
+        )
+
+        catalog.refreshListings(listOf(told))
+
+        assertThat(dao.shows("arte").map { it.id.value }).containsExactly("RC-7")
+        assertThat(catalog.favoriteShows(listOf("arte")).map { it.id.value }).containsExactly("RC-7")
+        assertThat(catalog.continueWatching(listOf("arte")).single().showId).isEqualTo(ShowId("RC-7"))
+    }
+
+    @Test
     fun `a pin arriving by Sync is read once from its page, after the first listing`() = blocking<Unit> {
         dao.putFavorite(com.replaybox.core.profile.Profiles.FOYER_ID, "RC-9", now)
         val network = FakeProvider(
