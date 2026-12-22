@@ -79,10 +79,17 @@ internal class PlayerTracks(
         private set
     var subtitlesOn by mutableStateOf(preferences.subtitlesOn)
         private set
+    /** Another language chosen in Options: a one-off no preference keeps, for this Flux only. */
+    private var chosenAudio: AudioChoice? = null
+    private var chosenSubtitle: SubtitleChoice? = null
     private var audioDefaulted = false
     private var textDefaulted = false
 
     val hasText: Boolean get() = refs.any { it.type == TrackKind.TEXT }
+
+    /** Whether Options has a row to show, Vitesse aside. */
+    val hasOptions: Boolean
+        get() = hasText || PlaybackChoices.audio(refs).size >= 2 || PlaybackChoices.qualities(refs).isNotEmpty()
 
     /** The subtitle choices of this Flux. */
     val subtitles: List<SubtitleChoice> get() = PlaybackChoices.subtitles(refs, live)
@@ -93,27 +100,36 @@ internal class PlayerTracks(
         refs = tracks
         val audio = PlaybackChoices.audio(tracks)
         if ((!audioDefaulted || changed) && audio.isNotEmpty()) {
-            val wanted = audioKind.takeIf { audioDefaulted } ?: preferences.audio
             audioDefaulted = true
-            val toApply = PlaybackChoices.audioToApply(audio, wanted, playingAudio)
+            // What the viewer or the Profile chose, never the fallback of the tracks before.
+            val chosen = chosenAudio?.let { choice -> audio.firstOrNull { it.kind == choice.kind && it.track.language == choice.track.language } }
+            val toApply = if (chosen != null) {
+                chosen.takeIf { playingAudio?.language != it.track.language }
+            } else {
+                PlaybackChoices.audioToApply(audio, preferences.audio, playingAudio)
+            }
             if (toApply != null) applyAudio(toApply) else audioKind = playingAudio?.let(PlaybackChoices::kindOf)
         }
         val text = subtitles
         if ((!textDefaulted || changed) && text.isNotEmpty()) {
-            val wanted = subtitleKind.takeIf { textDefaulted } ?: preferences.subtitleKind
-            val on = if (textDefaulted) subtitlesOn else preferences.subtitlesOn
             textDefaulted = true
-            applySubtitle(PlaybackChoices.subtitleToApply(text, on, wanted))
+            val chosen = chosenSubtitle?.let { choice -> text.firstOrNull { it.kind == choice.kind && it.track.language == choice.track.language } }
+            applySubtitle(
+                chosen.takeIf { preferences.subtitlesOn }
+                    ?: PlaybackChoices.subtitleToApply(text, preferences.subtitlesOn, preferences.subtitleKind),
+            )
         }
     }
 
     fun chooseAudio(choice: AudioChoice) {
+        chosenAudio = choice.takeIf { it.kind == AudioKind.OTHER }
         applyAudio(choice)
         save(preferences.withAudio(choice.kind))
     }
 
     /** [choice] null turns the subtitles off. */
     fun chooseSubtitle(choice: SubtitleChoice?) {
+        if (choice != null) chosenSubtitle = choice.takeIf { it.kind == SubtitleKind.OTHER }
         save(preferences.withSubtitle(choice?.kind, hasText))
         applySubtitle(choice)
     }

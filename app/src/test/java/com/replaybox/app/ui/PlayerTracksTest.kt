@@ -139,6 +139,31 @@ class PlayerTracksTest {
     }
 
     @Test
+    fun `in Direct a fallback never outranks the Profile's choice once its track arrives`() {
+        val store = FakeStore(PlaybackPreferences(audio = AudioKind.ORIGINAL, subtitleKind = SubtitleKind.HEARING_IMPAIRED))
+        val tracks = PlayerTracks(selector, store, live = true)
+        val dubbed = listOf(audio(1, "fr"), text(2, "fr"))
+        tracks.onTracks(dubbed, playingAudio = dubbed[0])
+        assertThat(tracks.audioKind).isEqualTo(AudioKind.FRENCH)
+        selector.calls.clear()
+        tracks.onTracks(full, playingAudio = full[0])
+        assertThat(selector.calls).containsExactly("select AUDIO 2", "select TEXT 4").inOrder()
+        assertThat(store.saves).isEqualTo(0)
+    }
+
+    @Test
+    fun `Arte's Direct starts in German, the Profile's French is asked for explicitly`() {
+        val tracks = PlayerTracks(selector, FakeStore(), live = true)
+        val arte = listOf(
+            audio(1, "de"), audio(2, "fr"), audio(3, "qaa"), audio(4, "qad"),
+            text(5, "de"), text(6, "fr"), text(7, "qgs"), text(8, "qsm"),
+        )
+        tracks.onTracks(arte, playingAudio = arte[0])
+        assertThat(selector.calls).containsExactly("select AUDIO 2", "select TEXT 6").inOrder()
+        assertThat(tracks.audioKind).isEqualTo(AudioKind.FRENCH)
+    }
+
+    @Test
     fun `no text track, no subtitles button`() {
         val tracks = PlayerTracks(selector, FakeStore())
         tracks.onTracks(listOf(audio(1, "fr")), playingAudio = audio(1, "fr"))
