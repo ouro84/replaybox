@@ -1,13 +1,18 @@
 package com.replaybox.app.ui
 
+import android.os.SystemClock
 import com.replaybox.app.ReplayboxApplication
 import com.replaybox.core.data.CatalogStore
 import com.replaybox.core.model.Channel
 import com.replaybox.core.model.Show
 import com.replaybox.provider.api.CachedProvider
+import com.replaybox.provider.api.HealthTrackingLiveSource
 import com.replaybox.provider.api.HealthTrackingProvider
+import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.api.Provider
+import com.replaybox.provider.api.ServerClock
 import com.replaybox.provider.francetv.FtvHttp
+import com.replaybox.provider.francetv.FtvLiveSource
 import com.replaybox.provider.francetv.FtvParsers
 import com.replaybox.provider.francetv.FtvProvider
 import com.replaybox.provider.m6.M6Channels
@@ -17,6 +22,7 @@ import com.replaybox.provider.m6.M6Provider
 import com.replaybox.provider.m6.m6CatalogueIndex
 import com.replaybox.provider.tf1.Tf1Channels
 import com.replaybox.provider.tf1.Tf1Http
+import com.replaybox.provider.tf1.Tf1LiveSource
 import com.replaybox.provider.tf1.Tf1Provider
 import com.replaybox.provider.tf1.tf1CatalogueIndex
 
@@ -103,6 +109,15 @@ object Providers {
             ),
         )
     }
+
+    /** Read by the live sources, through ReplayboxApplication.liveCatalog for everyone else. */
+    val liveClock = ServerClock(elapsed = SystemClock::elapsedRealtime)
+
+    /** The Direct, one source per broadcaster; ReplayboxApplication.liveCatalog merges them. */
+    val liveSources: List<LiveSource> = listOf(
+        FtvLiveSource(ProviderGroups.FRANCETV, ftvHttp, liveClock),
+        Tf1LiveSource(ProviderGroups.TF1, tf1Http, liveClock),
+    ).map { HealthTrackingLiveSource(it, ReplayboxApplication.localHealth) }
 
     private val alwaysOn: List<Provider> = tf1Group + ftv
 

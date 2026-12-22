@@ -13,9 +13,10 @@ Un seul module Gradle, packages sous `com.replaybox.*`.
 
 ```
 app.ui          Compose for TV (home en rangées, catalogue, player, recherche)
-core.model      types du glossaire: Channel, Show, Season, Episode, Stream, Progress, Genre
-core.data       Room: cache catalogue (TTL 12 h) + Progress + Favorites
-provider.api    interface Provider (la seam de test unique)
+core.model      types du glossaire: Channel, Show, Season, Episode, Stream, Progress, Genre,
+                LiveChannel, LiveChannelId, LiveProgramme
+core.data       Room: cache catalogue (TTL 12 h) + Progress + Favorites ; LiveCatalog (Direct)
+provider.api    interfaces Provider et LiveSource (les seams de test)
 provider.tf1    implémentation TF1+
 provider.francetv  implémentation France TV
 provider.m6     implémentation M6+ (listée seulement avec un compte M6+)
@@ -29,6 +30,12 @@ interface Provider {
     suspend fun episodes(season: SeasonId?): List<Episode>   // null = tous
     suspend fun search(query: String): List<Show>
     suspend fun stream(episode: EpisodeId): Stream           // manifest + sous-titres
+}
+
+interface LiveSource {                                       // le Direct d'un diffuseur
+    val groupId: String                                      // id de ProviderGroups
+    suspend fun liveChannels(): List<LiveChannel>            // lisibles seulement, programme en cours compris
+    suspend fun liveStream(channel: LiveChannelId): Stream   // une nouvelle signature à chaque appel
 }
 ```
 
@@ -517,6 +524,46 @@ sont dans le code.
 Arte et LCP-Public Sénat existent aussi dans TF1+ (`L_ARTE`, `L_LCP-PUBLIC-SENAT`, compte exigé), et
 Arte publie son propre Direct (720p, 30 min, voir Provider Arte) : le Flux de France TV est retenu.
 
+### Sources et LiveCatalog
+
+`FtvLiveSource` (France 2 à 5, Arte, LCP-Public Sénat, franceinfo) et `Tf1LiveSource` (LCI ; la liste
+des Chaînes est relue à chaque appel, pour celles qui dépendront du compte) donnent leurs Chaînes et le
+programme en cours. Id, nom et numéro de la TNT sont dans le code ; logo, programme et image viennent
+de l'API. `LiveProgramme.title` est le Programme, `subtitle` l'Épisode quand il dit autre chose. Une
+réponse sans `items`, ou sans aucune des Chaînes connues de France TV, est un échec, pas un Direct vide.
+
+`LiveCatalog` (`ReplayboxApplication.liveCatalog`) les fusionne par numéro :
+- **Liste** : gardée sur l'appareil (SharedPreferences `replaybox_live` : id, nom, numéro, logo, par
+  source), affichée avant tout réseau. Jamais le programme : il n'est lu qu'en direct.
+- **Programme** : il quitte `channels` à son `endAt`, avec ou sans rafraîchissement. Les attentes sont
+  coupées à 5 min : une horloge qui saute ne retient pas un programme fini.
+- **`refresh()`** : au plus un par minute, échecs compris. Les appels simultanés partagent le même
+  rafraîchissement, qui continue quand un écran part. Chaque source s'affiche dès qu'elle répond. Une
+  source en échec (son propre timeout compris) garde ses dernières Chaînes, sans programme.
+  `refresh(force = true)` ignore la minute et passe après celui en cours (connexion, déconnexion).
+- **`keepFresh()`** : à lancer tant qu'un écran montre le Direct. Rafraîchit tout de suite, puis à la
+  première fin de programme, et chaque minute tant qu'un programme manque ou qu'une source échoue.
+- **`stream(id)`** : résout un nouveau Flux à chaque appel, rien n'est gardé. Une Chaîne sortie de la
+  liste depuis le lancement reste demandée à sa source.
+- **`next(id, step)`** : zapping en boucle ; depuis une Chaîne sortie de la liste, la première en
+  montant, la dernière en descendant.
+- **`hidden`** : Chaînes retirées de `channels`, donc du zapping (vide par défaut).
+- **`forget(ids)`** : retire des Chaînes de la liste et de l'appareil, sans réseau (déconnexion).
+- **`now()`** : l'heure à comparer aux programmes.
+
+Horloge (`ServerClock`) : l'horloge d'une box peut se tromper de plusieurs minutes. L'en-tête `Date` des
+deux listes (plus `Age` s'il est présent) donne l'heure du serveur ; la plus tardive entendue est gardée,
+car un cache ne peut que la retarder. Elle remplace l'horloge de l'appareil si celle-ci retarde de plus
+de 30 s, ou avance de plus de 5 min (un `Date` resté 300 s en cache ressemble à un appareil en avance).
+Mesuré le 2026-12-22 : les deux CDN récrivent `Date` à chaque réponse et n'envoient pas d'`Age`. Sans
+`Date`, l'horloge de l'appareil sert.
+
+Santé du Direct : `HealthTrackingLiveSource` enregistre l'issue de chaque `liveStream` par Chaîne
+(`LocalHealthStore`, `Kind.LIVE`) ; `readLive(id)` donne la dernière issue et la date du dernier succès,
+que les échecs suivants n'effacent pas. Rien n'est enregistré une fois l'appel annulé (zapping). Le badge
+du Provider n'en tient pas compte. La liste n'est pas suivie : une Chaîne listée n'est pas forcément
+lisible.
+
 ### Direct France TV
 
 `GET https://api-mobile.yatta.francetv.fr/generic/directs?platform=apps` → 200, `items[]` : 16 directs
@@ -526,6 +573,12 @@ cours**, pas de la Chaîne. Titre : `program.label`, `title`, `episode_title` ; 
 `broadcast_begin_date`, `broadcast_end_date` (secondes unix) ; image : `images[]`. Le cache serveur va
 jusqu'à 300 s : un programme fini depuis 90 s était encore listé. Pas de programme suivant. Fixture :
 `ftv_directs.json`.
+
+LCP-Public Sénat garde le même `si_id`, mais son `partner` change avec l'antenne : « Public Sénat »
+(`public-senat`) à 22:35 UTC, « La Chaîne parlementaire » (`lcp`) à 23:10. La Chaîne se reconnaît donc
+à son `si_id` seul. `channel.images[]` et `partner.images[]` portent un `logo` (PNG clair sur fond
+transparent, 25 à 1024 px de large ; `w:0` est vide) : 450 px retenus, et 1024 px au plus pour l'image
+du programme. Fixture : `ftv_directs_logos.json`.
 
 Flux : k7 avec l'id de la Chaîne, puis hdfauth, comme en replay (`video.is_live: true`). Fixtures :
 `ftv_k7_live_france-2.json` (DASH), `ftv_k7_live_arte.json` (HLS). L'URL signée porte deux jetons :
@@ -551,7 +604,9 @@ toute leur diffusion.
 `decoration.thumbnailLarge`), `live.streamId`, `live.channel.label`, `live.channel.type` (`TV`,
 `PARTNER`, `EVENT`, `DIGITAL`), `live.rights` (`BASIC` = gratuit ; `MAX` seul = payant). `now` et `next`
 peuvent se chevaucher, `progress` peut dépasser 100, `title` peut être vide. Les partenaires n'ont
-qu'un titre générique (« NOVO19 en direct »). Cache 60 s. Fixture : `tf1_lives.json`.
+qu'un titre générique (« NOVO19 en direct ») et un `programLabel` vide. Cache 60 s. Une fois `now` fini,
+`next` prend sa place s'il a commencé. Logo : `live.channel.decoration.logo` (40 px de haut, échelles 1
+à 3), en PNG, WebP et AVIF ; le PNG le plus dense est retenu. Fixture : `tf1_lives.json`.
 
 Flux : la requête mediainfo du replay avec l'id `L_…`. Sans compte, HTTP 200 avec
 `delivery.code: 403` et `media.error_code: PERMISSION_DENIED`, sauf LCI (`delivery.code: 200`).
@@ -1299,7 +1354,7 @@ quand il en faut un. Un groupe = un diffuseur : `id` = nom de la sonde du health
   catalogue est gardé **par Chaîne** et lu au niveau du groupe : KO tant qu'une de ses Chaînes a
   échoué à sa dernière passe (chaque passe réécrit toutes les Chaînes, donc « KO si une Chaîne a
   échoué à la dernière passe ») ; la lecture est gardée par groupe. Un succès remplace l'échec
-  précédent.
+  précédent. Le Direct est suivi à part, par Chaîne (§Direct).
 - **Badge** : état local = KO si la dernière issue catalogue ou lecture est un échec, OK si une
   issue existe, sinon inconnu. Combinaison CI × box : la pire des deux (décision d'Arnaud du
   2026-11-07), KO > inconnu > OK ; « Fonctionne » seulement si les deux côtés sont OK. Affiché seulement dans

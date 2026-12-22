@@ -6,6 +6,7 @@ import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromStream
+import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.FilterInputStream
@@ -51,6 +52,10 @@ open class FtvHttp(
 
     fun programMetaUrl(programPath: String): String = "$YATTA/apps/program/meta/$programPath?platform=apps"
 
+    /** Every live channel with its current programme, in one request (SPEC « Direct France TV »). */
+    suspend fun directs(onHeaders: (Headers) -> Unit = {}): JsonObject =
+        get("$YATTA/generic/directs?platform=apps", onHeaders)
+
     suspend fun k7(siId: String): JsonObject = get(k7Url(siId))
 
     fun k7Url(siId: String): String =
@@ -60,18 +65,24 @@ open class FtvHttp(
     suspend fun sign(manifestUrl: String, tokenBase: String): JsonObject =
         get("$tokenBase&url=${encode(manifestUrl)}")
 
-    private suspend fun get(url: String): JsonObject = withContext(Dispatchers.IO) {
-        fetch(url, JsonObject.serializer(), jsonMaxBytes)
+    private suspend fun get(url: String, onHeaders: (Headers) -> Unit = {}): JsonObject = withContext(Dispatchers.IO) {
+        fetch(url, JsonObject.serializer(), jsonMaxBytes, onHeaders)
     }
 
     @OptIn(ExperimentalSerializationApi::class)
-    private fun <T> fetch(url: String, deserializer: DeserializationStrategy<T>, maxBytes: Long): T {
+    private fun <T> fetch(
+        url: String,
+        deserializer: DeserializationStrategy<T>,
+        maxBytes: Long,
+        onHeaders: (Headers) -> Unit = {},
+    ): T {
         val request = Request.Builder().url(url).header("User-Agent", BROWSER_UA).build()
         return client.newCall(request).execute().use { response ->
             val body = response.body
             if (!response.isSuccessful || body == null) {
                 throw FtvHttpException("HTTP ${response.code} for $url")
             }
+            onHeaders(response.headers)
             // -1 when unknown (chunked, or gzip that OkHttp decompresses transparently).
             if (body.contentLength() > maxBytes) throw tooLarge(url, maxBytes)
             CappedInputStream(body.byteStream(), maxBytes) { tooLarge(url, maxBytes) }.use { stream ->

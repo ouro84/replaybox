@@ -187,7 +187,8 @@ object FtvParsers {
         )
     }
 
-    fun signedUrl(hdfauth: JsonObject): String? = FtvJson.str(hdfauth, "url")
+    /** Null when hdfauth signed nothing: no `url`, JSON `null` or blank. */
+    fun signedUrl(hdfauth: JsonObject): String? = FtvJson.string(hdfauth, "url")?.takeIf { it.isNotBlank() }
 
     // ---- Image picking ----
 
