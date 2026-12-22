@@ -323,15 +323,16 @@ d'un Provider : voir `PRD.md`. Plan : `docs/superpowers/plans/2026-12-22-arte-di
   officiel (Canal J, MTV…) ; Pluto TV et les Chaînes FAST se tranchent à ce moment-là. Chaque Provider
   commence par une mesure au `SPEC.md`.
 
-- [ ] Spike Direct TF1 et M6 avec compte, consigné au `SPEC.md`
-- [ ] `LiveSource`, Direct France TV et LCI
-- [ ] Lecteur du Direct (zapping, bandeau, fenêtre, « Recommencer »)
-- [ ] Rangée « En direct », écran et entrée « Direct »
-- [ ] Sonde CI du Direct et masquage d'une Chaîne en panne
-- [ ] Provider Arte (catalogue, recherche, Genre « Concerts & Spectacles »)
+- [x] Spike Direct TF1 et M6 avec compte, consigné au `SPEC.md`
+- [x] `LiveSource`, Direct France TV et LCI
+- [x] Lecteur du Direct (zapping, bandeau, fenêtre, « Recommencer »)
+- [x] Rangée « En direct », écran et entrée « Direct »
+- [x] Sonde CI du Direct et masquage d'une Chaîne en panne
+- [x] Provider Arte (catalogue, recherche, Genre « Concerts & Spectacles »)
 - [ ] Sous-titres et audio Arte, page Paramètres
-- [ ] Direct TF1 avec compte (sort du jalon si le spike est mauvais)
-- [ ] Direct M6 avec compte (sort du jalon si le spike est mauvais)
+- [ ] Reprise automatique du Direct après une coupure réseau
+- [x] Direct TF1 avec compte
+- [x] Direct M6 avec compte
 
 **Critère** : sur la box, on zappe France 2, Arte, LCI ; France 2 mise en pause 10 min reprend où elle
 s'était arrêtée ; un Épisode Arte se lit avec les sous-titres sourds et malentendants. Même chose sur le
