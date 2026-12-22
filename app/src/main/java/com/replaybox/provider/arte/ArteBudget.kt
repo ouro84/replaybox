@@ -11,7 +11,7 @@ import kotlinx.serialization.encodeToString
 data class ArteLedger(
     /** When each background request of the last [ArteBudget.WINDOW_MS] was sent, retries included. */
     val requests: List<Long> = emptyList(),
-    /** The last 403 or 429, whoever asked. */
+    /** The last 403 or 429 of the catalogue API, whoever asked; the player API is another service. */
     val refusedAt: Long? = null,
     /** The last listing pass; null once one succeeded (the listing's own date then counts). */
     val listingFailedAt: Long? = null,
