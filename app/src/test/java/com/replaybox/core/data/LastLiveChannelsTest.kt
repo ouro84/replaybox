@@ -5,8 +5,11 @@ import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.profile.Profile
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -48,6 +51,40 @@ class LastLiveChannelsTest {
         runCurrent()
 
         assertThat(after.byProfile.value).containsExactly("foyer", arte, "anna", lci)
+    }
+
+    @Test
+    fun `awaitRestored waits for a slow read, so the last Chaîne is known after it`() = runTest {
+        val last = channels(FakeStore(mapOf("foyer" to lci)))
+        var seen: LiveChannelId? = null
+        val waiting = launch {
+            last.awaitRestored()
+            seen = last.byProfile.value["foyer"]
+        }
+        assertThat(waiting.isCompleted).isFalse()
+
+        runCurrent()
+
+        assertThat(seen).isEqualTo(lci)
+    }
+
+    @Test
+    fun `a read that fails or hangs holds nobody back`() = runTest {
+        val broken = object : LastLiveChannelStore {
+            override fun read(): Map<String, LiveChannelId> = throw IllegalStateException("unreadable")
+            override fun write(channels: Map<String, LiveChannelId>) = Unit
+        }
+        val failed = channels(broken)
+        failed.awaitRestored()
+        assertThat(failed.byProfile.value).isEmpty()
+        // Still remembers what plays from now on.
+        failed.played(arte)
+        assertThat(failed.byProfile.value["foyer"]).isEqualTo(arte)
+
+        // A disk that never answers: its dispatcher never runs anything.
+        val stuck = LastLiveChannels(FakeStore(), current, profiles, backgroundScope, StandardTestDispatcher(TestCoroutineScheduler()))
+        stuck.awaitRestored()
+        assertThat(currentTime).isEqualTo(LastLiveChannels.RESTORE_WAIT_MS)
     }
 
     @Test

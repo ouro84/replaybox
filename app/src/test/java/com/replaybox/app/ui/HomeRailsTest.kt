@@ -118,5 +118,23 @@ class HomeRailsTest {
         assertThat(returnToTopOnInsert("rail:favorites", rails, "rail:favorites", null, atRest = false)).isFalse()
         // « À suivre » arriving above « En direct » keeps the rule of 1.1.1.
         assertThat(returnToTopOnInsert("rail:live", withLiveRail(upNextFirst), "rail:live", "cta:primary")).isTrue()
+        // But with « En direct » out of sight above the focused Favoris, the top would leave that
+        // card two rails down, off the box's 288 dp list: the focus would be lost.
+        assertThat(returnToTopOnInsert("rail:live", withLiveRail(upNextFirst), "rail:favorites", "fav:abc")).isFalse()
+    }
+
+    @Test
+    fun `Back asks to quit from the first rail's own first card only`() {
+        fun atTop(key: String?, billboard: Boolean = false, topCard: String? = "live:arte", listAtTop: Boolean = true) =
+            homeAtTop(key, billboard, topCard, listAtTop)
+        assertThat(atTop(null)).isTrue()
+        assertThat(atTop("cta:primary", billboard = true)).isTrue()
+        assertThat(atTop("live:arte")).isTrue()
+        // Another card of the row: back to its target first.
+        assertThat(atTop("live:lci")).isFalse()
+        assertThat(atTop("live:arte", billboard = true)).isFalse()
+        assertThat(atTop("live:arte", listAtTop = false)).isFalse()
+        // « Réessayer » sits above the row.
+        assertThat(atTop("live:arte", topCard = null)).isFalse()
     }
 }

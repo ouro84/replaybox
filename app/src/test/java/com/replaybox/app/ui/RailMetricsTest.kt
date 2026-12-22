@@ -7,7 +7,7 @@ import org.junit.Test
 
 class RailMetricsTest {
 
-    private val compactHeights = listOf(320, 360, 383, 411, 479)
+    private val compactHeights = listOf(320, 336, 360, 383, 411, 479)
     private val mobileCases = compactHeights.map { RailMetrics.of(mobile = true, heightDp = it) } +
         RailMetrics.of(mobile = true, heightDp = 800)
 
@@ -91,6 +91,21 @@ class RailMetricsTest {
                 assertThat(gap).isAtLeast(0.dp)
             }
         }
+    }
+
+    @Test
+    fun smallPhoneShowsHalfOfTheLastDestination() {
+        // A phone 360 dp wide reports about 336 dp in landscape (the status bar is subtracted).
+        val m = RailMetrics.of(mobile = true, heightDp = 336)
+        val room = canvas(336) - inset * 2
+        // One Profil: everything fits.
+        assertThat(stack(m, destinations + 1, m.gap(destinations + 1, room)).value).isAtMost(room.value + 0.01f)
+        // With the avatar the rail scrolls; at rest, half of Paramètres shows, down to the canvas edge.
+        val slots = destinations + 2
+        val gap = m.gap(slots, room)
+        assertThat(gap).isEqualTo(0.dp)
+        val top = inset + m.topPadding(showBack = true, gap) + (m.item + gap) * (slots - 1)
+        assertThat((canvas(336) - top).value).isAtLeast(m.item.value / 2)
     }
 
     @Test

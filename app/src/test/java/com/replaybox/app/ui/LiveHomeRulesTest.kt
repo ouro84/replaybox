@@ -65,6 +65,66 @@ class LiveHomeRulesTest {
         assertThat(focus.target(listed, last = arte, plays = 0)).isEqualTo(arte)
     }
 
+    @Test
+    fun `the top of the row ignores the card browsed`() {
+        val focus = LiveFocus()
+        focus.onFocused(lci, plays = 0)
+
+        assertThat(focus.resting(listed, last = arte)).isEqualTo(arte)
+        assertThat(focus.resting(listed, last = null)).isEqualTo(france2)
+    }
+
+    @Test
+    fun `on a phone the last Chaîne is brought into view once, then only after another play`() {
+        val focus = LiveFocus()
+        // Nothing watched, or not listed yet: nothing to bring, and nothing used up.
+        assertThat(focus.bringsIntoView(listed, last = null, plays = 0)).isFalse()
+        assertThat(focus.bringsIntoView(listOf(france2), last = lci, plays = 0)).isFalse()
+
+        assertThat(focus.bringsIntoView(listed, last = lci, plays = 0)).isTrue()
+        // The row composed again: Home scrolled down and back up, or left for a Programme.
+        assertThat(focus.bringsIntoView(listed, last = lci, plays = 0)).isFalse()
+        // The same Chaîne played again.
+        assertThat(focus.bringsIntoView(listed, last = lci, plays = 1)).isTrue()
+        // Another Profil's.
+        assertThat(focus.bringsIntoView(listed, last = arte, plays = 1)).isTrue()
+    }
+
+    // ---- Placement on the « Direct » screen ----
+
+    @Test
+    fun `sources answering one by one - the focus follows its target until all answered`() {
+        val placement = LivePlacement(LiveFocus())
+        // Fresh install: LCI answers before France TV.
+        assertThat(placement.next(listOf(lci), focused = null, answered = false)).isEqualTo(lci)
+        assertThat(placement.next(listed, focused = lci, answered = false)).isEqualTo(france2)
+        assertThat(placement.next(listed, focused = france2, answered = true)).isNull()
+        // A later refresh adds a Chaîne before it: the focus stays.
+        assertThat(placement.next(listOf(LiveChannelId("tf1")) + listed, focused = france2, answered = true)).isNull()
+    }
+
+    @Test
+    fun `a key pressed keeps the focus where the viewer is`() {
+        val placement = LivePlacement(LiveFocus())
+        placement.next(listOf(lci), focused = null, answered = false)
+        placement.touched = true
+
+        assertThat(placement.next(listed, focused = lci, answered = false)).isNull()
+        // Unless that Chaîne leaves the list.
+        assertThat(placement.next(listOf(france2, arte), focused = lci, answered = true)).isEqualTo(france2)
+    }
+
+    @Test
+    fun `on a phone the list changing never scrolls it again, a play does`() {
+        val focus = LiveFocus()
+        val placement = LivePlacement(focus)
+        assertThat(placement.next(listed, focused = null, answered = true, last = lci, mobile = true)).isEqualTo(lci)
+        assertThat(placement.next(listOf(arte, lci), focused = null, answered = true, last = lci, mobile = true)).isNull()
+
+        // Back from the player: a new composition, another Chaîne played.
+        assertThat(LivePlacement(focus).next(listed, focused = null, answered = true, last = arte, plays = 1, mobile = true)).isEqualTo(arte)
+    }
+
     // ---- Labels ----
 
     private val programme = LiveProgramme(
