@@ -2,6 +2,7 @@ package com.replaybox.provider.arte
 
 import com.replaybox.provider.api.BackgroundWork
 import com.replaybox.provider.api.RefreshPausedException
+import com.replaybox.provider.api.UnreachableException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -33,7 +34,7 @@ class ArteHttpException(val code: Int) : IOException("HTTP $code") {
  * No connection to Arte was made (unknown host, no route, refused, no network): nothing was asked,
  * so it is no failure of Arte's. In French, as [ArteUnreadableException].
  */
-class ArteUnreachableException(cause: Throwable? = null) : IOException("Connexion à Arte impossible.", cause)
+class ArteUnreachableException(cause: Throwable? = null) : UnreachableException("Connexion à Arte impossible.", cause)
 
 /** An answer that is not the expected JSON (a proxy page). In French: the player and Santé show it as it is. */
 class ArteUnreadableException(cause: Throwable) : IOException("Réponse illisible d'Arte.", cause)

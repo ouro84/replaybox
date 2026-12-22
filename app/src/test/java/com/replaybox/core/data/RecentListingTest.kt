@@ -298,6 +298,25 @@ class RecentListingTest {
     }
 
     @Test
+    fun `without a network the pins of a Chaîne stop at the first one, the others go on`() = blocking<Unit> {
+        val foyer = com.replaybox.core.profile.Profiles.FOYER_ID
+        dao.putListing("arte", listOf(show("a", "A"), show("b", "B"), show("c", "C")), now)
+        dao.putListing("tf1", listOf(show("t", "T"), show("u", "U")), now)
+        for (id in listOf("a", "b", "c", "RC-9", "t", "u")) dao.putFavorite(foyer, id, now)
+        val offline = FakeProvider(
+            channel = arte, seasonsError = com.replaybox.provider.api.UnreachableException("offline"),
+            listingMaxAgeMs = 12 * hour, listsRecentOnly = true,
+        )
+        val tf1 = FakeProvider(channel = Channel("tf1", "TF1"), seasonsError = java.io.IOException("503"))
+        catalog.refreshPinned(listOf("tf1", "arte"), { if (it.value in setOf("t", "u")) tf1 else offline }, parallelism = 1)
+        assertThat(offline.seasonsCalls + offline.showCalls).isEqualTo(1)
+        assertThat(tf1.seasonsCalls).isEqualTo(2)
+
+        catalog.refreshPinned(listOf("arte"), { offline }, parallelism = 1)
+        assertThat(offline.seasonsCalls).isEqualTo(2)
+    }
+
+    @Test
     fun `household rows without a Genre stay out of Search and of the Chaîne's chip`() = blocking<Unit> {
         catalog.refreshListings(listOf(provider(show("a", "Tracks", com.replaybox.core.model.Genre.MOVIES))))
         catalog.remember("arte", show("kept", "Tracks, le retour"))
