@@ -359,7 +359,7 @@ object Tf1Parsers {
         val errorCode = Tf1Json.int(login, "errorCode")
         if (errorCode != 0) {
             throw Tf1AuthException(
-                "TF1 sign-in rejected: " + (Tf1Json.str(login, "errorMessage") ?: "invalid credentials"),
+                "TF1 sign-in rejected: " + (Tf1Json.str(login, "errorMessage") ?: errorCode?.let { "code $it" } ?: "no errorCode"),
                 gigyaFailure(errorCode),
                 errorCode?.toString(),
             )
@@ -378,6 +378,8 @@ object Tf1Parsers {
         403042 -> AccountFailure.INVALID_CREDENTIALS
         // 403120 "Account temporarily locked out" (Gigya error reference).
         403120 -> AccountFailure.ACCOUNT_LOCKED
+        // Not an answer of accounts.login.
+        null -> AccountFailure.SERVICE
         else -> AccountFailure.REJECTED
     }
 

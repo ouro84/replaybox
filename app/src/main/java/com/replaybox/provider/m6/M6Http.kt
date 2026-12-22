@@ -54,6 +54,10 @@ open class M6Http(private val client: OkHttpClient = defaultClient()) {
         fun videoPath(serviceCode: String, clipId: String): String =
             "/services/$serviceCode/videos/$clipId?csa=6&with=clips,freemiumpacks"
 
+        /** The Direct of [codes], case-sensitive: one unknown code fails the whole request (SPEC « Direct M6+ »). */
+        fun livePath(codes: List<String>): String =
+            "/services/m6replay/live?channel=${codes.joinToString(",")}&with=service_display_images,nextdiffusion,extra_data"
+
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)

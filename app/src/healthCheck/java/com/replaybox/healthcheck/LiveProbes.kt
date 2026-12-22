@@ -7,19 +7,13 @@ import com.replaybox.provider.api.ServerClock
 import com.replaybox.provider.francetv.FtvHttp
 import com.replaybox.provider.francetv.FtvLive
 import com.replaybox.provider.francetv.FtvLiveSource
-import com.replaybox.provider.m6.M6Channels
 import com.replaybox.provider.m6.M6Http
+import com.replaybox.provider.m6.M6Live
 import com.replaybox.provider.tf1.StreamResolutionException
 import com.replaybox.provider.tf1.Tf1Http
-import com.replaybox.provider.tf1.Tf1LiveChannel
+import com.replaybox.provider.tf1.Tf1Live
 import com.replaybox.provider.tf1.Tf1LiveSource
 import kotlinx.coroutines.delay
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
@@ -78,60 +72,37 @@ object LiveProbes {
 
     /**
      * LCI up to its manifest; the account Chaînes up to the listing, where a paid-only one is absent.
-     * Once feat/live-accounts is merged, take the list from Tf1Live.
      */
     private fun tf1(): List<LiveProbe> {
-        val lci = Tf1LiveChannel(LiveChannelId("lci"), "LCI", 15, "L_LCI")
-        val withAccount = listOf(
-            Tf1LiveChannel(LiveChannelId("tf1"), "TF1", 1, "L_TF1"),
-            Tf1LiveChannel(LiveChannelId("tmc"), "TMC", 10, "L_TMC"),
-            Tf1LiveChannel(LiveChannelId("tfx"), "TFX", 11, "L_TFX"),
-            Tf1LiveChannel(LiveChannelId("novo19"), "NOVO19", 19, "L_NOVO19"),
-            Tf1LiveChannel(LiveChannelId("tf1-series-films"), "TF1 Séries Films", 20, "L_TF1-SERIES-FILMS"),
-            Tf1LiveChannel(LiveChannelId("l-equipe"), "L'Équipe", 21, "L_L-EQUIPE"),
-        )
-        val source = Tf1LiveSource("tf1", Tf1Http(client), clock) { withAccount + lci }
+        val source = Tf1LiveSource("tf1", Tf1Http(client), clock) { Tf1Live.channels(signedIn = true) }
         val listed = listedBy(source)
-        return withAccount.map { known ->
-            LiveProbe(known.id, source.groupId, known.name) { steps -> listing(steps, known.id, listed) }
-        } + LiveProbe(lci.id, source.groupId, lci.name) { steps ->
-            flux(steps, lci.id, source, listed) { stream ->
-                steps.step("manifest") { retried { Manifests.checkDash(stream.manifestUrl, client) } }
+        return Tf1Live.channels(signedIn = true).map { known ->
+            LiveProbe(known.id, source.groupId, known.name) { steps ->
+                if (known.needsAccount) {
+                    listing(steps, known.id, listed)
+                } else {
+                    flux(steps, known.id, source, listed) { stream ->
+                        steps.step("manifest") { retried { Manifests.checkDash(stream.manifestUrl, client) } }
+                    }
+                }
             }
         }
     }
 
     /**
-     * Up to the listing, with a Flux the app can play: a paid Chaîne (Paris Première) has no asset.
-     * Once feat/live-accounts is merged, read it with M6Live.
+     * Up to the listing, which only keeps a Chaîne with a Flux the app can play. Read without
+     * [com.replaybox.provider.m6.M6LiveSource]: it lists nothing without an account.
      */
     private fun m6(): List<LiveProbe> {
         val http = M6Http(client)
-        // Our id to the API's code, which is case-sensitive.
-        val codes = mapOf("m6" to "M6", "w9" to "W9", "gulli" to "gulli", "6ter" to "6T")
         val listed = Once {
-            val path = "/services/m6replay/live?channel=${codes.values.joinToString(",")}" +
-                "&with=service_display_images,nextdiffusion,extra_data"
-            m6Listed(http.get(path).body, codes)
+            val body = http.get(M6Http.livePath(M6Live.CHANNELS.map { it.code })).body
+            M6Live.channels(body).map { it.id }.toSet()
         }
-        return M6Channels.GROUP.filter { it.id in codes }.map { known ->
-            val channel = LiveChannelId(known.id)
-            LiveProbe(channel, "m6", known.name) { steps -> listing(steps, channel, listed) }
+        return M6Live.CHANNELS.map { known ->
+            LiveProbe(known.id, "m6", known.name) { steps -> listing(steps, known.id, listed) }
         }
     }
-
-    internal fun m6Listed(body: String, codes: Map<String, String>): Set<LiveChannelId> {
-        val root = Json.parseToJsonElement(body) as? JsonObject ?: error("live response is not an object")
-        return codes.filterValues { code ->
-            (root[code] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().any { item ->
-                ((item["live"] as? JsonObject)?.get("assets") as? JsonArray).orEmpty()
-                    .filterIsInstance<JsonObject>()
-                    .any { text(it["type"]) == "delta_dashcenc_h264" && !text(it["full_physical_path"]).isNullOrBlank() }
-            }
-        }.keys.map(::LiveChannelId).toSet()
-    }
-
-    private fun text(value: JsonElement?): String? = (value as? JsonPrimitive)?.contentOrNull
 
     internal fun listedBy(source: LiveSource) = Once { source.liveChannels().map { it.id }.toSet() }
 

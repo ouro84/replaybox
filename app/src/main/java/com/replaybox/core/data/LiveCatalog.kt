@@ -4,6 +4,7 @@ import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.Stream
 import com.replaybox.provider.api.LiveSource
+import com.replaybox.provider.api.UnknownLiveChannelException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -87,10 +88,12 @@ class LiveCatalog(
 
     private val restored: Job = scope.launch(io) {
         stored = store.read()
+        // Its account may be gone since: a sign-out just before the process ended is not all written.
+        val offered = sources.associateWith { source -> stored[source.groupId]?.filter { source.offers(it.id) } }
         val down = hiddenAtStart()
         synchronized(this@LiveCatalog) {
             if (outages == null) outages = down
-            sources.forEach { source -> stored[source.groupId]?.let { keep(source, it) } }
+            offered.forEach { (source, channels) -> channels?.let { keep(source, it) } }
             publish()
         }
     }
@@ -151,17 +154,26 @@ class LiveCatalog(
 
     /**
      * A new Flux of [id] on each call, never kept: the URL is signed and short-lived. A Chaîne that
-     * left the listing since the app started is still asked to the source that had it.
+     * left the listing since the app started is still asked to the source that had it; one never
+     * listed, or forgotten, to each source in turn, and its own says what is wrong (no account).
+     * Throws [UnknownLiveChannelException] when no source knows it.
      */
     suspend fun stream(id: LiveChannelId): Stream {
         restored.join()
         val source = synchronized(this) {
             sources.firstOrNull { source -> known[source.groupId].orEmpty().any { it.id == id } } ?: carriers[id]
         }
-            ?: throw IllegalArgumentException("Unknown live Chaîne: ${id.value}")
-        val stream = source.liveStream(id)
-        synchronized(this) { if (id in hidden) hidden = hidden - id }
-        return stream
+        for (asked in if (source != null) listOf(source) else sources) {
+            val stream = try {
+                asked.liveStream(id)
+            } catch (_: UnknownLiveChannelException) {
+                // Not one of this source's.
+                continue
+            }
+            synchronized(this) { if (id in hidden) hidden = hidden - id }
+            return stream
+        }
+        throw UnknownLiveChannelException(id)
     }
 
     /**

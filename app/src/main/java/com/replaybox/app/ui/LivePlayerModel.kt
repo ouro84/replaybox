@@ -1,6 +1,7 @@
 package com.replaybox.app.ui
 
 import android.view.KeyEvent
+import com.replaybox.core.account.AccountException
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
@@ -502,8 +503,9 @@ class LivePlayerModel(
                 throw error
             } catch (error: Exception) {
                 cause = error
-                // One silent retry, as in replay.
                 if (mine != request) return LiveFlux.Idle
+                // One silent retry, as in replay; none for a refused account, which only the viewer can fix.
+                if ((error as? AccountException)?.accountRefused == true) return LiveFlux.Unavailable(channel, error)
             }
         }
         return LiveFlux.Unavailable(channel, cause)

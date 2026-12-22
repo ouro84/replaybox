@@ -1,12 +1,15 @@
 package com.replaybox.core.data
 
 import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.account.AccountException
+import com.replaybox.core.account.AccountFailure
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
 import com.replaybox.core.model.Stream
 import com.replaybox.core.model.StreamType
 import com.replaybox.provider.api.LiveSource
+import com.replaybox.provider.api.UnknownLiveChannelException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,9 +48,18 @@ class LiveCatalogTest {
             return answer
         }
 
+        /** Every Chaîne it ever had, listed or not. */
+        private val own = answer.map { it.id }
+        var signedOut: Set<LiveChannelId> = emptySet()
+
+        override suspend fun offers(channel: LiveChannelId) = channel !in signedOut
+
         override suspend fun liveStream(channel: LiveChannelId): Stream {
+            if (channel in signedOut) throw AccountException(AccountFailure.NOT_SIGNED_IN, "signed out")
+            if (channel !in own) throw UnknownLiveChannelException(channel)
+            streams++
             streamError?.let { throw it }
-            return Stream("https://cdn.example/$groupId/${channel.value}?signature=${++streams}", StreamType.DASH)
+            return Stream("https://cdn.example/$groupId/${channel.value}?signature=$streams", StreamType.DASH)
         }
     }
 
@@ -329,7 +341,40 @@ class LiveCatalogTest {
         assertThat(first).startsWith("https://cdn.example/tf1/lci")
         assertThat(second).isNotEqualTo(first)
         val unknown = runCatching { catalog.stream(LiveChannelId("tf1")) }.exceptionOrNull()
-        assertThat(unknown).isInstanceOf(IllegalArgumentException::class.java)
+        assertThat(unknown).isInstanceOf(UnknownLiveChannelException::class.java)
+    }
+
+    @Test
+    fun `a Chaine never listed is asked to the source that knows it`() = live { catalog ->
+        assertThat(catalog.stream(LiveChannelId("lci")).manifestUrl).startsWith("https://cdn.example/tf1/lci")
+        assertThat(ftv.listings + tf1.listings).isEqualTo(0)
+    }
+
+    @Test
+    fun `an unreadable answer of a source is its failure, not an unknown Chaine`() = live { catalog ->
+        // SerializationException is an IllegalArgumentException too.
+        ftv.streamError = IllegalArgumentException("Unexpected JSON token")
+
+        val error = runCatching { catalog.stream(LiveChannelId("france-2")) }.exceptionOrNull()
+
+        assertThat(error).isSameInstanceAs(ftv.streamError)
+        assertThat(ftv.streams).isEqualTo(1)
+    }
+
+    @Test
+    fun `a stored Chaine whose account is gone never shows`() {
+        // The process ended right after the sign-out, before the list was written.
+        store.saved = mapOf("tf1" to listOf(channel("tf1", 1), channel("lci", 15)), "francetv" to listOf(channel("france-2", 2)))
+        tf1.signedOut = setOf(LiveChannelId("tf1"))
+        live { catalog ->
+            runCurrent()
+            assertThat(catalog.ids()).containsExactly("france-2", "lci").inOrder()
+
+            tf1.error = IOException("offline")
+            catalog.refresh()
+            assertThat(catalog.ids()).doesNotContain("tf1")
+            assertThat(store.saved.getValue("tf1").map { it.id.value }).containsExactly("lci")
+        }
     }
 
     @Test
@@ -482,7 +527,11 @@ class LiveCatalogTest {
         assertThat(catalog.ids()).containsExactly("france-2", "franceinfo").inOrder()
         assertThat(store.saved.getValue("tf1")).isEmpty()
         assertThat(tf1.listings).isEqualTo(1)
-        assertThat(runCatching { catalog.stream(LiveChannelId("lci")) }.isFailure).isTrue()
+
+        // Its source says why it does not play.
+        tf1.signedOut = setOf(LiveChannelId("lci"))
+        val error = runCatching { catalog.stream(LiveChannelId("lci")) }.exceptionOrNull()
+        assertThat((error as AccountException).failure).isEqualTo(AccountFailure.NOT_SIGNED_IN)
     }
 
     @Test

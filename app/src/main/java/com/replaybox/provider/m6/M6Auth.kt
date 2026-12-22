@@ -1,13 +1,13 @@
 package com.replaybox.provider.m6
 
+import android.os.SystemClock
 import com.replaybox.core.account.AccountException
 import com.replaybox.core.account.AccountFailure
-import com.replaybox.core.account.Jwt
+import com.replaybox.core.account.AccountSession
 import com.replaybox.core.account.ProviderAccount
 import com.replaybox.core.account.StoredCredentials
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -38,12 +38,13 @@ class OkHttpM6AuthTransport(private val client: OkHttpClient = defaultClient()) 
 
 /**
  * M6+ account (Paramètres > M6+): Gigya sign-in, then the 6cloud JWT, then one upfront token
- * per Flux for the drmtoday licence. SOURCED from catchup-tv-and-more `6play.py` @ fa49e5a0,
- * not measured yet (SPEC §Provider M6+): the live spike on the box confirms it.
+ * per Flux for the drmtoday licence. SOURCED from catchup-tv-and-more `6play.py` @ fa49e5a0 and
+ * measured end to end on the box, on 2026-11-07 in replay and on 2026-12-22 in Direct (SPEC
+ * §Provider M6+, « Direct M6+ »).
  *
  * 1. [M6AuthApi.loginRequest] → UID, UIDSignature, signatureTimestamp.
- * 2. [M6AuthApi.jwtRequest] with that identity and [deviceId] → JWT, cached until its `exp`
- *    (re-sign-in a minute before). A refresh is a full sign-in: the Gigya signature is
+ * 2. [M6AuthApi.jwtRequest] with that identity and [deviceId] → JWT, kept for its
+ *    lifetime less a minute ([AccountSession]). A refresh is a full sign-in: the Gigya signature is
  *    time-stamped.
  * 3. [upfrontToken] per Épisode; on 401/498 the JWT is refreshed once.
  *
@@ -52,40 +53,33 @@ class OkHttpM6AuthTransport(private val client: OkHttpClient = defaultClient()) 
  * e-mail, password, UID, signature, device id or a token.
  */
 class M6Auth(
-    private val store: StoredCredentials,
+    store: StoredCredentials,
+    /** Outlives the screens: a sign-in goes on when its caller zaps away. */
+    scope: CoroutineScope,
     /** Random UUID persisted once per install (not a secret), sent as `x-auth-device-id`. */
     private val deviceId: () -> String,
     private val transport: M6AuthTransport = OkHttpM6AuthTransport(),
-    private val now: () -> Long = System::currentTimeMillis,
+    elapsed: () -> Long = SystemClock::elapsedRealtime,
+    private val wallClock: () -> Long = System::currentTimeMillis,
     private val log: (String) -> Unit = { message -> android.util.Log.i(TAG, message) },
 ) : ProviderAccount {
 
-    private data class Session(val uid: String, val jwt: String, val expiresAt: Long)
+    private data class Session(val uid: String, val jwt: String)
 
-    @Volatile private var session: Session? = null
+    private val store = RememberedPresence(store)
+    private val session = AccountSession(this.store, scope, elapsed, ::authenticate)
 
-    /** Cached [hasCredentials]: Providers.all asks it on every access. */
-    @Volatile private var signedIn: Boolean? = null
-    private val mutex = Mutex()
-
-    override fun hasCredentials(): Boolean = signedIn ?: (store.read() != null).also { signedIn = it }
+    override fun hasCredentials(): Boolean = store.present()
 
     override fun storedEmail(): String? = store.read()?.first
 
     override suspend fun signIn(email: String, password: String) {
-        mutex.withLock {
-            val fresh = authenticate(email, password)
-            store.save(email, password)
-            session = fresh
-            signedIn = true
-        }
+        session.signIn(email, password)
         log("sign-in: done")
     }
 
     override fun signOut() {
-        store.clear()
-        session = null
-        signedIn = false
+        session.signOut()
         log("sign-out")
     }
 
@@ -95,29 +89,47 @@ class M6Auth(
      * the web app (the spike tells which the server wants).
      */
     suspend fun upfrontToken(serviceCode: String, clipId: String): String {
-        var current = session(forceRefresh = false)
-        var response = transport.execute(M6AuthApi.upfrontRequest(serviceCode, current.uid, clipId, current.jwt))
-        log("upfront-token $serviceCode: HTTP ${response.code}")
-        if (response.code == 401 || response.code == 498) {
-            current = session(forceRefresh = true)
-            response = transport.execute(M6AuthApi.upfrontRequest(serviceCode, current.uid, clipId, current.jwt))
-            log("upfront-token $serviceCode (after JWT refresh): HTTP ${response.code}")
-        }
+        val response = upfront(serviceCode) { uid, jwt -> M6AuthApi.upfrontRequest(serviceCode, uid, clipId, jwt) }
         if (!response.ok) {
             throw AccountException(AccountFailure.SERVICE, "M6 upfront-token HTTP ${response.code}", response.code.toString())
         }
         return M6AuthApi.parseToken(response.body, "upfront-token")
     }
 
-    private suspend fun session(forceRefresh: Boolean): Session = mutex.withLock {
-        val cached = session
-        if (!forceRefresh && cached != null && now() + REFRESH_MARGIN_MS < cached.expiresAt) return cached
-        val (email, password) = store.read()
-            ?: throw AccountException(AccountFailure.NOT_SIGNED_IN, "M6+ account not signed in")
-        authenticate(email, password).also { session = it }
+    /**
+     * Upfront token of the Direct for [contentId] (`dashcenc_M6`). To ask again before each
+     * preparation of a player: drmtoday refused a token used before (SPEC « Direct M6+ »).
+     */
+    suspend fun liveUpfrontToken(contentId: String): String {
+        val response = upfront("live") { uid, jwt -> M6AuthApi.liveUpfrontRequest(uid, contentId, jwt) }
+        if (!response.ok) {
+            val failure = when (response.code) {
+                401, 498 -> AccountFailure.REJECTED
+                403 -> AccountFailure.NOT_ALLOWED
+                else -> AccountFailure.SERVICE
+            }
+            throw AccountException(failure, "M6 live upfront-token HTTP ${response.code}", response.code.toString())
+        }
+        return M6AuthApi.parseToken(response.body, "live upfront-token")
     }
 
-    private suspend fun authenticate(email: String, password: String): Session {
+    /** One upfront-token request, sent once more with a new JWT when the first is refused. */
+    private suspend fun upfront(what: String, request: (uid: String, jwt: String) -> Request): M6AuthResponse {
+        val current = signedIn()
+        val response = transport.execute(request(current.uid, current.jwt))
+        log("upfront-token $what: HTTP ${response.code}")
+        if (response.code != 401 && response.code != 498) return response
+        val renewed = signedIn(refused = current)
+        // Too young to renew: the same JWT would get the same answer.
+        if (renewed == current) return response
+        return transport.execute(request(renewed.uid, renewed.jwt))
+            .also { log("upfront-token $what (after JWT refresh): HTTP ${it.code}") }
+    }
+
+    private suspend fun signedIn(refused: Session? = null): Session = session.get(refused)
+        ?: throw AccountException(AccountFailure.NOT_SIGNED_IN, "M6+ account not signed in")
+
+    private suspend fun authenticate(email: String, password: String): AccountSession.Fresh<Session> {
         val login = transport.execute(M6AuthApi.loginRequest(email, password))
         log("gigya login: HTTP ${login.code}")
         val identity = try {
@@ -133,13 +145,30 @@ class M6Auth(
             throw AccountException(AccountFailure.SERVICE, "M6 getJwt HTTP ${jwtResponse.code}", jwtResponse.code.toString())
         }
         val jwt = M6AuthApi.parseToken(jwtResponse.body, "getJwt")
-        val expiresAt = Jwt.expiry(jwt) ?: (now() + DEFAULT_JWT_TTL_MS)
-        return Session(identity.uid, jwt, expiresAt)
+        return AccountSession.Fresh(Session(identity.uid, jwt), AccountSession.lifetimeOf(jwt, wallClock))
     }
 
     companion object {
         const val TAG = "M6Auth"
-        private const val REFRESH_MARGIN_MS = 60_000L
-        private const val DEFAULT_JWT_TTL_MS = 15 * 60_000L
+    }
+}
+
+/** [inner], remembering whether it holds an account: Providers.all asks on every access. */
+private class RememberedPresence(private val inner: StoredCredentials) : StoredCredentials by inner {
+    private var known: Boolean? = null
+
+    @Synchronized
+    fun present(): Boolean = known ?: (inner.read() != null).also { known = it }
+
+    @Synchronized
+    override fun save(email: String, password: String) {
+        inner.save(email, password)
+        known = true
+    }
+
+    @Synchronized
+    override fun clear() {
+        inner.clear()
+        known = false
     }
 }

@@ -35,6 +35,7 @@ object M6AuthApi {
     const val JWT_URL = "https://front-auth.6cloud.fr/v2/platforms/m6group_web/getJwt"
     const val DRM_BASE = "https://drm.6cloud.fr/v1/customers/m6web/platforms/m6group_web"
     const val CUSTOMER = "m6web"
+    private const val LIVE_SERVICE = "6play"
 
     /**
      * `X-Client-Release` of the m6.fr web app, measured 2026-11-07 (the source sends 5.103.3).
@@ -80,11 +81,21 @@ object M6AuthApi {
      * source hard-codes `m6replay` for every replay: if the spike shows the per-service path
      * refused, fall back to `m6replay` here.
      */
-    fun upfrontRequest(serviceCode: String, uid: String, clipId: String, jwt: String): Request {
+    fun upfrontRequest(serviceCode: String, uid: String, clipId: String, jwt: String): Request =
+        upfrontRequest(serviceCode, uid, "videos", clipId, jwt)
+
+    /**
+     * Upfront token of a Chaîne in Direct. [contentId] is `dashcenc_` and the Chaîne's code. One
+     * service serves the four of them (measured 2026-12-22, SPEC « Direct M6+ »).
+     */
+    fun liveUpfrontRequest(uid: String, contentId: String, jwt: String): Request =
+        upfrontRequest(LIVE_SERVICE, uid, "live", contentId, jwt)
+
+    private fun upfrontRequest(serviceCode: String, uid: String, kind: String, contentId: String, jwt: String): Request {
         val url = DRM_BASE.toHttpUrl().newBuilder()
             .addPathSegment("services").addPathSegment(serviceCode)
             .addPathSegment("users").addPathSegment(uid)
-            .addPathSegment("videos").addPathSegment(clipId)
+            .addPathSegment(kind).addPathSegment(contentId)
             .addPathSegment("upfront-token")
             .build()
         return Request.Builder()

@@ -14,6 +14,9 @@ enum class AccountFailure {
     /** No credentials are stored (signed out meanwhile). */
     NOT_SIGNED_IN,
 
+    /** Signed in, but the account gives no access to this content (offer or area). */
+    NOT_ALLOWED,
+
     /** The broadcaster's service answered something unusable (HTTP error, missing field). */
     SERVICE,
 }
@@ -27,4 +30,17 @@ open class AccountException(
     message: String,
     /** Broadcaster error code or HTTP status, when there is one. */
     val code: String? = null,
-) : Exception(message)
+) : Exception(message) {
+
+    /**
+     * The account itself is refused, or missing: asking again changes nothing and the broadcaster's
+     * service works. [AccountFailure.REJECTED] is not one: it also covers unknown error codes.
+     */
+    val accountRefused: Boolean
+        get() = when (failure) {
+            AccountFailure.INVALID_CREDENTIALS, AccountFailure.ACCOUNT_LOCKED,
+            AccountFailure.NOT_SIGNED_IN, AccountFailure.NOT_ALLOWED,
+            -> true
+            AccountFailure.REJECTED, AccountFailure.SERVICE -> false
+        }
+}

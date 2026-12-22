@@ -138,10 +138,9 @@ fun PlayerScreen(
                 // A refusal (403, 429) is never replayed without the viewer (SPEC « Provider Arte »).
                 if (failures >= 2 || (error is ArteHttpException && error.isRefusal)) {
                     val account = error is StreamResolutionException && error.accountOrDrmRequired
-                    // Account steps (M6+ upfront token) explain themselves in French.
+                    // Account steps (sign-in, M6+ upfront token) explain themselves in French.
                     val message = when (error) {
-                        is AccountException ->
-                            accountErrorText(context, ProviderGroups.byId(ProviderGroups.M6)?.name ?: "M6+", error)
+                        is AccountException -> accountErrorText(context, if (isM6) "M6+" else "TF1+", error)
                         is ArteHttpException -> "" // « HTTP 503 » says nothing here: the generic line does
                         else -> error.message ?: "error"
                     }
