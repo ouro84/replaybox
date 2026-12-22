@@ -71,6 +71,19 @@ class LivePlayheadTest {
     }
 
     @Test
+    fun `a move is a time of the stream, live once it reaches live`() {
+        val playhead = playing()
+        playhead.onPause(hours4, live)
+        assertThat(playhead.movedTo(hours4, playhead.back(hours4, live))).isEqualTo(LiveStart.At(at + live - 10_000))
+        // +10 s, all the way back to live.
+        assertThat(playhead.movedTo(hours4, playhead.forward(hours4, live - 10_000, 0)!!)).isEqualTo(LiveStart.Live)
+        playhead.back(hours4, live)
+        assertThat(playhead.movedTo(hours4, playhead.goLive(hours4))).isEqualTo(LiveStart.Live)
+        val noClock = minute.copy(startTimeMs = null)
+        assertThat(playing(noClock).run { movedTo(noClock, back(noClock, 48_000)) }).isNull()
+    }
+
+    @Test
     fun `the first image after « Revenir au direct » is the new reference`() {
         val playhead = playing()
         assertThat(playhead.goLive(hours4)).isEqualTo(live)

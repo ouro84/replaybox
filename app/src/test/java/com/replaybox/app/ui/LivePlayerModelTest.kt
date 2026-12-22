@@ -197,32 +197,80 @@ class LivePlayerModelTest {
         }
     }
 
+    /** Plays [pieces] times [pieceMs], a stall or a pause after each. */
+    private fun TestScope.playInPieces(model: LivePlayerModel, pieces: Int, pieceMs: Long) = repeat(pieces) {
+        model.onPlaying(model.ready.request, playing = true)
+        advanceTimeBy(pieceMs + 1)
+        model.onPlaying(model.ready.request, playing = false)
+        advanceTimeBy(60_000)
+    }
+
     @Test
-    fun `30 s cut by a pause or a stall prove nothing`() = live { model ->
+    fun `30 s of playback in pieces restore the silent retry too`() = live { model ->
+        repeat(3) {
+            playInPieces(model, pieces = 4, pieceMs = 8_000)
+            model.onError(model.ready.request, behindWindow = false, at = LiveStart.Live, paused = false)
+            runCurrent()
+            assertThat(model.state.value.unavailable).isNull()
+        }
+    }
+
+    @Test
+    fun `a stall is not playback, and an error starts the count again`() = live { model ->
         repeat(2) {
-            val request = model.ready.request
-            model.onPlaying(request, playing = true)
-            advanceTimeBy(20_000)
-            model.onPlaying(request, playing = false)
-            advanceTimeBy(60_000)
-            model.onPlaying(request, playing = true)
-            advanceTimeBy(20_000)
-            model.onError(request, behindWindow = false, at = LiveStart.Live, paused = false)
+            playInPieces(model, pieces = 2, pieceMs = 14_000)
+            model.onError(model.ready.request, behindWindow = false, at = LiveStart.Live, paused = false)
+            runCurrent()
+        }
+        assertThat(model.state.value.unavailable).isNotNull()
+        assertThat(resolved).hasSize(2)
+    }
+
+    @Test
+    fun `a Flux that dies after 1 s never loops`() = live { model ->
+        repeat(2) {
+            playInPieces(model, pieces = 1, pieceMs = 1_000)
+            model.onError(model.ready.request, behindWindow = false, at = LiveStart.Live, paused = false)
             runCurrent()
         }
         assertThat(model.state.value.unavailable).isNotNull()
     }
 
     @Test
-    fun `out of the window, the oldest point silently, then the panel, whose retry is live`() = live { model ->
+    fun `out of the window, the oldest point silently, then live silently, then the panel`() = live { model ->
         model.onError(model.ready.request, behindWindow = true, at = LiveStart.Oldest, paused = false)
         runCurrent()
         assertThat(model.ready.start).isEqualTo(LiveStart.Oldest)
+        // A slow first image used up the margin of the oldest point.
+        model.onError(model.ready.request, behindWindow = true, at = LiveStart.Oldest, paused = false)
+        runCurrent()
+        assertThat(model.ready.start).isEqualTo(LiveStart.Live)
         model.onError(model.ready.request, behindWindow = true, at = LiveStart.Oldest, paused = false)
         assertThat(model.state.value.unavailable).isNotNull()
+        assertThat(resolved).hasSize(3)
         model.retry()
         runCurrent()
         assertThat(model.ready.start).isEqualTo(LiveStart.Live)
+    }
+
+    @Test
+    fun `out of the window, then any other error, shows the panel`() = live { model ->
+        model.onError(model.ready.request, behindWindow = true, at = LiveStart.Oldest, paused = false)
+        runCurrent()
+        model.onError(model.ready.request, behindWindow = false, at = LiveStart.Oldest, paused = false)
+        assertThat(model.state.value.unavailable).isNotNull()
+    }
+
+    @Test
+    fun `a resume just after a zap starts the new Chaîne at live, not at the time of the one left`() = live { model ->
+        model.onError(model.ready.request, behindWindow = false, at = LiveStart.At(9_000), paused = true)
+        model.zap(1)
+        assertThat(model.resume()).isTrue()
+        runCurrent()
+        assertThat(model.ready.channel.value).isEqualTo("france-3")
+        assertThat(model.ready.start).isEqualTo(LiveStart.Live)
+        advanceTimeBy(701)
+        assertThat(resolved).hasSize(2)
     }
 
     @Test

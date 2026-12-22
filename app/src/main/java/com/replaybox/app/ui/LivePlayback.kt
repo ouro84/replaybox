@@ -30,6 +30,7 @@ internal class LivePlayback(
     private val flux: LiveFlux.Ready,
     mobile: Boolean,
     preferences: PlaybackPreferenceStore,
+    oneOff: OneOffTracks,
     startPaused: Boolean,
     clock: () -> Long,
     private val events: Events,
@@ -75,7 +76,7 @@ internal class LivePlayback(
         private set
 
     init {
-        tracks = PlayerTracks(ExoTrackSelector(exo), preferences, live = true)
+        tracks = PlayerTracks(ExoTrackSelector(exo), preferences, live = true, oneOff = oneOff)
         exo.addListener(tracks.listener())
         exo.addListener(PlayerListener())
         if (startPaused) playhead.onPause(null, 0)
@@ -120,8 +121,8 @@ internal class LivePlayback(
 
     /** « Revenir au direct ». */
     fun goLive(resume: Boolean = true) {
-        window()?.let { exo.seekTo(playhead.goLive(it)) }
-        events.onMoved(LiveStart.Live)
+        val window = window()
+        if (window != null) moveTo(window, playhead.goLive(window)) else events.onMoved(LiveStart.Live)
         if (resume) play()
     }
 
@@ -134,7 +135,7 @@ internal class LivePlayback(
 
     private fun moveTo(window: LiveWindow, positionMs: Long) {
         exo.seekTo(positionMs)
-        window.wallClock(positionMs)?.let { events.onMoved(LiveStart.At(it)) }
+        playhead.movedTo(window, positionMs)?.let(events::onMoved)
     }
 
     fun release() {
@@ -152,7 +153,13 @@ internal class LivePlayback(
         val window = timeline.getWindow(exo.currentMediaItemIndex, Timeline.Window())
         // The placeholder stands for a manifest not read yet.
         if (window.isPlaceholder || window.durationUs == C.TIME_UNSET) return null
-        return LiveWindow(window.windowStartTimeMs.takeIf { it != C.TIME_UNSET }, window.durationMs, window.defaultPositionMs, targetOffsetMs(window.manifest))
+        return LiveWindow(
+            window.windowStartTimeMs.takeIf { it != C.TIME_UNSET },
+            window.durationMs,
+            window.defaultPositionMs,
+            targetOffsetMs(window.manifest),
+            ownTime = window.manifest !is UndatedDashManifest,
+        )
     }
 
     private inner class PlayerListener : Player.Listener {

@@ -171,22 +171,24 @@ sealed interface LiveStart {
  * The window of a live Flux at one instant; positions are ms from its start, which moves forward.
  * [startTimeMs] is the stream's own wall clock at position 0, null when the manifest gives none:
  * the device's clock is never used for it. [targetOffsetMs] is how far behind the end this format
- * plays live.
+ * plays live. [ownTime]: the manifest says what time it is, so [defaultPositionMs], which Media3
+ * computes from a clock, can be right.
  */
 data class LiveWindow(
     val startTimeMs: Long?,
     val durationMs: Long,
     val defaultPositionMs: Long,
     val targetOffsetMs: Long = TARGET_OFFSET_MS,
+    val ownTime: Boolean = true,
 ) {
 
     /**
      * Where « Revenir au direct » lands: the player's own live point, unless it sits on the edge or
-     * far from it. It is then the product of a wrong device clock, and [targetOffsetMs] before the
-     * end of the window replaces it.
+     * far from it, or the manifest gave no time. It is then the product of a wrong clock, maybe by
+     * a few seconds only, and [targetOffsetMs] before the end of the window replaces it.
      */
     val livePointMs: Long
-        get() = if (durationMs - defaultPositionMs in SANE_OFFSET_MS && defaultPositionMs >= oldestPointMs) {
+        get() = if (ownTime && durationMs - defaultPositionMs in SANE_OFFSET_MS && defaultPositionMs >= oldestPointMs) {
             defaultPositionMs
         } else {
             maxOf(durationMs - targetOffsetMs, durationMs / 2)
@@ -350,9 +352,12 @@ class LivePlayerModel(
     private var resolving: Job? = null
     private var settling: Job? = null
 
-    /** Playback errors since [STEADY_MS] of playback without a break. */
+    /** Playback errors since [STEADY_MS] of playback. */
     private var failures = 0
-    private var steady: Job? = null
+
+    /** Playback since the last error, stalls and pauses left out. */
+    private var playedMs = 0L
+    private var playedCount: Job? = null
 
     /** Where « Réessayer », or a resume after an error during a pause, starts again. */
     private var restart: LiveStart = LiveStart.Live
@@ -408,17 +413,24 @@ class LivePlayerModel(
     /** True when a Flux that failed during the pause is resolved again, instead of played. */
     fun resume(): Boolean {
         if (!broken) return false
-        open(restart)
+        // Just after a zap: the time of the Chaîne being left means nothing on the new one.
+        if ((state.value.flux as? LiveFlux.Ready)?.channel != state.value.channel) settle() else open(restart)
         return true
     }
 
-    /** Playback of [request] began, or stopped (a pause, a stall): only [STEADY_MS] in a row proves the Flux. */
+    /**
+     * Playback of [request] began, or stopped (a pause, a stall): [STEADY_MS] of it since the last
+     * error prove the Flux, in one go or not. Counted by the second.
+     */
     fun onPlaying(request: Int, playing: Boolean) {
         if (request != this.request) return
-        steady?.cancel()
-        if (!playing) return
-        steady = scope.launch {
-            delay(STEADY_MS)
+        playedCount?.cancel()
+        if (!playing || failures == 0) return
+        playedCount = scope.launch {
+            while (playedMs < STEADY_MS) {
+                delay(PLAYED_STEP_MS)
+                playedMs += PLAYED_STEP_MS
+            }
             failures = 0
         }
     }
@@ -428,12 +440,14 @@ class LivePlayerModel(
      * [at]: where the next Flux starts. Whatever the error, the first one resolves a new Flux
      * silently, for a new player: a signed URL or a licence token never serves twice, and Media3
      * does not say what an unexpected error leaves behind. Another before [STEADY_MS] of playback
-     * shows the panel, whose « Réessayer » goes back to live when the window was lost again.
+     * shows the panel, with one more chance out of the window: the oldest point is close to its
+     * edge, a slow first image may lose it, so live comes next, silently, and then the panel.
      */
     fun onError(request: Int, behindWindow: Boolean, at: LiveStart, paused: Boolean) {
         val ready = state.value.flux as? LiveFlux.Ready ?: return
         if (request != ready.request || broken) return
-        steady?.cancel()
+        playedCount?.cancel()
+        playedMs = 0
         failures++
         // A long pause leaves the window by itself: that is no failure of its oldest point.
         restart = if (behindWindow && !paused && failures > 1) LiveStart.Live else at
@@ -441,7 +455,7 @@ class LivePlayerModel(
             paused -> broken = true
             // Another Chaîne is about to play: no Flux for the one left behind.
             ready.channel != state.value.channel -> abandon()
-            failures > 1 -> {
+            failures > (if (behindWindow) 2 else 1) -> {
                 abandon()
                 published.value = state.value.copy(flux = LiveFlux.Unavailable(ready.channel, cause = null))
             }
@@ -460,7 +474,8 @@ class LivePlayerModel(
     private fun abandon() {
         request++
         resolving?.cancel()
-        steady?.cancel()
+        playedCount?.cancel()
+        playedMs = 0
         broken = false
         published.value = state.value.copy(flux = LiveFlux.Idle)
     }
@@ -498,7 +513,8 @@ class LivePlayerModel(
         /** Without a key for this long, the Chaîne on the banner starts. */
         const val ZAP_SETTLE_MS = 700L
 
-        /** Playback this long without a break: the next error is a new one. */
+        /** After this much playback the next error is a new one. */
         const val STEADY_MS = 30_000L
+        private const val PLAYED_STEP_MS = 1_000L
     }
 }
