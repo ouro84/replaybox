@@ -24,6 +24,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.foundation.lazy.grid.TvGridCells
@@ -33,10 +36,13 @@ import androidx.tv.foundation.lazy.grid.TvLazyVerticalGrid
 import androidx.tv.foundation.lazy.grid.items
 import com.replaybox.R
 import com.replaybox.app.ReplayboxApplication
+import com.replaybox.core.data.LiveCatalog
 import com.replaybox.core.model.LiveChannelId
 
 /** « Direct » state hoisted above the back stack: Back from the player finds the same scroll. */
-class LiveChannelsUiState {
+class LiveChannelsUiState(live: LiveCatalog? = null) {
+    /** Null until built off the main thread; Home usually did already. */
+    var live: LiveCatalog? by mutableStateOf(live)
     val grid = TvLazyGridState()
     val focus = LiveFocus()
     private val requesters = HashMap<LiveChannelId, FocusRequester>()
@@ -50,10 +56,30 @@ class LiveChannelsUiState {
  */
 @Composable
 fun LiveChannelsScreen(state: LiveChannelsUiState, onOpen: (LiveChannelId) -> Unit) {
-    val live = remember { ReplayboxApplication.liveCatalog }
+    LaunchedEffect(state) { if (state.live == null) state.live = readyLiveCatalog() }
+    // A few frames at most: nothing to draw meanwhile, a skeleton would only flash.
+    val live = state.live ?: return
+    LiveChannelsGrid(
+        state = state,
+        live = live,
+        last = lastLiveChannel(),
+        plays = { ReplayboxApplication.lastLiveChannels.plays },
+        onOpen = onOpen,
+    )
+}
+
+/** The screen once the Direct is there. [last] and [plays] as in [LiveRail]. */
+@Composable
+internal fun LiveChannelsGrid(
+    state: LiveChannelsUiState,
+    live: LiveCatalog,
+    last: LiveChannelId?,
+    plays: () -> Int,
+    onOpen: (LiveChannelId) -> Unit,
+) {
     val channels by live.channels.collectAsState()
-    val last = lastLiveChannel()
     val clock = liveClock(live)
+    val mobile = LocalMobile.current
     KeepLiveFresh(live)
 
     // A first refresh that found nothing: « Direct indisponible », never an endless skeleton.
@@ -64,13 +90,13 @@ fun LiveChannelsScreen(state: LiveChannelsUiState, onOpen: (LiveChannelId) -> Un
         answered = true
     }
 
-    // The focus lands once, on the last Chaîne watched; a refresh then never moves it, unless the
-    // focused Chaîne itself leaves the list.
+    // The focus goes to the last Chaîne watched; a refresh then never moves it, unless the focused
+    // Chaîne itself leaves the list (LivePlacement).
+    val placement = remember(state) { LivePlacement(state.focus) }
     val ids = channels.map { it.id }
     var focused by remember { mutableStateOf<LiveChannelId?>(null) }
-    LaunchedEffect(ids) {
-        if (focused?.let { it in ids } == true) return@LaunchedEffect
-        val target = state.focus.target(ids, last, ReplayboxApplication.lastLiveChannels.plays) ?: return@LaunchedEffect
+    LaunchedEffect(ids, answered) {
+        val target = placement.next(ids, focused, answered, last, plays(), mobile) ?: return@LaunchedEffect
         withFrameNanos { }
         if (state.grid.layoutInfo.visibleItemsInfo.none { it.key == target.value }) {
             // The title is the grid's first item.
@@ -84,7 +110,13 @@ fun LiveChannelsScreen(state: LiveChannelsUiState, onOpen: (LiveChannelId) -> Un
         state = state.grid,
         // Four 187 dp cards between the content start and the safe edge; more on a wide phone.
         columns = TvGridCells.Adaptive(CARD_MIN_WIDTH),
-        modifier = Modifier.fillMaxSize().touchScroll(state.grid, Orientation.Vertical),
+        modifier = Modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent {
+                if (it.type == KeyEventType.KeyDown) placement.touched = true
+                false
+            }
+            .touchScroll(state.grid, Orientation.Vertical),
         contentPadding = PaddingValues(
             start = Rb.contentStart,
             end = Rb.safeHorizontal,
@@ -105,9 +137,13 @@ fun LiveChannelsScreen(state: LiveChannelsUiState, onOpen: (LiveChannelId) -> Un
                     requester = state.requester(channel.id),
                     onFocused = {
                         focused = channel.id
-                        state.focus.onFocused(channel.id, ReplayboxApplication.lastLiveChannels.plays)
+                        // Not when the screen placed it: the target may still change.
+                        if (placement.touched) state.focus.onFocused(channel.id, plays())
                     },
-                    onClick = { onOpen(channel.id) },
+                    onClick = {
+                        state.focus.onFocused(channel.id, plays())
+                        onOpen(channel.id)
+                    },
                 )
             }
             !answered -> items(SKELETON_CARDS) { SkeletonLiveCard() }

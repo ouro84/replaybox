@@ -236,7 +236,7 @@ class MainActivity : ComponentActivity() {
                 // Reset only for a fresh visit; back to the destination's root keeps its state.
                 if (!RailNavigation.keepsState(backStack.toList(), destination)) {
                     when (destination) {
-                        RailDestination.LIVE -> liveState = LiveChannelsUiState()
+                        RailDestination.LIVE -> liveState = LiveChannelsUiState(homeState.live)
                         RailDestination.GENRES -> genresState = GenresUiState(covers = genresState.covers)
                         RailDestination.SEARCH -> searchState = SearchUiState()
                         RailDestination.HOME, RailDestination.SETTINGS -> Unit

@@ -15,6 +15,10 @@ class LiveFocus {
     private var browsed: LiveChannelId? = null
     private var browsedAt = 0
 
+    /** What [bringsIntoView] was last true for. */
+    private var broughtLast: LiveChannelId? = null
+    private var broughtAt = 0
+
     /** [plays] is LastLiveChannels.plays: a later value means that a Chaîne played since. */
     fun onFocused(id: LiveChannelId, plays: Int) {
         browsed = id
@@ -29,8 +33,55 @@ class LiveFocus {
     /** Null when no Chaîne is [listed]. */
     fun target(listed: List<LiveChannelId>, last: LiveChannelId?, plays: Int): LiveChannelId? =
         browsed?.takeIf { browsedAt == plays && it in listed }
-            ?: last?.takeIf { it in listed }
-            ?: listed.firstOrNull()
+            ?: resting(listed, last)
+
+    /** The target of a place nobody browsed yet, or left by Back to the top of Home. */
+    fun resting(listed: List<LiveChannelId>, last: LiveChannelId?): LiveChannelId? =
+        last?.takeIf { it in listed } ?: listed.firstOrNull()
+
+    /**
+     * On a phone, where no focus holds a card: whether to scroll to the [last] Chaîne now. Once, then
+     * only after a Chaîne played or [last] changed; meanwhile the scroll is the viewer's.
+     */
+    fun bringsIntoView(listed: List<LiveChannelId>, last: LiveChannelId?, plays: Int): Boolean {
+        if (last == null || last !in listed) return false
+        if (last == broughtLast && plays == broughtAt) return false
+        broughtLast = last
+        broughtAt = plays
+        return true
+    }
+}
+
+/**
+ * The focus the « Direct » screen places by itself, for one time on screen. The sources answer one by
+ * one: until all did, the focus follows its target, unless the viewer pressed a key ([touched]).
+ * Then only the focused Chaîne leaving the list moves it.
+ */
+internal class LivePlacement(private val focus: LiveFocus) {
+    /** The viewer pressed a key in the grid. */
+    var touched = false
+    private var placed = false
+    private var settled = false
+
+    /** The Chaîne to focus and bring into view; null leaves everything where it is. */
+    fun next(
+        listed: List<LiveChannelId>,
+        focused: LiveChannelId?,
+        /** Every source answered, or failed. */
+        answered: Boolean,
+        last: LiveChannelId? = null,
+        plays: Int = 0,
+        mobile: Boolean = false,
+    ): LiveChannelId? {
+        if (listed.isEmpty()) return null
+        val brings = mobile && focus.bringsIntoView(listed, last, plays)
+        // Touch focuses nothing: once placed, only the last Chaîne coming in moves the grid.
+        val stays = if (mobile && focused == null) placed && !brings else focused in listed && (touched || settled)
+        placed = true
+        settled = answered
+        if (stays) return null
+        return focus.target(listed, last, plays).takeIf { it != focused }
+    }
 }
 
 /** « 2 · France 2 »; the name alone when the TNT number is unknown (0), as in the live player. */

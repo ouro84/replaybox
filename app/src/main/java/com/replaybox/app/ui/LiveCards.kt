@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -50,7 +51,9 @@ import com.replaybox.app.ReplayboxApplication
 import com.replaybox.core.data.LiveCatalog
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 // The Direct on Home and on its own screen (DESIGN.md « Live card »). The player is elsewhere.
 
@@ -93,6 +96,17 @@ internal fun liveClock(live: LiveCatalog): State<Long> {
     }
 }
 
+/**
+ * The Direct, once the focus can go to the right Chaîne: the Profils and the last Chaîne of each are
+ * read. Off the main thread: the first use builds every Provider and opens the encrypted accounts.
+ */
+internal suspend fun readyLiveCatalog(): LiveCatalog = withContext(Dispatchers.IO) {
+    Providers.afterHandoff()
+    ReplayboxApplication.profiles.load()
+    ReplayboxApplication.lastLiveChannels.awaitRestored()
+    ReplayboxApplication.liveCatalog
+}
+
 /** The last Chaîne the current Profil watched in Direct on this device. */
 @Composable
 internal fun lastLiveChannel(): LiveChannelId? {
@@ -104,8 +118,8 @@ internal fun lastLiveChannel(): LiveChannelId? {
 /**
  * A Chaîne in Direct (DESIGN.md « Live card »): its logo on a Raised Slate plate with the broadcast
  * bar along the bottom, then « 2 · France 2 », the programme and its hours. Without a known
- * programme: « En direct », no bar, and the same height. OK plays; MENU and a long press do nothing,
- * a Chaîne has no Progression to mark and nothing to take off a rail.
+ * programme: « En direct », no bar, and the same height. OK plays, held or not, as on a poster card;
+ * MENU does nothing: a Chaîne has no Progression to mark and nothing to take off a rail.
  */
 @Composable
 internal fun LiveCard(
@@ -202,7 +216,8 @@ private fun BoxScope.LiveLogo(url: String?, name: String) {
             color = Rb.text,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.BottomStart).padding(12.dp),
+            // The caption right below names the Chaîne: TalkBack reads it once.
+            modifier = Modifier.align(Alignment.BottomStart).padding(12.dp).clearAndSetSemantics { },
         )
     }
 }
@@ -226,14 +241,17 @@ internal fun LiveRail(
 ) {
     val channels by live.channels.collectAsState()
     val clock = liveClock(live)
+    val mobile = LocalMobile.current
     var hasFocus by remember { mutableStateOf(false) }
 
     fun target(): LiveChannelId? = focus.target(channels.map { it.id }, last, plays())
 
     // The target is brought into view before the focus comes (the focus only enters a card laid
-    // out), and only if an edge hides it: at rest the row starts on the first Chaîne.
+    // out), and only if an edge hides it: at rest the row starts on the first Chaîne. On a phone, not
+    // each time the row comes back on screen (LiveFocus.bringsIntoView).
     LaunchedEffect(rowState, last, channels.size) {
         withFrameNanos { }
+        if (mobile && !focus.bringsIntoView(channels.map { it.id }, last, plays())) return@LaunchedEffect
         if (!hasFocus) target()?.let { rowState.showLive(channels, it) }
     }
     Rail(

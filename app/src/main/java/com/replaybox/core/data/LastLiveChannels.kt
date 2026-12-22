@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** The last Chaîne watched in Direct by Profile id. This device only: never part of the Synchro. */
 interface LastLiveChannelStore {
@@ -61,7 +62,8 @@ class LastLiveChannels(
     private var stored: Map<String, LiveChannelId> = emptyMap()
 
     private val restored: Job = scope.launch(io) {
-        stored = store.read()
+        // Unreadable: no last Chaîne, never a crash; the next one played is written over it.
+        stored = runCatching { store.read() }.getOrDefault(emptyMap())
         synchronized(this@LastLiveChannels) { known.value = stored + known.value }
     }
 
@@ -73,6 +75,14 @@ class LastLiveChannels(
                 save()
             }
         }
+    }
+
+    /**
+     * Returns once [byProfile] holds what this device kept, so that no focus goes to the first Chaîne
+     * for want of the last one. At most [RESTORE_WAIT_MS]: a stuck disk holds nobody back.
+     */
+    suspend fun awaitRestored() {
+        withTimeoutOrNull(RESTORE_WAIT_MS) { restored.join() }
     }
 
     /**
@@ -100,5 +110,9 @@ class LastLiveChannels(
             store.write(current)
             stored = current
         }
+    }
+
+    companion object {
+        const val RESTORE_WAIT_MS = 2_000L
     }
 }

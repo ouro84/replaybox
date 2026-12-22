@@ -167,7 +167,10 @@ data class HomeData(
     val favorites: List<ChannelShow>,
     val genres: List<GenreRail>,
     val stale: StaleNotice?,
-)
+) {
+    /** No replay rail to show; « En direct » does not count. */
+    val isEmpty: Boolean get() = upNext.isEmpty() && favorites.isEmpty() && genres.isEmpty()
+}
 
 data class StaleNotice(val asOf: Long, val sources: String, val sourceCount: Int)
 
@@ -217,6 +220,14 @@ private sealed interface Billboard {
 private const val KEY_PRIMARY = "cta:primary"
 private const val KEY_SECONDARY = "cta:secondary"
 
+/** The item above « En direct » when there is no replay catalogue: why, and « Réessayer ». */
+private const val KEY_NOTICE = "notice"
+
+private fun logStartup(event: String) {
+    val sinceStart = android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()
+    android.util.Log.i("ReplayboxStartup", "$event $sinceStart ms after process start")
+}
+
 @Composable
 fun HomeScreen(
     state: HomeUiState,
@@ -256,9 +267,9 @@ fun HomeScreen(
     // After the local handoff: the M6+ account remembers whether it has credentials at its first read.
     LaunchedEffect(Unit) {
         providers = withContext(Dispatchers.IO) { Providers.afterHandoff() }
-        // After the handoff and the Providers it reads its sources from. Its Chaînes come from the
-        // device, then from the network: no rail of Home ever waits for them.
-        if (state.live == null) state.live = withContext(Dispatchers.IO) { ReplayboxApplication.liveCatalog }
+        // After the Providers: its Chaînes come from the device, then from the network, and no rail
+        // of Home ever waits for them.
+        if (state.live == null) state.live = readyLiveCatalog()
     }
     val channelNames = remember(providers) { providers?.associate { it.channel.id to it.channel.name }.orEmpty() }
     // Network work waits for the cached Home to be on screen (ADR 0002, Home first): on the
@@ -363,8 +374,13 @@ fun HomeScreen(
     LaunchedEffect(data != null) {
         if (data == null) return@LaunchedEffect
         activity?.reportFullyDrawn()
-        val sinceStart = android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()
-        android.util.Log.i("ReplayboxStartup", "Home shown $sinceStart ms after process start")
+        logStartup("Home shown")
+    }
+    // The rails really laid out, « En direct » included or not: the data above comes a little earlier.
+    LaunchedEffect(Unit) {
+        val rails = snapshotFlow { state.rails.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? String } }
+            .first { keys -> keys.any { it != KEY_NOTICE } }
+        logStartup("Home rails laid out ($rails)")
     }
     // « À suivre »: pinned Programmes whose Épisodes are older than 12 h refresh in the
     // background on each visit; catalog.updates re-ticks the rail, focus stays put, and a
@@ -405,18 +421,21 @@ fun HomeScreen(
     val catalogRails = current?.let(::railKeys).orEmpty()
     val railKeys = if (liveIn && current != null) withLiveRail(catalogRails) else catalogRails
     val latestRails by rememberUpdatedState(catalogRails)
+    val latestRailKeys by rememberUpdatedState(railKeys)
+    // No replay catalogue at all, not even a cached one: « Réessayer » above « En direct ».
+    val loading = current == null || (current.genres.isEmpty() && refreshing)
+    val noCatalogue = !loading && current?.isEmpty == true
+    val showsRetry = noCatalogue && unavailable
 
-    /** The live card the focus goes to (LiveFocus); null without the row. */
-    fun liveTargetKey(): String? {
+    /** The live card the focus goes to (LiveFocus), or would without the card [browsed] last; null without the row. */
+    fun liveTargetKey(browsed: Boolean = true): String? {
         if (live == null || !liveIn) return null
-        val last = ReplayboxApplication.lastLiveChannels
-        return state.liveFocus.target(
-            listed = live.channels.value.map { it.id },
-            last = last.byProfile.value[ReplayboxApplication.profiles.currentProfile.value.id],
-            plays = last.plays,
-        )?.let(::liveKey)
+        val listed = live.channels.value.map { it.id }
+        val lasts = ReplayboxApplication.lastLiveChannels
+        val last = lasts.byProfile.value[ReplayboxApplication.profiles.currentProfile.value.id]
+        val target = if (browsed) state.liveFocus.target(listed, last, lasts.plays) else state.liveFocus.resting(listed, last)
+        return target?.let(::liveKey)
     }
-    fun firstCardKey(): String? = current?.let { firstCardKey(it, liveTargetKey()) }
 
     // « En direct » takes its place as soon as that moves nothing the viewer is on.
     LaunchedEffect(liveListed) {
@@ -442,12 +461,21 @@ fun HomeScreen(
         focused = null
         refocus++
     }
-    LaunchedEffect(current != null, billboard != null, refocus, focusLocked) {
+    LaunchedEffect(current != null, billboard != null, refocus, focusLocked, noCatalogue, showsRetry) {
         if (current == null || focusLocked) return@LaunchedEffect
         withFrameNanos { }
         // Back from the live player: on the Chaîne it played last, not the card that opened it.
         val remembered = state.focusedKey.let { key -> if (liveChannelOf(key) != null) liveTargetKey() else key }
-        val candidates = listOfNotNull(remembered, KEY_PRIMARY.takeIf { billboard != null }, firstCardKey())
+        if (showsRetry && (remembered == null || runCatching { state.requester(remembered).requestFocus() }.isFailure)) {
+            // Never « En direct » by itself: the way out of the failure has the focus.
+            runCatching { retryFocus.requestFocus() }
+            return@LaunchedEffect
+        }
+        val candidates = listOfNotNull(
+            remembered,
+            KEY_PRIMARY.takeIf { billboard != null },
+            firstCardKey(current, liveTargetKey()),
+        )
         // One more frame for its row to bring that Chaîne into view (LiveRail).
         if (liveChannelOf(candidates.firstOrNull()) != null) withFrameNanos { }
         val restored = candidates.firstOrNull { key -> runCatching { state.requester(key).requestFocus() }.isSuccess }
@@ -462,8 +490,9 @@ fun HomeScreen(
         val info = state.rails.layoutInfo
         val item = info.visibleItemsInfo.firstOrNull { it.key == rail }
         if (railClipped(item?.offset, item?.size, info.viewportStartOffset, info.viewportEndOffset)) {
-            val index = railKeys.indexOf(rail).takeIf { it >= 0 } ?: return@LaunchedEffect
-            state.rails.scrollToItem(index)
+            val index = latestRailKeys.indexOf(rail).takeIf { it >= 0 } ?: return@LaunchedEffect
+            // The failure line and « Réessayer » are an item above the rails.
+            state.rails.scrollToItem(if (showsRetry) index + 1 else index)
             // Down to the list's pivot (16 %), as far as keeps the whole rail in view.
             val laid = state.rails.layoutInfo
             val size = laid.visibleItemsInfo.firstOrNull { it.key == rail }?.size ?: return@LaunchedEffect
@@ -485,16 +514,18 @@ fun HomeScreen(
         withFrameNanos { }
         val firstVisible = state.rails.layoutInfo.visibleItemsInfo.firstOrNull()?.key
         val atRest = state.rails.firstVisibleItemScrollOffset == 0
-        if (returnToTopOnInsert(before, railKeys, firstVisible, state.focusedKey, atRest)) state.rails.scrollToItem(0)
+        if (returnToTopOnInsert(before, latestRailKeys, firstVisible, state.focusedKey, atRest)) state.rails.scrollToItem(0)
     }
 
     // Back: from anywhere but the top of Home, return to the top; from the top, ask
     // « Quitter Replaybox ? ». Home is composed only when the stack is [Home], so the root
     // BackHandler (stack size > 1) is off here and this one, always on, owns Back.
-    fun atTop() = state.focusedKey == null ||
-        state.focusedKey == KEY_PRIMARY ||
-        state.focusedKey == KEY_SECONDARY ||
-        (billboard == null && state.focusedKey == firstCardKey() && state.rails.firstVisibleItemIndex == 0)
+    fun atTop() = homeAtTop(
+        focusKey = state.focusedKey,
+        hasBillboard = billboard != null,
+        topCard = current?.takeIf { !showsRetry }?.let { firstCardKey(it, liveTargetKey(browsed = false)) },
+        listAtTop = state.rails.firstVisibleItemIndex == 0,
+    )
     BackHandler {
         when (ExitConfirm.onHomeBack(atTop())) {
             HomeBack.SCROLL_TO_TOP -> scope.launch {
@@ -561,33 +592,7 @@ fun HomeScreen(
                 )
             }
             when {
-                current == null || (current.genres.isEmpty() && refreshing) -> SkeletonRails()
-                current.genres.isEmpty() && current.upNext.isEmpty() && current.favorites.isEmpty() -> Column(
-                    Modifier.padding(start = GUTTER, top = 16.dp),
-                ) {
-                    // A failed refresh is never presented as an empty catalogue.
-                    Text(
-                        text = stringResource(if (unavailable) R.string.catalog_unavailable else R.string.catalog_empty),
-                        style = RbType.body,
-                        color = Rb.textSecondary,
-                    )
-                    if (unavailable) {
-                        // Not under the picker: it asks again once the picker lets focus go.
-                        LaunchedEffect(focusLocked) {
-                            if (focusLocked) return@LaunchedEffect
-                            withFrameNanos { }
-                            runCatching { retryFocus.requestFocus() }
-                        }
-                        Box(Modifier.padding(top = 20.dp)) {
-                            PanelButton(
-                                label = stringResource(R.string.retry),
-                                icon = Icons.Filled.Refresh,
-                                requester = retryFocus,
-                                onClick = { refreshRun += 1 },
-                            )
-                        }
-                    }
-                }
+                current == null || loading -> SkeletonRails()
                 else -> TvLazyColumn(
                     state = state.rails,
                     modifier = Modifier.fillMaxWidth().weight(1f).touchScroll(state.rails, Orientation.Vertical),
@@ -596,6 +601,33 @@ fun HomeScreen(
                     contentPadding = PaddingValues(bottom = Rb.safeVertical),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    if (current.isEmpty) {
+                        item(key = KEY_NOTICE) {
+                            Column(Modifier.padding(start = GUTTER, top = 16.dp, bottom = 16.dp)) {
+                                // A failed refresh is never presented as an empty catalogue.
+                                Text(
+                                    text = stringResource(if (unavailable) R.string.catalog_unavailable else R.string.catalog_empty),
+                                    style = RbType.body,
+                                    color = Rb.textSecondary,
+                                )
+                                if (unavailable) {
+                                    Box(Modifier.padding(top = 20.dp)) {
+                                        PanelButton(
+                                            label = stringResource(R.string.retry),
+                                            icon = Icons.Filled.Refresh,
+                                            requester = retryFocus,
+                                            // Up from « En direct »: its programme leaves the panel.
+                                            onFocused = {
+                                                focused = null
+                                                state.focusedKey = null
+                                            },
+                                            onClick = { refreshRun += 1 },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                     if (current.upNext.isNotEmpty()) {
                         item(key = RAIL_UP_NEXT) {
                             Rail(title = stringResource(R.string.rail_up_next), rowState = state.row("upnext")) {
@@ -794,6 +826,14 @@ internal fun staleNotice(listingAts: Map<String, Long?>, unreachable: Set<String
     }
 }
 
+/**
+ * Whether Back asks to quit: nothing below the billboard has the focus, or, without a billboard,
+ * [topCard] does (where Back to the top puts it) and the list was not scrolled.
+ */
+internal fun homeAtTop(focusKey: String?, hasBillboard: Boolean, topCard: String?, listAtTop: Boolean): Boolean =
+    focusKey == null || focusKey == KEY_PRIMARY || focusKey == KEY_SECONDARY ||
+        (!hasBillboard && focusKey == topCard && listAtTop)
+
 /** [live] is the live card the focus would go to, when Home shows « En direct ». */
 private fun firstCardKey(data: HomeData, live: String?): String? =
     data.upNext.firstOrNull()?.let(::upNextKey)
@@ -829,7 +869,9 @@ internal fun railOf(focusKey: String?): String? = when {
  *
  * « En direct » inserted first is stricter, since the Direct can answer at any time: only with no
  * focus in the rails and the list [atRest] (not scrolled within its first rail). A focused card would
- * otherwise move down, half out of the screen; the new rail waits one UP above it instead.
+ * otherwise move down, half out of the screen; the new rail waits one UP above it instead. For the
+ * same reason « À suivre » arriving above an « En direct » out of sight never returns to the top:
+ * the focused card would be two rails down, off the list.
  */
 internal fun returnToTopOnInsert(
     previousFirst: String?,
