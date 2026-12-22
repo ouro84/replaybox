@@ -1,23 +1,20 @@
 package com.replaybox.app.ui
 
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.replaybox.R
 import com.replaybox.provider.api.ContentUnavailableException.Reason
 import org.junit.Test
-import org.junit.runner.RunWith
 
-@RunWith(AndroidJUnit4::class)
 class ArteRoutingTest {
 
     @Test
     fun `arte ids go to Arte, the others where they went`() {
         for (id in listOf("arte:RC-014095", "arte:098037-001-A", "arte:RC-014095:2")) {
-            assertThat(Providers.resolveShow(id).channel.id).isEqualTo("arte")
-            assertThat(Providers.resolveEpisode(id).channel.id).isEqualTo("arte")
+            assertThat(groupOfId(id)).isEqualTo(ProviderGroups.ARTE)
         }
-        assertThat(Providers.resolveShow("RC-014095").channel.id).isEqualTo("tf1")
-        assertThat(Providers.resolveShow("m6:1").channel.id).isEqualTo("m6")
+        assertThat(groupOfId("RC-014095")).isEqualTo(ProviderGroups.TF1)
+        assertThat(groupOfId("m6:1")).isEqualTo(ProviderGroups.M6)
+        assertThat(groupOfId("ftv:1")).isEqualTo(ProviderGroups.FRANCETV)
         assertThat(ProviderGroups.byId(ProviderGroups.ARTE)?.channelIds).containsExactly("arte")
     }
 

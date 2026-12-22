@@ -151,12 +151,20 @@ object Providers {
      * Arte `arte:`; TF1 keeps bare ids, and its Seasons, Épisodes and Flux do not depend on the
      * Chaîne: the first TF1 provider serves them.
      */
-    fun resolveShow(id: String): Provider = when {
-        id.startsWith(FtvParsers.ID_PREFIX) -> ftv.first()
-        id.startsWith(M6Parsers.ID_PREFIX) -> m6Group.first()
-        id.startsWith(ArteParsers.ID_PREFIX) -> arte
+    fun resolveShow(id: String): Provider = when (groupOfId(id)) {
+        ProviderGroups.FRANCETV -> ftv.first()
+        ProviderGroups.M6 -> m6Group.first()
+        ProviderGroups.ARTE -> arte
         else -> tf1Group.first()
     }
 
     fun resolveEpisode(id: String): Provider = resolveShow(id)
+}
+
+/** The ProviderGroups id behind a namespaced Programme, Saison or Épisode id ([Providers.resolveShow]). */
+internal fun groupOfId(id: String): String = when {
+    id.startsWith(FtvParsers.ID_PREFIX) -> ProviderGroups.FRANCETV
+    id.startsWith(M6Parsers.ID_PREFIX) -> ProviderGroups.M6
+    id.startsWith(ArteParsers.ID_PREFIX) -> ProviderGroups.ARTE
+    else -> ProviderGroups.TF1
 }
