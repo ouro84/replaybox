@@ -24,7 +24,7 @@ import com.replaybox.provider.api.ProgrammeMemo
  */
 class Tf1Provider(
     private val http: Tf1Http = Tf1Http(),
-    private val tokenProvider: (suspend (forceRefresh: Boolean) -> String?)? = null,
+    private val tokenProvider: (suspend (refused: String?) -> String?)? = null,
     // Injected so the provider also runs on a plain JVM (nightly health-check, CI).
     private val log: (String) -> Unit = { message -> android.util.Log.w(TAG, message) },
     override val channel: Channel = Tf1Channels.GROUP.first(),
@@ -85,8 +85,9 @@ class Tf1Provider(
             )
 
         var lastFailure: Tf1Parsers.Delivery.Failure? = null
+        var token: String? = null
         for (attempt in 0 until 2) {
-            val token = tokenProvider?.invoke(attempt > 0)
+            token = tokenProvider?.invoke(token)
             try {
                 val delivery = Tf1Parsers.delivery(http.mediainfo(mediaId, token))
                 when (delivery) {

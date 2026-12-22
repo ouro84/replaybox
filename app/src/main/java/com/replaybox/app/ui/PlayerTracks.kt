@@ -111,7 +111,10 @@ internal class PlayerTracks(
 
     /** Whether Options has a row to show, Vitesse aside. */
     val hasOptions: Boolean
-        get() = hasText || PlaybackChoices.audio(refs).size >= 2 || PlaybackChoices.qualities(refs).isNotEmpty()
+        get() = hasText || audios.size >= 2 || PlaybackChoices.qualities(refs).isNotEmpty()
+
+    /** The audio choices of this Flux. */
+    val audios: List<AudioChoice> get() = PlaybackChoices.audio(refs, live)
 
     /** The subtitle choices of this Flux. */
     val subtitles: List<SubtitleChoice> get() = PlaybackChoices.subtitles(refs, live)
@@ -120,7 +123,7 @@ internal class PlayerTracks(
     fun onTracks(tracks: List<TrackRef>, playingAudio: TrackRef?) {
         val changed = live && tracks != refs
         refs = tracks
-        val audio = PlaybackChoices.audio(tracks)
+        val audio = audios
         if ((!audioDefaulted || changed) && audio.isNotEmpty()) {
             audioDefaulted = true
             // What the viewer or the Profile chose, never the fallback of the tracks before.
@@ -128,9 +131,9 @@ internal class PlayerTracks(
             val toApply = if (chosen != null) {
                 chosen.takeIf { playingAudio?.language != it.track.language }
             } else {
-                PlaybackChoices.audioToApply(audio, preferences.audio, playingAudio)
+                PlaybackChoices.audioToApply(audio, preferences.audio, playingAudio, live)
             }
-            if (toApply != null) applyAudio(toApply) else audioKind = playingAudio?.let(PlaybackChoices::kindOf)
+            if (toApply != null) applyAudio(toApply) else audioKind = playingAudio?.let { PlaybackChoices.kindOf(it, live) }
         }
         val text = subtitles
         if ((!textDefaulted || changed) && text.isNotEmpty()) {
@@ -247,7 +250,7 @@ internal fun optionRows(
     onSpeed: (Float) -> Unit,
 ): List<OptionRow> {
     val rows = mutableListOf<OptionRow>()
-    val audio = PlaybackChoices.audio(tracks.refs)
+    val audio = tracks.audios
     if (audio.size >= 2) {
         rows += OptionRow(
             stringResource(R.string.options_audio),

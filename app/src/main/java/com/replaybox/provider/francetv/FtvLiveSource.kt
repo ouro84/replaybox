@@ -6,6 +6,7 @@ import com.replaybox.core.model.LiveProgramme
 import com.replaybox.core.model.Stream
 import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.api.ServerClock
+import com.replaybox.provider.api.UnknownLiveChannelException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -25,7 +26,7 @@ class FtvLiveSource(
 
     override suspend fun liveStream(channel: LiveChannelId): Stream {
         val known = FtvLive.CHANNELS.firstOrNull { it.id == channel }
-            ?: throw IllegalArgumentException("Not a France TV live Chaîne: ${channel.value}")
+            ?: throw UnknownLiveChannelException(channel)
         return flux.resolve(known.siId, unsignedFallback = false)
     }
 }

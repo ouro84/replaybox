@@ -136,6 +136,18 @@ class PlaybackChoicesTest {
         PlaybackChoices.subtitles(tracks.toList(), live).map { it.kind to it.track.group }
 
     @Test
+    fun `in Direct TF1's mul and qfr are the original version and the audio description`() {
+        val tracks = listOf(audio(1, "qfr"), audio(2, "mul"), audio(3, "fr"))
+        assertThat(PlaybackChoices.audio(tracks, live = true).map { it.kind to it.track.group })
+            .containsExactly(AudioKind.FRENCH to 3, AudioKind.ORIGINAL to 2, AudioKind.DESCRIPTION to 1).inOrder()
+        assertThat(PlaybackChoices.kindOf(tracks[1], live = true)).isEqualTo(AudioKind.ORIGINAL)
+        // Replay is unchanged.
+        assertThat(PlaybackChoices.audio(tracks).map { it.kind })
+            .containsExactly(AudioKind.FRENCH, AudioKind.OTHER, AudioKind.OTHER).inOrder()
+        assertThat(PlaybackChoices.kindOf(tracks[0])).isEqualTo(AudioKind.OTHER)
+    }
+
+    @Test
     fun `in Direct the role tells the two French tracks of M6 apart`() {
         val tracks = arrayOf(liveText(3, "fr", hearingImpaired = true), liveText(4, "fr"))
         assertThat(kinds(live = true, *tracks))

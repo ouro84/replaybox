@@ -39,6 +39,7 @@ import com.replaybox.app.handoff.M6DeviceIdStore
 import com.replaybox.app.handoff.SharedPrefsHandoffDeviceStore
 import com.replaybox.app.handoff.SharedPrefsHandoffFlags
 import com.replaybox.core.account.CredentialStore
+import com.replaybox.core.account.ProviderAccount
 import com.replaybox.core.account.StoredCredentials
 import com.replaybox.core.handoff.HandoffExport
 import com.replaybox.core.handoff.HandoffGate
@@ -49,6 +50,7 @@ import kotlinx.coroutines.async
 import com.replaybox.core.google.DriveAppDataClient
 import com.replaybox.core.google.EncryptedGoogleTokenStore
 import com.replaybox.core.google.GoogleAccount
+import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.google.PlayServicesAccountPicker
 import com.replaybox.core.data.CatalogDao
 import com.replaybox.core.health.CiHealthSource
@@ -57,6 +59,7 @@ import com.replaybox.core.health.LocalHealthStore
 import com.replaybox.core.health.SharedPrefsLocalHealthStore
 import com.replaybox.core.data.CatalogStore
 import com.replaybox.core.data.LastLiveChannels
+import com.replaybox.core.data.LiveAccount
 import com.replaybox.core.data.LiveCatalog
 import com.replaybox.core.data.LiveOutages
 import com.replaybox.core.data.ProgressRecorder
@@ -121,13 +124,13 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         var pickerDecided = false
 
         /** TF1 sign-in session: token cache + encrypted credential store. */
-        val tf1Auth: Tf1Auth by lazy { Tf1Auth(tf1Credentials) }
+        val tf1Auth: Tf1Auth by lazy { Tf1Auth(tf1Credentials, appScope) }
 
         /**
          * M6+ sign-in session (Paramètres > M6+); the M6 Chaînes exist only while it has credentials.
          * It remembers that at its first read: in the new package, read it after [awaitHandoff].
          */
-        val m6Auth: M6Auth by lazy { M6Auth(m6Credentials, deviceId = ::m6DeviceId) }
+        val m6Auth: M6Auth by lazy { M6Auth(m6Credentials, appScope, deviceId = ::m6DeviceId) }
 
         /** One store per account, shared by its sign-in session and the local handoff. */
         private val tf1Credentials: CredentialStore by lazy { CredentialStore(instance, "tf1") }
@@ -480,6 +483,10 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
                 hiddenAtStart = liveOutages::stored,
             )
         }
+
+        /** [account] for Paramètres: [liveCatalog] gains and loses [channels] with it. */
+        fun liveAccount(account: ProviderAccount, channels: Set<LiveChannelId>): ProviderAccount =
+            LiveAccount(account, channels, { liveCatalog }, appScope)
 
         /** The last Chaîne each Profile watched in Direct: the live player calls `played(id)`, the screens read it. */
         val lastLiveChannels: LastLiveChannels by lazy {

@@ -1,13 +1,14 @@
 package com.replaybox.provider.tf1
 
+import android.os.SystemClock
 import com.replaybox.core.account.AccountException
 import com.replaybox.core.account.AccountFailure
-import com.replaybox.core.account.CredentialStore
+import com.replaybox.core.account.AccountSession
 import com.replaybox.core.account.Jwt
 import com.replaybox.core.account.ProviderAccount
+import com.replaybox.core.account.StoredCredentials
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
@@ -30,48 +31,31 @@ import java.util.concurrent.TimeUnit
  * device: they live in the encrypted store (Android Keystore-backed).
  */
 class Tf1Auth(
-    private val store: CredentialStore,
+    private val store: StoredCredentials,
+    /** Outlives the screens: a sign-in goes on when its caller zaps away. */
+    scope: CoroutineScope,
     private val client: OkHttpClient = defaultClient(),
-    private val now: () -> Long = System::currentTimeMillis,
+    elapsed: () -> Long = SystemClock::elapsedRealtime,
+    private val wallClock: () -> Long = System::currentTimeMillis,
 ) : ProviderAccount {
 
-    @Volatile private var cachedToken: String? = null
-    @Volatile private var expiresAt: Long = 0
-    private val mutex = Mutex()
+    private val session = AccountSession(store, scope, elapsed, ::authenticate)
 
     override fun hasCredentials(): Boolean = store.read() != null
 
     override fun storedEmail(): String? = store.read()?.first
 
-    override suspend fun signIn(email: String, password: String) {
-        store.save(email, password)
-        token(forceRefresh = true)
-    }
+    override suspend fun signIn(email: String, password: String) = session.signIn(email, password)
 
-    override fun signOut() {
-        store.clear()
-        cachedToken = null
-        expiresAt = 0
-    }
+    override fun signOut() = session.signOut()
 
     /**
-     * Returns a valid Bearer token or null when no account is configured.
-     * Re-signs in silently with the stored credentials when the token expired.
+     * Returns a valid Bearer token or null when no account is configured, signing in again with the
+     * stored credentials when needed. [refused]: the token TF1+ just turned down ([AccountSession.get]).
      */
-    suspend fun token(forceRefresh: Boolean = false): String? {
-        val credentials = store.read() ?: return null
-        mutex.withLock {
-            cachedToken?.let { token ->
-                if (!forceRefresh && now() + 60_000 < expiresAt) return token
-            }
-            val fresh = authenticate(credentials.first, credentials.second)
-            cachedToken = fresh.token
-            expiresAt = fresh.expiresAt
-            return fresh.token
-        }
-    }
+    suspend fun token(refused: String? = null): String? = session.get(refused)
 
-    private suspend fun authenticate(email: String, password: String): TokenAndExpiry = withContext(Dispatchers.IO) {
+    private suspend fun authenticate(email: String, password: String): AccountSession.Fresh<String> = withContext(Dispatchers.IO) {
         val bootstrap = postGet(
             "${Companion.BOOTSTRAP}?apiKey=$GIGYA_KEY&pageURL=${Tf1Http.encode(PAGE_URL)}&sdk=js_latest&sdkBuild=13987&format=json",
         )
@@ -116,10 +100,8 @@ class Tf1Auth(
         )
         val token = Tf1Json.str(exchange, "token")
             ?: throw Tf1AuthException("TF1 did not return a playback token")
-        TokenAndExpiry(token, jwtExpiry(token) ?: (now() + 15 * 60_000L))
+        AccountSession.Fresh(token, AccountSession.lifetimeOf(token, wallClock))
     }
-
-    data class TokenAndExpiry(val token: String, val expiresAt: Long)
 
     private fun postGet(url: String): JsonObject = client.newCall(
         Request.Builder().url(url).header("User-Agent", Tf1Http.BROWSER_UA).get().build(),

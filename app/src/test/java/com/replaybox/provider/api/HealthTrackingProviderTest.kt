@@ -1,6 +1,8 @@
 package com.replaybox.provider.api
 
 import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.account.AccountException
+import com.replaybox.core.account.AccountFailure
 import com.replaybox.core.data.FakeProvider
 import com.replaybox.core.data.blocking
 import com.replaybox.core.data.show
@@ -53,6 +55,20 @@ class HealthTrackingProviderTest {
             Outcome(ok = false, at = 7L, error = "IllegalStateException: TF1 sign-in rejected: invalid credentials"),
         )
         assertThat(Health.combine(HealthState.OK, Health.localState(local))).isEqualTo(HealthState.KO)
+    }
+
+    @Test
+    fun aSignInRefusedOnceCountsOnce() {
+        var now = 7L
+        val refused = AccountException(AccountFailure.REJECTED, "refused (400006)")
+        val tracked = HealthTrackingProvider(FakeProvider(channel = tf1, streamError = refused), "tf1", store) { now }
+
+        repeat(2) {
+            assertThrows(AccountException::class.java) { blocking { tracked.stream(EpisodeId("e")) } }
+            now++
+        }
+
+        assertThat(store.read("tf1").stream).isEqualTo(Outcome(false, 7L, "AccountException: refused (400006)"))
     }
 
     @Test

@@ -12,7 +12,6 @@ import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.api.Provider
 import com.replaybox.provider.api.ServerClock
 import com.replaybox.provider.francetv.FtvHttp
-import com.replaybox.provider.francetv.FtvLiveSource
 import com.replaybox.provider.francetv.FtvParsers
 import com.replaybox.provider.francetv.FtvProvider
 import com.replaybox.provider.m6.M6Channels
@@ -22,7 +21,6 @@ import com.replaybox.provider.m6.M6Provider
 import com.replaybox.provider.m6.m6CatalogueIndex
 import com.replaybox.provider.tf1.Tf1Channels
 import com.replaybox.provider.tf1.Tf1Http
-import com.replaybox.provider.tf1.Tf1LiveSource
 import com.replaybox.provider.tf1.Tf1Provider
 import com.replaybox.provider.tf1.tf1CatalogueIndex
 
@@ -54,7 +52,7 @@ object Providers {
             ProviderGroups.TF1,
             Tf1Provider(
                 http = tf1Http,
-                tokenProvider = { forceRefresh -> ReplayboxApplication.tf1Auth.token(forceRefresh) },
+                tokenProvider = { refused -> ReplayboxApplication.tf1Auth.token(refused) },
                 channel = channel,
                 index = tf1Index,
                 localSearch = { query -> tf1LocalSearch(channel.id, query) },
@@ -114,9 +112,14 @@ object Providers {
     val liveClock = ServerClock(elapsed = SystemClock::elapsedRealtime)
 
     /** The Direct, one source per broadcaster; ReplayboxApplication.liveCatalog merges them. */
-    val liveSources: List<LiveSource> = listOf(
-        FtvLiveSource(ProviderGroups.FRANCETV, ftvHttp, liveClock),
-        Tf1LiveSource(ProviderGroups.TF1, tf1Http, liveClock),
+    val liveSources: List<LiveSource> = liveSourcesOf(
+        ftvHttp,
+        tf1Http,
+        m6Http,
+        liveClock,
+        tf1Auth = { ReplayboxApplication.tf1Auth },
+        m6Auth = { ReplayboxApplication.m6Auth },
+        accountsReady = { ReplayboxApplication.awaitHandoff() },
     ).map { HealthTrackingLiveSource(it, ReplayboxApplication.localHealth, liveClock::now) }
 
     private val alwaysOn: List<Provider> = tf1Group + ftv

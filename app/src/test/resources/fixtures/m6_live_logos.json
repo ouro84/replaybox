@@ -1,0 +1,298 @@
+{
+  "M6": [
+    {
+      "id": 46138313,
+      "title": "Un jour, un doc",
+      "subtitle": "Etats-Unis : la folie des centres commerciaux XXL",
+      "diffusion_start_date": "2026-12-22 14:50:00",
+      "diffusion_end_date": "2026-12-22 15:50:00",
+      "type": "vi",
+      "display_image": {
+        "external_key": "4241312",
+        "role": "vignette"
+      },
+      "service_display": {
+        "code": "m6replay",
+        "title": "M6",
+        "images": [
+          {
+            "external_key": "3249918",
+            "role": "logo_png"
+          },
+          {
+            "external_key": "3249920",
+            "role": "logo"
+          },
+          {
+            "external_key": "3259203",
+            "role": "logo_bo"
+          },
+          {
+            "external_key": "4266086",
+            "role": "vignette"
+          },
+          {
+            "external_key": "4266111",
+            "role": "flat_rectangle"
+          }
+        ]
+      },
+      "program": {
+        "id": 22196,
+        "title": "Un jour, un doc",
+        "functionality_right": {
+          "start_over": 1
+        }
+      },
+      "live": {
+        "assets": [
+          {
+            "type": "delta_hlsfp_h264",
+            "video_quality": "sd",
+            "video_protection": "software",
+            "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-m6/cmaf_fp00/hls-short-hd720.m3u8"
+          },
+          {
+            "type": "delta_dashcenc_h264",
+            "video_quality": "sd",
+            "video_protection": "software",
+            "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-m6/cmaf_cenc00/dash-short-hd720.mpd"
+          },
+          {
+            "type": "delta_hlsfp_h264",
+            "video_quality": "hd",
+            "video_protection": "software",
+            "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-m6/cmaf_fp00/hls-short-hd.m3u8"
+          },
+          {
+            "type": "delta_dashcenc_h264",
+            "video_quality": "hd",
+            "video_protection": "software",
+            "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-m6/cmaf_cenc00/dash-short-hd.mpd"
+          }
+        ],
+        "channel": {
+          "code_url": "m6",
+          "live_type": "on"
+        }
+      }
+    }
+  ],
+  "W9": [
+    {
+      "id": 46133195,
+      "title": "NCIS",
+      "subtitle": "S16 E10 - Sans famille",
+      "diffusion_start_date": "2026-12-22 14:40:00",
+      "diffusion_end_date": "2026-12-22 15:40:00",
+      "type": "vi",
+      "display_image": {
+        "external_key": "4939551",
+        "role": "vignette"
+      },
+      "service_display": {
+        "code": "w9replay",
+        "title": "W9",
+        "images": [
+          {
+            "external_key": "1929251",
+            "role": "logo"
+          },
+          {
+            "external_key": "3259233",
+            "role": "logo_bo"
+          },
+          {
+            "external_key": "4266047",
+            "role": "vignette"
+          },
+          {
+            "external_key": "4266062",
+            "role": "flat_rectangle"
+          }
+        ]
+      },
+      "program": {
+        "id": 843,
+        "title": "NCIS",
+        "functionality_right": {
+          "start_over": 1
+        }
+      },
+      "live": {
+        "assets": [
+          {
+            "type": "delta_hlsfp_h264",
+            "video_quality": "sd",
+            "video_protection": "software",
+            "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-w9/cmaf_fp00/hls-short-hd720.m3u8"
+          },
+          {
+            "type": "delta_dashcenc_h264",
+            "video_quality": "sd",
+            "video_protection": "software",
+            "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-w9/cmaf_cenc00/dash-short-hd720.mpd"
+          },
+          {
+            "type": "delta_dashcenc_h264",
+            "video_quality": "hd",
+            "video_protection": "software",
+            "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-w9/cmaf_cenc00/dash-short-hd.mpd"
+          },
+          {
+            "type": "delta_hlsfp_h264",
+            "video_quality": "hd",
+            "video_protection": "software",
+            "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-w9/cmaf_fp00/hls-short-hd.m3u8"
+          }
+        ],
+        "channel": {
+          "code_url": "w9",
+          "live_type": "on"
+        }
+      }
+    }
+  ],
+  "6T": [
+    {
+      "id": 46133180,
+      "title": "La petite maison dans la prairie",
+      "subtitle": "S3 E15 - Théâtre",
+      "diffusion_start_date": "2026-12-22 15:30:00",
+      "diffusion_end_date": "2026-12-22 16:30:00",
+      "type": "vi",
+      "display_image": {
+        "external_key": "4365578",
+        "role": "vignette"
+      },
+      "service_display": {
+        "code": "6terreplay",
+        "title": "6ter",
+        "images": [
+          {
+            "external_key": "940916",
+            "role": "logo"
+          },
+          {
+            "external_key": "3259204",
+            "role": "logo_bo"
+          },
+          {
+            "external_key": "4266029",
+            "role": "vignette"
+          },
+          {
+            "external_key": "4266039",
+            "role": "flat_rectangle"
+          }
+        ]
+      },
+      "program": {
+        "id": 3808,
+        "title": "La petite maison dans la prairie",
+        "functionality_right": {
+          "start_over": 1
+        }
+      },
+      "live": {
+        "assets": [
+          {
+            "type": "delta_hlsfp_h264",
+            "video_quality": "sd",
+            "video_protection": "software",
+            "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-6ter/cmaf_fp00/hls-short-hd720.m3u8"
+          },
+          {
+            "type": "delta_dashcenc_h264",
+            "video_quality": "sd",
+            "video_protection": "software",
+            "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-6ter/cmaf_cenc00/dash-short-hd720.mpd"
+          },
+          {
+            "type": "delta_hlsfp_h264",
+            "video_quality": "hd",
+            "video_protection": "software",
+            "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-6ter/cmaf_fp00/hls-short-hd.m3u8"
+          },
+          {
+            "type": "delta_dashcenc_h264",
+            "video_quality": "hd",
+            "video_protection": "software",
+            "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-6ter/cmaf_cenc00/dash-short-hd.mpd"
+          }
+        ],
+        "channel": {
+          "code_url": "6ter",
+          "live_type": "on"
+        }
+      }
+    }
+  ],
+  "gulli": [
+    {
+      "id": 46127552,
+      "title": "Notre belle famille",
+      "subtitle": "Les risques du métier",
+      "diffusion_start_date": "2026-12-22 15:30:00",
+      "diffusion_end_date": "2026-12-22 16:00:00",
+      "type": "vi",
+      "display_image": {
+        "external_key": "5023140",
+        "role": "vignette"
+      },
+      "service_display": {
+        "code": "gulli",
+        "title": "Gulli",
+        "images": [
+          {
+            "external_key": "4056673",
+            "role": "flat_rectangle"
+          },
+          {
+            "external_key": "4266189",
+            "role": "vignette"
+          }
+        ]
+      },
+      "program": {
+        "id": 28430,
+        "title": "Notre belle famille",
+        "functionality_right": {
+          "start_over": 1
+        }
+      },
+      "live": {
+        "assets": [
+          {
+            "type": "delta_dashcenc_h264",
+            "video_quality": "hd",
+            "video_protection": "software",
+            "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-gulli/cmaf_cenc00/dash-short-hd.mpd"
+          },
+          {
+            "type": "delta_hlsfp_h264",
+            "video_quality": "sd",
+            "video_protection": "software",
+            "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-gulli/cmaf_fp00/hls-short-hd720.m3u8"
+          },
+          {
+            "type": "delta_dashcenc_h264",
+            "video_quality": "sd",
+            "video_protection": "software",
+            "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-gulli/cmaf_cenc00/dash-short-hd720.mpd"
+          },
+          {
+            "type": "delta_hlsfp_h264",
+            "video_quality": "hd",
+            "video_protection": "software",
+            "full_physical_path": "https://sr-m6web.live.6cloud.fr/out/v1/6play/6play-gulli/cmaf_fp00/hls-short-hd.m3u8"
+          }
+        ],
+        "channel": {
+          "code_url": "gulli",
+          "live_type": "on"
+        }
+      }
+    }
+  ]
+}

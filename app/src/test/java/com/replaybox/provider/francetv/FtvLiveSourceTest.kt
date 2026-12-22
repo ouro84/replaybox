@@ -10,6 +10,7 @@ import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
 import com.replaybox.core.model.StreamType
 import com.replaybox.provider.api.ServerClock
+import com.replaybox.provider.api.UnknownLiveChannelException
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.time.Instant
@@ -166,7 +167,7 @@ class FtvLiveSourceTest {
 
     @Test
     fun `a Chaine of another source is refused without a request`() {
-        assertThrows(IllegalArgumentException::class.java) { blocking { source.liveStream(LiveChannelId("lci")) } }
+        assertThrows(UnknownLiveChannelException::class.java) { blocking { source.liveStream(LiveChannelId("lci")) } }
         assertThat(http.requests).isEmpty()
     }
 }

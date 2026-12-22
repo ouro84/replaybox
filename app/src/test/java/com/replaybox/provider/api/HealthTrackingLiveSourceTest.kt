@@ -1,6 +1,8 @@
 package com.replaybox.provider.api
 
 import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.account.AccountException
+import com.replaybox.core.account.AccountFailure
 import com.replaybox.core.data.blocking
 import com.replaybox.core.health.InMemoryLocalHealthStore
 import com.replaybox.core.health.LiveHealth
@@ -66,6 +68,45 @@ class HealthTrackingLiveSourceTest {
         assertThat(store.readLive(arte))
             .isEqualTo(LiveHealth(Outcome(false, 50, "IOException: HTTP 503"), lastSuccessAt = 1))
         assertThat(store.read("francetv")).isEqualTo(LocalHealth(null, null))
+    }
+
+    @Test
+    fun `a refused account says nothing of the Chaine, a broken account service does`() {
+        blocking { tracked.liveStream(arte) }
+        now = 50
+        // REJECTED also covers the codes of an outage.
+        val outages = listOf(AccountFailure.SERVICE, AccountFailure.REJECTED)
+        for (refusal in (AccountFailure.values().toList() - outages).map { AccountException(it, "refused") } + UnknownLiveChannelException(arte)) {
+            error = refusal
+            assertThrows(refusal.javaClass) { blocking { tracked.liveStream(arte) } }
+        }
+        assertThat(store.readLive(arte)).isEqualTo(LiveHealth(Outcome(true, 1, null), lastSuccessAt = 1))
+
+        for (outage in outages) {
+            now++
+            error = AccountException(outage, "getJwt HTTP 500")
+            assertThrows(AccountException::class.java) { blocking { tracked.liveStream(arte) } }
+            assertThat(store.readLive(arte).latest).isEqualTo(Outcome(false, now, "AccountException: getJwt HTTP 500"))
+        }
+    }
+
+    @Test
+    fun `a sign-in refused once counts once, however often it is told again`() {
+        val france2 = LiveChannelId("france-2")
+        error = AccountException(AccountFailure.REJECTED, "refused (400006)")
+        now = 50
+        assertThrows(AccountException::class.java) { blocking { tracked.liveStream(arte) } }
+        now = 60
+        for (channel in listOf(arte, france2)) {
+            assertThrows(AccountException::class.java) { blocking { tracked.liveStream(channel) } }
+        }
+        assertThat(store.readLive(arte).latest?.at).isEqualTo(50)
+        assertThat(store.readLive(france2).latest).isNull()
+
+        // Another attempt.
+        error = AccountException(AccountFailure.REJECTED, "refused (400006)")
+        assertThrows(AccountException::class.java) { blocking { tracked.liveStream(arte) } }
+        assertThat(store.readLive(arte).latest?.at).isEqualTo(60)
     }
 
     @Test
