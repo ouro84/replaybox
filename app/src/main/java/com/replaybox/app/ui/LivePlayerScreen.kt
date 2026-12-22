@@ -78,13 +78,7 @@ fun LivePlayerScreen(
             channel = channelId,
             scope = scope,
             resolve = { id ->
-                val stream = try {
-                    catalog.stream(id)
-                } catch (_: IllegalArgumentException) {
-                    // A first launch knows no Chaîne yet.
-                    catalog.refresh()
-                    catalog.stream(id)
-                }
+                val stream = catalog.stream(id)
                 // As in replay: never start on the defaults of settings still loading.
                 withTimeoutOrNull(SETTINGS_WAIT_MS) { ReplayboxApplication.playbackPreferences.awaitLoaded() }
                 stream

@@ -51,5 +51,9 @@ class LiveErrorsTest {
     fun `other failures say nothing of an account`() {
         assertThat(text("france-2", IOException("HTTP 503"))).isEqualTo("Cette Chaîne ne répond pas pour l'instant.")
         assertThat(text("m6", null)).isEqualTo("La lecture s'est interrompue.")
+        // France TV has no account to blame.
+        for (channel in listOf("france-2", "arte")) {
+            assertThat(text(channel, refused("PERMISSION_DENIED"), signedIn = false)).isEqualTo("Cette Chaîne ne répond pas pour l'instant.")
+        }
     }
 }

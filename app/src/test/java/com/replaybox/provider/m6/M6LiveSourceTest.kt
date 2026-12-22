@@ -10,6 +10,7 @@ import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
 import com.replaybox.core.model.StreamType
+import com.replaybox.provider.api.UnknownLiveChannelException
 import com.replaybox.provider.tf1.StreamResolutionException
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -105,6 +106,21 @@ class M6LiveSourceTest {
     }
 
     @Test
+    fun `Chaines without a single Flux are a changed API, not an empty Direct`() {
+        val renamed = fixture("m6_live_logos.json").replace("delta_dashcenc_h264", "delta_v2")
+
+        assertThrows(M6HttpException::class.java) { channels(renamed) }
+    }
+
+    @Test
+    fun `an answer that comes after the sign-out lists nothing`() {
+        http.onRequest = { signedIn = false }
+
+        assertThat(channels()).isEmpty()
+        assertThat(blocking { source.offers(LiveChannelId("m6")) }).isFalse()
+    }
+
+    @Test
     fun `without an account nothing is listed, played nor asked`() {
         signedIn = false
 
@@ -155,7 +171,7 @@ class M6LiveSourceTest {
 
     @Test
     fun `a Chaine of someone else is refused without a request`() {
-        assertThrows(IllegalArgumentException::class.java) { blocking { source.liveStream(LiveChannelId("tf1")) } }
+        assertThrows(UnknownLiveChannelException::class.java) { blocking { source.liveStream(LiveChannelId("tf1")) } }
         assertThat(http.requests).isEmpty()
     }
 }

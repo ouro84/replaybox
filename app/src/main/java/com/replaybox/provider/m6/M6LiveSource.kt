@@ -8,6 +8,7 @@ import com.replaybox.core.model.LiveProgramme
 import com.replaybox.core.model.Stream
 import com.replaybox.core.model.StreamType
 import com.replaybox.provider.api.LiveSource
+import com.replaybox.provider.api.UnknownLiveChannelException
 import com.replaybox.provider.tf1.StreamResolutionException
 import com.replaybox.provider.tf1.Tf1Parsers
 import kotlinx.serialization.json.Json
@@ -33,12 +34,16 @@ class M6LiveSource(
 
     override suspend fun liveChannels(): List<LiveChannel> {
         if (!signedIn()) return emptyList()
-        return M6Live.channels(http.get(M6Http.livePath(M6Live.CHANNELS.map { it.code })).body)
+        val listed = M6Live.channels(http.get(M6Http.livePath(M6Live.CHANNELS.map { it.code })).body)
+        // Signed out while M6+ was answering.
+        return if (signedIn()) listed else emptyList()
     }
+
+    override suspend fun offers(channel: LiveChannelId): Boolean = signedIn()
 
     override suspend fun liveStream(channel: LiveChannelId): Stream {
         val known = M6Live.CHANNELS.firstOrNull { it.id == channel }
-            ?: throw IllegalArgumentException("Not an M6+ live Chaîne: ${channel.value}")
+            ?: throw UnknownLiveChannelException(channel)
         if (!signedIn()) throw AccountException(AccountFailure.NOT_SIGNED_IN, "M6+ account not signed in")
         val manifest = M6Live.manifest(http.get(M6Http.livePath(listOf(known.code))).body, known)
         return Stream(
@@ -74,7 +79,10 @@ object M6Live {
         val root = json.parseToJsonElement(body)
         val items = CHANNELS.mapNotNull { channel -> item(root, channel)?.let { channel to it } }
         if (items.isEmpty()) throw M6HttpException(200, "live response has no known Chaîne")
-        return items.filter { (_, item) -> manifestUrl(item) != null }.map { (channel, item) ->
+        val playable = items.filter { (_, item) -> manifestUrl(item) != null }
+        // Every Flux gone at once is a change of the API, not four Chaînes that stopped.
+        if (playable.isEmpty()) throw M6HttpException(200, "live response has no $DASH_ASSET asset")
+        return playable.map { (channel, item) ->
             LiveChannel(channel.id, channel.name, channel.number, logo(item), programme(item))
         }
     }

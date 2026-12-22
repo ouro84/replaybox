@@ -32,6 +32,15 @@ open class AccountException(
     val code: String? = null,
 ) : Exception(message) {
 
-    /** The account itself is refused, or missing: the broadcaster's service works. */
-    val accountRefused: Boolean get() = failure != AccountFailure.SERVICE
+    /**
+     * The account itself is refused, or missing: asking again changes nothing and the broadcaster's
+     * service works. [AccountFailure.REJECTED] is not one: it also covers unknown error codes.
+     */
+    val accountRefused: Boolean
+        get() = when (failure) {
+            AccountFailure.INVALID_CREDENTIALS, AccountFailure.ACCOUNT_LOCKED,
+            AccountFailure.NOT_SIGNED_IN, AccountFailure.NOT_ALLOWED,
+            -> true
+            AccountFailure.REJECTED, AccountFailure.SERVICE -> false
+        }
 }

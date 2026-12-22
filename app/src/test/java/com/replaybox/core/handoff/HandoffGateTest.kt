@@ -71,7 +71,7 @@ class HandoffGateTest {
         val m6Store = FakeCredentials()
         val run = CompletableDeferred<HandoffOutcome>()
         val gate = HandoffGate(run, abandon = { false }, timeoutMs = 15_000)
-        val m6 = M6Auth(m6Store, deviceId = { "device" }, log = {})
+        val m6 = M6Auth(m6Store, this, deviceId = { "device" }, log = {})
 
         val providers = async {
             gate.await()
@@ -87,7 +87,7 @@ class HandoffGateTest {
     @Test
     fun `an M6+ account read before the gate would keep its first answer, hence the gate`() = runTest {
         val m6Store = FakeCredentials()
-        val m6 = M6Auth(m6Store, deviceId = { "device" }, log = {})
+        val m6 = M6Auth(m6Store, this, deviceId = { "device" }, log = {})
 
         assertThat(m6.hasCredentials()).isFalse()
         m6Store.saveNow("b@example.com", "pw-m6")

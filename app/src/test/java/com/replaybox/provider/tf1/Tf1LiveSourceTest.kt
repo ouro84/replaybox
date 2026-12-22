@@ -11,6 +11,7 @@ import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
 import com.replaybox.core.model.StreamType
 import com.replaybox.provider.api.ServerClock
+import com.replaybox.provider.api.UnknownLiveChannelException
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.time.Instant
@@ -135,17 +136,28 @@ class Tf1LiveSourceTest {
 
     @Test
     fun `a Chaine out of the current list is refused without a request`() {
-        assertThrows(IllegalArgumentException::class.java) { blocking { source().liveStream(LiveChannelId("tf1")) } }
+        assertThrows(UnknownLiveChannelException::class.java) { blocking { source().liveStream(LiveChannelId("m6")) } }
         assertThat(http.requests).isEmpty()
+    }
+
+    @Test
+    fun `without an account its Chaines say so, and are not offered`() {
+        assertThat(refused(source()).failure).isEqualTo(AccountFailure.NOT_SIGNED_IN)
+        assertThat(http.requests).isEmpty()
+        blocking {
+            assertThat(source().offers(LiveChannelId("tf1"))).isFalse()
+            assertThat(source().offers(LiveChannelId("lci"))).isTrue()
+            assertThat(signedIn().offers(LiveChannelId("tf1"))).isTrue()
+        }
     }
 
     // ---- With an account ----
 
-    /** What the account was asked, in order: true for a forced sign-in. */
-    private val asked = mutableListOf<Boolean>()
+    /** What the account was asked, in order: the token refused, null for the kept one. */
+    private val asked = mutableListOf<String?>()
 
-    private fun signedIn(token: (Boolean) -> String? = { fresh -> if (fresh) "fresh-token" else "kept-token" }) =
-        Tf1LiveSource("tf1", Tf1Http(http.client), ServerClock({ now }, { now }), { fresh -> asked += fresh; token(fresh) }) {
+    private fun signedIn(token: (String?) -> String? = { refused -> if (refused != null) "fresh-token" else "kept-token" }) =
+        Tf1LiveSource("tf1", Tf1Http(http.client), ServerClock({ now }, { now }), { refused -> asked += refused; token(refused) }) {
             Tf1Live.channels(signedIn = true)
         }
 
@@ -182,7 +194,7 @@ class Tf1LiveSourceTest {
         assertThat(stream.licenseUrl).isNull()
         assertThat(http.requests.single().url.encodedPath).isEqualTo("/mediainfocombo/L_TF1")
         assertThat(http.requests.single().authorization).isEqualTo("Bearer kept-token")
-        assertThat(asked).containsExactly(false)
+        assertThat(asked).containsExactly(null as String?)
     }
 
     @Test
@@ -206,7 +218,7 @@ class Tf1LiveSourceTest {
             signedIn().liveStream(LiveChannelId("tf1"))
 
             assertThat(http.requests.map { it.authorization }).containsExactly("Bearer kept-token", "Bearer fresh-token").inOrder()
-            assertThat(asked).containsExactly(false, true).inOrder()
+            assertThat(asked).containsExactly(null, "kept-token").inOrder()
         }
     }
 
@@ -221,6 +233,22 @@ class Tf1LiveSourceTest {
         val error = refused(signedIn())
         assertThat(error.failure).isEqualTo(AccountFailure.REJECTED)
         assertThat(error.code).isEqualTo("401")
+    }
+
+    @Test
+    fun `a token too young to renew is not asked twice`() {
+        http.enqueue(200, "tf1_mediainfo_live_permission_denied.json")
+
+        assertThat(refused(signedIn { "young-token" }).failure).isEqualTo(AccountFailure.NOT_ALLOWED)
+
+        assertThat(http.requests).hasSize(1)
+    }
+
+    @Test
+    fun `signed out between the two tokens, the account is missing`() {
+        http.enqueue(401)
+
+        assertThat(refused(signedIn { refused -> "kept-token".takeIf { refused == null } }).failure).isEqualTo(AccountFailure.NOT_SIGNED_IN)
     }
 
     @Test
@@ -246,16 +274,41 @@ class Tf1LiveSourceTest {
         }
 
         assertThat(blocked.geoBlocked).isTrue()
-        assertThat(asked).containsExactly(false, false)
+        assertThat(asked).containsExactly(null, null)
         assertThat(http.requests).hasSize(2)
     }
 
     @Test
-    fun `no error carries the token`() {
-        http.enqueue(401)
-        http.enqueue(401)
-        val error = refused(signedIn())
+    fun `an undeliverable content is no matter of token`() {
+        for (code in listOf(403, 500)) {
+            http.enqueueBody(200, delivery("DELIVERY_ERROR", code))
+            assertThrows(StreamResolutionException::class.java) { blocking { signedIn().liveStream(LiveChannelId("tf1")) } }
+        }
+        assertThat(asked).containsExactly(null, null)
+        assertThat(http.requests).hasSize(2)
+    }
 
-        assertThat(generateSequence<Throwable>(error) { it.cause }.joinToString { it.toString() }).doesNotContain("token")
+    private fun delivery(error: String, code: Int) =
+        """{"media":{"error_code":"$error","error_desc":"desc"},"delivery":{"code":$code}}"""
+
+    @Test
+    fun `no error carries the token`() {
+        val refusals = listOf<() -> Unit>(
+            { http.enqueue(401) },
+            { http.enqueue(403) },
+            { http.enqueue(503) },
+            { http.enqueue(200, "tf1_mediainfo_live_permission_denied.json") },
+            { http.enqueueBody(200, delivery("DELIVERY_ERROR", 500)) },
+            { http.enqueueBody(200, delivery("GEOBLOCKED", 403)) },
+            { http.enqueueBody(200, "not json") },
+            { http.enqueueOffline() },
+        )
+        for (refusal in refusals) {
+            // Two: some are asked again with a new token.
+            repeat(2) { refusal() }
+            val error = assertThrows(Exception::class.java) { blocking { signedIn().liveStream(LiveChannelId("tf1")) } }
+            assertThat(generateSequence<Throwable>(error) { it.cause }.joinToString { it.toString() }).doesNotContain("-token")
+            while (http.pending > 0) runCatching { blocking { signedIn().liveStream(LiveChannelId("tf1")) } }
+        }
     }
 }

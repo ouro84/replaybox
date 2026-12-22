@@ -30,12 +30,16 @@ class HealthTrackingLiveSource(
         val stream = try {
             inner.liveStream(channel)
         } catch (error: Exception) {
-            if ((error as? AccountException)?.accountRefused != true) record(channel, HealthTrackingProvider.describe(error))
+            if (tells(error)) record(channel, HealthTrackingProvider.describe(error))
             throw if (error is CancellationException) IOException(error.message, error) else error
         }
         record(channel, error = null)
         return stream
     }
+
+    /** Whether [error] says something of the Chaîne. */
+    private fun tells(error: Exception): Boolean =
+        error !is UnknownLiveChannelException && (error as? AccountException)?.accountRefused != true
 
     private suspend fun record(channel: LiveChannelId, error: String?) {
         coroutineContext.ensureActive()

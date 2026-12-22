@@ -3,6 +3,7 @@ package com.replaybox.app.ui
 import com.replaybox.app.ReplayboxApplication
 import com.replaybox.core.account.ProviderAccount
 import com.replaybox.core.data.CatalogStore
+import com.replaybox.core.model.LiveChannelId
 import com.replaybox.provider.m6.M6Channels
 import com.replaybox.provider.m6.M6Live
 import com.replaybox.provider.tf1.Tf1Channels
@@ -28,12 +29,21 @@ object ProviderGroups {
     const val M6 = "m6"
 
     val all: List<ProviderGroup> by lazy {
-        listOf(
-            ProviderGroup(TF1, "TF1+", Tf1Channels.GROUP.map { it.id }, ReplayboxApplication.liveAccount(ReplayboxApplication.tf1Auth, Tf1Live.ACCOUNT_IDS)),
-            ProviderGroup(FRANCETV, "France TV", CatalogStore.FTV_CHANNEL_IDS, account = null),
-            ProviderGroup(M6, "M6+", M6Channels.GROUP.map { it.id }, ReplayboxApplication.liveAccount(ReplayboxApplication.m6Auth, M6Live.ACCOUNT_IDS)),
-        )
+        of(ReplayboxApplication.tf1Auth, ReplayboxApplication.m6Auth) { account, channels ->
+            ReplayboxApplication.liveAccount(account, channels)
+        }
     }
+
+    /** [live] ties an account to the Chaînes in Direct that come and go with it. */
+    internal fun of(
+        tf1: ProviderAccount,
+        m6: ProviderAccount,
+        live: (ProviderAccount, Set<LiveChannelId>) -> ProviderAccount,
+    ): List<ProviderGroup> = listOf(
+        ProviderGroup(TF1, "TF1+", Tf1Channels.GROUP.map { it.id }, live(tf1, Tf1Live.ACCOUNT_IDS)),
+        ProviderGroup(FRANCETV, "France TV", CatalogStore.FTV_CHANNEL_IDS, account = null),
+        ProviderGroup(M6, "M6+", M6Channels.GROUP.map { it.id }, live(m6, M6Live.ACCOUNT_IDS)),
+    )
 
     fun byId(id: String): ProviderGroup? = all.firstOrNull { it.id == id }
 }

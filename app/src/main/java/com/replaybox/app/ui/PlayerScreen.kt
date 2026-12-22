@@ -131,9 +131,9 @@ fun PlayerScreen(
                 failures += 1
                 if (failures >= 2) {
                     val account = error is StreamResolutionException && error.accountOrDrmRequired
-                    // Account steps (M6+ upfront token) explain themselves in French.
+                    // Account steps (sign-in, M6+ upfront token) explain themselves in French.
                     val message = if (error is AccountException) {
-                        accountErrorText(context, ProviderGroups.byId(ProviderGroups.M6)?.name ?: "M6+", error)
+                        accountErrorText(context, if (isM6) "M6+" else "TF1+", error)
                     } else {
                         error.message ?: "error"
                     }

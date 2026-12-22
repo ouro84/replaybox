@@ -8,6 +8,7 @@ import com.replaybox.core.model.LiveProgramme
 import com.replaybox.core.model.Stream
 import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.api.ServerClock
+import com.replaybox.provider.api.UnknownLiveChannelException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.time.OffsetDateTime
@@ -36,48 +37,52 @@ class Tf1LiveSource(
     override val groupId: String,
     private val http: Tf1Http,
     private val clock: ServerClock,
-    private val token: suspend (forceRefresh: Boolean) -> String? = { null },
+    private val token: suspend (refused: String?) -> String? = { null },
     private val channels: suspend () -> List<Tf1LiveChannel> = { Tf1Live.channels(signedIn = false) },
 ) : LiveSource {
 
     override suspend fun liveChannels(): List<LiveChannel> =
         Tf1Live.channels(http.lives(clock::answered), channels(), clock.now())
 
+    override suspend fun offers(channel: LiveChannelId): Boolean = channels().any { it.id == channel }
+
     override suspend fun liveStream(channel: LiveChannelId): Stream {
         val known = channels().firstOrNull { it.id == channel }
-            ?: throw IllegalArgumentException("Not a TF1+ live Chaîne: ${channel.value}")
+            ?: throw if (channel in Tf1Live.ACCOUNT_IDS) notSignedIn() else UnknownLiveChannelException(channel)
         val delivery = if (known.needsAccount) signedInDelivery(known.streamId) else Tf1Parsers.delivery(http.mediainfo(known.streamId))
         return Tf1Parsers.streamFrom(delivery)
     }
 
     /** With the kept token, then once with a new one when TF1+ refuses it. */
     private suspend fun signedInDelivery(streamId: String): Tf1Parsers.Delivery {
-        val first = ask(streamId, forceRefresh = false)
-        return if (first.refused) ask(streamId, forceRefresh = true).delivery() else first.delivery()
+        val kept = token(null) ?: throw notSignedIn()
+        val first = ask(streamId, kept)
+        if (!first.refused) return first.delivery()
+        val renewed = token(kept) ?: throw notSignedIn()
+        // Too young to renew: the same token would get the same answer.
+        return if (renewed == kept) first.delivery() else ask(streamId, renewed).delivery()
     }
 
-    private suspend fun ask(streamId: String, forceRefresh: Boolean): Answer {
-        val bearer = token(forceRefresh)
-            ?: throw AccountException(AccountFailure.NOT_SIGNED_IN, "TF1+ account not signed in")
-        return try {
-            Answer(Tf1Parsers.delivery(http.mediainfo(streamId, bearer)), httpCode = null)
-        } catch (error: Tf1HttpException) {
-            if (error.code != 401 && error.code != 403) throw error
-            Answer(null, error.code)
-        }
+    private fun notSignedIn() = AccountException(AccountFailure.NOT_SIGNED_IN, "TF1+ account not signed in")
+
+    private suspend fun ask(streamId: String, bearer: String): Answer = try {
+        Answer(Tf1Parsers.delivery(http.mediainfo(streamId, bearer)), httpCode = null)
+    } catch (error: Tf1HttpException) {
+        if (error.code != 401 && error.code != 403) throw error
+        Answer(null, error.code)
     }
 
     /** What mediainfo said to a token: a delivery, or the HTTP status that refused it. */
     private class Answer(private val delivery: Tf1Parsers.Delivery?, private val httpCode: Int?) {
-        val refused: Boolean get() = delivery == null || (delivery as? Tf1Parsers.Delivery.Failure)?.accountOrDrm == true
+        /** The permission is what TF1+ refuses, not the content: `DELIVERY_ERROR` is no matter of token. */
+        private val denied = (delivery as? Tf1Parsers.Delivery.Failure)?.errorCode == "PERMISSION_DENIED"
+        val refused: Boolean get() = delivery == null || denied
 
         fun delivery(): Tf1Parsers.Delivery {
             if (delivery == null) {
                 throw AccountException(AccountFailure.REJECTED, "TF1+ refused the account (HTTP $httpCode)", httpCode.toString())
             }
-            if (delivery is Tf1Parsers.Delivery.Failure && delivery.errorCode == "PERMISSION_DENIED") {
-                throw AccountException(AccountFailure.NOT_ALLOWED, "TF1+ gives this account no access", delivery.errorCode)
-            }
+            if (denied) throw AccountException(AccountFailure.NOT_ALLOWED, "TF1+ gives this account no access", "PERMISSION_DENIED")
             return delivery
         }
     }

@@ -45,11 +45,21 @@ class LiveAccountTest {
         override val groupId = "tf1"
         override suspend fun liveChannels(): List<LiveChannel> {
             listings++
-            // Read before the network, as Tf1LiveSource may: a sign-out can come meanwhile.
-            val signedIn = account.signedIn
             gate?.await()
             if (offline) throw IOException("offline")
-            return listOfNotNull(channel("tf1", 1).takeIf { signedIn }, channel("lci", 15))
+            // Read after the answer, as Tf1LiveSource and M6LiveSource do.
+            return listOfNotNull(channel("tf1", 1).takeIf { account.signedIn }, channel("lci", 15))
+        }
+        override suspend fun offers(channel: LiveChannelId) = channel.value == "lci" || account.signedIn
+        override suspend fun liveStream(channel: LiveChannelId) = Stream("https://cdn.example", StreamType.DASH)
+    }
+
+    /** France TV: no account, and slower than the others when [slow] is set. */
+    private inner class Slow : LiveSource {
+        override val groupId = "francetv"
+        override suspend fun liveChannels(): List<LiveChannel> {
+            slow?.await()
+            return listOf(channel("france-2", 2))
         }
         override suspend fun liveStream(channel: LiveChannelId) = Stream("https://cdn.example", StreamType.DASH)
     }
@@ -64,16 +74,18 @@ class LiveAccountTest {
     private val account = FakeAccount(signedIn = false)
     private val store = FakeStore()
     private var gate: CompletableDeferred<Unit>? = null
+    private var slow: CompletableDeferred<Unit>? = null
     private var offline = false
     private var listings = 0
 
     private fun channel(id: String, number: Int) = LiveChannel(LiveChannelId(id), id, number, logoUrl = null, now = null)
 
-    private fun live(body: suspend TestScope.(LiveCatalog, LiveAccount) -> Unit) = runTest {
+    private fun live(withFranceTv: Boolean = false, body: suspend TestScope.(LiveCatalog, LiveAccount) -> Unit) = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val background = CoroutineScope(dispatcher + Job())
         try {
-            val catalog = LiveCatalog(listOf(Source()), store, background, { currentTime }, { currentTime }, dispatcher)
+            val sources = if (withFranceTv) listOf(Slow(), Source()) else listOf(Source())
+            val catalog = LiveCatalog(sources, store, background, { currentTime }, { currentTime }, dispatcher)
             catalog.refresh()
             body(catalog, LiveAccount(account, setOf(LiveChannelId("tf1")), { catalog }, background))
         } finally {
@@ -137,6 +149,49 @@ class LiveAccountTest {
             runCurrent()
             refresh.join()
             assertThat(catalog.ids()).containsExactly("lci")
+        }
+    }
+
+    @Test
+    fun `a slower source does not bring them back, nor does the next launch`() {
+        account.signedIn = true
+        live(withFranceTv = true) { catalog, live ->
+            assertThat(catalog.ids()).containsExactly("tf1", "france-2", "lci").inOrder()
+            gate = CompletableDeferred()
+            slow = CompletableDeferred()
+            val refresh = launch { catalog.refresh(force = true) }
+            runCurrent()
+
+            live.signOut()
+            runCurrent()
+            // TF1+ answers late, France TV not yet: the refresh is still under way.
+            gate!!.complete(Unit)
+            runCurrent()
+            assertThat(refresh.isCompleted).isFalse()
+            assertThat(catalog.ids()).containsExactly("france-2", "lci").inOrder()
+
+            slow!!.complete(Unit)
+            runCurrent()
+            refresh.join()
+            assertThat(catalog.ids()).containsExactly("france-2", "lci").inOrder()
+        }
+        // The next launch, before any answer.
+        runTest {
+            val background = CoroutineScope(StandardTestDispatcher(testScheduler) + Job())
+            val next = LiveCatalog(listOf(Slow(), Source()), store, background, { currentTime }, { currentTime }, StandardTestDispatcher(testScheduler))
+            runCurrent()
+            assertThat(next.ids()).containsExactly("france-2", "lci").inOrder()
+            background.cancel()
+        }
+    }
+
+    @Test
+    fun `a sign-out the process did not finish holds at the next launch`() {
+        store.saved = mapOf("tf1" to listOf(channel("tf1", 1), channel("lci", 15)))
+        offline = true
+        live { catalog, _ ->
+            assertThat(catalog.ids()).containsExactly("lci")
+            assertThat(store.saved.getValue("tf1").map { it.id.value }).containsExactly("lci")
         }
     }
 

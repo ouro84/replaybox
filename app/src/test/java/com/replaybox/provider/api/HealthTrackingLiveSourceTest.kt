@@ -74,15 +74,20 @@ class HealthTrackingLiveSourceTest {
     fun `a refused account says nothing of the Chaine, a broken account service does`() {
         blocking { tracked.liveStream(arte) }
         now = 50
-        for (failure in AccountFailure.values().toList() - AccountFailure.SERVICE) {
-            error = AccountException(failure, "refused")
-            assertThrows(AccountException::class.java) { blocking { tracked.liveStream(arte) } }
+        // REJECTED also covers the codes of an outage.
+        val outages = listOf(AccountFailure.SERVICE, AccountFailure.REJECTED)
+        for (refusal in (AccountFailure.values().toList() - outages).map { AccountException(it, "refused") } + UnknownLiveChannelException(arte)) {
+            error = refusal
+            assertThrows(refusal.javaClass) { blocking { tracked.liveStream(arte) } }
         }
         assertThat(store.readLive(arte)).isEqualTo(LiveHealth(Outcome(true, 1, null), lastSuccessAt = 1))
 
-        error = AccountException(AccountFailure.SERVICE, "getJwt HTTP 500")
-        assertThrows(AccountException::class.java) { blocking { tracked.liveStream(arte) } }
-        assertThat(store.readLive(arte).latest).isEqualTo(Outcome(false, 50, "AccountException: getJwt HTTP 500"))
+        for (outage in outages) {
+            now++
+            error = AccountException(outage, "getJwt HTTP 500")
+            assertThrows(AccountException::class.java) { blocking { tracked.liveStream(arte) } }
+            assertThat(store.readLive(arte).latest).isEqualTo(Outcome(false, now, "AccountException: getJwt HTTP 500"))
+        }
     }
 
     @Test

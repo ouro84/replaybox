@@ -2,7 +2,6 @@ package com.replaybox.app.ui
 
 import android.os.SystemClock
 import com.replaybox.app.ReplayboxApplication
-import com.replaybox.core.account.ProviderAccount
 import com.replaybox.core.data.CatalogStore
 import com.replaybox.core.model.Channel
 import com.replaybox.core.model.Show
@@ -13,19 +12,15 @@ import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.api.Provider
 import com.replaybox.provider.api.ServerClock
 import com.replaybox.provider.francetv.FtvHttp
-import com.replaybox.provider.francetv.FtvLiveSource
 import com.replaybox.provider.francetv.FtvParsers
 import com.replaybox.provider.francetv.FtvProvider
 import com.replaybox.provider.m6.M6Channels
 import com.replaybox.provider.m6.M6Http
-import com.replaybox.provider.m6.M6LiveSource
 import com.replaybox.provider.m6.M6Parsers
 import com.replaybox.provider.m6.M6Provider
 import com.replaybox.provider.m6.m6CatalogueIndex
 import com.replaybox.provider.tf1.Tf1Channels
 import com.replaybox.provider.tf1.Tf1Http
-import com.replaybox.provider.tf1.Tf1Live
-import com.replaybox.provider.tf1.Tf1LiveSource
 import com.replaybox.provider.tf1.Tf1Provider
 import com.replaybox.provider.tf1.tf1CatalogueIndex
 
@@ -57,7 +52,7 @@ object Providers {
             ProviderGroups.TF1,
             Tf1Provider(
                 http = tf1Http,
-                tokenProvider = { forceRefresh -> ReplayboxApplication.tf1Auth.token(forceRefresh) },
+                tokenProvider = { refused -> ReplayboxApplication.tf1Auth.token(refused) },
                 channel = channel,
                 index = tf1Index,
                 localSearch = { query -> tf1LocalSearch(channel.id, query) },
@@ -117,28 +112,15 @@ object Providers {
     val liveClock = ServerClock(elapsed = SystemClock::elapsedRealtime)
 
     /** The Direct, one source per broadcaster; ReplayboxApplication.liveCatalog merges them. */
-    val liveSources: List<LiveSource> = listOf(
-        FtvLiveSource(ProviderGroups.FRANCETV, ftvHttp, liveClock),
-        Tf1LiveSource(
-            ProviderGroups.TF1,
-            tf1Http,
-            liveClock,
-            token = { forceRefresh -> ReplayboxApplication.tf1Auth.token(forceRefresh) },
-            channels = { Tf1Live.channels(signedIn = signedIn { ReplayboxApplication.tf1Auth }) },
-        ),
-        M6LiveSource(
-            ProviderGroups.M6,
-            m6Http,
-            signedIn = { signedIn { ReplayboxApplication.m6Auth } },
-            upfrontToken = { contentId -> ReplayboxApplication.m6Auth.liveUpfrontToken(contentId) },
-        ),
+    val liveSources: List<LiveSource> = liveSourcesOf(
+        ftvHttp,
+        tf1Http,
+        m6Http,
+        liveClock,
+        tf1Auth = { ReplayboxApplication.tf1Auth },
+        m6Auth = { ReplayboxApplication.m6Auth },
+        accountsReady = { ReplayboxApplication.awaitHandoff() },
     ).map { HealthTrackingLiveSource(it, ReplayboxApplication.localHealth) }
-
-    /** After the local handoff import, which may bring the account (see [all]). */
-    private suspend fun signedIn(account: () -> ProviderAccount): Boolean {
-        ReplayboxApplication.awaitHandoff()
-        return account().hasCredentials()
-    }
 
     private val alwaysOn: List<Provider> = tf1Group + ftv
 

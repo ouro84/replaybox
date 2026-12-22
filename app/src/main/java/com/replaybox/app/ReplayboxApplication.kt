@@ -120,13 +120,13 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         var pickerDecided = false
 
         /** TF1 sign-in session: token cache + encrypted credential store. */
-        val tf1Auth: Tf1Auth by lazy { Tf1Auth(tf1Credentials) }
+        val tf1Auth: Tf1Auth by lazy { Tf1Auth(tf1Credentials, appScope) }
 
         /**
          * M6+ sign-in session (Paramètres > M6+); the M6 Chaînes exist only while it has credentials.
          * It remembers that at its first read: in the new package, read it after [awaitHandoff].
          */
-        val m6Auth: M6Auth by lazy { M6Auth(m6Credentials, deviceId = ::m6DeviceId) }
+        val m6Auth: M6Auth by lazy { M6Auth(m6Credentials, appScope, deviceId = ::m6DeviceId) }
 
         /** One store per account, shared by its sign-in session and the local handoff. */
         private val tf1Credentials: CredentialStore by lazy { CredentialStore(instance, "tf1") }

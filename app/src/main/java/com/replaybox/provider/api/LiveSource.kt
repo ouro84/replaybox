@@ -4,6 +4,9 @@ import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.Stream
 
+/** No [LiveSource] asked has ever had [channel]: nothing was asked to the network. */
+class UnknownLiveChannelException(channel: LiveChannelId) : IllegalArgumentException("Unknown live Chaîne: ${channel.value}")
+
 /**
  * The Direct of one broadcaster, beside its [Provider] (glossary). A Chaîne may come from another
  * broadcaster's Direct: Arte and LCP-Public Sénat are France TV's.
@@ -15,6 +18,16 @@ interface LiveSource {
     /** Playable Chaînes only, with their current programme. */
     suspend fun liveChannels(): List<LiveChannel>
 
-    /** Resolves a new Flux on each call: the URL is signed and short-lived, never kept. */
+    /**
+     * Whether [channel] may be listed before this source answers: a Chaîne stored by an earlier
+     * process may need an account that is gone since. No network.
+     */
+    suspend fun offers(channel: LiveChannelId): Boolean = true
+
+    /**
+     * Resolves a new Flux on each call: the URL is signed and short-lived, never kept. Throws
+     * [UnknownLiveChannelException] for someone else's Chaîne, and an AccountException for one of its
+     * own whose account is missing.
+     */
     suspend fun liveStream(channel: LiveChannelId): Stream
 }
