@@ -1,0 +1,600 @@
+package com.replaybox.app.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.structuralEqualityPolicy
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.media3.ui.PlayerView
+import com.replaybox.R
+import com.replaybox.app.ReplayboxApplication
+import com.replaybox.core.model.LiveChannel
+import com.replaybox.core.model.LiveChannelId
+import com.replaybox.core.model.LiveProgramme
+import com.replaybox.provider.tf1.StreamResolutionException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+
+/**
+ * The Direct (SPEC « Lecteur du Direct », DESIGN.md « Direct player »): [channelId] at live, then
+ * whatever Chaîne the viewer zaps to. The rules are in LivePlayerModel.kt, Media3 in
+ * [LivePlayback]. Writes nothing but the choices made in Options: no Progression, no « vu », no
+ * « À suivre », nothing for the Synchro to send.
+ */
+@Composable
+fun LivePlayerScreen(
+    channelId: LiveChannelId,
+    onBack: () -> Unit,
+    /** This Chaîne really plays (its first image is on screen), never one only zapped through. */
+    onChannelPlaying: (LiveChannelId) -> Unit = {},
+) {
+    val context = LocalContext.current
+    val mobile = LocalMobile.current
+    val catalog = ReplayboxApplication.liveCatalog
+    val scope = rememberCoroutineScope()
+    val model = remember {
+        LivePlayerModel(
+            channel = channelId,
+            scope = scope,
+            resolve = { id ->
+                val stream = try {
+                    catalog.stream(id)
+                } catch (_: IllegalArgumentException) {
+                    // A first launch knows no Chaîne yet.
+                    catalog.refresh()
+                    catalog.stream(id)
+                }
+                // As in replay: never start on the defaults of settings still loading.
+                withTimeoutOrNull(SETTINGS_WAIT_MS) { ReplayboxApplication.playbackPreferences.awaitLoaded() }
+                stream
+            },
+            next = catalog::next,
+        )
+    }
+    val channelPlaying by rememberUpdatedState(onChannelPlaying)
+    val state by model.state.collectAsState()
+    val flux = state.flux
+    val unavailable = state.unavailable
+    val settling = state.settling
+
+    // The Chaînes as last listed: the one playing may leave the listing meanwhile.
+    val channels by catalog.channels.collectAsState()
+    val known = remember { HashMap<LiveChannelId, LiveChannel>() }
+    channels.forEach { known[it.id] = it }
+    val channel = known[state.channel] ?: LiveChannels.unlisted(state.channel)
+
+    // Overlays: at most one of the controls, Options and the banner; « Flux indisponible » covers all.
+    var controlsVisible by remember { mutableStateOf(false) }
+    var optionsOpen by remember { mutableStateOf(false) }
+    var bannerVisible by remember { mutableStateOf(true) }
+    var bannerTick by remember { mutableStateOf(0) }
+    var focused by remember { mutableStateOf<LiveControl?>(null) }
+    var interaction by remember { mutableStateOf(0) }
+    var playback by remember { mutableStateOf<LivePlayback?>(null) }
+    val viewRef = remember { mutableStateOf<PlayerView?>(null) }
+
+    // Where the viewer is. It changes twice a second while something shows it: read it in callbacks,
+    // derived states and the overlay, never here.
+    var position by remember { mutableStateOf<LivePosition?>(null) }
+
+    fun refreshPosition() {
+        position = playback?.position()
+    }
+
+    fun showControls() {
+        // Before they draw: the row and the delay of the last time would flash.
+        refreshPosition()
+        bannerVisible = false
+        controlsVisible = true
+        interaction++
+    }
+
+    fun showBanner() {
+        controlsVisible = false
+        optionsOpen = false
+        bannerVisible = true
+        bannerTick++
+    }
+
+    fun closePlayback() {
+        val closing = playback ?: return
+        playback = null
+        // The next Flux has its own place: never this one's on its banner.
+        position = null
+        // Off the view first: it must not hand a surface to a released player.
+        viewRef.value?.player = null
+        closing.release()
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // One player alive: DisposableEffect releases the last Flux before it builds the next.
+    val request = (flux as? LiveFlux.Ready)?.request
+    val oneOffs = remember { LiveOneOffs() }
+    DisposableEffect(request) {
+        if (flux is LiveFlux.Ready) {
+            // Resolved under a system dialog, or on the way out: nothing plays behind them.
+            val startPaused = !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            playback = LivePlayback(
+                context,
+                flux,
+                mobile,
+                ReplayboxApplication.playbackPreferences,
+                oneOffs.of(flux.channel),
+                startPaused,
+                clock = catalog::now,
+                object : LivePlayback.Events {
+                    override fun onPlaying(request: Int, playing: Boolean) = model.onPlaying(request, playing)
+                    override fun onFirstFrame(channel: LiveChannelId) = channelPlaying(channel)
+                    override fun onError(request: Int, behindWindow: Boolean, at: LiveStart, paused: Boolean) =
+                        model.onError(request, behindWindow, at, paused)
+                    override fun onMoved(to: LiveStart) = model.onMoved(to)
+                    override fun onPaused() {
+                        // A pause of the Chaîne being left says nothing of the one on the banner.
+                        if (!optionsOpen && !model.state.value.settling) showControls()
+                    }
+                    override fun onResume(): Boolean = model.resume()
+                },
+            )
+            if (startPaused) showControls()
+        }
+        onDispose { closePlayback() }
+    }
+
+    // Home or standby stops and releases; coming back starts the same Chaîne at live. Done in the
+    // observer: Compose applies no effect while the app is stopped. A pause alone (a system
+    // dialog on top) keeps its position.
+    var started by remember { mutableStateOf(false) }
+    val syncHold = remember { SyncHold(ReplayboxApplication.syncOrchestrator::setPlaying) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> {
+                    started = true
+                    model.start()
+                    showBanner()
+                }
+                Lifecycle.Event.ON_PAUSE -> playback?.pause()
+                Lifecycle.Event.ON_STOP -> {
+                    started = false
+                    closePlayback()
+                    model.stop()
+                    // Here: a Flux on its way has no player whose pause would have released it.
+                    syncHold.set(false)
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { catalog.keepFresh() }
+    }
+
+    // Synchro (SPEC « Synchro : déclencheurs »): held while the Direct is meant to play, as in replay. A
+    // zap is no pause, or each one would ask for a Sync.
+    val holdsSync = PlayerAudio.holdsSync(playWhenReady = state.meantToPlay(playback?.playIntent), ended = false, started = started)
+    // Each time, not on a change: back from Home the value may be the one before leaving.
+    SideEffect { syncHold.set(holdsSync) }
+    DisposableEffect(Unit) { onDispose { syncHold.set(false) } }
+
+    // Mobile: « Tourne l'appareil » covers a portrait window and pauses, as in replay.
+    val blocked = portraitBlocked()
+    LaunchedEffect(blocked, playback) { if (blocked) playback?.pause() }
+
+    LaunchedEffect(playback, controlsVisible, bannerVisible) {
+        refreshPosition()
+        while (controlsVisible || bannerVisible) {
+            delay(500)
+            refreshPosition()
+        }
+    }
+
+    // Programmes of this Chaîne since it is on: late, the viewer may still be in the one before.
+    val seen = remember(state.channel) { mutableStateListOf<LiveProgramme>() }
+    LaunchedEffect(state.channel, channel.now) {
+        val now = channel.now ?: return@LaunchedEffect
+        val updated = LiveProgrammes.add(seen, now)
+        seen.clear()
+        seen.addAll(updated)
+    }
+    fun onScreen(): LiveOnScreen {
+        val at = position.takeUnless { state.settling }
+        val watchedAt = at?.wallClockMs
+        // Without the stream's clock (Flux on its way, no time in the manifest): what the guide says.
+        val guideAt = catalog.now()
+        return LiveOnScreen(
+            channel = channel,
+            programme = if (watchedAt != null) LiveProgrammes.at(seen, watchedAt) else channel.now?.takeIf { guideAt < it.endAt },
+            watchedAtMs = watchedAt ?: guideAt,
+            onAirAtMs = watchedAt?.plus(at.behindMs) ?: guideAt,
+            behindMs = at?.behindMs,
+        )
+    }
+
+    /** The start « Recommencer » goes back to: that of the programme on screen, behind the viewer. */
+    fun restartAt(): Long? {
+        val at = position?.takeUnless { state.settling } ?: return null
+        val watchedAt = at.wallClockMs ?: return null
+        return LiveProgrammes.at(seen, watchedAt)?.startAt?.takeIf { at.window.restartPosition(it, at.positionMs) != null }
+    }
+
+    val tracks = playback?.tracks
+    // Derived: this screen recomposes when the row changes, not at each position.
+    val controls by remember(seen, tracks) {
+        derivedStateOf(structuralEqualityPolicy()) {
+            LiveRow.controls(
+                behind = position?.behind == true && !state.settling,
+                canRestart = restartAt() != null,
+                hasSubtitles = tracks?.hasText == true,
+                hasOptions = tracks?.hasOptions == true,
+            )
+        }
+    }
+    val subtitleStyle by ReplayboxApplication.subtitleStyle.style.collectAsState()
+    val rows = if (tracks != null && optionsOpen) {
+        optionRows(tracks, speed = null, style = subtitleStyle, onStyle = { ReplayboxApplication.subtitleStyle.set(it) }, onSpeed = {})
+    } else {
+        emptyList()
+    }
+
+    fun openOptions() {
+        if (tracks?.hasOptions != true) return
+        controlsVisible = false
+        bannerVisible = false
+        optionsOpen = true
+    }
+
+    fun closeOptions() {
+        optionsOpen = false
+        showControls()
+    }
+    // The Flux went away under the panel (a silent recovery): no empty panel.
+    LaunchedEffect(optionsOpen, rows.isEmpty()) { if (rows.isEmpty()) optionsOpen = false }
+    // Nothing waits under « Flux indisponible ».
+    LaunchedEffect(unavailable) {
+        if (unavailable == null) return@LaunchedEffect
+        controlsVisible = false
+        optionsOpen = false
+    }
+
+    fun zap(step: Int) {
+        if (model.zap(step)) showBanner()
+    }
+
+    fun seekBack() {
+        playback?.seekBack()
+        refreshPosition()
+    }
+
+    fun seekForward(): Boolean = (playback?.seekForward() == true).also { refreshPosition() }
+
+    // The banner leaves 5 s after the last zap, never before the first image.
+    val playing = !settling && playback?.isPlaying == true
+    val bannerLeaves = LiveBanner.leaves(settling, imageShown = playback?.firstFrameSeen == true)
+    LaunchedEffect(bannerTick, bannerVisible, bannerLeaves) {
+        if (bannerVisible && bannerLeaves) {
+            delay(OVERLAY_MS)
+            bannerVisible = false
+        }
+    }
+    // The controls too, after the last key while playing; paused, they stay.
+    LaunchedEffect(controlsVisible, interaction, playing) {
+        if (controlsVisible && playing) {
+            delay(OVERLAY_MS)
+            controlsVisible = false
+        }
+    }
+    LaunchedEffect(controlsVisible) { if (!controlsVisible) focused = null }
+
+    val rootFocus = remember { FocusRequester() }
+    val rowFocus = remember { FocusRequester() }
+    LaunchedEffect(controlsVisible, optionsOpen, unavailable) {
+        withFrameNanos { }
+        // Options focuses its selected chip, « Flux indisponible » its button.
+        if (optionsOpen || unavailable != null) return@LaunchedEffect
+        runCatching { rootFocus.requestFocus() }
+    }
+    // « Revenir au direct » leaves the row once pressed: no button has focus, OK pauses again.
+    // The removed button may already have reported its loss, so « no button focused » counts too.
+    LaunchedEffect(controls) {
+        if (!controlsVisible) return@LaunchedEffect
+        withFrameNanos { }
+        if (focused == null || LiveRow.focusLost(focused, controls)) {
+            focused = null
+            runCatching { rootFocus.requestFocus() }
+        }
+    }
+    fun keyFocus() = LiveKeys.focus(controlsVisible, optionsOpen, focused != null, unavailable != null)
+    // Neither is on: Back leaves the player.
+    val back = LiveKeys.back(keyFocus())
+    BackHandler(enabled = back == LiveKeys.Back.HIDE_CONTROLS) { controlsVisible = false }
+    BackHandler(enabled = back == LiveKeys.Back.CLOSE_OPTIONS) { closeOptions() }
+
+    LaunchedEffect(subtitleStyle) { viewRef.value?.subtitleView?.applyStyle(subtitleStyle) }
+    LaunchedEffect(controlsVisible, optionsOpen, bannerVisible) {
+        viewRef.value?.liftCaptions(
+            when {
+                optionsOpen -> CAPTIONS_ABOVE_OPTIONS
+                controlsVisible -> CAPTIONS_ABOVE_CONTROLS
+                bannerVisible -> CAPTIONS_ABOVE_BANNER
+                else -> 0f
+            },
+        )
+    }
+
+    val glyph = playback?.let {
+        CentreGlyph.of(it.playIntent, it.callSilenced, it.buffering, ended = false, resumePrompt = false, nextUp = false, optionsOpen = optionsOpen)
+    } ?: if (unavailable == null) CentreGlyph.Kind.LOADING else CentreGlyph.Kind.NONE
+    var lastGlyph by remember { mutableStateOf(CentreGlyph.Kind.NONE) }
+    var playFlash by remember { mutableStateOf(0) }
+    LaunchedEffect(glyph) {
+        if (CentreGlyph.flashesPlay(lastGlyph, glyph, playback?.playIntent == true)) playFlash++
+        lastGlyph = glyph
+    }
+
+    val pace = remember { ZapPace() }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Rb.ground)
+            .onPreviewKeyEvent { event ->
+                val native = event.nativeKeyEvent
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent LiveKeys.isChannelKey(native.keyCode)
+                interaction++
+                when (LiveKeys.action(native.keyCode, keyFocus(), native.repeatCount)) {
+                    LiveKeys.Action.NONE -> false
+                    LiveKeys.Action.SWALLOW -> true
+                    LiveKeys.Action.SHOW -> { showControls(); true }
+                    LiveKeys.Action.NEXT_CHANNEL -> { if (pace.accepts(native.repeatCount, native.eventTime)) zap(1); true }
+                    LiveKeys.Action.PREVIOUS_CHANNEL -> { if (pace.accepts(native.repeatCount, native.eventTime)) zap(-1); true }
+                    // Nothing to steer until the Chaîne on the banner plays.
+                    LiveKeys.Action.SEEK_BACK -> { if (!settling) { seekBack(); showControls() }; true }
+                    LiveKeys.Action.SEEK_FORWARD -> { if (!settling) { seekForward(); showControls() }; true }
+                    LiveKeys.Action.PLAY_PAUSE -> { if (!settling) { playback?.togglePlayPause(); showControls() }; true }
+                    LiveKeys.Action.ENTER_ROW -> { runCatching { rowFocus.requestFocus() }; true }
+                    LiveKeys.Action.LEAVE_ROW -> { runCatching { rootFocus.requestFocus() }; true }
+                    LiveKeys.Action.TOGGLE_SUBTITLES -> (tracks?.hasText == true).also { if (it) tracks?.toggleSubtitles() }
+                    LiveKeys.Action.OPTIONS -> { if (optionsOpen) closeOptions() else if (!settling) openOptions(); true }
+                }
+            },
+    ) {
+        // Idle focus holder, a sibling of the overlays and never their parent (see PlayerScreen).
+        Box(Modifier.fillMaxSize().focusRequester(rootFocus).focusable())
+        PlayerVideo(playback?.player, subtitleStyle, keepScreenOn = playback?.isPlaying == true) {
+            // Between two Chaînes the view covers the last frame: with the ground, never black.
+            it.setShutterBackgroundColor(Rb.ground.toArgb())
+            viewRef.value = it
+        }
+        if (mobile) {
+            LiveTouchLayer(
+                optionsOpen = optionsOpen,
+                playIntent = playback?.takeUnless { settling }?.let { PlayerAudio.playing(it.playIntent, it.callSilenced) },
+                onTogglePlay = { playback?.togglePlayPause() },
+                onCloseOptions = { closeOptions() },
+                onSeek = { seek ->
+                    interaction++
+                    if (seek == PlayerTouch.Seek.BACK) { seekBack(); true } else seekForward()
+                },
+                onZap = { zap(it) },
+            )
+        }
+        PlayerCentre(glyph, playFlash, Modifier.align(Alignment.Center))
+        when {
+            unavailable != null -> {
+                PlayerErrorPanel(
+                    title = channel.name,
+                    message = listOf(
+                        stringResource(unavailable.message),
+                        stringResource(if (mobile) R.string.live_error_zap_touch else R.string.live_error_zap),
+                    ).joinToString(" "),
+                    focusKey = unavailable,
+                    onRetry = {
+                        model.retry()
+                        showBanner()
+                    },
+                )
+            }
+            optionsOpen && rows.isNotEmpty() -> OptionsPanel(
+                rows = rows,
+                modifier = Modifier.align(Alignment.BottomStart),
+                // Mobile: a tap between two chips stays in the panel; above the rows it closes it.
+                rowsModifier = if (mobile) Modifier.pointerInput(Unit) { detectTapGestures { } } else Modifier,
+            )
+            controlsVisible -> LiveOverlay({ onScreen() }, Modifier.align(Alignment.BottomStart)) {
+                LiveControlRow(
+                    controls = controls,
+                    subtitlesOn = tracks?.subtitlesOn == true,
+                    firstRequester = rowFocus,
+                    onFocusChanged = {
+                        focused = it
+                        interaction++
+                    },
+                    onControl = { control ->
+                        interaction++
+                        when (control) {
+                            LiveControl.BACK10 -> seekBack()
+                            LiveControl.FORWARD10 -> seekForward()
+                            LiveControl.RESTART -> restartAt()?.let { playback?.restart(it) }
+                            LiveControl.GO_LIVE -> playback?.goLive()
+                            LiveControl.SUBTITLES -> tracks?.toggleSubtitles()
+                            LiveControl.OPTIONS -> openOptions()
+                        }
+                        refreshPosition()
+                    },
+                )
+            }
+            bannerVisible -> LiveOverlay({ onScreen() }, Modifier.align(Alignment.BottomStart))
+        }
+        // Mobile: a way out while nothing plays and with the controls, as in replay.
+        if (mobile && !optionsOpen && (controlsVisible || playback == null)) {
+            PlayerBackArrow(onBack, Modifier.align(Alignment.TopStart))
+        }
+    }
+}
+
+/**
+ * Touch on the video, mobile only: a tap plays or pauses, a double-tap seeks 10 s, as in replay,
+ * and a vertical swipe changes Chaîne. [playIntent] is null while the Chaîne on the banner does
+ * not play yet: only the swipe works then.
+ */
+@Composable
+private fun LiveTouchLayer(
+    optionsOpen: Boolean,
+    playIntent: Boolean?,
+    onTogglePlay: () -> Unit,
+    onCloseOptions: () -> Unit,
+    /** False when there was nothing to seek to: no flash. */
+    onSeek: (PlayerTouch.Seek) -> Boolean,
+    onZap: (Int) -> Unit,
+) {
+    var flash by remember { mutableStateOf(PlayerTouch.Seek.NONE) }
+    var flashTick by remember { mutableStateOf(0) }
+    LaunchedEffect(flashTick) {
+        if (flashTick == 0) return@LaunchedEffect
+        delay(PLAYER_FLASH_MS.toLong())
+        flash = PlayerTouch.Seek.NONE
+    }
+    val options by rememberUpdatedState(optionsOpen)
+    val ready by rememberUpdatedState(playIntent != null)
+    val togglePlay by rememberUpdatedState(onTogglePlay)
+    val closeOptions by rememberUpdatedState(onCloseOptions)
+    val seekTo by rememberUpdatedState(onSeek)
+    val zap by rememberUpdatedState(onZap)
+    val press = remember { PressTrack() }
+
+    // TalkBack: the video is the play/pause button; the swipe becomes two actions of it.
+    val playPause = stringResource(if (playIntent == true) R.string.player_pause else R.string.action_play)
+    val nextLabel = stringResource(R.string.live_next_channel)
+    val previousLabel = stringResource(R.string.live_previous_channel)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .semantics {
+                if (playIntent != null && !optionsOpen) {
+                    role = Role.Button
+                    contentDescription = playPause
+                    onClick(label = playPause) { togglePlay(); true }
+                }
+                customActions = listOf(
+                    CustomAccessibilityAction(nextLabel) { zap(1); true },
+                    CustomAccessibilityAction(previousLabel) { zap(-1); true },
+                )
+            }
+            // Observes only (consumes nothing), on the Initial pass: the release is recorded before
+            // detectTapGestures below reads it.
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    press.down(down.position, down.uptimeMillis)
+                    val gesture = LiveGesture(down.position.x, down.position.y)
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val first = event.changes.firstOrNull { it.id == down.id }
+                        first?.let { press.move(it.position, it.uptimeMillis) }
+                        // A gesture taken by the system ends with its changes already consumed.
+                        gesture.move(first?.position?.x, first?.position?.y, fingers = event.changes.size, taken = first?.isConsumed == true)
+                    } while (event.changes.any { it.pressed })
+                    val step = gesture.step(size.height.toFloat(), SWIPE_MIN.toPx(), SWIPE_EDGE.toPx())
+                    if (step != 0) zap(step)
+                }
+            }
+            .pointerInput(Unit) {
+                val slop = viewConfiguration.touchSlop
+                val longPress = viewConfiguration.longPressTimeoutMillis
+                detectTapGestures(
+                    onTap = {
+                        when (PlayerTouch.tap(options, !ready, press.movedPx, press.heldMs, slop, longPress)) {
+                            PlayerTouch.Tap.NONE -> Unit
+                            PlayerTouch.Tap.TOGGLE_PLAY -> togglePlay()
+                            PlayerTouch.Tap.CLOSE_OPTIONS -> closeOptions()
+                        }
+                    },
+                    onDoubleTap = { offset ->
+                        val seek = PlayerTouch.doubleTap(
+                            offset.x,
+                            size.width.toFloat(),
+                            options,
+                            !ready,
+                            press.movedPx,
+                            press.heldMs,
+                            press.firstMovedPx,
+                            press.firstHeldMs,
+                            slop,
+                            longPress,
+                        )
+                        if (seek != PlayerTouch.Seek.NONE && seekTo(seek)) {
+                            flash = seek
+                            flashTick++
+                        }
+                    },
+                )
+            },
+    )
+    SeekFlash(flash, Modifier.fillMaxSize())
+}
+
+private val LiveFlux.Unavailable.message: Int
+    get() = when {
+        cause == null -> R.string.player_error_playback
+        cause is StreamResolutionException && cause.geoBlocked -> R.string.player_error_geoblocked
+        cause is StreamResolutionException && cause.accountOrDrmRequired ->
+            if (ReplayboxApplication.tf1Auth.hasCredentials()) R.string.live_error_tf1_content else R.string.live_error_tf1_account
+        else -> R.string.live_error_resolve
+    }
+
+/** The banner and the controls leave after this long without a key while the video plays. */
+private const val OVERLAY_MS = 5_000L
+
+/** Longest wait for the Profile settings before a Flux starts, as in replay. */
+private const val SETTINGS_WAIT_MS = 3_000L
+
+/** Captions lift under the banner, shorter than the controls. */
+private const val CAPTIONS_ABOVE_BANNER = 0.22f
+
+/** Shortest vertical swipe that changes Chaîne, and the edge left to the system bars. */
+private val SWIPE_MIN = 72.dp
+private val SWIPE_EDGE = 40.dp

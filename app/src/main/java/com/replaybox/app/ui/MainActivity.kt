@@ -43,11 +43,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.replaybox.BuildConfig
 import com.replaybox.R
 import com.replaybox.app.ReplayboxApplication
 import com.replaybox.core.model.Episode
 import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.Genre
+import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.ProgressContext
 import com.replaybox.core.model.ShowId
 import com.replaybox.core.sync.SyncTrigger
@@ -71,6 +73,8 @@ sealed interface Screen {
         /** True when the user pressed « Reprendre »: no second prompt. */
         val autoResume: Boolean = false,
     ) : Screen
+    /** The Direct, on this Chaîne. */
+    data class Live(val channelId: LiveChannelId) : Screen
     object Settings : Screen
     data class ProviderDetail(val groupId: String) : Screen
     object About : Screen
@@ -160,7 +164,8 @@ class MainActivity : ComponentActivity() {
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         }
         setContent { CompositionLocalProvider(LocalMobile provides mobile, LocalInsets provides if (mobile) MobileInsets else TvInsets) {
-            val backStack = remember { mutableStateListOf<Screen>(Screen.Home) }
+            val debugLive = remember { debugLiveChannel(intent) }
+            val backStack = remember { mutableStateListOf(*listOfNotNull(Screen.Home, debugLive).toTypedArray()) }
             // Survives trips to a Programme or the player: scroll + focus restored. A new one for
             // each Profil, so Home starts over on its « À suivre » (usual initial focus).
             var homeState by remember { mutableStateOf(HomeUiState()) }
@@ -170,7 +175,7 @@ class MainActivity : ComponentActivity() {
             // « Qui regarde ? » over the screens: at a cold start with 2 Profils or more, or from the
             // rail avatar. Until the Profils are read at a cold start, a plain ground hides Home.
             var picker by rememberSaveable { mutableStateOf<PickerOrigin?>(null) }
-            var startupPending by remember { mutableStateOf(!ReplayboxApplication.pickerDecided) }
+            var startupPending by remember { mutableStateOf(!ReplayboxApplication.pickerDecided && debugLive == null) }
             val pickerState = remember { PickerUiState() }
             val profilesState = remember { ProfilesUiState() }
             val scope = rememberCoroutineScope()
@@ -301,6 +306,13 @@ class MainActivity : ComponentActivity() {
                                 onBack = leavePlayer,
                             )
                         }
+                        // Keyed by the Chaîne it opens on; zapping stays inside the player.
+                        is Screen.Live -> key(current.channelId) {
+                            LivePlayerScreen(
+                                channelId = current.channelId,
+                                onBack = { if (backStack.size > 1 && backStack.last() == current) backStack.removeAt(backStack.lastIndex) },
+                            )
+                        }
                         Screen.Settings -> SettingsScreen(
                             state = settingsState,
                             onOpenSubtitles = { backStack.add(Screen.SubtitleSettings) },
@@ -422,6 +434,10 @@ class MainActivity : ComponentActivity() {
             } }
         } }
     }
+
+    /** Debug builds only: `am start -S -n <package>/com.replaybox.app.ui.MainActivity --es replaybox.live france-2`. */
+    private fun debugLiveChannel(intent: Intent): Screen.Live? =
+        if (BuildConfig.DEBUG) intent.getStringExtra("replaybox.live")?.let { Screen.Live(LiveChannelId(it)) } else null
 
     override fun onStart() {
         super.onStart()

@@ -504,12 +504,13 @@ Au démarrage à froid, toutes les images (toutes Chaînes) mettent 1 à 2,2 s, 
 ## Direct
 
 Jalon 1.2.0 (#89, #90). Tout ce qui suit est mesuré en **anonyme** depuis la France le 2026-12-21, de
-22:35 à 22:52 UTC, sauf mention « non vérifié ». Les numéros de la TNT ne viennent d'aucune API : ils
-sont dans le code.
+22:35 à 22:52 UTC, sauf TF1, TMC, TFX, TF1 Séries Films, NOVO19 et L'Équipe, mesurés sur le Pixel le
+2026-12-22 avec un compte gratuit, et sauf mention « non vérifié ». Les numéros de la TNT ne viennent
+d'aucune API : ils sont dans le code.
 
 | Chaîne (TNT) | Diffuseur, id | Sans compte | Format | Fenêtre |
 |---|---|---|---|---|
-| TF1 (1), TMC (10), TFX (11), TF1 Séries Films (20) | TF1+ `L_TF1`, `L_TMC`, `L_TFX`, `L_TF1-SERIES-FILMS` | non | non vérifié | non vérifiée |
+| TF1 (1), TMC (10), TFX (11), TF1 Séries Films (20) | TF1+ `L_TF1`, `L_TMC`, `L_TFX`, `L_TF1-SERIES-FILMS` | non | HLS clair 720p | 4 h |
 | France 2 (2) | France TV `006194ea-117d-4bcf-94a9-153d999c59ae` | oui | DASH clair 1080p | 4 h |
 | France 3 (3) | France TV `29bdf749-7082-4426-a4f3-595cc436aa0d` | oui | DASH clair 1080p | 4 h |
 | France 4 (4) | France TV `9a6a7670-dde9-4264-adbc-55b89558594b` | oui | DASH clair 1080p | 4 h |
@@ -519,7 +520,8 @@ sont dans le code.
 | LCP-Public Sénat (8) | France TV `733d60e7-914f-40ed-b296-0ddbc4b6d414` | oui | DASH clair 1080p | 4 h |
 | LCI (15) | TF1+ `L_LCI` | oui | DASH clair 720p | 63 s |
 | franceinfo (16) | France TV `35be22fb-1569-43ff-857c-99bf81defa2e` | oui | DASH clair 1080p | 4 h |
-| NOVO19 (19), L'Équipe (21) | TF1+ `L_NOVO19`, `L_L-EQUIPE` | non | non vérifié | non vérifiée |
+| NOVO19 (19) | TF1+ `L_NOVO19` | non | DASH clair 1080p | 60 s |
+| L'Équipe (21) | TF1+ `L_L-EQUIPE` | non | DASH clair 1080p | 60 s |
 
 Arte et LCP-Public Sénat existent aussi dans TF1+ (`L_ARTE`, `L_LCP-PUBLIC-SENAT`, compte exigé), et
 Arte publie son propre Direct (720p, 30 min, voir Provider Arte) : le Flux de France TV est retenu.
@@ -615,6 +617,9 @@ franceinfo `qsa` et `qsm` ; Arte `de` (défaut), `fr`, `qgs`, `qsm`.
 programmes de France 2 à 5 et franceinfo durent moins de 4 h : leur début est dans la fenêtre pendant
 toute leur diffusion.
 
+Arte (HLS, mesuré le 2026-12-22) : segments de 7,68 s (`TARGETDURATION` 8), 1875 segments soit 4,0 h,
+un seul `PROGRAM-DATE-TIME`, bord de la playlist à environ 7 s de l'heure réelle.
+
 ### Direct TF1+
 
 `GET https://www.tf1.fr/graphql/web?id=sha256:a66d183a3fcb4cdae0f50b2e24b1bd6a2d42cc3e692bf77a91b0c6f90ef38525&variables={"offset":0,"limit":200,"ofChannelTypes":["TV","PARTNER"]}`
@@ -631,8 +636,12 @@ Flux : la requête mediainfo du replay avec l'id `L_…`. Sans compte, HTTP 200 
 `delivery.code: 403` et `media.error_code: PERMISSION_DENIED`, sauf LCI (`delivery.code: 200`).
 Fixtures : `tf1_mediainfo_live_lci.json`, `tf1_mediainfo_live_permission_denied.json`. LCI : jeton de
 4 h dans le chemin, `suggestedPresentationDelay` PT10S, pas d'`UTCTiming` ; audio `fr` ; sous-titres
-`fr` et `qfr` (sourds, wvtt). Le start-over de TF1 est un avantage de l'abonnement payant : absent de
-Replaybox. Avec compte : voir le spike (à consigner ici).
+`fr` et `qfr` (sourds, wvtt). TF1 vend le start-over dans son offre payante ; le Flux du Direct donné à
+un compte gratuit porte pourtant déjà la fenêtre de 4 h (mesuré sur le Pixel). Arnaud a choisi le
+2026-12-22 d'y proposer « Recommencer » comme ailleurs (voir Lecteur du Direct). Mesuré le même
+jour sur TF1 avec un compte gratuit : après un recul de 30 min, la lecture repart en 265 ms sur la box,
+de 3 h 30 en 544 ms sur le Pixel ; le retour au direct prend environ 1 s. Avec compte : voir le
+spike (à consigner ici).
 
 ### Direct M6+
 
@@ -653,6 +662,66 @@ Licence : l'upfront-token du Direct n'est pas celui du replay :
 6ter et Gulli, le `contentId` suit `dashcenc_<code>` ; leur `serviceCode` est non vérifié. Aucune URL
 de start-over exposée. Paris Première et Téva n'ont aucun asset (offre payante). Avec compte : voir le
 spike (à consigner ici).
+
+### Lecteur du Direct
+
+`LivePlayerScreen` (`Screen.Live(channelId)`), règles pures dans `LivePlayerModel.kt` et
+`LivePlayhead.kt`, Media3 dans `LivePlayback.kt`. Rien n'y mène encore dans l'interface. Sur un build debug :
+`am start -S -n io.github.ouro84.replaybox/com.replaybox.app.ui.MainActivity --es replaybox.live france-2`
+(l'extra est ignoré en release). Touches, bandeau et contrôles : DESIGN.md « Direct player ».
+
+- **Rien n'est écrit** : ni Progression, ni « vu », ni « À suivre », ni Synchro. Seuls les choix faits
+  dans Options (audio, sous-titres, qualité) et le bouton Sous-titres sont mémorisés, comme en replay ;
+  un repli automatique ne l'est jamais.
+- **Synchro** : retenue tant que le Direct est censé jouer, comme en replay ; une pause, « Flux
+  indisponible » ou la sortie la libère, un zap non. Accueil et veille la libèrent dès `ON_STOP`, même si
+  un Flux est encore en cours de résolution.
+- **Zapping** : le bandeau change tout de suite, le Flux est résolu 700 ms après le dernier zap. Une
+  résolution remplacée est annulée sans être attendue et sa réponse tardive est ignorée. Un seul
+  ExoPlayer à la fois.
+- **Chaîne réellement lue** : `onChannelPlaying(id)` est appelé à la première image de chaque Flux, jamais
+  pour une Chaîne seulement traversée.
+- **Position** : heure du flux = début de fenêtre du manifest + position. L'horloge de l'appareil ne sert
+  ni au retard affiché ni à « Recommencer ». Si le point de direct de Media3 tombe à moins de 4 s ou à
+  plus de 60 s du bord (horloge fausse), ou si le manifest DASH ne donne pas l'heure, le décalage visé
+  (15 s en DASH, trois segments en HLS) avant le bord le remplace.
+- **Heure du manifest DASH** : sans `UTCTiming` (France TV, LCI), Media3 interroge un serveur NTP avant
+  de jouer, jusqu'à 10 s perdues par zap si UDP 123 est bloqué. `LiveDashManifestParser` y met l'heure de
+  `LiveCatalog.now()` (`urn:mpeg:dash:utc:direct:2014`), sans requête. Un `UTCTiming` présent est gardé.
+- **Décalage** : 15 s visées en DASH ; en HLS, la règle de Media3 (trois segments), 15 s ne couvrant pas
+  deux segments d'Arte. Vitesse fixée à 1×, sans rattrapage. Le spike a mesuré sur la box, avec les
+  réglages par défaut de Media3 et derrière l'heure réelle : TF1 32 s, France 2 32 s, Arte 36 s, LCI
+  17 s, M6 14 s. « En direct » se juge donc au point de direct du Flux, jamais à l'heure.
+- **« Recommencer »** : une seule règle pour toutes les Chaînes. Le bouton est là quand le `startAt` du
+  programme affiché est connu, encore dans la fenêtre et derrière la position lue : il n'avance jamais.
+  Fenêtre de 4 h (France TV, Arte, TF1, TMC, TFX, TF1 Séries Films) : presque toujours. Fenêtre courte (2
+  min sur M6+, environ 60 s sur LCI, NOVO19 et L'Équipe) : il disparaît dès que le début en est sorti.
+- **Pause** : la position est gardée. Au-delà de la fenêtre, reprise au plus vieux point (10 s après son
+  début, un quart d'une fenêtre courte), sans message, `BehindLiveWindowException` comprise. L'heure du
+  flux est notée à la pause : quand une Period sort de la fenêtre, Media3 ramène un lecteur en pause au
+  direct, et sa position ne prouve plus rien. Media3 ne saute pas seul : repris trop tard, il lit son
+  tampon (environ 50 s) puis s'arrête sur cette erreur. La reprise vise donc le plus vieux point
+  d'emblée, et un nouveau Flux y démarre si l'erreur est déjà là.
+- **Application pas au premier plan** (boîte de dialogue système) : un Flux résolu à ce moment démarre
+  en pause.
+- **Erreurs** : une résolution ratée est retentée une fois ; une erreur de lecture signe un nouveau Flux
+  à la même heure, une deuxième affiche « Flux indisponible ». Hors de la fenêtre, une chance de plus :
+  le plus vieux point, puis le direct, puis « Flux indisponible », car une première image lente peut
+  épuiser la marge du plus vieux point. Seules 30 s de lecture depuis la dernière erreur, en une ou
+  plusieurs fois, remettent ce compte à zéro. Toute erreur suit cette règle, même inattendue : le HLS de
+  TF1 a fini une fois sur le Pixel en `IndexOutOfBoundsException` dans Media3, lecteur en IDLE. La fin
+  inattendue du Flux et la sortie de la fenêtre comptent comme des erreurs. Si le nouveau Flux échoue
+  avant son manifest, « Réessayer » reprend l'heure demandée. Une URL n'est jamais préparée deux fois :
+  chaque relance résout à nouveau et crée un nouveau lecteur (M6 a refusé, en 403, une licence redemandée
+  avec l'ancien jeton upfront). Pendant une pause, rien ne bouge avant la reprise, qui part de là où l'on
+  s'est déplacé entre-temps (±10 s, « Recommencer », « Revenir au direct »).
+- **Accueil ou veille** : le lecteur est libéré ; au retour, la même Chaîne reprend au direct.
+- **MediaSession** : lecture, pause et ±10 s ; précédent, suivant, vitesse et déplacement libre sont sans
+  effet.
+- **Sous-titres** : le rôle compte en plus de la langue, en Direct seulement. `fr` de rôle `caption` ou
+  « musique et sons », `qsm` et `qfr` : sourds et malentendants. Quand les pistes changent en cours de
+  Flux, les choix du Profil et ceux faits dans Options s'appliquent à nouveau, jamais un repli. Une
+  langue sans préférence (allemand sur Arte) survit à une relance du Flux, pas à un changement de Chaîne.
 
 ### Géographie
 

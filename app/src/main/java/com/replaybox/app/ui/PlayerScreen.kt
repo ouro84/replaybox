@@ -2,32 +2,21 @@ package com.replaybox.app.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -43,9 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -61,11 +47,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MimeTypes
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.ui.PlayerView
 import com.replaybox.R
@@ -76,7 +58,7 @@ import com.replaybox.core.data.SeasonEpisode
 import com.replaybox.core.model.Episode
 import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.ProgressContext
-import com.replaybox.core.model.StreamType
+import com.replaybox.core.model.Stream
 import com.replaybox.provider.m6.M6Parsers
 import com.replaybox.provider.tf1.StreamResolutionException
 import kotlinx.coroutines.CoroutineScope
@@ -90,14 +72,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 private sealed interface PlayerState {
     object Resolving : PlayerState
     data class Ready(
-        val manifestUrl: String,
-        val type: StreamType,
-        val licenseUrl: String?,
-        val licenseHeaders: Map<String, String>,
-        val subtitleUrl: String?,
-        val subtitleLanguage: String?,
+        val stream: Stream,
         val resumeAtMs: Long?,
-        val licenseResponseField: String? = null,
     ) : PlayerState
     /** [playback]: the Flux resolved but failed while playing. */
     data class Error(val message: String, val accountRequired: Boolean, val playback: Boolean = false) : PlayerState
@@ -147,16 +123,7 @@ fun PlayerScreen(
                 // load starts at launch and takes milliseconds; the bound only guards a stuck disk).
                 withTimeoutOrNull(SETTINGS_WAIT_MS) { ReplayboxApplication.playbackPreferences.awaitLoaded() }
                 val resumeAtMs = recovery.resumeAtMs ?: ReplayboxApplication.catalog.resumeAtFor(episodeId)
-                state = PlayerState.Ready(
-                    stream.manifestUrl,
-                    stream.type,
-                    stream.licenseUrl,
-                    stream.licenseHeaders,
-                    stream.subtitleUrl,
-                    stream.subtitleLanguage,
-                    resumeAtMs,
-                    stream.licenseResponseField,
-                )
+                state = PlayerState.Ready(stream, resumeAtMs)
                 return
             } catch (error: kotlinx.coroutines.CancellationException) {
                 throw error
@@ -186,56 +153,27 @@ fun PlayerScreen(
             if (LocalMobile.current) PlayerBackArrow(onBack, Modifier.align(Alignment.TopStart))
         }
         is PlayerState.Error -> Box(Modifier.fillMaxSize()) {
-            val retry = remember { FocusRequester() }
-            LaunchedEffect(current) { runCatching { retry.requestFocus() } }
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(start = RailMetrics.Tv.contentStart, end = Rb.safeHorizontal, top = Rb.safeVertical + 72.dp),
-            ) {
-                Text(title, style = RbType.bodyStrong, color = Rb.textSecondary, maxLines = 1)
-                Text(
-                    stringResource(R.string.player_error_title),
-                    style = RbType.displayCompact,
-                    color = Rb.text,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                Text(
-                    text = when {
-                        current.playback -> stringResource(R.string.player_error_playback)
-                        !current.accountRequired -> current.message.ifBlank { stringResource(R.string.player_error_generic) }
-                        isM6 -> stringResource(R.string.player_error_m6_account)
-                        ReplayboxApplication.tf1Auth.hasCredentials() -> stringResource(R.string.player_error_tf1_content)
-                        else -> stringResource(R.string.player_error_tf1_account)
-                    },
-                    style = RbType.body,
-                    color = Rb.textSecondary,
-                    modifier = Modifier.padding(top = 12.dp).textWidth(640.dp),
-                )
-                Box(Modifier.padding(top = 24.dp)) {
-                    PanelButton(
-                        label = stringResource(R.string.retry),
-                        icon = Icons.Filled.Refresh,
-                        requester = retry,
-                        onClick = {
-                            recovery.onUserRetry()
-                            attempt += 1
-                        },
-                    )
-                }
-            }
+            PlayerErrorPanel(
+                title = title,
+                message = when {
+                    current.playback -> stringResource(R.string.player_error_playback)
+                    !current.accountRequired -> current.message.ifBlank { stringResource(R.string.player_error_generic) }
+                    isM6 -> stringResource(R.string.player_error_m6_account)
+                    ReplayboxApplication.tf1Auth.hasCredentials() -> stringResource(R.string.player_error_tf1_content)
+                    else -> stringResource(R.string.player_error_tf1_account)
+                },
+                focusKey = current,
+                onRetry = {
+                    recovery.onUserRetry()
+                    attempt += 1
+                },
+            )
             // Mobile: « Retour » next to « Réessayer », where the controls' arrow would be.
             if (LocalMobile.current) PlayerBackArrow(onBack, Modifier.align(Alignment.TopStart))
         }
         is PlayerState.Ready -> PlayerSurface(
             episodeId = episodeId,
-            manifestUrl = current.manifestUrl,
-            type = current.type,
-            licenseUrl = current.licenseUrl,
-            licenseHeaders = current.licenseHeaders,
-            subtitleUrl = current.subtitleUrl,
-            subtitleLanguage = current.subtitleLanguage,
-            licenseResponseField = current.licenseResponseField,
+            stream = current.stream,
             resumeAtMs = current.resumeAtMs,
             progressContext = progressContext,
             // After a recovery, resume at once (Round 8 Q2): no second prompt.
@@ -259,13 +197,7 @@ fun PlayerScreen(
 @Composable
 private fun PlayerSurface(
     episodeId: EpisodeId,
-    manifestUrl: String,
-    type: StreamType,
-    licenseUrl: String?,
-    licenseHeaders: Map<String, String>,
-    subtitleUrl: String?,
-    subtitleLanguage: String?,
-    licenseResponseField: String?,
+    stream: Stream,
     resumeAtMs: Long?,
     progressContext: ProgressContext?,
     autoResume: Boolean,
@@ -288,56 +220,10 @@ private fun PlayerSurface(
     var movedOn by remember { mutableStateOf(false) }
 
     val mobile = LocalMobile.current
+    val manifestUrl = stream.manifestUrl
     val player = remember(manifestUrl) {
-        ExoPlayer.Builder(context)
+        PlayerSetup.build(context, stream, mobile, ReplayboxApplication.playbackPreferences.load())
             .apply {
-                // JSON-wrapped licence (M6+ drmtoday): own DRM session manager. Raw licences
-                // (TF1) keep the default path driven by the MediaItem DrmConfiguration.
-                if (licenseUrl != null && licenseResponseField != null) {
-                    setMediaSourceFactory(jsonLicenseMediaSourceFactory(context, licenseUrl, licenseHeaders, licenseResponseField))
-                }
-            }
-            .setSeekBackIncrementMs(10_000)
-            .setSeekForwardIncrementMs(10_000)
-            // Audio focus (a call, another player) pauses playback; unplugged headphones too,
-            // on mobile only (PlayerAudio.pausesWhenNoisy).
-            .setAudioAttributes(PlayerAudio.attributes, /* handleAudioFocus = */ true)
-            .setHandleAudioBecomingNoisy(PlayerAudio.pausesWhenNoisy(mobile))
-            .build()
-            .apply {
-                val builder = MediaItem.Builder().setUri(manifestUrl).setMimeType(
-                    when (type) {
-                        StreamType.DASH -> MimeTypes.APPLICATION_MPD
-                        StreamType.HLS -> MimeTypes.APPLICATION_M3U8
-                    },
-                )
-                if (licenseUrl != null) {
-                    builder.setDrmConfiguration(
-                        MediaItem.DrmConfiguration.Builder(C.WIDEVINE_UUID)
-                            .setLicenseUri(licenseUrl)
-                            .setLicenseRequestHeaders(licenseHeaders)
-                            .build(),
-                    )
-                }
-                // France TV strips text tracks from the manifest itself (SPEC):
-                // captions are side-loaded from meta.subtitles (WebVTT).
-                if (subtitleUrl != null) {
-                    builder.setSubtitleConfigurations(
-                        listOf(
-                            MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(subtitleUrl))
-                                .setMimeType(MimeTypes.TEXT_VTT)
-                                .setLanguage(subtitleLanguage)
-                                .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
-                                .build(),
-                        ),
-                    )
-                }
-                setMediaItem(builder.build())
-                // Remembered quality cap (Q3, Q8): a ceiling, Auto below it. Subtitles stored
-                // off start disabled, so no default text track flashes a cue before the stored
-                // choice applies (PlaybackPreferences.startParameters).
-                trackSelectionParameters = ReplayboxApplication.playbackPreferences.load()
-                    .startParameters(trackSelectionParameters)
                 if (autoResume && resumeAtMs != null) seekTo(resumeAtMs)
                 prepare()
                 // With a saved Progression the Reprendre / Débuter choice gates
@@ -351,78 +237,9 @@ private fun PlayerSurface(
     // tracks the player has. Audio, quality and subtitles (on/off and kind,
     // PRD story 2) follow the remembered preferences; subtitles start on,
     // French first (Q7), until the viewer chooses otherwise.
-    var preferences by remember { mutableStateOf(ReplayboxApplication.playbackPreferences.load()) }
-    var trackRefs by remember(manifestUrl) { mutableStateOf(emptyList<TrackRef>()) }
-    var audioKind by remember(manifestUrl) { mutableStateOf<AudioKind?>(null) }
-    var subtitleKind by remember(manifestUrl) { mutableStateOf<SubtitleKind?>(null) }
-    var subtitlesOn by remember(manifestUrl) { mutableStateOf(preferences.subtitlesOn) }
+    val tracks = remember(player) { PlayerTracks(ExoTrackSelector(player), ReplayboxApplication.playbackPreferences) }
     val subtitleStyle by ReplayboxApplication.subtitleStyle.style.collectAsState()
     var speed by remember(manifestUrl) { mutableStateOf(1f) }
-    var audioDefaulted by remember(manifestUrl) { mutableStateOf(false) }
-    var textDefaulted by remember(manifestUrl) { mutableStateOf(false) }
-    val hasTextTracks = trackRefs.any { it.type == TrackKind.TEXT }
-
-    fun select(ref: TrackRef, type: Int) {
-        val group = player.currentTracks.groups.getOrNull(ref.group) ?: return
-        // Audio keeps every supported bitrate of the group (adaptive); text is
-        // one track. Unsupported formats are never forced (a mixed AAC/EC-3
-        // group would fail on a box without EC-3).
-        val indices = if (type == C.TRACK_TYPE_AUDIO) {
-            (0 until group.length).filter { group.isTrackSupported(it) }.ifEmpty { listOf(ref.index) }
-        } else {
-            listOf(ref.index)
-        }
-        player.trackSelectionParameters = player.trackSelectionParameters
-            .buildUpon()
-            .setTrackTypeDisabled(type, false)
-            .setOverrideForType(androidx.media3.common.TrackSelectionOverride(group.mediaTrackGroup, indices))
-            .build()
-    }
-
-    fun chooseAudio(choice: AudioChoice, remember: Boolean) {
-        select(choice.track, C.TRACK_TYPE_AUDIO)
-        audioKind = choice.kind
-        if (remember) {
-            preferences = preferences.withAudio(choice.kind)
-            ReplayboxApplication.playbackPreferences.save(preferences)
-        }
-    }
-
-    fun chooseSubtitle(choice: SubtitleChoice?, remember: Boolean) {
-        if (remember) {
-            preferences = preferences.withSubtitle(choice?.kind, hasTextTracks)
-            ReplayboxApplication.playbackPreferences.save(preferences)
-        }
-        if (choice == null) {
-            subtitlesOn = false
-            player.trackSelectionParameters = player.trackSelectionParameters
-                .buildUpon()
-                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-                .build()
-        } else {
-            subtitlesOn = true
-            subtitleKind = choice.kind
-            select(choice.track, C.TRACK_TYPE_TEXT)
-        }
-    }
-
-    fun toggleSubtitles() {
-        val choices = PlaybackChoices.subtitles(trackRefs)
-        chooseSubtitle(
-            if (subtitlesOn) null
-            else choices.firstOrNull { it.kind == subtitleKind }
-                ?: PlaybackChoices.subtitleToApply(choices, true, preferences.subtitleKind),
-            remember = true,
-        )
-    }
-
-    fun chooseQuality(cap: Int?) {
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .apply { if (cap == null) clearVideoSizeConstraints() else setMaxVideoSize(Int.MAX_VALUE, cap) }
-            .build()
-        preferences = preferences.copy(maxHeight = cap)
-        ReplayboxApplication.playbackPreferences.save(preferences)
-    }
 
     fun chooseSpeed(value: Float) {
         speed = value
@@ -430,28 +247,7 @@ private fun PlayerSurface(
     }
 
     DisposableEffect(player) {
-        val listener = object : androidx.media3.common.Player.Listener {
-            override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
-                val refs = tracks.toTrackRefs()
-                trackRefs = refs
-                val audio = PlaybackChoices.audio(refs)
-                if (!audioDefaulted && audio.isNotEmpty()) {
-                    audioDefaulted = true
-                    // Look up what plays among all audio tracks, not the deduped choices.
-                    val playing = refs.firstOrNull { it.type == TrackKind.AUDIO && tracks.groups[it.group].isSelected }
-                    val toApply = PlaybackChoices.audioToApply(audio, preferences.audio, playing)
-                    if (toApply != null) chooseAudio(toApply, remember = false) else audioKind = playing?.let(PlaybackChoices::kindOf)
-                }
-                val text = PlaybackChoices.subtitles(refs)
-                if (!textDefaulted && text.isNotEmpty()) {
-                    textDefaulted = true
-                    chooseSubtitle(
-                        PlaybackChoices.subtitleToApply(text, preferences.subtitlesOn, preferences.subtitleKind),
-                        remember = false,
-                    )
-                }
-            }
-        }
+        val listener = tracks.listener()
         player.addListener(listener)
         onDispose { player.removeListener(listener) }
     }
@@ -725,17 +521,13 @@ private fun PlayerSurface(
     // France TV WebVTT cues carry explicit line positions, which ignore the
     // SubtitleView bottom padding: the whole caption layer is lifted instead.
     LaunchedEffect(controlsVisible, optionsOpen) {
-        val lift = when {
-            optionsOpen -> CAPTIONS_ABOVE_OPTIONS
-            controlsVisible -> CAPTIONS_ABOVE_CONTROLS
-            else -> 0f
-        }
-        playerViewRef.value?.subtitleView?.let { captions ->
-            captions.animate()
-                .translationY(-captions.height * lift)
-                .setDuration(Rb.FOCUS_MS.toLong())
-                .start()
-        }
+        playerViewRef.value?.liftCaptions(
+            when {
+                optionsOpen -> CAPTIONS_ABOVE_OPTIONS
+                controlsVisible -> CAPTIONS_ABOVE_CONTROLS
+                else -> 0f
+            },
+        )
     }
 
     Box(
@@ -758,7 +550,7 @@ private fun PlayerSurface(
                     }
                     PlayerKeys.Action.ENTER_ROW -> { runCatching { rowFocus.requestFocus() }; true }
                     PlayerKeys.Action.LEAVE_ROW -> { runCatching { rootFocus.requestFocus() }; true }
-                    PlayerKeys.Action.TOGGLE_SUBTITLES -> hasTextTracks.also { if (it) toggleSubtitles() }
+                    PlayerKeys.Action.TOGGLE_SUBTITLES -> tracks.hasText.also { if (it) tracks.toggleSubtitles() }
                     PlayerKeys.Action.OPTIONS -> { if (optionsOpen) closeOptions() else openOptions(); true }
                 }
             }
@@ -774,23 +566,7 @@ private fun PlayerSurface(
                 .focusRequester(rootFocus)
                 .focusable(),
         )
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { viewContext ->
-                PlayerView(viewContext).apply {
-                    this.player = player
-                    // Compose draws the controls; the view only renders video and captions.
-                    useController = false
-                    subtitleView?.applyStyle(subtitleStyle)
-                    isFocusable = false
-                    descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
-                    playerViewRef.value = this
-                }
-            },
-            // The box sleeps after screen_off_timeout without a key press (Bbox: 4 h).
-            // Hold the screen on while an Episode plays; paused or ended, it may sleep.
-            update = { view -> view.keepScreenOn = isPlaying },
-        )
+        PlayerVideo(player, subtitleStyle, keepScreenOn = isPlaying, onView = { playerViewRef.value = it })
         // Mobile: taps on the video (PlayerTouch). Under the overlays, so their buttons
         // take their own taps. The box has no such layer: the remote keys above drive it.
         if (LocalMobile.current) {
@@ -902,16 +678,10 @@ private fun PlayerSurface(
         } else if (optionsOpen) {
             OptionsPanel(
                 rows = optionRows(
-                    tracks = trackRefs,
-                    audioKind = audioKind,
-                    subtitleKind = subtitleKind.takeIf { subtitlesOn },
-                    maxHeight = preferences.maxHeight,
+                    tracks = tracks,
                     speed = speed,
                     style = subtitleStyle,
-                    onAudio = { chooseAudio(it, remember = true) },
-                    onSubtitle = { chooseSubtitle(it, remember = true) },
                     onStyle = { ReplayboxApplication.subtitleStyle.set(it) },
-                    onQuality = { chooseQuality(it) },
                     onSpeed = { chooseSpeed(it) },
                 ),
                 modifier = Modifier.align(Alignment.BottomStart),
@@ -924,14 +694,14 @@ private fun PlayerSurface(
                 episodeTitle = progressContext?.episodeTitle ?: "",
                 positionMs = positionMs,
                 durationMs = durationMs,
-                subtitlesOn = if (hasTextTracks) subtitlesOn else null,
+                subtitlesOn = if (tracks.hasText) tracks.subtitlesOn else null,
                 rowRequester = rowFocus,
                 onRowFocusChanged = { focusInRow = it },
                 onInteract = { interaction++ },
                 onSeekBack = { player.seekBack(); positionMs = player.currentPosition },
                 onSeekForward = { player.seekForward(); positionMs = player.currentPosition },
                 onRestart = { player.seekTo(0); player.play(); positionMs = 0 },
-                onToggleSubtitles = { toggleSubtitles() },
+                onToggleSubtitles = { tracks.toggleSubtitles() },
                 onOptions = { openOptions() },
                 onSeekTo = { player.seekTo(it); positionMs = it; interaction++ },
                 onScrubbing = { scrubbing = it; interaction++ },
@@ -943,92 +713,8 @@ private fun PlayerSurface(
     }
 }
 
-/**
- * Mobile « Retour » with the controls, while the Flux resolves and on the error page: the rail's
- * back arrow at the same size, on a ground 60 % circle like the seek flash so it reads over any
- * frame. One tap leaves the player; no pressed state.
- */
-@Composable
-private fun PlayerBackArrow(onBack: () -> Unit, modifier: Modifier) {
-    val rail = LocalRail.current
-    Box(
-        modifier
-            .padding(start = Rb.safeHorizontal, top = Rb.safeVertical)
-            .size(rail.item)
-            .background(VideoScrim, CircleShape)
-            // No pressed state (DESIGN.md): no square ripple around the circle.
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                role = Role.Button,
-                onClick = onBack,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = Icons.Filled.ArrowBack,
-            contentDescription = stringResource(R.string.back),
-            tint = Rb.text,
-            modifier = Modifier.size(rail.icon),
-        )
-    }
-}
-
-/** Ground at 60 %: the seek flash, the back arrow and the centre glyph read over any frame. */
-internal val VideoScrim = Rb.ground.copy(alpha = 0.6f)
-
 /** What a tap on the video needs to decide (read through rememberUpdatedState). */
 private data class TouchState(val optionsOpen: Boolean, val prompt: Boolean)
-
-/**
- * The last press on the video, recorded as it happens: the farthest it moved from where it went
- * down, and how long it has been held. Plain fields, not state: read only in the tap callbacks.
- */
-private class PressTrack {
-    private var start = Offset.Zero
-    private var downAt = 0L
-    var movedPx = 0f
-        private set
-    var heldMs = 0L
-        private set
-
-    /** The press before this one: the first of a double-tap, read while the second is the last press. */
-    var firstMovedPx = 0f
-        private set
-    var firstHeldMs = 0L
-        private set
-
-    fun down(position: Offset, uptimeMs: Long) {
-        firstMovedPx = movedPx
-        firstHeldMs = heldMs
-        start = position
-        downAt = uptimeMs
-        movedPx = 0f
-        heldMs = 0L
-    }
-
-    fun move(position: Offset, uptimeMs: Long) {
-        movedPx = maxOf(movedPx, (position - start).getDistance())
-        heldMs = uptimeMs - downAt
-    }
-}
-
-/** « −10 s » on the left or « +10 s » on the right after a double-tap; nothing otherwise. */
-@Composable
-private fun SeekFlash(seek: PlayerTouch.Seek, modifier: Modifier) {
-    if (seek == PlayerTouch.Seek.NONE) return
-    Box(modifier.padding(horizontal = RailMetrics.Tv.contentStart)) {
-        Text(
-            text = stringResource(if (seek == PlayerTouch.Seek.BACK) R.string.control_back10 else R.string.control_fwd10),
-            style = RbType.displayCompact,
-            color = Rb.text,
-            modifier = Modifier
-                .align(if (seek == PlayerTouch.Seek.BACK) Alignment.CenterStart else Alignment.CenterEnd)
-                .background(VideoScrim, Rb.pillShape)
-                .padding(horizontal = 24.dp, vertical = 12.dp),
-        )
-    }
-}
 
 @Composable
 private fun ResumeChoice(resumeAtMs: Long, onResume: () -> Unit, onStartOver: () -> Unit) {
@@ -1133,120 +819,4 @@ private fun NextUp(next: SeasonEpisode, secondsLeft: Int, onPlay: () -> Unit, on
             )
         }
     }
-}
-
-/** Share of the screen height the captions rise by while the controls show (panel ≈ 30 %). */
-private const val CAPTIONS_ABOVE_CONTROLS = 0.34f
-
-/** Captions lift while the Options panel is open (taller than the controls). */
-private const val CAPTIONS_ABOVE_OPTIONS = 0.62f
-
-/** Media3 tracks to Media3-free [TrackRef]s; unsupported tracks are never offered (Q10). */
-private fun androidx.media3.common.Tracks.toTrackRefs(): List<TrackRef> =
-    groups.flatMapIndexed { groupIndex, group ->
-        val kind = when (group.type) {
-            C.TRACK_TYPE_AUDIO -> TrackKind.AUDIO
-            C.TRACK_TYPE_TEXT -> TrackKind.TEXT
-            C.TRACK_TYPE_VIDEO -> TrackKind.VIDEO
-            else -> return@flatMapIndexed emptyList()
-        }
-        (0 until group.length).filter { group.isTrackSupported(it) }.map { index ->
-            val format = group.getTrackFormat(index)
-            TrackRef(
-                type = kind,
-                group = groupIndex,
-                index = index,
-                language = format.language,
-                label = format.label,
-                describesVideo = format.roleFlags and C.ROLE_FLAG_DESCRIBES_VIDEO != 0,
-                height = format.height.coerceAtLeast(0),
-            )
-        }
-    }
-
-/** Fallback name for a language outside the France TV codes: label, else its French name. */
-private fun otherName(track: TrackRef): String =
-    track.label?.takeIf { it.isNotBlank() }
-        ?: track.language?.let { java.util.Locale(it).getDisplayLanguage(java.util.Locale.FRENCH) }
-            ?.takeIf { it.isNotBlank() }?.replaceFirstChar { it.uppercase() }
-        ?: "?"
-
-/** Rows of the Options panel; a row with nothing to choose is left out (Q6, Q10). */
-@Composable
-private fun optionRows(
-    tracks: List<TrackRef>,
-    audioKind: AudioKind?,
-    subtitleKind: SubtitleKind?,
-    maxHeight: Int?,
-    speed: Float,
-    style: SubtitleStyle,
-    onAudio: (AudioChoice) -> Unit,
-    onSubtitle: (SubtitleChoice?) -> Unit,
-    onStyle: (SubtitleStyle) -> Unit,
-    onQuality: (Int?) -> Unit,
-    onSpeed: (Float) -> Unit,
-): List<OptionRow> {
-    val rows = mutableListOf<OptionRow>()
-    val audio = PlaybackChoices.audio(tracks)
-    if (audio.size >= 2) {
-        rows += OptionRow(
-            stringResource(R.string.options_audio),
-            audio.map { choice ->
-                val label = when (choice.kind) {
-                    AudioKind.FRENCH -> stringResource(R.string.audio_french)
-                    AudioKind.ORIGINAL -> stringResource(R.string.audio_original)
-                    AudioKind.DESCRIPTION -> stringResource(R.string.audio_description)
-                    AudioKind.OTHER -> otherName(choice.track)
-                }
-                OptionChip(label, selected = choice.kind == audioKind && choice.kind != AudioKind.OTHER) { onAudio(choice) }
-            },
-        )
-    }
-    val subtitles = PlaybackChoices.subtitles(tracks)
-    if (subtitles.isNotEmpty()) {
-        rows += OptionRow(
-            stringResource(R.string.options_subtitles),
-            listOf(OptionChip(stringResource(R.string.subtitles_off), selected = subtitleKind == null) { onSubtitle(null) }) +
-                subtitles.map { choice ->
-                    val label = when (choice.kind) {
-                        SubtitleKind.FRENCH -> stringResource(R.string.audio_french)
-                        SubtitleKind.HEARING_IMPAIRED -> stringResource(R.string.subtitles_hearing)
-                        SubtitleKind.OTHER -> otherName(choice.track)
-                    }
-                    OptionChip(label, selected = choice.kind == subtitleKind && choice.kind != SubtitleKind.OTHER) { onSubtitle(choice) }
-                },
-        )
-        rows += OptionRow(
-            stringResource(R.string.subtitle_size),
-            SubtitleSize.values().map { size ->
-                OptionChip(sizeLabel(size), selected = size == style.size) { onStyle(style.copy(size = size)) }
-            },
-        )
-        rows += OptionRow(
-            stringResource(R.string.subtitle_background),
-            SubtitleBackground.values().map { background ->
-                OptionChip(backgroundLabel(background), selected = background == style.background) {
-                    onStyle(style.copy(background = background))
-                }
-            },
-        )
-    }
-    val qualities = PlaybackChoices.qualities(tracks)
-    if (qualities.isNotEmpty()) {
-        val shown = PlaybackChoices.selectedQuality(qualities, maxHeight)
-        rows += OptionRow(
-            stringResource(R.string.options_quality),
-            listOf(OptionChip(stringResource(R.string.quality_auto), selected = shown == null) { onQuality(null) }) +
-                qualities.map { height ->
-                    OptionChip(stringResource(R.string.quality_height, height), selected = shown == height) { onQuality(height) }
-                },
-        )
-    }
-    rows += OptionRow(
-        stringResource(R.string.options_speed),
-        PlaybackChoices.SPEEDS.map { value ->
-            OptionChip(PlaybackChoices.speedLabel(value), selected = value == speed) { onSpeed(value) }
-        },
-    )
-    return rows
 }

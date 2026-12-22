@@ -37,3 +37,17 @@ object PlayerAudio {
     /** Unplugged headphones pause on mobile; never on the box, where HDMI counts as « noisy ». */
     fun pausesWhenNoisy(mobile: Boolean): Boolean = mobile
 }
+
+/**
+ * The Synchro held by the Direct. Each release asks for a Sync, so [set] only tells [setPlaying]
+ * what changed: the screen and the lifecycle may both let go.
+ */
+internal class SyncHold(private val setPlaying: (Boolean) -> Unit) {
+    private var held = false
+
+    fun set(hold: Boolean) {
+        if (hold == held) return
+        held = hold
+        setPlaying(hold)
+    }
+}
