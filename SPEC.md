@@ -1329,7 +1329,9 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
   une erreur réseau passagère ne doit pas masquer une Chaîne une journée. Fichier
   `live-<channel>.json` : `channel` et `group` au lieu de `provider`. L'erreur publiée tient sur une
   ligne ; les URL y sont réduites à leur hôte et les jetons retirés (`publicError`). Simuler un KO en
-  local : `HEALTHCHECK_SIMULATE_FAILURE=live-<channel>`.
+  local : `HEALTHCHECK_SIMULATE_FAILURE=live-<channel>`. Mesuré depuis la France le 2026-12-22 (lancement
+  local de la sonde) : les 18 Chaînes sont OK. Les règles de la sonde sont testées sans réseau par
+  `LiveProbesTest`, compilé lui aussi avec `-PhealthCheck` seulement.
 - Alerte : au moindre KO, d'un Provider ou d'une Chaîne en Direct (« Direct — France 3 »), l'issue
   ouverte au titre « health-check KO » (label `alerte`) est
   **commentée** (date, provider, étape, erreur, lien du run) ; s'il n'y en a pas, elle est créée

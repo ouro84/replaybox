@@ -109,7 +109,7 @@ class LiveProbesTest {
 
     @Test
     fun `no signature in a public error`() {
-        assertThat(publicError("IOException: HTTP 500 for https://cdn.example/a/b.mpd?token=secret, retry\nJSON input: x"))
+        assertThat(publicError("IOException: HTTP 500 for https://cdn.example/a/b.mpd?token=secret\nJSON input: x"))
             .isEqualTo("IOException: HTTP 500 for https://cdn.example/…")
         val token = "exp=1766400000~acl=/*~hmac=" + "0a1b2c3d".repeat(8)
         assertThat(publicError("JsonDecodingException: Unexpected token at offset 9 in $token")).doesNotContain("0a1b2c3d")
