@@ -111,6 +111,7 @@ async function alert(results, { open, outcome = results.every(r => r.ok) ? 'succ
   const { root, dir } = resultsDir(results);
   if (truncated) fs.writeFileSync(path.join(dir, truncated), '{ truncated');
   const calls = [];
+  calls.warnings = [];
   const record = name => async args => { calls.push({ ...args, name }); return { data: { number: 9 } }; };
   const issues = Object.fromEntries(
     ['listForRepo', 'createLabel', 'createComment', 'create', 'update'].map(name => [name, record(name)]));
@@ -125,11 +126,11 @@ async function alert(results, { open, outcome = results.every(r => r.ok) ? 'succ
   Object.assign(process.env, { RUN_OUTCOME: outcome, GITHUB_WORKSPACE: ROOT });
   try {
     await new AsyncFunction('require', 'github', 'context', 'core', alertScript())(
-      require, github, context, { notice() {} });
+      require, github, context, { notice() {}, warning: text => calls.warnings.push(text) });
   } finally {
     process.chdir(cwd);
   }
-  return calls.filter(c => c.name !== 'createLabel');
+  return Object.assign(calls.filter(c => c.name !== 'createLabel'), { warnings: calls.warnings });
 }
 
 test('alert: a Chaîne down opens the issue and is named, no Provider is said KO', async () => {
@@ -154,7 +155,7 @@ test('alert: all well closes the issue, for the Direct too', async () => {
   assert.deepEqual(calls.map(c => c.name), ['createComment', 'update']);
   assert.match(calls[0].body, /rétabli, tous les Providers et le Direct sont OK/);
   assert.equal(calls[1].state, 'closed');
-  assert.deepEqual(await alert([...PROVIDERS, ...well], { open: false }), []);
+  assert.equal((await alert([...PROVIDERS, ...well], { open: false })).length, 0);
 });
 
 const WELL = [...PROVIDERS, ...LIVE.map(r => ({ ...r, ok: true, step: null, error: null }))];
@@ -181,23 +182,31 @@ test('alert rows: the results, then what is missing', () => {
   assert.deepEqual(alertRows(WELL, 'success'), WELL);
   assert.deepEqual(alertRows([...PROVIDERS, ...LIVE], 'failure'), [...PROVIDERS, ...LIVE]);
   const none = alertRows([], 'failure');
-  assert.deepEqual(none.map(r => r.label), ['Gradle', ...PROVIDERS.map(p => p.label)]);
-  assert.ok(none.every(r => !r.ok && r.step === 'build'));
+  assert.deepEqual(none.map(r => [r.label, r.ok, r.step]), [['Gradle', false, 'build']]);
+  assert.deepEqual(alertRows([], 'success').map(r => r.label), PROVIDERS.map(p => p.label));
+  assert.deepEqual(alertRows(LIVE.slice(0, 1), 'failure').map(r => r.label),
+    [LIVE[0].label, 'Gradle', ...PROVIDERS.map(p => p.label)]);
 });
 
 test('alert: what was not checked is said so when the issue closes', async () => {
   const results = WELL.map(r => (r.channel === 'lci' ? { ...r, checked: false } : r));
-  const [comment, close] = await alert(results, { open: true });
+  const calls = await alert(results, { open: true });
+  const [comment, close] = calls;
   assert.equal(close.state, 'closed');
-  assert.match(comment.body, /\| Direct — LCI \| not checked \|/);
-  assert.match(comment.body, /rétabli, aucun KO \(non vérifié : Direct — LCI\)/);
-  assert.doesNotMatch(comment.body, /tous les Providers/);
+  assert.match(comment.body, /\| Direct — LCI \| non vérifié \|/);
+  assert.match(comment.body, /^### \S+ — aucun KO, mais non vérifié : Direct — LCI$/m);
+  assert.doesNotMatch(comment.body, /tous les Providers|rétabli/);
+  // Said on a quiet run too: no issue would tell that it is refused every night.
+  const quiet = await alert(results, { open: false });
+  assert.deepEqual([quiet.length, quiet.warnings], [0, ['Non vérifié : Direct — LCI']]);
+  assert.deepEqual((await alert(WELL, { open: false })).warnings, []);
 });
 
 test('text of a broadcaster cannot mention, link or format in the issue', async () => {
   assert.equal(markdown('a|b\r\nc'), 'a\\|b c');
   assert.equal(markdown('@me #12 <b> [x](y) `z` \\ &#64;me'),
     '@\u200bme #\u200b12 &lt;b> \\[x](y) \'z\' \\\\ &amp;#\u200b64;me');
+  assert.equal(markdown('https://a.fr WWW.b.fr'), 'https:\u200b//a.fr WWW\u200b.b.fr');
   assert.equal(markdown(null), '');
   const bad = down(LIVE[0], 'liveStream', 'IOException: @ouro84 see #1 <img src=x>');
   const [created] = await alert([...PROVIDERS, bad], { open: false });

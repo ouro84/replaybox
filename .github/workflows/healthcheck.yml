@@ -67,6 +67,12 @@ jobs:
           sleep 60
           probe
 
+      # Cut by its time limit, Gradle may still write in the caches saved below.
+      - name: Stop a Gradle left running
+        if: always() && steps.run.outcome != 'success'
+        run: |
+          pkill -f org.gradle && sleep 5 || true
+
       # Even on a KO, but only when the build went as far as the probes: what it
       # downloaded is then complete.
       - name: Save the Gradle caches
@@ -94,8 +100,12 @@ jobs:
             const day = new Date().toISOString().slice(0, 10);
             const cell = markdown;
             const table = '| Sonde | Statut | Étape | Détail |\n|---|---|---|---|\n' + results
-              .map(r => `| ${cell(r.label)} | ${r.checked === false ? 'not checked' : r.ok ? 'OK' : '**KO**'} | ${r.ok ? '' : '`' + cell(r.step) + '`'} | ${cell(r.ok ? r.detail : r.error)} |`)
+              .map(r => `| ${cell(r.label)} | ${r.checked === false ? 'non vérifié' : r.ok ? 'OK' : '**KO**'} | ${r.ok ? '' : '`' + cell(r.step) + '`'} | ${cell(r.ok ? r.detail : r.error)} |`)
               .join('\n');
+
+            // No issue for these, but said on each run: a Chaîne refused every night would go unnoticed.
+            const unchecked = results.filter(r => r.checked === false).map(r => r.label).join(', ');
+            if (unchecked) core.warning(`Non vérifié : ${unchecked}`);
 
             const TITLE = 'health-check KO';
             const open = await github.paginate(github.rest.issues.listForRepo,
@@ -121,11 +131,11 @@ jobs:
                 core.notice(`Opened issue #${created.data.number}`);
               }
             } else if (existing) {
-              const unchecked = results.filter(r => r.checked === false).map(r => cell(r.label));
-              const state = unchecked.length === 0 ? 'tous les Providers et le Direct sont OK'
-                : `aucun KO (non vérifié : ${unchecked.join(', ')})`;
+              // Never « rétabli » for what could not be checked: it may be what was down.
+              const state = unchecked ? `aucun KO, mais non vérifié : ${cell(unchecked)}`
+                : 'rétabli, tous les Providers et le Direct sont OK';
               await github.rest.issues.createComment({ ...context.repo, issue_number: existing.number,
-                body: `### ${day} — rétabli, ${state}\n\n${table}\n\nRun : ${runUrl}` });
+                body: `### ${day} — ${state}\n\n${table}\n\nRun : ${runUrl}` });
               await github.rest.issues.update({ ...context.repo, issue_number: existing.number,
                 state: 'closed', state_reason: 'completed' });
               core.notice(`Closed issue #${existing.number}`);

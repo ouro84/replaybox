@@ -50,7 +50,8 @@ class CiHealthSource(
     private suspend fun refresh() {
         fetching.withLock {
             val last = fetchedAt
-            if (last == null || clock() - last > REFRESH_MS) withContext(Dispatchers.IO) { ask() }
+            // Below 0 the device clock was set back since.
+            if (last == null || clock() - last !in 0..REFRESH_MS) withContext(Dispatchers.IO) { ask() }
         }
     }
 

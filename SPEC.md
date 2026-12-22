@@ -1324,7 +1324,8 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
   - LCI : `liveChannels` → `liveStream` → `manifest` (GET 200 + `<MPD`). Un refus géographique n'est ni OK
     ni KO : `GEOBLOCKED` dans mediainfo, ou 403/451 du CDN sur le manifest, donnent « non vérifié »
     (`checked: false`). Un `delivery.code` 403 `PERMISSION_DENIED` est un KO. Angle mort accepté : une
-    signature LCI refusée par le CDN (403) passe pour un refus géographique.
+    signature LCI refusée par le CDN (403) passe pour un refus géographique. Si les premiers runs réels
+    lisent le manifest de LCI depuis les États-Unis, un 403 devient un KO.
   - Chaînes à compte : seulement encore listées par l'API anonyme. TF1, TMC, TFX, TF1 Séries Films,
     NOVO19 et L'Équipe avec le droit `BASIC` ; M6, W9, 6ter et Gulli avec un asset `delta_dashcenc_h264`
     qui a une URL. Aucun compte dans la CI.
@@ -1345,9 +1346,11 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
   ouverte au titre « health-check KO » (label `alerte`) est
   **commentée** (date, provider, étape, erreur, lien du run) ; s'il n'y en a pas, elle est créée
   avec les labels `ci` + `alerte` (créés au besoin). Au premier run sans KO, l'issue reçoit un
-  commentaire « rétabli », qui nomme ce qui n'a pas été vérifié, et se ferme. Un Provider connu
+  commentaire et se ferme : « rétabli », ou « aucun KO, mais non vérifié : … » si une sonde n'a rien pu
+  vérifier. Ces sondes sont aussi un avertissement du run, chaque nuit. Un Provider connu
   (`KNOWN_PROVIDERS`) sans résultat est un KO à l'étape `build` ; un run Gradle en échec sans aucun KO de
-  sonde aussi (« Gradle »), donc un run cassé ne ferme jamais l'issue. Les textes venus d'un diffuseur
+  sonde aussi (« Gradle », seul quand il n'y a aucun résultat), donc un run cassé ne ferme jamais
+  l'issue. Les textes venus d'un diffuseur
   sont neutralisés (`markdown` : mention, lien, balise, tableau).
 - Run : étape Gradle limitée à 20 min, relancée une fois après 60 s si aucune sonde n'a écrit de
   résultat. Les caches Gradle sont sauvés même après un KO, dès que les sondes ont tourné, et repris d'un

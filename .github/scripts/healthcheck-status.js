@@ -54,13 +54,15 @@ function buildStatus({ results, generatedAt, runUrl, known = KNOWN_PROVIDERS }) 
 /**
  * What the alert reports: the [results], plus a KO at step `build` for each known Provider without
  * one, and for the Gradle run itself when it failed ([outcome], a step outcome of Actions) while no
- * result says why. So the issue never closes on a run that broke.
+ * result says why. So the issue never closes on a run that broke. Without any result Gradle stands
+ * alone: one outage, not one per Provider.
  */
 function alertRows(results, outcome, known = KNOWN_PROVIDERS) {
   const build = (label, error) => ({ label, ok: false, step: 'build', error, detail: null });
   const gradle = outcome !== 'success' && results.every(r => r.ok)
     ? [build('Gradle', `run en échec (${outcome || 'inconnu'}) sans KO de sonde : compilation, setup ou test, voir le run`)]
     : [];
+  if (results.length === 0 && gradle.length > 0) return gradle;
   const missing = known.filter(k => !results.some(r => r.provider === k.provider))
     .map(k => build(k.label, 'aucun résultat produit, voir le run'));
   return [...results, ...gradle, ...missing];
@@ -68,8 +70,8 @@ function alertRows(results, outcome, known = KNOWN_PROVIDERS) {
 
 /**
  * Text from a broadcaster or an exception, on one line of the issue: it cannot mention someone, link
- * an issue, open a link or a tag, nor leave its table cell. The zero-width space breaks `@name` and
- * `#12`, which GitHub reads after the escapes.
+ * an issue, open a link or a tag, nor leave its table cell. The zero-width space breaks `@name`, `#12`
+ * and bare addresses, which GitHub reads after the escapes.
  */
 function markdown(text) {
   return String(text ?? '')
@@ -79,7 +81,7 @@ function markdown(text) {
     .replace(/\[/g, '\\[')
     .replace(/`/g, "'")
     .replace(/\|/g, '\\|')
-    .replace(/[@#]/g, '$&\u200b')
+    .replace(/[@#]|:(?=\/\/)|www(?=\.)/gi, '$&\u200b')
     .replace(/\s*[\r\n]+\s*/g, ' ');
 }
 

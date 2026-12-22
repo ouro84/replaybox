@@ -141,6 +141,26 @@ class CiLiveHealthTest {
     }
 
     @Test
+    fun `asks again when the device clock was set back`() {
+        val server = MockWebServer()
+        server.start()
+        try {
+            repeat(2) { server.enqueue(MockResponse().setBody(fixture)) }
+            var now = generatedAt + HOUR
+            val source = CiHealthSource(url = server.url("/healthcheck.json").toString(), clock = { now })
+            blocking {
+                source.live()
+                now -= HOUR
+                source.live()
+                source.live()
+            }
+            assertThat(server.requestCount).isEqualTo(2)
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
     fun `two readers at once make one request`() {
         val server = MockWebServer()
         server.start()
