@@ -7,8 +7,11 @@ import java.util.Locale
 /** France TV's code for Arte's German subtitles for the hard of hearing (« ALL SME », SPEC « Direct »). */
 private const val GERMAN_HEARING = "qgs"
 
-/** ISO codes that name no language; ICU still has a French word for « mul », which TF1 uses for the original version. */
-private val NOT_A_LANGUAGE = setOf("mul", "und", "mis", "zxx")
+/**
+ * ISO codes that name no language; ICU still has a French word for « mul », which TF1 uses for the
+ * original version. `vo` is Volapük, and never means it here.
+ */
+private val NOT_A_LANGUAGE = setOf("mul", "und", "mis", "zxx", "vo")
 
 /** `qaa` to `qtz`, free for each broadcaster to use as it likes. */
 private val PRIVATE_CODE = Regex("^q[a-t][a-z]$")
@@ -45,14 +48,26 @@ internal fun otherNames(tracks: List<TrackRef>, resources: Resources): Map<Track
     }
 }
 
+private val ORIGINAL_LABEL = Regex("\\bVO\\b|version originale", RegexOption.IGNORE_CASE)
+private val DESCRIPTION_LABEL = Regex("audio[ -]?description", RegexOption.IGNORE_CASE)
+
 private fun qualifiedName(track: TrackRef, resources: Resources): String {
     val name = otherName(track)
     if (frenchLanguageName(track.language) == null) return name
-    if (track.hearingImpaired || track.language?.lowercase() == GERMAN_HEARING) return resources.getString(R.string.track_hearing, name)
-    if (track.describesVideo) return resources.getString(R.string.track_description, name)
-    // « anglais (VO) »: a label that names the language in French says the rest in French too.
     val label = track.label.orEmpty()
-    val detail = label.substringAfter('(', "").substringBeforeLast(')', "").trim()
-    val named = label.substringBefore('(').trim().equals(name, ignoreCase = true)
-    return if (named && detail.isNotEmpty()) resources.getString(R.string.track_detail, name, detail) else name
+    val details = listOfNotNull(
+        R.string.track_hearing.takeIf { track.hearingImpaired || track.language?.lowercase() == GERMAN_HEARING },
+        R.string.track_description.takeIf { track.describesVideo || DESCRIPTION_LABEL.containsMatchIn(label) },
+        R.string.track_original.takeIf { ORIGINAL_LABEL.containsMatchIn(label) },
+    ).map { resources.getString(it) }
+    val detail = if (details.isEmpty()) labelDetail(label, name) else details.joinToString()
+    return if (detail.isEmpty()) name else resources.getString(R.string.track_detail, name, detail)
 }
+
+/** « confort audio » in « allemand (confort audio) »: a label that names the language in French says the rest in French too. */
+private fun labelDetail(label: String, name: String): String =
+    if (label.substringBefore('(').trim().equals(name, ignoreCase = true)) {
+        label.substringAfter('(', "").substringBeforeLast(')', "").trim()
+    } else {
+        ""
+    }

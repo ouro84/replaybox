@@ -62,7 +62,7 @@ internal class OneOffTracks {
     var audio: AudioChoice? = null
     var subtitle: SubtitleChoice? = null
 
-    /** Subtitles turned on in Direct where only foreign ones exist: French ones still win when they come. */
+    /** The button shows foreign subtitles, the only ones: never stored, and French ones still win when they come. */
     var foreignSubtitles = false
 }
 
@@ -144,7 +144,7 @@ internal class PlayerTracks(
             // What the viewer or the Profile chose, never the fallback of the tracks before.
             val chosen = oneOff.audio?.let { choice -> offered.firstOrNull { it.sameAs(choice) } }
             val toApply = if (chosen != null) {
-                chosen.takeIf { playingAudio == null || playingAudio.speechBoost || !it.track.sameAs(playingAudio) }
+                chosen.takeIf { playingAudio == null || playingAudio.speechBoost != it.track.speechBoost || !it.track.sameAs(playingAudio) }
             } else {
                 PlaybackChoices.audioToApply(offered, preferences.audio, playingAudio, roles)
             }
@@ -157,9 +157,10 @@ internal class PlayerTracks(
                 // Forced tracks only: on or off is still what the viewer chose.
                 applyForced()
             } else {
+                val on = preferences.subtitlesOn || oneOff.foreignSubtitles
                 applySubtitle(
-                    oneOffSubtitle().takeIf { preferences.subtitlesOn }
-                        ?: PlaybackChoices.subtitleToApply(text, preferences.subtitlesOn, preferences.subtitleKind, oneOff.foreignSubtitles),
+                    oneOffSubtitle().takeIf { on }
+                        ?: PlaybackChoices.subtitleToApply(text, on, preferences.subtitleKind, oneOff.foreignSubtitles),
                 )
             }
         }
@@ -169,23 +170,35 @@ internal class PlayerTracks(
         oneOff.audio = choice.takeIf { it.kind == AudioKind.OTHER }
         applyAudio(choice)
         if ((!subtitlesOn || !hasText) && forcedTrack() != forced) applyForced()
-        save(preferences.withAudio(choice.kind))
+        // Where the roles count, « Anglais (VO) » is no kind: it leaves a remembered Version originale alone.
+        if (!roles || choice.kind != AudioKind.OTHER) save(preferences.withAudio(choice.kind))
     }
 
     /** [choice] null turns the subtitles off. */
     fun chooseSubtitle(choice: SubtitleChoice?) {
         if (choice != null) oneOff.subtitle = choice.takeIf { it.kind == SubtitleKind.OTHER }
+        oneOff.foreignSubtitles = false
         save(preferences.withSubtitle(choice?.kind, hasText))
         applySubtitle(choice)
     }
 
+    /**
+     * The button and the CC key. Where the roles count, only on or off is stored: the kind shown may be
+     * a fallback. Foreign subtitles that only the button brought up store nothing, shown or hidden.
+     */
     fun toggleSubtitles() {
         val choices = subtitles
         val choice = if (subtitlesOn) null
         else choices.firstOrNull { isLast(it) }
             ?: PlaybackChoices.subtitleToApply(choices, true, preferences.subtitleKind, foreign = true)
-        if (live) {
-            oneOff.foreignSubtitles = choice?.kind == SubtitleKind.OTHER
+        val pressed = choice ?: subtitle.takeIf { subtitlesOn }
+        if (pressed != null && PlaybackChoices.isForeign(pressed) && oneOff.subtitle?.sameAs(pressed) != true) {
+            oneOff.foreignSubtitles = choice != null
+            applySubtitle(choice)
+        } else if (live || roles) {
+            oneOff.foreignSubtitles = false
+            // Another choice than the language picked in Options replaces it.
+            if (choice != null && oneOff.subtitle?.sameAs(choice) != true) oneOff.subtitle = null
             if (hasText) save(preferences.copy(subtitlesOn = choice != null))
             applySubtitle(choice)
         } else {

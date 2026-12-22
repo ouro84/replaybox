@@ -996,7 +996,8 @@ Pistes — une seule master porte en général tout. Deux pistes `LANGUAGE="fr"`
 Choix (`PlaybackChoices`, `PlayerTracks`). Sous-titres activés : le français complet, sinon celui pour
 sourds et malentendants. Désactivés : la piste forcée de la langue de l'audio s'affiche seule, et suit un
 changement d'audio ; sans elle, rien. Un Flux qui n'a que des pistes forcées n'a pas de bouton
-« Sous-titres ». Les pistes forcées et « confort audio » sont écartées chez tous les Providers ; les listes
+« Sous-titres ». Les pistes forcées et « confort audio » sont écartées chez tous les Providers (« confort
+audio » reste si aucune piste simple n'a la même langue et le même type) ; les listes
 enregistrées ou mesurées de TF1+, France TV et M6+ n'en contiennent pas (`RecordedTracksTest`). TF1+ et
 M6+ n'ont de liste mesurée qu'en Direct. Le rôle ne sépare deux pistes d'une même langue que dans le
 replay d'Arte et en Direct ; le replay des autres garde la langue seule.
@@ -1004,9 +1005,13 @@ replay d'Arte et en Direct ; le replay des autres garde la langue seule.
 Aucune piste française : une langue étrangère connue n'est jamais choisie d'office, chez aucun Provider.
 La piste forcée s'affiche si elle existe, le bouton « Sous-titres » est éteint et « Désactivés » porte la
 coche ; la préférence du Profil n'est pas touchée. Un appui sur le bouton affiche la première piste
-étrangère, un second l'éteint ; un choix dans Options vaut comme avant. En Direct, des sous-titres
-étrangers allumés par le bouton tiennent après une relance du Flux, et cèdent la place au français dès
-qu'il arrive. Une piste de langue inconnue garde la règle Q7.
+étrangère, un second l'éteint, et ni l'un ni l'autre n'est mémorisé ; un choix dans Options vaut comme
+avant. En Direct, des sous-titres étrangers allumés par le bouton tiennent après une relance du Flux, et
+cèdent la place au français dès qu'il arrive. Une piste de langue inconnue garde la règle Q7.
+
+Mémoire, là où le rôle compte (replay d'Arte, Direct) : le bouton « Sous-titres » ne mémorise que
+« activés » ou « désactivés », jamais le type affiché, qui peut être un repli ; choisir « Anglais (VO) »
+laisse en place une « Version originale » mémorisée. Le replay des autres Providers ne change pas.
 
 Sous-titres en WebVTT, un fichier pour toute la durée.
 

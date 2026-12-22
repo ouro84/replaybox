@@ -20,7 +20,7 @@ data class TrackRef(
     val hearingImpaired: Boolean = false,
     /** Subtitles of what the audio leaves in another language, or on screen. Never offered. */
     val forced: Boolean = false,
-    /** Audio mixed for clearer speech (Arte's « confort audio »). Never offered. */
+    /** Audio mixed for clearer speech (Arte's « confort audio »). Never offered next to the plain track. */
     val speechBoost: Boolean = false,
 )
 
@@ -66,7 +66,7 @@ object PlaybackChoices {
      */
     fun audioToApply(choices: List<AudioChoice>, preferred: AudioKind?, playing: TrackRef?, roles: Boolean = false): AudioChoice? {
         val wanted = defaultAudio(choices, preferred) ?: return null
-        return wanted.takeIf { playing == null || playing.speechBoost || audioKind(playing, roles) != wanted.kind }
+        return wanted.takeIf { playing == null || playing.speechBoost != wanted.track.speechBoost || audioKind(playing, roles) != wanted.kind }
     }
 
     /**
@@ -102,12 +102,21 @@ object PlaybackChoices {
         }
     }
 
-    /** One choice per kind (per language for OTHER), the first group wins. */
-    fun audio(tracks: List<TrackRef>, roles: Boolean = false): List<AudioChoice> =
-        tracks.filter { it.type == TrackKind.AUDIO && !it.speechBoost }
+    /**
+     * One choice per kind (per language for OTHER), the first group wins. Clearer speech stays out,
+     * unless it is all there is of its language and kind.
+     */
+    fun audio(tracks: List<TrackRef>, roles: Boolean = false): List<AudioChoice> {
+        val (boosted, plain) = tracks.filter { it.type == TrackKind.AUDIO }
             .map { AudioChoice(audioKind(it, roles), it) }
+            .partition { it.track.speechBoost }
+        val alone = boosted.filter { boost ->
+            plain.none { it.kind == boost.kind && (it.kind != AudioKind.OTHER || it.track.language == boost.track.language) }
+        }
+        return (plain + alone)
             .distinctBy { if (it.kind == AudioKind.OTHER) "other:${it.track.language}:${roles && it.track.describesVideo}" else it.kind.name }
             .sortedBy { it.kind.ordinal }
+    }
 
     /** The remembered kind when this Flux has it, else Français, else the first. */
     fun defaultAudio(choices: List<AudioChoice>, preferred: AudioKind?): AudioChoice? =
@@ -151,7 +160,8 @@ object PlaybackChoices {
             ?: defaultSubtitle(choices.filterNot(::isForeign))
             ?: if (foreign) defaultSubtitle(choices) else null
 
-    private fun isForeign(choice: SubtitleChoice) =
+    /** Another language, and a known one. */
+    fun isForeign(choice: SubtitleChoice) =
         choice.kind == SubtitleKind.OTHER && frenchLanguageName(choice.track.language) != null
 
     /** Manual caps: distinct heights from [MIN_HEIGHT] up, highest first. */
