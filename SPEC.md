@@ -595,7 +595,7 @@ Santé du Direct : `HealthTrackingLiveSource` enregistre l'issue de chaque `live
 (`LocalHealthStore`, `Kind.LIVE`) ; `readLive(id)` donne la dernière issue et la date du dernier succès,
 que les échecs suivants n'effacent pas. Rien n'est enregistré une fois l'appel annulé (zapping), ni quand
 le compte est absent, bloqué, sans droit sur la Chaîne, ou son mot de passe refusé : la Chaîne n'y est
-pour rien. Une panne du service de connexion ou un code inconnu (`SERVICE`, `REJECTED`) compte, lui,
+pour rien. Une panne du service de connexion et un code inconnu (`SERVICE`, `REJECTED`) comptent, eux,
 comme un échec. Le badge du Provider n'en tient pas compte. La liste n'est pas suivie : une Chaîne listée
 n'est pas forcément lisible.
 
