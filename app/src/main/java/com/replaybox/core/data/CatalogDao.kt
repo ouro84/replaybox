@@ -21,6 +21,12 @@ interface CatalogDao {
 
     suspend fun shows(channelId: String): List<Show>
 
+    /** Adds [show] to a listing when it is not there yet; the listing keeps its date. */
+    suspend fun addShow(channelId: String, show: Show, at: Long)
+
+    /** Programmes any Profile has pinned, or watched since [since]. */
+    suspend fun householdShowIds(since: Long): Set<String>
+
     /** The listed rows of these Programmes, one per Chaîne that lists them (Home rails by id). */
     suspend fun listedShows(ids: Collection<String>): List<ChannelShow>
 

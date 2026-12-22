@@ -70,7 +70,7 @@ class CatalogStore(
         val fresh = dao.listingAt(channel)?.let { clock() - it < TTL_MS } == true
         if (!fresh) {
             try {
-                val fetched = provider.shows(null)
+                val fetched = withHousehold(provider, provider.shows(null))
                 dao.putListing(channel, fetched, clock())
                 forget(channel)
                 tick()
@@ -147,14 +147,18 @@ class CatalogStore(
      * `origin.shows` goes through its HealthTrackingProvider, which records
      * the outcome per Chaîne; LocalHealthStore reports the group KO while any
      * Chaîne failed its latest pass.
+     *
+     * A Chaîne whose listing is younger than its [Provider.listingMaxAgeMs] is left alone, not a
+     * failure (Arte, whose calls must stay few); the default, 0, refreshes at every launch.
      */
     suspend fun refreshListings(providers: List<Provider>): Int {
         var failed = 0
         for (provider in providers) {
+            if (isRecentEnough(provider)) continue
             try {
                 // A cache-first Provider would serve the fresh cache: go to its network side.
                 val source = (provider as? CachedProvider)?.origin ?: provider
-                val fetched = source.shows(null)
+                val fetched = withHousehold(source, source.shows(null))
                 dao.putListing(provider.channel.id, fetched, clock())
                 unreachable.remove(provider.channel.id)
                 forget(provider.channel.id)
@@ -170,6 +174,36 @@ class CatalogStore(
         // No write happened for the failed Chaînes: tick once so Home re-reads the stale notice.
         if (failed > 0) tick()
         return failed
+    }
+
+    private suspend fun isRecentEnough(provider: Provider): Boolean {
+        val maxAge = provider.listingMaxAgeMs
+        if (maxAge <= 0) return false
+        val at = dao.listingAt(provider.channel.id) ?: return false
+        return clock() - at in 0 until maxAge
+    }
+
+    /**
+     * [fetched], plus the Programmes of a [Provider.listsRecentOnly] Chaîne that the household
+     * pinned or watched lately and that left the recent pages: from the cache, no request.
+     * Without them a pin would vanish from Favoris and « À suivre » after a few weeks.
+     */
+    private suspend fun withHousehold(provider: Provider, fetched: List<Show>): List<Show> {
+        if (!provider.listsRecentOnly) return fetched
+        val kept = dao.householdShowIds(since = clock() - HOUSEHOLD_KEEP_MS)
+        val listed = fetched.mapTo(HashSet()) { it.id }
+        return fetched + dao.shows(provider.channel.id).filter { it.id.value in kept && it.id !in listed }
+    }
+
+    /**
+     * [show], found by a remote search on [channelId], is being opened: its page reads art,
+     * synopsis and Chaîne from the listing, and so do pins. The next refresh drops it again
+     * unless the household pinned or watched it. No tick: nothing on screen changes yet.
+     */
+    suspend fun remember(channelId: String, show: Show) {
+        if (listing(channelId).any { it.id == show.id }) return
+        dao.addShow(channelId, show, clock())
+        forget(channelId)
     }
 
     /**
@@ -598,7 +632,7 @@ class CatalogStore(
     /**
      * What the covers depend on: the Chaînes asked for, each listing's date, and the Paris day
      * recency ranks by. A repeat visit of the Genres page (or Back from a grid) then costs one
-     * `listingAt` per Chaîne instead of 9 arrangements of the whole Index; every write through
+     * `listingAt` per Chaîne instead of 10 arrangements of the whole Index; every write through
      * this store drops the memo too ([forget]), so a refresh written within the same millisecond
      * still shows. A write behind this store's back with the same `listingAt` would not be seen;
      * none exists (every listing write goes through [CatalogStore]). A run still in flight when
@@ -781,6 +815,9 @@ class CatalogStore(
 
         /** Progress rows scanned to fill the rail (several per Programme). */
         private const val RESUME_SCAN = 200
+
+        /** How long a watched Programme stays listed on a Chaîne that lists recent ones only. */
+        private const val HOUSEHOLD_KEEP_MS: Long = 30L * 24 * 60 * 60 * 1000
 
         /** Pinned Programmes refreshed at once when Home opens. */
         const val PINNED_PARALLELISM = 3

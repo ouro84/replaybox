@@ -28,6 +28,16 @@ interface RoomRawDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertShows(shows: List<ShowEntity>)
 
+    /** -1 when the Programme is already listed. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertShowIfAbsent(show: ShowEntity): Long
+
+    @Query(
+        "SELECT showId FROM favorites WHERE deletedAt IS NULL " +
+            "UNION SELECT showId FROM progress WHERE deletedAt IS NULL AND showId IS NOT NULL AND updatedAt >= :since",
+    )
+    suspend fun householdShowIds(since: Long): List<String>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertGenres(genres: List<GenreMapEntity>)
 
@@ -227,6 +237,21 @@ class RoomCatalogDao(
         )
         raw.insertListing(ListingEntity(channelId, at))
     }
+
+    override suspend fun addShow(channelId: String, show: Show, at: Long) = db.withTransaction {
+        val entity = ShowEntity(
+            show.id.value, channelId, show.title, show.posterUrl, show.synopsis, show.backdropUrl,
+            firstSeenAt = at,
+            firstSeenRank = 0,
+            recentEpisodeCount = show.recentEpisodeCount,
+            recencyAt = show.recencyAt,
+        )
+        if (raw.insertShowIfAbsent(entity) != -1L) {
+            raw.insertGenres(show.genres.map { GenreMapEntity(show.id.value, it.name) })
+        }
+    }
+
+    override suspend fun householdShowIds(since: Long): Set<String> = raw.householdShowIds(since).toSet()
 
     override suspend fun listingAt(channelId: String): Long? = raw.listingAt(channelId)
 

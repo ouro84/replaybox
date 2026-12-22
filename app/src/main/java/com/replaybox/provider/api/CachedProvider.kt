@@ -22,6 +22,12 @@ class CachedProvider(
 
     override val channel: com.replaybox.core.model.Channel get() = inner.channel
 
+    override val listingMaxAgeMs: Long get() = inner.listingMaxAgeMs
+
+    override val listsRecentOnly: Boolean get() = inner.listsRecentOnly
+
+    override val searchesRemotely: Boolean get() = inner.searchesRemotely
+
     /** The network Provider behind the cache, for forced refreshes. */
     val origin: Provider get() = inner
 

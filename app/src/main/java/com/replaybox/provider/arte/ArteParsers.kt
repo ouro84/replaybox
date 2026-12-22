@@ -41,11 +41,16 @@ data class ArteItem(
 ) {
     val isCollection: Boolean get() = programId.startsWith("RC-")
 
+    val isConcert: Boolean get() = genreId == ArteGenres.CONCERT
+
     /** The title without its « (2/3) ». */
     val baseTitle: String get() = title.replace(PART, "")
 
     /** « (2/3) » when the title carries it. */
     val part: String? get() = PART.find(title)?.value?.trim()
+
+    /** 2 for « (2/3) ». */
+    val partNumber: Int? get() = PART.find(title)?.groupValues?.get(1)?.toIntOrNull()
 
     /**
      * A sign that this programme is an Épisode of something: Arte numbers it, or its production
@@ -62,7 +67,7 @@ data class ArteItem(
         hasVideoStreams != false && start?.isAfter(now) != true && end?.isBefore(now) != true
 
     private companion object {
-        val PART = Regex("""\s*\(\d+/\d+\)\s*$""")
+        val PART = Regex("""\s*\((\d+)/\d+\)\s*$""")
     }
 }
 
@@ -79,7 +84,34 @@ data class ArteParentLink(val catalogType: String, val kind: String, val id: Str
 data class ArteZone(val code: String, val content: ArteContent, val parents: List<ArteParentLink>)
 
 /** A collection or program page. */
-data class ArtePage(val title: String?, val kind: String?, val zones: List<ArteZone>)
+data class ArtePage(
+    val title: String?,
+    val kind: String?,
+    val zones: List<ArteZone>,
+    val synopsis: String? = null,
+    val imageUrl: String? = null,
+)
+
+/** What a Programme page needs: every playable Épisode of a collection, or the lone programme. */
+class ArteProgramme private constructor(val title: String, val kind: String?, val items: List<ArteItem>) {
+
+    val isMagazine: Boolean get() = kind == ArteParsers.KIND_MAGAZINE
+
+    companion object {
+        /**
+         * Arte rarely numbers the Saison of a mini-series (« Les hautes herbes (1/3) », `season`
+         * null) or of a film in two parts. When its parts are numbered without a clash they are
+         * the Saison 1: only a numbered Saison has a play order (NextEpisodePolicy).
+         */
+        fun of(title: String, kind: String?, items: List<ArteItem>): ArteProgramme {
+            val numbers = items.map { it.episode ?: it.partNumber }
+            val oneSeason = kind != ArteParsers.KIND_MAGAZINE && items.size > 1 &&
+                items.all { it.season == null } && null !in numbers && numbers.toSet().size == items.size
+            val numbered = if (oneSeason) items.mapIndexed { i, item -> item.copy(season = 1, episode = numbers[i]) } else items
+            return ArteProgramme(title, kind, numbered)
+        }
+    }
+}
 
 /** Pure parsing of the Arte answers (SPEC « Provider Arte »; fixtures arte_*.json). */
 object ArteParsers {
@@ -88,10 +120,11 @@ object ArteParsers {
     private const val SEPARATOR = ':'
     const val UNNUMBERED_SEASON = "Épisodes"
 
+    const val KIND_SHOW = "SHOW"
     const val KIND_MAGAZINE = "MAGAZINE"
 
     /** What can be a Programme or an Épisode; the rest is trailers, clips, bonuses and themes. */
-    val KEPT_KINDS = setOf("SHOW", "TV_SERIES", KIND_MAGAZINE)
+    val KEPT_KINDS = setOf(KIND_SHOW, "TV_SERIES", KIND_MAGAZINE)
 
     // ---- Pages ----
 
@@ -118,6 +151,9 @@ object ArteParsers {
                     parents = FtvJson.objects(FtvJson.array(zone, "content", "data")).flatMap(::parents),
                 )
             },
+            synopsis = (FtvJson.string(own, "shortDescription") ?: FtvJson.string(root, "metadata", "description"))
+                ?.let(FtvJson::plainText)?.trim()?.ifEmpty { null },
+            imageUrl = FtvJson.string(own, "mainImage", "url"),
         )
     }
 
@@ -139,7 +175,7 @@ object ArteParsers {
         return ArteItem(
             programId = id,
             // A program page fixture may omit it; a program is a SHOW unless told otherwise.
-            kind = FtvJson.string(json, "kind", "code") ?: "SHOW",
+            kind = FtvJson.string(json, "kind", "code") ?: KIND_SHOW,
             title = title,
             subtitle = FtvJson.string(json, "subtitle")?.trim()?.ifEmpty { null },
             synopsis = FtvJson.string(json, "shortDescription")?.let(FtvJson::plainText)?.trim()?.ifEmpty { null },
@@ -160,15 +196,15 @@ object ArteParsers {
 
     // ---- Images (sizes checked 2026-12-22) ----
 
-    /** A true portrait: Arte crops it itself, and `?type=TEXT` (kept) draws the title on it. */
+    /** A true portrait: Arte crops it itself, and `?type=TEXT` draws the title on it. */
     const val POSTER = "500x750"
     const val BACKDROP = "1280x720"
     const val THUMBNAIL = "480x270"
 
+    /** Only the poster carries Arte's title: key art sits behind the app's own. */
     fun image(url: String?, size: String): String? {
-        val sized = url?.takeIf { it.startsWith("https://") }?.replace("__SIZE__", size) ?: return null
-        // Key art sits behind the app's own title: without Arte's.
-        return if (size == POSTER) sized else sized.substringBefore('?')
+        val sized = url?.takeIf { it.startsWith("https://") }?.substringBefore('?')?.replace("__SIZE__", size) ?: return null
+        return if (size == POSTER) "$sized?type=TEXT" else sized
     }
 
     // ---- Ids ----
@@ -178,7 +214,7 @@ object ArteParsers {
     fun arteId(show: ShowId): String = show.value.removePrefix(ID_PREFIX)
 
     /** `arte:RC-021790:2`, or `arte:RC-021790:` for the unnumbered Saison: never equal to the ShowId. */
-    private fun seasonId(id: String, number: Int?) = SeasonId(ID_PREFIX + id + SEPARATOR + (number ?: ""))
+    private fun seasonId(show: ShowId, number: Int?) = SeasonId(show.value + SEPARATOR + (number ?: ""))
 
     fun showOf(season: SeasonId): ShowId = ShowId(season.value.substringBeforeLast(SEPARATOR))
 
@@ -196,15 +232,22 @@ object ArteParsers {
         return parts + videos
     }
 
+    /** The programmes a page of [zones] offers as Épisodes, each once, announced and expired ones left out. */
+    fun playable(items: List<ArteItem>, now: Instant): List<ArteItem> =
+        items.filter { it.kind == KIND_SHOW && it.isPlayable(now) }.distinctBy { it.programId }
+
     /**
-     * Numbered Saisons newest first, from `episodeInfo.season` only; Épisodes without one share a
-     * single unnumbered Saison, last (the only one for a film, and for most magazines).
+     * Saisons newest first, then one for the Épisodes without a Saison (the only one for a film
+     * and for most magazines). A magazine's Saisons are its years: they keep their name but no
+     * number, so the app treats it as a magazine (newest Épisode first, no Épisode suivant).
      */
-    fun seasons(id: String, items: List<ArteItem>): List<Season> {
-        val numbered = items.mapNotNull { it.season }.distinct().sortedDescending()
-            .map { n -> Season(seasonId(id, n), showId(id), n, "Saison $n") }
-        if (numbered.isNotEmpty() && items.none { it.season == null }) return numbered
-        return numbered + Season(seasonId(id, null), showId(id), null, UNNUMBERED_SEASON)
+    fun seasons(show: ShowId, programme: ArteProgramme): List<Season> {
+        val numbers = programme.items.mapNotNull { it.season }.distinct().sortedDescending()
+        val named = numbers.map { n ->
+            Season(seasonId(show, n), show, n.takeUnless { programme.isMagazine }, "Saison $n")
+        }
+        if (named.isNotEmpty() && programme.items.none { it.season == null }) return named
+        return named + Season(seasonId(show, null), show, null, UNNUMBERED_SEASON)
     }
 
     fun episodes(season: SeasonId, programme: ArteProgramme): List<Episode> {
@@ -222,9 +265,8 @@ object ArteParsers {
                     thumbnailUrl = image(item.imageUrl, THUMBNAIL),
                     publishedAt = item.start,
                     availableUntil = item.end,
-                    // Arte numbers a magazine within the year: kept out of an unnumbered Saison,
-                    // which then stays in Arte's order, newest first.
-                    number = item.episode.takeUnless { programme.kind == KIND_MAGAZINE && item.season == null },
+                    // A number sorts the Saison oldest first (CatalogStore): not for a magazine.
+                    number = item.episode.takeUnless { programme.isMagazine },
                 )
             }
     }
@@ -235,7 +277,7 @@ object ArteParsers {
      * Épisode takes the other one, and keeps its « (1/3) ».
      */
     private fun episodeTitle(item: ArteItem, programme: ArteProgramme): String {
-        val subtitle = item.subtitle ?: return item.title
+        val subtitle = item.subtitle?.takeIf { programme.items.size > 1 || programme.kind != null } ?: return item.title
         val show = Titles.normalize(programme.title)
         if (Titles.normalize(subtitle) == show) return item.title
         val base = Titles.normalize(item.baseTitle)
@@ -260,18 +302,13 @@ object ArteParsers {
         if (FtvJson.bool(config, "restriction", "geoblocking", "restrictedArea") == true || "GEO" in error) {
             throw ContentUnavailableException(Reason.GEOBLOCKED)
         }
-        // Before the clip and the empty list: what Arte serves outside the slot is unverified.
-        val slot = FtvJson.obj(config, "restriction", "timeSlot")
-        if (slot != null) {
-            val from = instant(FtvJson.string(slot, "startDate"))
-            val to = instant(FtvJson.string(slot, "endDate"))
-            if (streams.isEmpty() || from?.isAfter(now) == true || to?.isBefore(now) == true) {
-                throw ContentUnavailableException(Reason.AGE_SLOT)
-            }
+        // Outside 22:00-06:00: no stream and ERROR_AGE_RESTRICTION_16 (measured 2026-12-22, 14:00).
+        if ("AGE" in error || (streams.isEmpty() && FtvJson.obj(config, "restriction", "timeSlot") != null)) {
+            throw ContentUnavailableException(Reason.AGE_SLOT)
         }
+        if (isClip(config)) throw ContentUnavailableException(Reason.NOT_YET_AVAILABLE)
         val over = instant(FtvJson.string(config, "rights", "end"))?.isBefore(now) == true
         if (over || error == "ERROR_NO_RIGHTS") throw ContentUnavailableException(Reason.EXPIRED)
-        if (isClip(config)) throw ContentUnavailableException(Reason.NOT_YET_AVAILABLE)
         val url = streams
             .filter { "HLS" in FtvJson.string(it, "protocol").orEmpty() }
             .mapNotNull { stream -> FtvJson.string(stream, "url")?.takeIf { it.startsWith("https://") }?.let { it to frenchRank(stream) } }
@@ -308,5 +345,3 @@ object ArteParsers {
         } ?: 3
 }
 
-/** What a Programme page needs: every playable Épisode of a collection, or the lone programme. */
-data class ArteProgramme(val title: String, val kind: String?, val items: List<ArteItem>)

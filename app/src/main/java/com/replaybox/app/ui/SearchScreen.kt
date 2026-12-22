@@ -74,6 +74,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Cross-chaîne search (SPEC §Recherche): from 1 character, every Provider asked at once, results
@@ -95,6 +96,58 @@ object SearchFusion {
             }
         }
         return SearchRanking.rank(query, byTitle.values.toList())
+    }
+
+    /** More pause before a Chaîne's server is asked: typing a title is one or two requests, not ten. */
+    const val REMOTE_DEBOUNCE_MS = 450L
+
+    /** A slow server is given up after this; the cache then answers for it. */
+    const val REMOTE_TIMEOUT_MS = 5_000L
+
+    /**
+     * [search], in two steps when some of [providers] ask their server
+     * ([Provider.searchesRemotely]): every local answer goes to [onLocal] at once, with what the
+     * cache ([cached], by Chaîne) holds for the others; then theirs come in, or their cache stands.
+     * [inResults]: the viewer is already among the results, whose order then no longer changes.
+     */
+    suspend fun search(
+        providers: List<Provider>,
+        query: String,
+        cached: suspend (channelId: String, query: String) -> List<Show>,
+        inResults: () -> Boolean,
+        onLocal: (SearchHits) -> Unit,
+    ): SearchHits {
+        val (remote, local) = providers.partition { it.searchesRemotely }
+        val hits = search(local, query)
+        if (remote.isEmpty() || hits.query.isEmpty()) return hits
+        val fallback = remote.map { provider -> cachedOrEmpty { cached(provider.channel.id, hits.query) } }
+        val waiting = remote.mapIndexed { i, provider -> ChannelHits(provider.channel.id, fallback[i], pending = true) }
+        onLocal(hits.copy(channels = hits.channels + waiting))
+        delay(REMOTE_DEBOUNCE_MS)
+        val answers = coroutineScope {
+            remote.map { provider ->
+                async { withTimeoutOrNull(REMOTE_TIMEOUT_MS) { search(listOf(provider), hits.query).channels.single().shows } }
+            }.awaitAll()
+        }
+        val keepOrder = inResults()
+        val answered = remote.flatMapIndexed { i, provider ->
+            val id = provider.channel.id
+            val found = answers[i]
+            when {
+                found == null -> listOf(ChannelHits(id, fallback[i].ifEmpty { null }))
+                keepOrder -> listOf(ChannelHits(id, fallback[i]), ChannelHits(id, found, late = true))
+                else -> listOf(ChannelHits(id, (found + fallback[i]).distinctBy { it.id }))
+            }
+        }
+        return hits.copy(channels = hits.channels + answered)
+    }
+
+    private suspend fun cachedOrEmpty(read: suspend () -> List<Show>): List<Show> = try {
+        read()
+    } catch (error: kotlinx.coroutines.CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        emptyList()
     }
 
     /** Every Chaîne's answer to [query], kept apart so the Search filters apply before fusion. */
@@ -179,6 +232,19 @@ fun SearchScreen(
         if (!moved && fallback != null) runCatching { state.requester(fallback).requestFocus() }
     }
 
+    /** A result only its Chaîne's server knows is listed first: its page and a pin read the listing. */
+    fun openShow(entry: SearchEntry) {
+        val channelId = entry.channelId?.takeIf { id -> providers.any { it.channel.id == id && it.listsRecentOnly } }
+        if (channelId == null) {
+            onOpenShow(entry.show.id, entry.show.title)
+            return
+        }
+        scope.launch {
+            runCatching { catalog.remember(channelId, entry.show) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+            onOpenShow(entry.show.id, entry.show.title)
+        }
+    }
+
     /** Item index of [key] in the results grid: the header is 0, posters follow the best result or status. */
     fun itemIndex(key: String, shown: SearchView): Int? = when {
         SearchFocus.isResult(key) -> shown.grid.indexOfFirst { SearchFocus.result(it.show.id.value) == key }
@@ -231,7 +297,13 @@ fun SearchScreen(
         }
         searching = true
         if (!fromRetry) delay(SearchFusion.DEBOUNCE_MS)
-        state.hits = SearchFusion.search(providers, state.query)
+        state.hits = SearchFusion.search(
+            providers = providers,
+            query = state.query,
+            cached = { channelId, query -> catalog.searchShows(listOf(channelId), query) },
+            inResults = { state.inRightColumn },
+            onLocal = { state.hits = it },
+        )
         searching = false
         if (fromRetry) {
             // « Réessayer » left composition while loading: focus goes back into the results.
@@ -321,8 +393,12 @@ fun SearchScreen(
                 if (!mobile || !imeVisible) Column {
                     if (!mobile) QueryLine(state.query)
                     Row(
-                        // Room above and below for the 1.06 lift of a focused chip.
-                        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+                        // Room above and below for the 1.06 lift of a focused chip. Five groups are
+                        // wider than the column: the row scrolls, clipped like the Genre row below.
+                        modifier = Modifier
+                            .offset(x = (-4).dp)
+                            .horizontalScroll(rememberScrollState())
+                            .padding(start = 4.dp, end = 4.dp, top = 16.dp, bottom = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         groups.forEachIndexed { index, chip ->
@@ -374,7 +450,7 @@ fun SearchScreen(
                         onResume = { item ->
                             onPlay(item.episodeId, item.episodeTitle, ProgressContext(item.showId, item.showTitle, item.episodeTitle, item.thumbnailUrl))
                         },
-                        onEpisodes = { onOpenShow(best.show.id, best.show.title) },
+                        onEpisodes = { openShow(best) },
                     )
                 }
             }
@@ -410,7 +486,7 @@ fun SearchScreen(
                     ),
                     onClick = {
                         state.focus(key)
-                        onOpenShow(entry.show.id, entry.show.title)
+                        openShow(entry)
                     },
                 )
             }

@@ -55,6 +55,8 @@ import com.replaybox.core.health.CiHealthSource
 import com.replaybox.core.health.LocalHealthStore
 import com.replaybox.core.health.SharedPrefsLocalHealthStore
 import com.replaybox.core.data.CatalogStore
+import com.replaybox.provider.arte.ArteLinksStore
+import com.replaybox.provider.arte.SharedPrefsArteLinksStore
 import com.replaybox.core.data.ProgressRecorder
 import com.replaybox.core.data.ReplayboxDatabase
 import com.replaybox.core.data.RoomCatalogDao
@@ -449,6 +451,9 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
 
         /** Santé observed on this box (catalogue refreshes and Flux resolutions per Provider group). */
         val localHealth: LocalHealthStore by lazy { SharedPrefsLocalHealthStore(instance) }
+
+        /** Which collection each Arte production belongs to, asked once (SPEC « Provider Arte »). */
+        val arteLinks: ArteLinksStore by lazy { SharedPrefsArteLinksStore(instance) }
 
         /** Last night's CI check, from the public `status` branch (SPEC §Health-check). */
         val ciHealth: CiHealthSource by lazy { CiHealthSource() }

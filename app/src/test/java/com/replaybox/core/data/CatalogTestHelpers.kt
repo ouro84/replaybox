@@ -49,6 +49,18 @@ class FakeCatalogDao : CatalogDao {
         genres[channelId] = shows.flatMap { it.genres }.toMutableSet()
     }
 
+    override suspend fun addShow(channelId: String, show: Show, at: Long) {
+        val listed = shows.getOrPut(channelId) { mutableListOf() }
+        if (listed.any { it.id == show.id }) return
+        firstSeen.putIfAbsent(show.id.value, at to 0)
+        listed += show
+        genres.getOrPut(channelId) { mutableSetOf() }.addAll(show.genres)
+    }
+
+    override suspend fun householdShowIds(since: Long): Set<String> =
+        favoriteRows.values.filter { it.deletedAt == null }.mapTo(HashSet()) { it.showId } +
+            progressRows.values.filter { it.deletedAt == null && it.updatedAt >= since }.mapNotNull { it.showId }
+
     override suspend fun shows(channelId: String): List<Show> =
         shows[channelId].orEmpty().map { it.copy(firstSeenAt = firstSeen[it.id.value]?.first ?: 0) }.sortedWith(
             compareByDescending<Show> { (firstSeen[it.id.value]?.first ?: 0) / 86_400_000 }
@@ -139,6 +151,9 @@ class FakeProvider(
     private val episodesError: Exception? = null,
     private val searchError: Exception? = null,
     private val streamError: Exception? = null,
+    override val listingMaxAgeMs: Long = 0,
+    override val listsRecentOnly: Boolean = false,
+    override val searchesRemotely: Boolean = false,
 ) : Provider {
 
     var showsCalls = 0

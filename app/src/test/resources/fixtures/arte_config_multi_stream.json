@@ -1,0 +1,164 @@
+{
+ "data": {
+  "id": "115055-003-A_fr",
+  "type": "ConfigPlayer",
+  "attributes": {
+   "provider": "arte",
+   "metadata": {
+    "providerId": "115055-003-A",
+    "language": "fr",
+    "title": "La vraie vie (3/5)",
+    "subtitle": "Les confessions",
+    "duration": {
+     "seconds": 1243
+    }
+   },
+   "live": false,
+   "rights": {
+    "begin": "2025-09-30T03:00:00+00:00",
+    "end": "2028-06-10T03:00:00+00:00"
+   },
+   "streams": [
+    {
+     "url": "https://manifest-arte.akamaized.net/api/manifest/v1/Generate/REDACTED/VOF.m3u8",
+     "versions": [
+      {
+       "code": "VOF",
+       "label": "Français",
+       "shortLabel": "VOF",
+       "eStat": {
+        "ml5": "VOF"
+       },
+       "audioLanguage": "fr",
+       "subtitleLanguage": "und",
+       "closedCaptioning": false,
+       "audioDescription": false
+      }
+     ],
+     "mainQuality": {
+      "code": "XQ",
+      "label": "720p"
+     },
+     "slot": 1,
+     "protocol": "API_HLS_NG_MA",
+     "segments": [],
+     "externalId": null
+    },
+    {
+     "url": "https://manifest-arte.akamaized.net/api/manifest/v1/Generate/REDACTED/VOF-STMF.m3u8",
+     "versions": [
+      {
+       "code": "VOF-STMF",
+       "label": "Français (sourds et malentendants)",
+       "shortLabel": "ST mal",
+       "eStat": {
+        "ml5": "VOF-STMF"
+       },
+       "audioLanguage": "fr",
+       "subtitleLanguage": "fr",
+       "closedCaptioning": true,
+       "audioDescription": false
+      }
+     ],
+     "mainQuality": {
+      "code": "XQ",
+      "label": "720p"
+     },
+     "slot": 2,
+     "protocol": "API_HLS_NG_MA",
+     "segments": [],
+     "externalId": null
+    },
+    {
+     "url": "https://manifest-arte.akamaized.net/api/manifest/v1/Generate/REDACTED/VA.m3u8",
+     "versions": [
+      {
+       "code": "VA",
+       "label": "Allemand",
+       "shortLabel": "VA",
+       "eStat": {
+        "ml5": "VA"
+       },
+       "audioLanguage": "de",
+       "subtitleLanguage": "und",
+       "closedCaptioning": false,
+       "audioDescription": false
+      }
+     ],
+     "mainQuality": {
+      "code": "XQ",
+      "label": "720p"
+     },
+     "slot": 3,
+     "protocol": "API_HLS_NG_MA",
+     "segments": [],
+     "externalId": null
+    },
+    {
+     "url": "https://manifest-arte.akamaized.net/api/manifest/v1/Generate/REDACTED/VA-STMA.m3u8",
+     "versions": [
+      {
+       "code": "VA-STMA",
+       "label": "Allemand (sourds et malentendants)",
+       "shortLabel": "ST mal DE",
+       "eStat": {
+        "ml5": "VA-STMA"
+       },
+       "audioLanguage": "de",
+       "subtitleLanguage": "de",
+       "closedCaptioning": true,
+       "audioDescription": false
+      }
+     ],
+     "mainQuality": {
+      "code": "XQ",
+      "label": "720p"
+     },
+     "slot": 4,
+     "protocol": "API_HLS_NG_MA",
+     "segments": [],
+     "externalId": null
+    },
+    {
+     "url": "https://manifest-arte.akamaized.net/api/manifest/v1/Generate/REDACTED/VOF-STE_ROU.m3u8",
+     "versions": [
+      {
+       "code": "VOF-STE[ROU]",
+       "label": "Français - ST Roumain",
+       "shortLabel": "VOST-ROU",
+       "eStat": {
+        "ml5": "VOF-STE[ROU]"
+       },
+       "audioLanguage": "fr",
+       "subtitleLanguage": "ro",
+       "closedCaptioning": false,
+       "audioDescription": false
+      }
+     ],
+     "mainQuality": {
+      "code": "XQ",
+      "label": "720p"
+     },
+     "slot": 5,
+     "protocol": "API_HLS_NG_MA",
+     "segments": [],
+     "externalId": null
+    }
+   ],
+   "restriction": {
+    "geoblocking": {
+     "code": "SAT",
+     "restrictedArea": false,
+     "inclusion": [
+      "MD"
+     ],
+     "exclusion": []
+    },
+    "ageRestriction": "NONE",
+    "timeSlot": null
+   },
+   "stickers": [],
+   "error": null
+  }
+ }
+}

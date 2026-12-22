@@ -10,4 +10,5 @@ enum class Genre {
     YOUTH,
     ENTERTAINMENT,
     SPORT_AND_INFO,
+    CONCERTS_AND_SHOWS,
 }

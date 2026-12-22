@@ -1,0 +1,193 @@
+{
+ "code": "130489-028-A",
+ "type": "program",
+ "metadata": {
+  "title": "La Fève",
+  "description": "La Fève s’empare de la scène d’ARTE Dans le Club pour y défendre FINIS-LES, son premier album. Après avoir durablement bousculé les lignes du rap francophone, c’est donc le public de la Gaîté Lyrique que le natif du Val-de-Marne vient secouer."
+ },
+ "zones": [
+  {
+   "code": "program_playNext_130489-028-A",
+   "title": "ARTE Dans le Club - Le rendez-vous rap d'ARTE Concert",
+   "content": {
+    "data": [
+     {
+      "programId": "130489-031-A",
+      "title": "Carte blanche à La Fève avec 63KLUF et Bedry",
+      "subtitle": "ARTE Dans le Club",
+      "shortDescription": "Après Tiakola et Ino Casablanca, c’est au tour de La Fève de recevoir une carte blanche ARTE Dans le Club ! Au programme ? Une soirée de folie, avec des featurings dans tous les sens et des performances de La Fève et ses deux invités : 63KLUF et Bedry.",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 9330,
+      "availability": {
+       "end": "2027-12-14T23:00:00Z",
+       "label": "Disponible du 15/12/2026 au 14/12/2027",
+       "start": "2026-12-15T19:30:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-15T19:30:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 358
+      },
+      "genre": {
+       "id": 5,
+       "label": "Concert"
+      },
+      "episodeInfo": {
+       "season": null,
+       "episode": 1,
+       "absoluteEpisode": 1,
+       "totalEpisodes": null
+      },
+      "stickers": [
+       {
+        "code": "ARTE_CONCERT",
+        "label": "ARTE Concert"
+       },
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/oUA8DbCaG3JYEKP9xffR7R/__SIZE__"
+      }
+     },
+     {
+      "programId": "130489-024-A",
+      "title": "NeS",
+      "subtitle": "ARTE Dans le Club",
+      "shortDescription": "NeS débarque à la Gaîté Lyrique pour présenter au public d’ARTE Dans le Club Des pieds et des mains, un premier album entre égo trip et confession intime.",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 2903,
+      "availability": {
+       "end": "2028-11-15T22:59:00Z",
+       "label": "Disponible du 04/12/2026 au 15/11/2028",
+       "start": "2026-12-04T18:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-04T18:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 695
+      },
+      "genre": {
+       "id": 5,
+       "label": "Concert"
+      },
+      "episodeInfo": {
+       "season": null,
+       "episode": 1,
+       "absoluteEpisode": 1,
+       "totalEpisodes": null
+      },
+      "stickers": [
+       {
+        "code": "ARTE_CONCERT",
+        "label": "ARTE Concert"
+       },
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/kw5V4KvjwhejzukNmPdBMM/__SIZE__"
+      }
+     }
+    ],
+    "pagination": {
+     "links": {
+      "first": "https://api.arte.tv/api/emac/v4/fr/web/zones/b13b7b35-5a82-4ea2-8d8e-82810066ad5d/content?authorizedCountry=FR&page=1&pageId=program&programId=130489-028-A&type=program",
+      "last": "https://api.arte.tv/api/emac/v4/fr/web/zones/b13b7b35-5a82-4ea2-8d8e-82810066ad5d/content?authorizedCountry=FR&page=6&pageId=program&programId=130489-028-A&type=program",
+      "next": "https://api.arte.tv/api/emac/v4/fr/web/zones/b13b7b35-5a82-4ea2-8d8e-82810066ad5d/content?authorizedCountry=FR&page=2&pageId=program&programId=130489-028-A&type=program"
+     },
+     "page": 1,
+     "pages": 6,
+     "totalCount": 41,
+     "maxPages": 20
+    }
+   }
+  },
+  {
+   "code": "program_content_130489-028-A",
+   "title": "La Fève",
+   "content": {
+    "data": [
+     {
+      "programId": "130489-028-A",
+      "title": "La Fève",
+      "subtitle": "ARTE Dans le Club",
+      "shortDescription": "<p>La Fève s’empare de la scène d’ARTE Dans le Club pour y défendre <i>FINIS-LES</i>, son premier album. Après avoir durablement bousculé les lignes du rap francophone, c’est donc le public de la Gaîté Lyrique que le natif du Val-de-Marne vient secouer.</p>",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 3292,
+      "availability": {
+       "end": "2028-12-17T22:59:00Z",
+       "label": "Disponible du 18/12/2026 au 17/12/2028",
+       "start": "2026-12-18T15:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-18T15:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 727
+      },
+      "genre": {
+       "id": 5,
+       "label": "Concert"
+      },
+      "episodeInfo": null,
+      "stickers": [
+       {
+        "code": "ARTE_CONCERT",
+        "label": "ARTE Concert"
+       },
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/6EVtkufgAy3JHj7G7iG6fY/__SIZE__"
+      },
+      "parentCollections": [
+       {
+        "catalogType": "TOPIC",
+        "kind": "TOPIC",
+        "programId": "RC-015945",
+        "title": "ARTE Dans le Club",
+        "url": "https://www.arte.tv/fr/videos/RC-015945/arte-dans-le-club/"
+       },
+       {
+        "catalogType": "TOPIC",
+        "kind": "TOPIC",
+        "programId": "RC-017319",
+        "title": "La référence du rap français",
+        "url": "https://www.arte.tv/fr/videos/RC-017319/la-reference-du-rap-francais/"
+       }
+      ]
+     }
+    ],
+    "pagination": null
+   }
+  }
+ ]
+}

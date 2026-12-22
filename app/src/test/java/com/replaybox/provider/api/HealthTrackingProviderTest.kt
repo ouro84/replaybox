@@ -56,6 +56,30 @@ class HealthTrackingProviderTest {
     }
 
     @Test
+    fun `an Épisode that cannot be watched now says nothing about the Chaîne`() {
+        val tracked = HealthTrackingProvider(
+            FakeProvider(channel = tf1, streamError = ContentUnavailableException(ContentUnavailableException.Reason.EXPIRED)),
+            "tf1",
+            store,
+        )
+
+        assertThrows(ContentUnavailableException::class.java) { blocking { tracked.stream(EpisodeId("e")) } }
+
+        assertThat(store.read("tf1").stream).isNull()
+    }
+
+    @Test
+    fun `both decorators pass on how a Provider lists and searches`() {
+        val catalog = com.replaybox.core.data.CatalogStore(com.replaybox.core.data.FakeCatalogDao())
+        fun decorated(inner: Provider) = CachedProvider(HealthTrackingProvider(inner, "x", store), catalog)
+
+        val arte = decorated(FakeProvider(listingMaxAgeMs = 5, listsRecentOnly = true, searchesRemotely = true))
+        assertThat(listOf(arte.listingMaxAgeMs, arte.listsRecentOnly, arte.searchesRemotely)).containsExactly(5L, true, true).inOrder()
+        val other = decorated(FakeProvider())
+        assertThat(listOf(other.listingMaxAgeMs, other.listsRecentOnly, other.searchesRemotely)).containsExactly(0L, false, false).inOrder()
+    }
+
+    @Test
     fun errorTextIsCut() {
         val long = "x".repeat(300)
         assertThat(HealthTrackingProvider.describe(RuntimeException(long))).hasLength(120)

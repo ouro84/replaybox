@@ -112,4 +112,82 @@ class SearchFusionTest {
         assertThat(SearchFusion.fuse("exp", listOf(a, b)).map { it.id.value })
             .containsExactly("expedition", "experts").inOrder()
     }
+
+    // ---- A Chaîne whose server is asked (Arte) ----
+
+    private val local = FakeProvider(channel = Channel("tf1", "TF1+"), showsResult = listOf(show("t", "Guerre et Paix")))
+
+    private fun remote(vararg titles: String, error: Exception? = null) = FakeProvider(
+        channel = Channel("arte", "Arte"),
+        showsResult = titles.map { show("arte:$it", it) },
+        searchError = error,
+        searchesRemotely = true,
+    )
+
+    private fun twoSteps(
+        remote: FakeProvider,
+        cached: List<com.replaybox.core.model.Show> = emptyList(),
+        inResults: Boolean = false,
+        providers: List<FakeProvider> = listOf(local, remote),
+    ): Pair<SearchHits, SearchHits> {
+        lateinit var first: SearchHits
+        val last = blocking {
+            SearchFusion.search(providers, "guerre", cached = { _, _ -> cached }, inResults = { inResults }) {
+                assertThat(remote.searchCalls).isEqualTo(0)
+                first = it
+            }
+        }
+        return first to last
+    }
+
+    private fun SearchHits.titles() = filtered(null, null).map { it.show.title }
+
+    @Test
+    fun `local answers and the cache show before the server is even asked`() {
+        val (first, last) = twoSteps(remote("Guerre froide", "La guerre"), cached = listOf(show("arte:La guerre", "La guerre")))
+
+        assertThat(first.titles()).containsExactly("Guerre et Paix", "La guerre")
+        assertThat(first.complete).isFalse()
+        assertThat(last.titles()).containsExactly("Guerre et Paix", "Guerre froide", "La guerre")
+        assertThat(last.complete).isTrue()
+    }
+
+    @Test
+    fun `a server that fails leaves the others and its cache`() {
+        val down = remote(error = java.io.IOException("offline"))
+
+        assertThat(twoSteps(down, cached = listOf(show("a", "La guerre"))).second.titles()).containsExactly("Guerre et Paix", "La guerre")
+        val (first, last) = twoSteps(remote(error = java.io.IOException("offline")), providers = listOf(remote(error = java.io.IOException("offline"))))
+        assertThat(first.failed).isFalse()
+        assertThat(last.failed).isTrue()
+    }
+
+    @Test
+    fun `once the viewer is in the results, later answers go after them`() {
+        val (_, last) = twoSteps(remote("Guerre", "Guerre et Paix"), inResults = true)
+
+        // « Guerre » would rank first; « Guerre et Paix » is already there.
+        assertThat(last.titles()).containsExactly("Guerre et Paix", "Guerre").inOrder()
+        assertThat(last.filtered(setOf("arte"), null).map { it.channelId }.distinct()).containsExactly("arte")
+        assertThat(twoSteps(remote("Guerre", "Guerre et Paix")).second.titles().first()).isEqualTo("Guerre")
+    }
+
+    @Test
+    fun `without such a Chaîne nothing is emitted twice`() {
+        val hits = blocking {
+            SearchFusion.search(listOf(local), "guerre", { _, _ -> emptyList() }, { false }) { throw AssertionError("one step") }
+        }
+        assertThat(hits.titles()).containsExactly("Guerre et Paix")
+    }
+
+    @Test
+    fun `a visit left before the server answered searches again`() {
+        val state = SearchUiState()
+        state.query = "guerre"
+        state.hits = SearchHits("guerre", listOf(ChannelHits("tf1", emptyList()), ChannelHits("arte", emptyList(), pending = true)))
+        assertThat(state.needsSearch(fromRetry = false)).isTrue()
+
+        state.hits = SearchHits("guerre", listOf(ChannelHits("tf1", emptyList()), ChannelHits("arte", emptyList())))
+        assertThat(state.needsSearch(fromRetry = false)).isFalse()
+    }
 }
