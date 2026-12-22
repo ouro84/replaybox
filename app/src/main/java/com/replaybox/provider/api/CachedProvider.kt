@@ -39,6 +39,8 @@ class CachedProvider(
 
     override suspend fun currentId(show: ShowId): ShowId = inner.currentId(show)
 
+    override suspend fun knownTitle(show: ShowId): String? = inner.knownTitle(show)
+
     override suspend fun show(id: ShowId): Show? = inner.show(id)
 
     override suspend fun seasons(show: ShowId): List<Season> = store.seasons(inner, show)

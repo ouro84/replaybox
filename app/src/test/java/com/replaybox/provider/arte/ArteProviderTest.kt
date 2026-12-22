@@ -475,7 +475,91 @@ class ArteProviderTest {
         assertThat(error.reason).isEqualTo(ContentUnavailableException.Reason.EXPIRED)
     }
 
+    // ---- Without a network ----
+
+    @Test
+    fun `without a network the pass stops at once, and Réessayer works as soon as it is back`() {
+        arte.on("/zones/${ArteHttp.LISTING_ZONE}/", arteZone(arteItem("1-000-A", "Un film")))
+        arte.fail("https://", ArteUnreachableException())
+        val provider = provider()
+        assertThrows(ArteUnreachableException::class.java) { blocking { provider.listing() } }
+        // Those already on their way, never retried.
+        assertThat(arte.urls.size).isAtMost(ArteHttp.MAX_PARALLEL)
+        arte.failing.clear()
+        assertThat(blocking { provider.listing() }.shows).hasSize(1)
+    }
+
+    @Test
+    fun `fifty launches without a network leave the ledger empty`() {
+        arte.fail("https://", ArteUnreachableException())
+        repeat(50) {
+            val provider = provider()
+            runCatching { blocking { provider.listing() } }
+            for (pin in 1..5) runCatching { blocking { withContext(BackgroundWork) { provider.seasons(ShowId("arte:RC-$pin")) } } }
+            now += 60_000L
+        }
+        assertThat(ledger.load()).isEqualTo(ArteLedger())
+        // And the pins are read as soon as it is back.
+        arte.failing.clear()
+        arte.on("/collections/RC-1/", arteCollectionPage("RC-1", "Tracks", "MAGAZINE", arteItem("1-001-A", "Sujet")))
+        assertThat(blocking { withContext(BackgroundWork) { provider().seasons(ShowId("arte:RC-1")) } }).hasSize(1)
+    }
+
+    @Test
+    fun `a network lost on the way is no incomplete listing, and the good pages are kept`() {
+        arte.on("/zones/${ArteHttp.LISTING_ZONE}/", arteZone(arteItem("1-000-A", "Un film")))
+        arte.fail("category=ACT", ArteUnreachableException())
+        val provider = provider()
+        assertThrows(ArteUnreachableException::class.java) { blocking { provider.listing() } }
+        val good = arte.urls.filterNot { "category=ACT" in it }
+        arte.failing.clear()
+        arte.urls.clear()
+        assertThat(blocking { provider.listing() }.complete).isTrue()
+        assertThat(arte.urls).hasSize(30 - good.size)
+    }
+
+    @Test
+    fun `the listing's share is kept before each request of a pinned Programme`() {
+        repeat(85) { ArteBudget(ledger) { now }.spend() }
+        val next = "https://api.arte.tv/api/emac/v4/fr/web/zones/z/content?collectionId=RC-9&page=2"
+        arte.on("/collections/RC-9/", arteCollectionPage("RC-9", "Tracks", "MAGAZINE", arteItem("1-001-A", "Sujet"))
+            .replace("""parentCollections":[]}]""", """parentCollections":[]}],"pagination":{"links":{"next":"$next"}}"""))
+        arte.on("zones/z/", """{"data":[${arteItem("1-002-A", "Autre")}],"pagination":{"links":{"next":"$next"}}}""")
+
+        assertThrows(RefreshPausedException::class.java) {
+            blocking { withContext(BackgroundWork) { provider().seasons(ShowId("arte:RC-9")) } }
+        }
+        assertThat(arte.urls).hasSize(ArteBudget.MAX_REQUESTS - ArteBudget.LISTING_RESERVE - 85)
+        // The listing itself still has its share.
+        arte.on("/zones/${ArteHttp.LISTING_ZONE}/", arteZone(arteItem("1-000-A", "Un film")))
+        assertThat(blocking { provider().listing() }.shows).hasSize(1)
+    }
+
     // ---- Review of PR 105 ----
+
+    @Test
+    fun `a title does not move the pins of a family Arte lately said has no collection`() {
+        listing("HIS", arteItem("7-002-A", "Deux", "Le magazine"), arteItem("7-001-A", "Un", "Le magazine"))
+        arte.on("/programs/7-002-A/", arteProgramPage(arteItem("7-002-A", "Deux", "Le magazine")))
+        val before = pass().first().id
+        now += 12 * 3_600_000L
+        listing("HIS", arteItem("RC-7", "Le magazine", kind = "MAGAZINE"), arteItem("7-002-A", "Deux", "Le magazine"))
+        val provider = provider()
+        pass(provider)
+        assertThat(blocking { provider.currentId(before) }).isEqualTo(before)
+        assertThat(store.load().parents.getValue("7").collectionId).isNull()
+    }
+
+    @Test
+    fun `a collection's title is known without a request once a page told it`() {
+        arte.on("/collections/RC-9/", arteCollectionPage("RC-9", "Tracks", "MAGAZINE", arteItem("1-001-A", "Sujet")))
+        val provider = provider()
+        assertThat(blocking { provider.knownTitle(ShowId("arte:RC-9")) }).isNull()
+        blocking { provider.seasons(ShowId("arte:RC-9")) }
+        arte.urls.clear()
+        assertThat(blocking { provider.knownTitle(ShowId("arte:RC-9")) }).isEqualTo("Tracks")
+        assertThat(arte.urls).isEmpty()
+    }
 
     @Test
     fun `a family keeps its id when a wholly new Épisode replaces the listed one`() {

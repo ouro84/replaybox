@@ -16,3 +16,6 @@ object BackgroundWork : AbstractCoroutineContextElement(BackgroundWork.Key) {
 
 /** Background work put off by its Provider, without a request: no news about the Chaîne (Santé records nothing). */
 class RefreshPausedException(message: String) : IOException(message)
+
+/** The box has no network: no server of the Chaîne was reached, and the next request would not be either. */
+open class UnreachableException(message: String, cause: Throwable? = null) : IOException(message, cause)

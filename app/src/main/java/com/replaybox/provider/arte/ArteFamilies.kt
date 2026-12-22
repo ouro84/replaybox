@@ -69,8 +69,10 @@ object ArteFamilies {
             if (collection != null) {
                 if (told != null && answer != null && now - answer.askedAt >= ASK_AGAIN_MS) old.putIfAbsent(item.production, item.programId)
                 // Shown as a family of its own until now: its id must lead to the collection
-                // (ArteProvider.currentId). Its title says so, Arte is asked in two weeks.
-                if (told == null && known.groupOf(item.programId) != null) {
+                // (ArteProvider.currentId). Its title says so, Arte is asked in two weeks. Not against
+                // Arte's own word: it lately said this production has no collection.
+                val saidNone = answer != null && answer.collectionId == null && now - answer.askedAt < ASK_AGAIN_MS
+                if (told == null && !saidNone && known.groupOf(item.programId) != null) {
                     parents[item.production] = ArteLinks.Parent(collection, askedAt = now, seenAt = now)
                 }
                 families.getOrPut(collection) { mutableListOf() }.add(entry)

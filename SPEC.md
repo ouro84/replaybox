@@ -920,8 +920,19 @@ player seulement, absent du Flux. Fixtures : `arte_config_*.json`. Cas à traite
   glissantes, nouveaux essais compris, processus tués compris. Le fond : listing, questions,
   épinglés. Après un échec de la passe ou d'un épinglé, 1 h d'attente ; après un 403 ou 429, 12 h
   pour tout le fond. La page d'un épinglé est lue une fois par 12 h au plus, même si elle répond 404,
-  et seulement s'il reste 60 requêtes pour le listing. Ce que le téléspectateur demande (page, Flux,
-  recherche) n'est ni compté ni bloqué.
+  et chaque requête seulement s'il reste 60 requêtes pour le listing. Les épinglés lus il y a le plus
+  longtemps passent d'abord, les jamais lus avant eux. Ce que le téléspectateur demande (page, Flux,
+  recherche) n'est ni compté ni bloqué. Une page Programme laissée ouverte se relit à chaque écriture
+  du cache : ces relectures comptent comme du fond (`ProgrammeViewReads`), pas l'ouverture.
+- **Sans réseau** : une requête qui n'a joint aucun serveur (hôte inconnu, pas de route, connexion
+  refusée ou expirée : `ArteUnreachableException`) n'est pas un échec d'Arte. Elle est retirée du
+  compte, sans nouvel essai, la passe s'arrête à la première (celle des épinglés aussi, `UnreachableException`), et rien n'est daté : « Réessayer »
+  redemande aussitôt. Une coupure ou un silence après la connexion reste un échec (1 h).
+- **Horloge** : avant le 2026-12-22 (`WRITTEN_AT_MS`), la box n'est pas à l'heure : rien ne part, le
+  compte n'est pas touché. Une date en avance sur l'horloge compte à partir du moment où on l'a vue,
+  puis de nouveau à sa vraie date si l'horloge revient : reculer l'horloge ne libère rien, et une
+  horloge partie dans le futur ne bloque pas plus de 12 h. Limite : avancer l'horloge libère la
+  fenêtre, comme si le temps avait passé.
 - **Laissés de côté** : les genres d'items exclus plus haut et `availability.hasVideoStreams: false`
   (programme annoncé, 46 items sur 547 le 2026-12-22).
 - **Familles** (`ArteFamilies`) : un item ressemble à un Épisode s'il a un `episodeInfo`, un
@@ -940,12 +951,15 @@ player seulement, absent du Flux. Fixtures : `arte_config_*.json`. Cas à traite
 - **Id d'une famille** : celui d'un de ses Épisodes, stable d'un listing à l'autre, puis celui de sa
   collection dès qu'Arte la nomme. Épinglages, Progressions et retraits d'« À suivre » de tous les
   Profils suivent (`CatalogDao.moveShow`) : mêmes dates, une trace de suppression sous l'ancien id,
-  la ligne la plus récente gardée si les deux existent. Rejoué après chaque Synchro et à l'ouverture
+  la ligne la plus récente gardée si les deux existent. Le titre de la collection, connu, remplace
+  celui de la famille. Un titre identique ne suffit pas si Arte a dit depuis moins de 14 jours que la
+  production n'a pas de collection. Rejoué après chaque Synchro et à l'ouverture
   de la Home, pour les lignes d'un appareil qui ne connaît pas encore la collection. Le format de la
   Synchro ne change pas. Limite : désépingler l'ancien id sur un tel appareil, après le déplacement
   ailleurs, ne désépingle pas la collection.
 - **Épinglé absent du listing** (Synchro, réinstallation) : sa page est lue une fois, dans le budget,
-  et le Programme ajouté sans Genre.
+  et le Programme ajouté sans Genre. Sur la Home, après le rafraîchissement des autres épinglés, qui
+  n'attendent pas Arte. Une Synchro au même moment partage la lecture.
 - **1.1.2 et `arte:`** : la 1.1.2 publiée fusionne et renvoie les lignes `arte:` sans les perdre ;
   sans Provider Arte, elle ne peut ni les lire ni les ouvrir.
 - **Saisons** : `episodeInfo.season`. Une mini-série sans numéro de Saison devient la Saison 1 si ses
@@ -1006,10 +1020,10 @@ Favoris et « À suivre », plus dans les rangées, les grilles ni la Recherche.
 distante est ajouté au listing, sans Genre lui aussi, quand on l'ouvre (`CatalogStore.remember`) : sa page y lit son image
 et sa Chaîne. Le rafraîchissement suivant le retire, sauf s'il est épinglé ou regardé.
 
-Un Épisode n'a qu'une ligne (`episodes.id`). Le stocker sous un second Programme le retire du premier,
-dont les marqueurs `programs` sont alors effacés : il sera relu, au lieu de paraître vide 12 h. Deux
-Saisons d'un même Programme qui partagent un Épisode gardent leurs marqueurs, sinon chaque visite les
-relirait toutes les deux.
+Un Épisode n'a qu'une ligne (`episodes.id`), sous la dernière Saison stockée. Une autre Saison qui le
+liste aussi garde une marque dans `programs` (clé `shared:<Saison>\n<Épisode>`, sa position pour
+valeur) : elle le montre à sa place, sans être relue, et le garde si la première ne le liste plus. Le
+schéma ne change pas.
 
 Schéma v5 (2026-11-07) : `episodes` porte `broadcastAt`, `publishedAt`, `availableUntil` (epoch
 ms, nullables, cf. chaque Provider) ; la migration 4 → 5 vide les marqueurs `programs` pour que

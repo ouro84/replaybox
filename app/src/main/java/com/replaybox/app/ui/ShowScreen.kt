@@ -65,8 +65,10 @@ import com.replaybox.core.model.ResumeItem
 import com.replaybox.core.model.Season
 import com.replaybox.core.model.SeasonId
 import com.replaybox.core.model.ShowId
+import com.replaybox.provider.api.BackgroundWork
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.view.KeyEvent as NativeKeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -114,6 +116,24 @@ private sealed interface PlayTarget {
 private fun HeroTarget.toPlayTarget(): PlayTarget = when (this) {
     is HeroTarget.Resume -> PlayTarget.Resume(item)
     is HeroTarget.Play -> PlayTarget.Start(episode, season?.number)
+}
+
+/**
+ * The reads of [ProgrammeView] for one list of Saisons. The first is the viewer's; the ones that
+ * follow a tick of the store are repeats nobody asked for, held to their Chaîne's budget.
+ */
+internal class ProgrammeViewReads {
+    private var answered = false
+
+    suspend fun read(load: suspend () -> ProgrammeView): ProgrammeView = try {
+        (if (answered) withContext(BackgroundWork) { load() } else load()).also { answered = true }
+    } catch (e: CancellationException) {
+        // Cut by the next tick, before any answer: that one still reads for the viewer.
+        throw e
+    } catch (e: Exception) {
+        answered = true
+        throw e
+    }
 }
 
 /**
@@ -180,10 +200,11 @@ fun ShowScreen(
     // Hero target (Reprendre, else the next unwatched Épisode, else the first / newest) and
     // checked Saisons, re-read on every catalog tick so returning from the player shows what
     // was just watched. On first open, the target's Saison is the one selected.
+    val viewReads = remember(seasons) { ProgrammeViewReads() }
     LaunchedEffect(seasons, updates) {
         val loadedSeasons = seasons ?: return@LaunchedEffect
         val computed = try {
-            catalog.programmeView(provider, programmeId, loadedSeasons, channelIds)
+            viewReads.read { catalog.programmeView(provider, programmeId, loadedSeasons, channelIds) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

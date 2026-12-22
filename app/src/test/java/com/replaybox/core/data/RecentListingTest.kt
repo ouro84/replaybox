@@ -219,6 +219,104 @@ class RecentListingTest {
     }
 
     @Test
+    fun `what moved takes the collection's title when it is known`() = blocking<Unit> {
+        catalog.refreshListings(listOf(provider(show("7-1", "Sujet du jour"))))
+        catalog.toggleFavorite(ShowId("7-1"))
+        catalog.saveProgress(EpisodeId("e"), 600, 3_000, ProgressContext(ShowId("7-1"), "Sujet du jour", "É", null))
+        val told = FakeProvider(
+            channel = arte, listsRecentOnly = true, moved = mapOf("7-1" to "RC-7"), titles = mapOf("RC-7" to "Le magazine"),
+        )
+
+        catalog.currentShow(told, ShowId("7-1"))
+
+        assertThat(catalog.favoriteShows(listOf("arte")).single().title).isEqualTo("Le magazine")
+        assertThat(catalog.continueWatching(listOf("arte")).single().showTitle).isEqualTo("Le magazine")
+    }
+
+    /** Arte with a page that answers when the test lets it. */
+    private fun slowArte(gate: kotlinx.coroutines.CompletableDeferred<Unit>, asked: MutableList<String>) =
+        object : com.replaybox.provider.api.Provider by FakeProvider(channel = arte, listsRecentOnly = true) {
+            override suspend fun show(id: ShowId): Show {
+                asked += id.value
+                gate.await()
+                return show(id.value, "Tracks")
+            }
+        }
+
+    @Test
+    fun `the pins of the other Chaînes do not wait for a slow Arte`() = blocking<Unit> {
+        val foyer = com.replaybox.core.profile.Profiles.FOYER_ID
+        dao.putListing("arte", emptyList(), now)
+        dao.putListing("tf1", listOf(show("t", "T")), now)
+        dao.putFavorite(foyer, "RC-9", now)
+        dao.putFavorite(foyer, "t", now)
+        val tf1 = FakeProvider(channel = Channel("tf1", "TF1"))
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val slow = slowArte(gate, ArrayList())
+        kotlinx.coroutines.coroutineScope {
+            val visit = launch { catalog.refreshPinned(listOf("tf1", "arte"), { if (it.value == "t") tf1 else slow }) }
+            repeat(20) { kotlinx.coroutines.yield() }
+            assertThat(tf1.seasonsCalls).isEqualTo(1)
+            gate.complete(Unit)
+            visit.join()
+        }
+        assertThat(catalog.favoriteShows(listOf("arte")).map { it.title }).containsExactly("Tracks")
+    }
+
+    @Test
+    fun `a Sync during a visit to Home asks for a missing pin once`() = blocking<Unit> {
+        dao.putListing("arte", emptyList(), now)
+        dao.putFavorite(com.replaybox.core.profile.Profiles.FOYER_ID, "RC-9", now)
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val asked = ArrayList<String>()
+        val slow = slowArte(gate, asked)
+        kotlinx.coroutines.coroutineScope {
+            repeat(2) { launch { catalog.adoptHousehold(listOf("arte")) { slow } } }
+            repeat(20) { kotlinx.coroutines.yield() }
+            gate.complete(Unit)
+        }
+        assertThat(asked).containsExactly("RC-9")
+    }
+
+    @Test
+    fun `the pins read longest ago go first, the never read ones before them`() = blocking<Unit> {
+        val ids = listOf("recent", "old", "older", "never")
+        dao.putListing("arte", ids.map { show(it, it) }, now)
+        for (id in ids) dao.putFavorite(com.replaybox.core.profile.Profiles.FOYER_ID, id, now)
+        dao.putSeasons("recent", emptyList(), now - 13 * hour)
+        dao.putSeasons("old", emptyList(), now - 20 * hour)
+        dao.putSeasons("older", emptyList(), now - 30 * hour)
+        val asked = ArrayList<String>()
+        val network = object : com.replaybox.provider.api.Provider by provider() {
+            override suspend fun seasons(show: ShowId): List<com.replaybox.core.model.Season> {
+                asked += show.value
+                return emptyList()
+            }
+        }
+        catalog.refreshPinned(listOf("arte"), { network }, parallelism = 1)
+        assertThat(asked).containsExactly("never", "older", "old", "recent").inOrder()
+    }
+
+    @Test
+    fun `without a network the pins of a Chaîne stop at the first one, the others go on`() = blocking<Unit> {
+        val foyer = com.replaybox.core.profile.Profiles.FOYER_ID
+        dao.putListing("arte", listOf(show("a", "A"), show("b", "B"), show("c", "C")), now)
+        dao.putListing("tf1", listOf(show("t", "T"), show("u", "U")), now)
+        for (id in listOf("a", "b", "c", "RC-9", "t", "u")) dao.putFavorite(foyer, id, now)
+        val offline = FakeProvider(
+            channel = arte, seasonsError = com.replaybox.provider.api.UnreachableException("offline"),
+            listingMaxAgeMs = 12 * hour, listsRecentOnly = true,
+        )
+        val tf1 = FakeProvider(channel = Channel("tf1", "TF1"), seasonsError = java.io.IOException("503"))
+        catalog.refreshPinned(listOf("tf1", "arte"), { if (it.value in setOf("t", "u")) tf1 else offline }, parallelism = 1)
+        assertThat(offline.seasonsCalls + offline.showCalls).isEqualTo(1)
+        assertThat(tf1.seasonsCalls).isEqualTo(2)
+
+        catalog.refreshPinned(listOf("arte"), { offline }, parallelism = 1)
+        assertThat(offline.seasonsCalls).isEqualTo(2)
+    }
+
+    @Test
     fun `household rows without a Genre stay out of Search and of the Chaîne's chip`() = blocking<Unit> {
         catalog.refreshListings(listOf(provider(show("a", "Tracks", com.replaybox.core.model.Genre.MOVIES))))
         catalog.remember("arte", show("kept", "Tracks, le retour"))

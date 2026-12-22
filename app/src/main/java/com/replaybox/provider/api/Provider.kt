@@ -45,6 +45,9 @@ interface Provider {
      */
     suspend fun currentId(show: ShowId): ShowId = show
 
+    /** The title [show] goes by, when the Chaîne already told it; no request. */
+    suspend fun knownTitle(show: ShowId): String? = null
+
     /** One Programme read from its own page, for a pin that no listing holds; null when it is gone or the Chaîne cannot. */
     suspend fun show(id: ShowId): Show? = null
 
