@@ -1,0 +1,112 @@
+package com.replaybox.app.ui
+
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+
+/** What a Flux starts on, and what the viewer's choices in Options leave behind. */
+class PlayerTracksTest {
+
+    private class FakeSelector : TrackSelector {
+        val calls = mutableListOf<String>()
+        override fun select(track: TrackRef) { calls += "select ${track.type} ${track.group}" }
+        override fun disableSubtitles() { calls += "subtitles off" }
+        override fun capHeight(maxHeight: Int?) { calls += "cap $maxHeight" }
+    }
+
+    private class FakeStore(var stored: PlaybackPreferences = PlaybackPreferences()) : PlaybackPreferenceStore {
+        var saves = 0
+        override fun load() = stored
+        override fun save(preferences: PlaybackPreferences) {
+            saves++
+            stored = preferences
+        }
+    }
+
+    private fun audio(group: Int, language: String) = TrackRef(TrackKind.AUDIO, group, 0, language, null)
+    private fun text(group: Int, language: String) = TrackRef(TrackKind.TEXT, group, 0, language, null)
+
+    private val selector = FakeSelector()
+    private val full = listOf(audio(1, "fr"), audio(2, "qaa"), text(3, "fr"), text(4, "qsm"))
+
+    @Test
+    fun `a Flux starts on the remembered choices and writes nothing`() {
+        val store = FakeStore(PlaybackPreferences(audio = AudioKind.ORIGINAL, subtitleKind = SubtitleKind.HEARING_IMPAIRED))
+        val tracks = PlayerTracks(selector, store)
+        tracks.onTracks(full, playingAudio = full[0])
+        assertThat(selector.calls).containsExactly("select AUDIO 2", "select TEXT 4").inOrder()
+        assertThat(tracks.audioKind).isEqualTo(AudioKind.ORIGINAL)
+        assertThat(tracks.subtitleKind).isEqualTo(SubtitleKind.HEARING_IMPAIRED)
+        assertThat(store.saves).isEqualTo(0)
+    }
+
+    @Test
+    fun `audio already right is not forced`() {
+        val tracks = PlayerTracks(selector, FakeStore())
+        tracks.onTracks(listOf(audio(1, "fr")), playingAudio = audio(1, "fr"))
+        assertThat(selector.calls).isEmpty()
+        assertThat(tracks.audioKind).isEqualTo(AudioKind.FRENCH)
+    }
+
+    @Test
+    fun `the choices apply once, not on every change of tracks`() {
+        val tracks = PlayerTracks(selector, FakeStore())
+        tracks.onTracks(full, playingAudio = full[0])
+        tracks.chooseSubtitle(null)
+        selector.calls.clear()
+        tracks.onTracks(full, playingAudio = full[0])
+        assertThat(selector.calls).isEmpty()
+        assertThat(tracks.subtitlesOn).isFalse()
+    }
+
+    @Test
+    fun `a fallback kind is applied, not remembered`() {
+        val store = FakeStore()
+        val tracks = PlayerTracks(selector, store)
+        tracks.onTracks(listOf(text(4, "qsm")), playingAudio = null)
+        assertThat(tracks.subtitleKind).isEqualTo(SubtitleKind.HEARING_IMPAIRED)
+        assertThat(store.stored.subtitleKind).isEqualTo(SubtitleKind.FRENCH)
+        assertThat(store.saves).isEqualTo(0)
+    }
+
+    @Test
+    fun `subtitles stored off stay off`() {
+        val tracks = PlayerTracks(selector, FakeStore(PlaybackPreferences(subtitlesOn = false)))
+        assertThat(tracks.subtitlesOn).isFalse()
+        tracks.onTracks(full, playingAudio = full[0])
+        assertThat(selector.calls).containsExactly("subtitles off")
+        assertThat(tracks.subtitlesOn).isFalse()
+    }
+
+    @Test
+    fun `the viewer's choices are remembered`() {
+        val store = FakeStore()
+        val tracks = PlayerTracks(selector, store)
+        tracks.onTracks(full, playingAudio = full[0])
+        tracks.chooseAudio(PlaybackChoices.audio(full)[1])
+        tracks.chooseSubtitle(PlaybackChoices.subtitles(full)[1])
+        tracks.chooseQuality(720)
+        assertThat(store.stored)
+            .isEqualTo(PlaybackPreferences(audio = AudioKind.ORIGINAL, maxHeight = 720, subtitleKind = SubtitleKind.HEARING_IMPAIRED))
+        assertThat(selector.calls.last()).isEqualTo("cap 720")
+    }
+
+    @Test
+    fun `the toggle comes back to the kind it left`() {
+        val store = FakeStore(PlaybackPreferences(subtitleKind = SubtitleKind.HEARING_IMPAIRED))
+        val tracks = PlayerTracks(selector, store)
+        tracks.onTracks(full, playingAudio = full[0])
+        tracks.toggleSubtitles()
+        assertThat(tracks.subtitlesOn).isFalse()
+        assertThat(store.stored.subtitlesOn).isFalse()
+        tracks.toggleSubtitles()
+        assertThat(tracks.subtitleKind).isEqualTo(SubtitleKind.HEARING_IMPAIRED)
+        assertThat(store.stored.subtitlesOn).isTrue()
+    }
+
+    @Test
+    fun `no text track, no subtitles button`() {
+        val tracks = PlayerTracks(selector, FakeStore())
+        tracks.onTracks(listOf(audio(1, "fr")), playingAudio = audio(1, "fr"))
+        assertThat(tracks.hasText).isFalse()
+    }
+}
