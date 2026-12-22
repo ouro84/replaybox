@@ -1,0 +1,120 @@
+package com.replaybox.core.data
+
+import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.model.LiveChannelId
+import com.replaybox.core.profile.Profile
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class LastLiveChannelsTest {
+
+    private class FakeStore(var saved: Map<String, LiveChannelId> = emptyMap()) : LastLiveChannelStore {
+        override fun read() = saved
+        override fun write(channels: Map<String, LiveChannelId>) {
+            saved = channels
+        }
+    }
+
+    private val anna = Profile("anna", "Anna", colorIndex = 0)
+    private val foyer = Profile("foyer", "Foyer", colorIndex = 1)
+    private val arte = LiveChannelId("arte")
+    private val lci = LiveChannelId("lci")
+
+    private val current = MutableStateFlow(foyer)
+
+    /** Empty until the Profils are read, as in ProfileRepository. */
+    private val profiles = MutableStateFlow(emptyList<Profile>())
+
+    private fun TestScope.channels(store: LastLiveChannelStore) =
+        LastLiveChannels(store, current, profiles, backgroundScope, StandardTestDispatcher(testScheduler))
+
+    @Test
+    fun `each Profile keeps its own last Chaîne, across restarts`() = runTest {
+        val store = FakeStore()
+        profiles.value = listOf(foyer, anna)
+        val before = channels(store)
+        before.played(arte)
+        current.value = anna
+        before.played(lci)
+        runCurrent()
+
+        val after = channels(store)
+        runCurrent()
+
+        assertThat(after.byProfile.value).containsExactly("foyer", arte, "anna", lci)
+    }
+
+    @Test
+    fun `a Chaîne that plays shows at once, and counts as a play even when it is the same one`() = runTest {
+        val last = channels(FakeStore())
+        assertThat(last.plays).isEqualTo(0)
+
+        last.played(arte)
+        assertThat(last.byProfile.value["foyer"]).isEqualTo(arte)
+        last.played(arte)
+
+        assertThat(last.plays).isEqualTo(2)
+    }
+
+    @Test
+    fun `a Chaîne played before the stored ones are read wins over its Profile's, and loses no other`() = runTest {
+        val store = FakeStore(mapOf("foyer" to arte, "anna" to arte))
+        val last = channels(store)
+
+        last.played(lci)
+        runCurrent()
+
+        assertThat(last.byProfile.value).containsExactly("foyer", lci, "anna", arte)
+        assertThat(store.saved).containsExactly("foyer", lci, "anna", arte)
+    }
+
+    @Test
+    fun `a deleted Profile takes its last Chaîne with it, on the device too`() = runTest {
+        val store = FakeStore(mapOf("foyer" to arte, "anna" to lci))
+        val last = channels(store)
+        runCurrent()
+        // The Profils are not read yet: nobody was deleted.
+        assertThat(store.saved).hasSize(2)
+
+        profiles.value = listOf(foyer, anna)
+        runCurrent()
+        assertThat(store.saved).hasSize(2)
+        // Deleted here, or by a Synchro: either way the Profile leaves the list.
+        profiles.value = listOf(foyer)
+        runCurrent()
+
+        assertThat(last.byProfile.value).containsExactly("foyer", arte)
+        assertThat(store.saved).containsExactly("foyer", arte)
+    }
+
+    @Test
+    fun `a Profile deleted while the app was closed leaves nothing behind`() = runTest {
+        val store = FakeStore(mapOf("foyer" to arte, "gone" to lci))
+        profiles.value = listOf(foyer)
+        channels(store)
+        runCurrent()
+
+        assertThat(store.saved).containsExactly("foyer", arte)
+    }
+
+    @Test
+    fun `a Chaîne still playing for a Profile just deleted is not remembered`() = runTest {
+        val store = FakeStore()
+        profiles.value = listOf(foyer)
+        current.value = anna
+        val last = channels(store)
+        runCurrent()
+
+        last.played(arte)
+        runCurrent()
+
+        assertThat(last.byProfile.value).isEmpty()
+        assertThat(store.saved).isEmpty()
+    }
+}

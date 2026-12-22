@@ -55,11 +55,13 @@ import com.replaybox.core.health.CiHealthSource
 import com.replaybox.core.health.LocalHealthStore
 import com.replaybox.core.health.SharedPrefsLocalHealthStore
 import com.replaybox.core.data.CatalogStore
+import com.replaybox.core.data.LastLiveChannels
 import com.replaybox.core.data.LiveCatalog
 import com.replaybox.core.data.ProgressRecorder
 import com.replaybox.core.data.ReplayboxDatabase
 import com.replaybox.core.data.RoomCatalogDao
 import com.replaybox.core.data.RoomProfileDao
+import com.replaybox.core.data.SharedPrefsLastLiveChannelStore
 import com.replaybox.core.data.SharedPrefsLiveChannelStore
 import com.replaybox.core.profile.ProfileDao
 import com.replaybox.core.profile.ProfileRepository
@@ -473,6 +475,16 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
                 appScope,
                 clock = Providers.liveClock::now,
                 elapsed = SystemClock::elapsedRealtime,
+            )
+        }
+
+        /** The last Chaîne each Profile watched in Direct: the live player calls `played(id)`, the screens read it. */
+        val lastLiveChannels: LastLiveChannels by lazy {
+            LastLiveChannels(
+                SharedPrefsLastLiveChannelStore(instance),
+                profiles.currentProfile,
+                profiles.profiles,
+                appScope,
             )
         }
 
