@@ -3,10 +3,14 @@ package com.replaybox.core.health
 import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.data.blocking
 import com.replaybox.core.model.LiveChannelId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Test
 import java.time.Instant
+import java.util.concurrent.TimeUnit
 
 /**
  * The `live` array of healthcheck.json (SPEC « Santé du Direct »). The fixture is what
@@ -40,6 +44,23 @@ class CiLiveHealthTest {
         // The Chaîne « tf1 » is down in Direct, the Provider « tf1 » is not.
         assertThat(CiHealthParserV112.parse(fixture, now).values.map { it.state }.distinct()).containsExactly(HealthState.OK)
         assertThat(CiHealthParser.parse(fixture, now)).isEqualTo(before)
+    }
+
+    /** What a night whose build broke publishes (2026-12-22): « État inconnu » in 1.1.2, not « En panne ». */
+    @Test
+    fun `1-1-2 knows nothing of the Providers after a broken build`() {
+        val broken = javaClass.getResourceAsStream("/fixtures/healthcheck_status_build_broken.json")!!
+            .bufferedReader().use { it.readText() }
+        val at = millis("2026-12-22T08:27:54Z")
+        val health = CiHealthParserV112.parse(broken, at + HOUR)
+
+        assertThat(health).isEmpty()
+        val worksHere = Health.localState(LocalHealth(Outcome(true, at, null), stream = null))
+        for (provider in listOf("tf1", "francetv", "m6")) {
+            assertThat(Health.combine(Health.ciState(health[provider]), worksHere)).isEqualTo(HealthState.UNKNOWN)
+        }
+        assertThat(CiHealthParser.parse(broken, at + HOUR)).isEmpty()
+        assertThat(CiHealthParser.parseLive(broken, at + HOUR)).isEmpty()
     }
 
     @Test
@@ -84,6 +105,55 @@ class CiLiveHealthTest {
             server.enqueue(MockResponse().setResponseCode(404))
             val failing = CiHealthSource(url = server.url("/healthcheck.json").toString(), clock = { generatedAt })
             blocking { assertThat(failing.live()).isEmpty() }
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    private class FakeStore(var saved: String? = null) : CiHealthStore {
+        override fun read() = saved
+        override fun write(body: String) {
+            saved = body
+        }
+    }
+
+    @Test
+    fun `keeps the last answer on the device, for the next cold start`() {
+        val server = MockWebServer()
+        server.start()
+        try {
+            val url = server.url("/healthcheck.json").toString()
+            val store = FakeStore()
+            server.enqueue(MockResponse().setBody(fixture))
+            blocking { CiHealthSource(url = url, clock = { generatedAt }, store = store).live() }
+            assertThat(store.saved).isEqualTo(fixture)
+
+            val next = CiHealthSource(url = url, clock = { generatedAt }, store = store)
+            assertThat(next.storedLive()).hasSize(5)
+            assertThat(server.requestCount).isEqualTo(1)
+            // The kept answer does not stand for a fresh one, and stays when none comes.
+            server.enqueue(MockResponse().setResponseCode(500))
+            blocking { assertThat(next.live()).hasSize(5) }
+            assertThat(server.requestCount).isEqualTo(2)
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `two readers at once make one request`() {
+        val server = MockWebServer()
+        server.start()
+        try {
+            server.enqueue(MockResponse().setBody(fixture).setHeadersDelay(300, TimeUnit.MILLISECONDS))
+            val source = CiHealthSource(url = server.url("/healthcheck.json").toString(), clock = { generatedAt })
+            runBlocking {
+                val live = async(Dispatchers.IO) { source.live() }
+                val health = async(Dispatchers.IO) { source.health() }
+                assertThat(live.await()).hasSize(5)
+                assertThat(health.await()).isNotEmpty()
+            }
+            assertThat(server.requestCount).isEqualTo(1)
         } finally {
             server.shutdown()
         }

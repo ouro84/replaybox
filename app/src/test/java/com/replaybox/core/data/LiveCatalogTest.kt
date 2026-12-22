@@ -32,6 +32,7 @@ class LiveCatalogTest {
 
     private class FakeSource(override val groupId: String, var answer: List<LiveChannel>) : LiveSource {
         var error: Exception? = null
+        var streamError: Exception? = null
         var gate: CompletableDeferred<Unit>? = null
         var blocking = false
         var listings = 0
@@ -44,8 +45,10 @@ class LiveCatalogTest {
             return answer
         }
 
-        override suspend fun liveStream(channel: LiveChannelId) =
-            Stream("https://cdn.example/$groupId/${channel.value}?signature=${++streams}", StreamType.DASH)
+        override suspend fun liveStream(channel: LiveChannelId): Stream {
+            streamError?.let { throw it }
+            return Stream("https://cdn.example/$groupId/${channel.value}?signature=${++streams}", StreamType.DASH)
+        }
     }
 
     private class FakeStore(var saved: Map<String, List<LiveChannel>> = emptyMap()) : LiveChannelStore {
@@ -71,6 +74,8 @@ class LiveCatalogTest {
     private var clockShift = 0L
     private var elapsedShift = 0L
 
+    private var hiddenAtStart = emptySet<LiveChannelId>()
+
     /** Runs [body] with a catalogue on virtual time, whose background scope ends with the test. */
     private fun live(body: suspend TestScope.(LiveCatalog) -> Unit) = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
@@ -84,6 +89,7 @@ class LiveCatalogTest {
                     clock = { currentTime + clockShift },
                     elapsed = { currentTime + elapsedShift },
                     io = dispatcher,
+                    hiddenAtStart = { hiddenAtStart },
                 ),
             )
         } finally {
@@ -389,6 +395,71 @@ class LiveCatalogTest {
 
         catalog.hidden = emptySet()
         assertThat(catalog.ids()).containsExactly("france-2", "lci", "franceinfo").inOrder()
+    }
+
+    @Test
+    fun `zapping from a hidden Chaine goes to its neighbours`() = live { catalog ->
+        catalog.refresh()
+        catalog.hidden = setOf(LiveChannelId("lci"))
+        fun next(step: Int) = catalog.next(LiveChannelId("lci"), step).id.value
+
+        assertThat(next(1)).isEqualTo("franceinfo")
+        assertThat(next(-1)).isEqualTo("france-2")
+        assertThat(next(2)).isEqualTo("france-2")
+        assertThat(next(-2)).isEqualTo("franceinfo")
+    }
+
+    @Test
+    fun `zapping from a Chaine that left the listing goes to its neighbours, looping`() = live { catalog ->
+        ftv.answer = listOf(channel("france-2", 2, HOUR), channel("france-3", 3, HOUR), channel("franceinfo", 16, HOUR))
+        catalog.refresh()
+        ftv.answer = listOf(channel("france-3", 3, HOUR))
+        catalog.refresh(force = true)
+
+        assertThat(catalog.ids()).containsExactly("france-3", "lci").inOrder()
+        assertThat(catalog.next(LiveChannelId("franceinfo"), 1).id.value).isEqualTo("france-3")
+        assertThat(catalog.next(LiveChannelId("franceinfo"), -1).id.value).isEqualTo("lci")
+        assertThat(catalog.next(LiveChannelId("france-2"), 1).id.value).isEqualTo("france-3")
+        assertThat(catalog.next(LiveChannelId("france-2"), -1).id.value).isEqualTo("lci")
+    }
+
+    @Test
+    fun `a hidden Chaine that plays comes back, one that fails does not`() = live { catalog ->
+        catalog.refresh()
+        catalog.hidden = setOf(LiveChannelId("lci"), LiveChannelId("france-2"))
+
+        tf1.streamError = IOException("HTTP 500")
+        runCatching { catalog.stream(LiveChannelId("lci")) }
+        assertThat(catalog.ids()).containsExactly("franceinfo")
+
+        tf1.streamError = null
+        catalog.stream(LiveChannelId("lci"))
+        assertThat(catalog.ids()).containsExactly("lci", "franceinfo").inOrder()
+    }
+
+    @Test
+    fun `the Chaines known to be down never show, not even at the first publication`() {
+        store.saved = mapOf("francetv" to listOf(channel("france-2", 2), channel("franceinfo", 16)))
+        hiddenAtStart = setOf(LiveChannelId("france-2"))
+        live { catalog ->
+            val seen = mutableSetOf<String>()
+            val watch = launch { catalog.channels.collect { list -> seen += list.map { it.id.value } } }
+            runCurrent()
+
+            assertThat(seen).containsExactly("franceinfo")
+            watch.cancel()
+        }
+    }
+
+    @Test
+    fun `an answer that came before the stored list wins over the hidden Chaines of the last run`() {
+        hiddenAtStart = setOf(LiveChannelId("france-2"))
+        live { catalog ->
+            catalog.hidden = emptySet()
+            catalog.refresh()
+
+            assertThat(catalog.ids()).contains("france-2")
+        }
     }
 
     @Test

@@ -73,6 +73,15 @@ class LiveVisibilityTest {
     }
 
     @Test
+    fun `a Chaine missing from the listing is not hidden, the app's own listing says it`() {
+        val unlisted = CiHealth(HealthState.KO, "liveChannels", null, night)
+
+        assertThat(LiveVisibility.hidden(unlisted, null, morning)).isFalse()
+        // Still a KO: it does not lift the rule on a whole source down.
+        assertThat(hiddenIds(live("tf1", "tf1", unlisted), live("lci", "tf1", ko))).isEmpty()
+    }
+
+    @Test
     fun `no result hides nothing`() {
         assertThat(hiddenIds()).isEmpty()
     }
