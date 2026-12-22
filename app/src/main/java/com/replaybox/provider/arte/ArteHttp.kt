@@ -1,5 +1,7 @@
 package com.replaybox.provider.arte
 
+import com.replaybox.provider.api.BackgroundWork
+import com.replaybox.provider.api.RefreshPausedException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -14,11 +16,18 @@ import okhttp3.Request
 import okhttp3.Response
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.coroutineContext
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /** Arte answered [code] instead of a document; the message carries no URL (it reaches the Santé line). */
-class ArteHttpException(val code: Int) : IOException("HTTP $code")
+class ArteHttpException(val code: Int) : IOException("HTTP $code") {
+    /** Arte does not want this request: asking again would only make it worse. */
+    val isRefusal: Boolean get() = code == 403 || code == 429
+}
+
+/** An answer that is not the expected JSON (a proxy page). In French: the player and Santé show it as it is. */
+class ArteUnreadableException(cause: Throwable) : IOException("Réponse illisible d'Arte.", cause)
 
 /** One anonymous GET: the body of a 2xx answer, or [ArteHttpException] / [IOException]. */
 fun interface ArteTransport {
@@ -29,11 +38,13 @@ fun interface ArteTransport {
  * HTTP layer of the Arte Provider (SPEC « Provider Arte »): anonymous GETs with a browser UA.
  * The owner accepted this API on condition that calls stay limited, so the limits live here:
  * at most [MAX_PARALLEL] requests at a time whatever the caller, one retry at most, and only for
- * a network error or a 5xx (never for a refusal: 403, 429).
+ * a network error or a 5xx (never for a refusal: 403, 429). A request sent in [BackgroundWork],
+ * retries included, first asks the [budget].
  */
 class ArteHttp(
     private val transport: ArteTransport = OkHttpArteTransport(),
     private val retryDelayMs: Long = RETRY_DELAY_MS,
+    val budget: ArteBudget = ArteBudget(),
 ) {
     private val gate = Semaphore(MAX_PARALLEL)
 
@@ -56,21 +67,30 @@ class ArteHttp(
     suspend fun config(programId: String): String =
         gate.withPermit { transport.get("$PLAYER/config/fr/${checked(programId)}") }
 
-    /** An answer that is not the expected JSON (a proxy page) is a failed request like any other. */
+    /** An unreadable answer is a failed request like any other. */
     inline fun <T> parsed(body: String, parse: (String) -> T): T = try {
         parse(body)
     } catch (error: IllegalArgumentException) {
-        // French: the player and Santé show it as it is.
-        throw IOException("Réponse illisible d'Arte.", error)
+        throw ArteUnreadableException(error)
     }
 
     private suspend fun get(url: String): String = gate.withPermit {
         try {
-            transport.get(url)
+            send(url)
         } catch (error: IOException) {
-            if (error is ArteHttpException && error.code < 500) throw error
+            if (error is RefreshPausedException || (error is ArteHttpException && error.code < 500)) throw error
             delay(retryDelayMs)
+            send(url)
+        }
+    }
+
+    private suspend fun send(url: String): String {
+        if (BackgroundWork.isIn(coroutineContext)) budget.spend()
+        return try {
             transport.get(url)
+        } catch (error: ArteHttpException) {
+            if (error.isRefusal) budget.refused()
+            throw error
         }
     }
 

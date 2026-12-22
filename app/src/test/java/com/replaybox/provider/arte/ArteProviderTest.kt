@@ -7,6 +7,10 @@ import com.replaybox.core.model.Genre
 import com.replaybox.core.model.Show
 import com.replaybox.core.model.ShowId
 import com.replaybox.provider.api.ContentUnavailableException
+import com.replaybox.provider.api.BackgroundWork
+import com.replaybox.provider.api.RefreshPausedException
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.IOException
@@ -16,8 +20,17 @@ class ArteProviderTest {
     private val store = InMemoryArteLinksStore()
     private var now = ARTE_NOW.toEpochMilli()
 
+    private val ledger = InMemoryArteLedgerStore()
+
+    /** A new process each time: only the stores survive. */
     private fun provider(store: ArteLinksStore = this.store) =
-        ArteProvider(ArteHttp(arte, retryDelayMs = 0), store) { now }
+        ArteProvider(ArteHttp(arte, retryDelayMs = 0, budget = ArteBudget(ledger) { now }), store) { now }
+
+    /** A whole pass, as CatalogStore runs it. */
+    private fun pass(provider: ArteProvider = provider()): List<Show> = blocking {
+        val listed = provider.listing()
+        (provider.refineListing() ?: listed).shows
+    }
 
     /** Page 1 of one category holds [items]; every other listing page is empty. */
     private fun listing(category: String, vararg items: String) {
@@ -35,7 +48,7 @@ class ArteProviderTest {
         arte.on("/zones/${ArteHttp.LISTING_ZONE}/", arteZone(arteItem("1-000-A", "Un film")))
         arte.delayMs = 1
 
-        val shows = blocking { provider().shows(null) }
+        val shows = pass()
 
         assertThat(arte.urls).hasSize(30)
         assertThat(arte.mostParallel).isAtMost(4)
@@ -48,7 +61,7 @@ class ArteProviderTest {
         arte.on("/zones/${ArteHttp.LISTING_ZONE}/", EMPTY_ZONE)
         arte.on("/programs/133087-", arteFixture("arte_program_two_parts.json"))
 
-        val shows = blocking { provider().shows(null) }
+        val shows = pass()
 
         assertThat(shows.titles().count { it.startsWith("Les hautes herbes") }).isEqualTo(1)
         assertThat(shows.ids()).contains("arte:RC-021790")
@@ -69,7 +82,7 @@ class ArteProviderTest {
         arte.on("category=ARS&page=1", arteFixture("arte_zone_concert_page1.json"))
         arte.on("/zones/${ArteHttp.LISTING_ZONE}/", EMPTY_ZONE)
 
-        val shows = blocking { provider().shows(null) }
+        val shows = pass()
 
         assertThat(shows).hasSize(20)
         assertThat(shows.map { it.genres }.distinct()).containsExactly(setOf(Genre.CONCERTS_AND_SHOWS))
@@ -87,7 +100,7 @@ class ArteProviderTest {
             arteItem("5-000-A", "Un film"),
         )
 
-        assertThat(blocking { provider().shows(null) }.titles()).containsExactly("Un film")
+        assertThat(pass().titles()).containsExactly("Un film")
     }
 
     @Test
@@ -95,7 +108,7 @@ class ArteProviderTest {
         val item = arteItem("1-000-A", "ARTE Journal Junior")
         arte.on("category=ACT", arteZone(item)).on("/zones/${ArteHttp.LISTING_ZONE}/", EMPTY_ZONE)
 
-        val show = blocking { provider().shows(null) }.single()
+        val show = pass().single()
 
         assertThat(com.replaybox.core.model.Genres.canonical(show).genres).containsExactly(Genre.YOUTH)
     }
@@ -107,7 +120,7 @@ class ArteProviderTest {
         arte.on("/programs/130432-", arteFixture("arte_program_magazine_episode.json"))
         arte.on("/collections/RC-014095/", arteFixture("arte_collection_magazine.json"))
 
-        val show = blocking { provider().shows(null) }.single()
+        val show = pass().single()
 
         assertThat(show.id).isEqualTo(ShowId("arte:RC-014095"))
         assertThat(show.title).isEqualTo("Blow up")
@@ -117,7 +130,7 @@ class ArteProviderTest {
 
         // A new process, twelve hours later: the listing only.
         now += 12 * 3_600_000L
-        assertThat(blocking { provider().shows(null) }.ids()).containsExactly("arte:RC-014095")
+        assertThat(pass().ids()).containsExactly("arte:RC-014095")
         assertThat(arte.urls).hasSize(30)
     }
 
@@ -128,7 +141,7 @@ class ArteProviderTest {
         (1..12).forEach { arte.on("/programs/$it-001-A/", arteProgramPage(arteItem("$it-001-A", "Sujet $it", "Tracks", parents = arteParent("RC-9", "Tracks")))) }
         arte.on("/collections/RC-9/", arteCollectionPage("RC-9", "Tracks", "MAGAZINE"))
 
-        assertThat(blocking { provider().shows(null) }.ids()).containsExactly("arte:RC-9")
+        assertThat(pass().ids()).containsExactly("arte:RC-9")
         assertThat(arte.count("/programs/")).isAtMost(4)
     }
 
@@ -139,7 +152,7 @@ class ArteProviderTest {
         (1..80).forEach { arte.on("/programs/$it-002-A/", arteProgramPage(arteItem("$it-002-A", "Sujet $it b", parents = arteParent("RC-$it", "Série $it")))) }
         (1..80).forEach { arte.on("/collections/RC-$it/", arteCollectionPage("RC-$it", "Série $it", "TV_SERIES")) }
 
-        val shows = blocking { provider().shows(null) }
+        val shows = pass()
 
         assertThat(arte.urls.size).isEqualTo(30 + ArteProvider.MAX_QUESTIONS)
         // One Programme per family, known or not: none hidden, none split.
@@ -150,9 +163,9 @@ class ArteProviderTest {
         arte.urls.clear()
         repeat(6) {
             now += 12 * 3_600_000L
-            blocking { provider().shows(null) }
+            pass()
         }
-        assertThat(blocking { provider().shows(null) }.titles()).containsExactlyElementsIn((1..80).map { "Série $it" })
+        assertThat(pass().titles()).containsExactlyElementsIn((1..80).map { "Série $it" })
         assertThat(arte.count("/programs/")).isAtMost(80)
     }
 
@@ -161,7 +174,7 @@ class ArteProviderTest {
         listing("HIS", *(1..40).map { arteItem("$it-001-A", "Sujet $it") }.toTypedArray())
         arte.fail("/programs/", ArteHttpException(429))
 
-        assertThat(blocking { provider().shows(null) }).hasSize(40)
+        assertThat(pass()).hasSize(40)
         assertThat(arte.count("/programs/")).isEqualTo(4)
     }
 
@@ -169,11 +182,11 @@ class ArteProviderTest {
     fun `a family keeps its id when newer Épisodes arrive`() {
         arte.fail("/programs/")
         listing("HIS", arteItem("7-002-A", "Deux", "Le magazine"), arteItem("7-001-A", "Un", "Le magazine"))
-        val before = blocking { provider().shows(null) }.single()
+        val before = pass().single()
         now += 12 * 3_600_000L
         listing("HIS", arteItem("7-003-A", "Trois", "Le magazine"), arteItem("7-002-A", "Deux", "Le magazine"))
 
-        val after = blocking { provider().shows(null) }.single()
+        val after = pass().single()
 
         assertThat(before.title).isEqualTo("Le magazine")
         // The member's poster says « Deux »: the app draws the title itself.
@@ -182,24 +195,177 @@ class ArteProviderTest {
     }
 
     @Test
-    fun `a page that fails fails the refresh, and the next one asks only for what is missing`() {
+    fun `a few missing pages do not cost the listing, which then says it is incomplete`() {
         arte.on("/zones/${ArteHttp.LISTING_ZONE}/", arteZone(arteItem("1-000-A", "Un film")))
         arte.fail("category=CPO&page=2")
+
+        val listing = blocking { provider().listing() }
+
+        assertThat(listing.shows.titles()).containsExactly("Un film")
+        assertThat(listing.complete).isFalse()
+        // The failed page was tried twice, nothing else.
+        assertThat(arte.urls).hasSize(31)
+    }
+
+    @Test
+    fun `too many failed pages end the refresh early, and the next one asks only for what is missing`() {
+        arte.on("/zones/${ArteHttp.LISTING_ZONE}/", arteZone(arteItem("1-000-A", "Un film")))
+        val bad = ArteGenres.LISTING.last().code
+        listOf(bad, "ACT", "SCI").forEach { arte.fail("category=$it") }
         val provider = provider()
-        assertThrows(IOException::class.java) { blocking { provider.shows(null) } }
-        val answered = arte.urls.filter { "category=CPO&page=2" !in it }.toSet()
+        assertThrows(IOException::class.java) { blocking { provider.listing() } }
+        val good = arte.urls.filter { url -> arte.failing.keys.none { it in url } }.toSet()
         arte.failing.clear()
         arte.urls.clear()
 
-        blocking { provider.shows(null) }
+        // Not before an hour: no request at all.
+        now += 59 * 60_000L
+        assertThrows(RefreshPausedException::class.java) { blocking { provider.listing() } }
+        assertThat(arte.urls).isEmpty()
 
-        assertThat(arte.urls.size).isLessThan(30)
-        assertThat(answered.size + arte.urls.size).isAtLeast(30)
+        now += 60_000L
+        assertThat(blocking { provider.listing() }.complete).isTrue()
+        assertThat(arte.urls).hasSize(30 - good.size)
+        assertThat(arte.urls.toSet().intersect(good)).isEmpty()
+    }
+
+    @Test
+    fun `after a refusal Arte is left alone twelve hours, a new process included, except by the viewer`() {
+        arte.fail("/zones/${ArteHttp.LISTING_ZONE}/", ArteHttpException(429))
+        assertThrows(IOException::class.java) { blocking { provider().listing() } }
+        // Those already on their way, never retried.
+        assertThat(arte.urls.size).isAtMost(ArteHttp.MAX_PARALLEL)
+        arte.failing.clear()
+        arte.urls.clear()
+        arte.on("/zones/", arteZone(arteItem("1-000-A", "Un film")))
+
+        now += 12 * 3_600_000L - 1
+        assertThrows(RefreshPausedException::class.java) { blocking { provider().listing() } }
+        assertThrows(RefreshPausedException::class.java) {
+            blocking { withContext(BackgroundWork) { provider().seasons(ShowId("arte:RC-1")) } }
+        }
+        assertThat(arte.urls).isEmpty()
+        assertThat(blocking { provider().search("film") }).hasSize(1)
+
+        now += 1
+        assertThat(blocking { provider().listing() }.shows).hasSize(1)
+    }
+
+    @Test
+    fun `whatever fails, 150 background requests in twelve hours at most, new processes included`() {
+        arte.fail("https://")
+        val pins = (1..40).map { ShowId("arte:RC-$it") }
+        val sent = ArrayList<Long>()
+        // Home opened every five minutes for two days, in a new process each time.
+        repeat(2 * 24 * 12) {
+            val provider = provider()
+            val before = arte.urls.size
+            runCatching { blocking { provider.listing() } }
+            runCatching { blocking { provider.refineListing() } }
+            for (pin in pins) runCatching { blocking { withContext(BackgroundWork) { provider.seasons(pin) } } }
+            repeat(arte.urls.size - before) { sent += now }
+            now += 5 * 60_000L
+        }
+        val busiest = sent.maxOf { start -> sent.count { it - start in 0 until 12 * 3_600_000L } }
+        assertThat(busiest).isAtMost(ArteBudget.MAX_REQUESTS)
+        assertThat(busiest).isGreaterThan(ArteBudget.MAX_REQUESTS / 2)
+
+        // The viewer still gets through.
+        val before = arte.urls.size
+        assertThrows(IOException::class.java) { blocking { provider().seasons(pins.first()) } }
+        assertThat(arte.urls.size).isEqualTo(before + 2)
+    }
+
+    @Test
+    fun `a pinned Programme that is gone is asked about once in twelve hours`() {
+        val pin = ShowId("arte:RC-404")
+        fun visit() = runCatching { blocking { withContext(BackgroundWork) { provider().seasons(pin) } } }
+        repeat(5) { visit() }
+        assertThat(arte.urls).hasSize(1)
+        now += 12 * 3_600_000L
+        visit()
+        assertThat(arte.urls).hasSize(2)
+    }
+
+    @Test
+    fun `one program page in error does not end the questions`() {
+        listing("HIS", *(1..12).map { arteItem("$it-001-A", "Sujet $it") }.toTypedArray())
+        (1..12).forEach { arte.on("/programs/$it-001-A/", arteProgramPage(arteItem("$it-001-A", "Sujet $it"))) }
+        arte.fail("/programs/1-001-A/")
+
+        pass()
+
+        assertThat(store.load().parents).hasSize(11)
+    }
+
+    @Test
+    fun `a lost network ends the questions`() {
+        listing("HIS", *(1..12).map { arteItem("$it-001-A", "Sujet $it") }.toTypedArray())
+        arte.fail("/programs/", IOException("offline"))
+
+        assertThat(pass()).hasSize(12)
+        assertThat(arte.count("/programs/")).isEqualTo(2 * ArteHttp.MAX_PARALLEL)
+    }
+
+    @Test
+    fun `the links file is written once per listing and once for its questions`() {
+        val items = (1..12).map { arteItem("$it-001-A", "Sujet $it") }
+        listing("HIS", *items.toTypedArray())
+        (1..12).forEach { arte.on("/programs/$it-001-A/", arteProgramPage(arteItem("$it-001-A", "Sujet $it"))) }
+        var writes = 0
+        val counting = object : ArteLinksStore by store {
+            override fun save(links: ArteLinks) {
+                writes += 1
+                store.save(links)
+            }
+        }
+
+        pass(provider(counting))
+
+        assertThat(writes).isEqualTo(2)
+    }
+
+    @Test
+    fun `a collection is asked about again after two weeks, once the unknown ones are`() {
+        listing("HIS", arteItem("7-001-A", "Un", "Le magazine"))
+        fun parent(id: String, title: String) =
+            arte.on("/programs/7-001-A/", arteProgramPage(arteItem("7-001-A", "Un", parents = arteParent(id, title))))
+        parent("RC-1", "Le magazine")
+        assertThat(pass().ids()).containsExactly("arte:RC-1")
+        parent("RC-2", "Le nouveau magazine")
+        now += 13 * 24 * 3_600_000L
+        assertThat(pass().ids()).containsExactly("arte:RC-1")
+        now += 24 * 3_600_000L
+        assertThat(pass().ids()).containsExactly("arte:RC-2")
+    }
+
+    @Test
+    fun `Arte's answers are read off the caller's thread`() {
+        val main = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "caller") }.asCoroutineDispatcher()
+        val threads = java.util.Collections.synchronizedSet(HashSet<String>())
+        val spying = object : ArteLinksStore by store {
+            override fun save(links: ArteLinks) {
+                threads += Thread.currentThread().name
+                store.save(links)
+            }
+        }
+        arte.on("/zones/", arteZone(arteItem("7-001-A", "Un film à part")))
+        arte.on("/programs/7-001-A/", arteProgramPage(arteItem("7-001-A", "Un film à part", parents = arteParent("RC-7", "La série"))))
+        arte.on("/collections/RC-7/", arteCollectionPage("RC-7", "La série", "TV_SERIES", arteItem("7-001-A", "Un")))
+        main.use {
+            kotlinx.coroutines.runBlocking(main) {
+                val provider = provider(spying)
+                provider.search("film")
+                provider.seasons(ShowId("arte:7-001-A"))
+            }
+        }
+        assertThat(threads).isNotEmpty()
+        assertThat(threads.filter { it.startsWith("caller") }).isEmpty()
     }
 
     @Test
     fun `an empty answer everywhere is a failure, never an empty listing`() {
-        assertThrows(IOException::class.java) { blocking { provider().shows(null) } }
+        assertThrows(IOException::class.java) { pass() }
     }
 
     // ---- Programme page ----
@@ -222,14 +388,14 @@ class ArteProviderTest {
     }
 
     @Test
-    fun `opening a family shows its whole collection under the id it was listed with`() {
+    fun `opening a family shows its whole collection, whose id it takes`() {
         arte.on("/programs/098037-001-A/", arteFixture("arte_program_mini_series_episode.json"))
         arte.on("/collections/RC-021790/", arteFixture("arte_collection_mini_series.json"))
         val provider = provider()
 
         val seasons = blocking { provider.seasons(ShowId("arte:098037-001-A")) }
 
-        assertThat(seasons.single().showId).isEqualTo(ShowId("arte:098037-001-A"))
+        assertThat(blocking { provider.currentId(ShowId("arte:098037-001-A")) }).isEqualTo(ShowId("arte:RC-021790"))
         assertThat(blocking { provider.episodes(seasons.single().id) }).hasSize(3)
         // The series, not its Saison RC-021791.
         assertThat(store.load().parents["098037"]?.collectionId).isEqualTo("RC-021790")
@@ -315,11 +481,11 @@ class ArteProviderTest {
     fun `a family keeps its id when a wholly new Épisode replaces the listed one`() {
         arte.fail("/programs/")
         listing("HIS", arteItem("131284-222-A", "Pourquoi le ciel est bleu"))
-        val before = blocking { provider().shows(null) }.single()
+        val before = pass().single()
         now += 12 * 3_600_000L
         listing("HIS", arteItem("131284-223-A", "Pourquoi la mer est salée"))
 
-        assertThat(blocking { provider().shows(null) }.single().id).isEqualTo(before.id)
+        assertThat(pass().single().id).isEqualTo(before.id)
     }
 
     @Test
@@ -360,6 +526,43 @@ class ArteProviderTest {
     @Test
     fun `an id outside the pattern skips the item, not the listing`() {
         listing("HIS", arteItem("../7-001-A", "Piège"), arteItem("8-000-A", "Un film"))
-        assertThat(blocking { provider().shows(null) }.titles()).containsExactly("Un film")
+        assertThat(pass().titles()).containsExactly("Un film")
+    }
+
+    @Test
+    fun `a family listed under its collection's title leads there too`() {
+        arte.fail("/programs/")
+        listing("HIS", arteItem("7-002-A", "Deux", "Le magazine"), arteItem("7-001-A", "Un", "Le magazine"))
+        val before = pass().single().id
+        now += 12 * 3_600_000L
+        listing("HIS", arteItem("RC-7", "Le magazine", kind = "MAGAZINE"), arteItem("7-003-A", "Trois", "Le magazine"), arteItem("7-002-A", "Deux", "Le magazine"))
+        val provider = provider()
+
+        assertThat(pass(provider).ids()).containsExactly("arte:RC-7")
+        assertThat(blocking { provider.currentId(before) }).isEqualTo(ShowId("arte:RC-7"))
+    }
+
+    @Test
+    fun `a pin no listing holds is read from its own page`() {
+        arte.on("/collections/RC-9/", arteCollectionPage("RC-9", "Tracks", "MAGAZINE", arteItem("1-001-A", "Sujet")))
+        arte.on("/programs/8-000-A/", arteProgramPage(arteItem("8-000-A", "Un film")))
+        val provider = provider()
+
+        val magazine = blocking { provider.show(ShowId("arte:RC-9")) }!!
+        assertThat(magazine.title).isEqualTo("Tracks")
+        assertThat(magazine.synopsis).isEqualTo("Tout sur Tracks")
+        assertThat(magazine.genres).isEmpty()
+        assertThat(blocking { provider.show(ShowId("arte:8-000-A")) }!!.title).isEqualTo("Un film")
+        assertThat(blocking { provider.show(ShowId("arte:404-000-A")) }).isNull()
+    }
+
+    @Test
+    fun `a festival or a theme claims no production`() {
+        arte.on("/collections/RC-9/", arteCollectionPage("RC-9", "Un thème", "TOPIC", arteItem("1-001-A", "Sujet")))
+        arte.on("/collections/RC-8/", arteCollectionPage("RC-8", "Tracks", "MAGAZINE", arteItem("2-001-A", "Sujet"), arteItem("3-001-A", "Live", genreId = ArteGenres.CONCERT)))
+        val provider = provider()
+        blocking { provider.seasons(ShowId("arte:RC-9")) }
+        blocking { provider.seasons(ShowId("arte:RC-8")) }
+        assertThat(store.load().parents.keys).containsExactly("2")
     }
 }

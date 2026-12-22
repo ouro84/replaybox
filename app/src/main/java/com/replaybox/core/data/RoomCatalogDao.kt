@@ -38,6 +38,22 @@ interface RoomRawDao {
     )
     suspend fun householdShowIds(since: Long): List<String>
 
+    @Query(
+        "SELECT showId FROM favorites WHERE deletedAt IS NULL " +
+            "UNION SELECT showId FROM up_next_dismissals WHERE deletedAt IS NULL " +
+            "UNION SELECT showId FROM progress WHERE deletedAt IS NULL AND showId IS NOT NULL",
+    )
+    suspend fun trackedShowIds(): List<String>
+
+    @Query("SELECT * FROM favorites WHERE showId = :showId AND deletedAt IS NULL")
+    suspend fun livePinsOf(showId: String): List<FavoriteEntity>
+
+    @Query("SELECT * FROM up_next_dismissals WHERE showId = :showId AND deletedAt IS NULL")
+    suspend fun liveDismissalsOf(showId: String): List<UpNextDismissalEntity>
+
+    @Query("UPDATE progress SET showId = :to WHERE showId = :from AND deletedAt IS NULL")
+    suspend fun moveProgress(from: String, to: String): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertGenres(genres: List<GenreMapEntity>)
 
@@ -266,6 +282,26 @@ class RoomCatalogDao(
     }
 
     override suspend fun householdShowIds(since: Long): Set<String> = raw.householdShowIds(since).toSet()
+
+    override suspend fun trackedShowIds(): Set<String> = raw.trackedShowIds().toSet()
+
+    override suspend fun moveShow(from: String, to: String, at: Long): Boolean = db.withTransaction {
+        val pins = raw.livePinsOf(from)
+        for (pin in pins) {
+            val there = raw.favoriteRow(pin.profileId, to)
+            if (there == null || pin.updatedAt > there.updatedAt) raw.insertFavorite(pin.copy(showId = to))
+            // Never before the row it replaces: the Sync keeps the newer.
+            raw.deleteFavorite(pin.profileId, from, maxOf(at, pin.updatedAt))
+        }
+        val dismissals = raw.liveDismissalsOf(from)
+        for (dismissal in dismissals) {
+            val there = raw.dismissalRow(dismissal.profileId, to)
+            if (there == null || dismissal.updatedAt > there.updatedAt) raw.insertDismissal(dismissal.copy(showId = to))
+            val gone = maxOf(at, dismissal.updatedAt)
+            raw.insertDismissal(dismissal.copy(updatedAt = gone, deletedAt = gone))
+        }
+        raw.moveProgress(from, to) + pins.size + dismissals.size > 0
+    }
 
     override suspend fun listingAt(channelId: String): Long? = raw.listingAt(channelId)
 

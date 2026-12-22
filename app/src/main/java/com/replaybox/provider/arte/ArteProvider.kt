@@ -10,23 +10,35 @@ import com.replaybox.core.model.Show
 import com.replaybox.core.model.ShowId
 import com.replaybox.core.model.Stream
 import com.replaybox.core.model.Titles
+import com.replaybox.provider.api.BackgroundWork
 import com.replaybox.provider.api.ContentUnavailableException
+import com.replaybox.provider.api.Listing
 import com.replaybox.provider.api.ProgrammeMemo
 import com.replaybox.provider.api.Provider
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.time.Instant
+import kotlin.coroutines.coroutineContext
 
 /**
  * Arte (SPEC « Provider Arte »): anonymous, no DRM, no Index. The owner accepted Arte's API on
  * condition that calls stay few, so each path has its bound: [ArteGenres.LISTING] pages per
  * refresh, at most one refresh per [listingMaxAgeMs], [MAX_QUESTIONS] more requests to group the
- * Épisodes by collection (each asked once, [ArteLinksStore]), one page and [MAX_SEARCH_QUESTIONS]
- * requests per search, [MAX_COLLECTION_PAGES] pages per Programme.
+ * Épisodes by collection (each asked once, [ArteLinksStore]), one page per search,
+ * [MAX_COLLECTION_PAGES] pages per Programme. On top, [ArteBudget] caps all that runs in the
+ * background, whatever fails.
+ *
+ * Everything runs off the caller's thread: Search and the Programme page call from the main one,
+ * and an answer is up to 1 MB of JSON.
  */
 class ArteProvider(
     private val http: ArteHttp = ArteHttp(),
@@ -42,33 +54,90 @@ class ArteProvider(
 
     override val searchesRemotely: Boolean get() = true
 
-    /** Good pages of a refresh that failed half-way: the next try only asks for the others. */
-    private val pages = ProgrammeMemo<String, ArteContent>(clock = clock)
+    private val budget: ArteBudget get() = http.budget
+
+    /** Good pages of a refresh that failed: the next try, an hour later, only asks for the others. */
+    private val pages = ProgrammeMemo<String, ArteContent>(lifetimeMs = 2 * ArteBudget.FAILED_MS, clock = clock)
     private val programmes = ProgrammeMemo<ShowId, ArteProgramme>(clock = clock)
     private val searches = ProgrammeMemo<String, List<Show>>(clock = clock)
 
+    /** The items of the last [listing], for [refineListing]. */
+    @Volatile
+    private var toRefine: Listed? = null
+
+    private class Listed(val items: List<ArteListed>, val complete: Boolean)
+
     private var links: ArteLinks? = null
+    private var saved: ArteLinks? = null
     private val linksLock = Mutex()
 
-    private suspend fun links(): ArteLinks = linksLock.withLock { links ?: store.load().also { links = it } }
+    private suspend fun links(): ArteLinks = linksLock.withLock { loaded() }
 
-    private suspend fun remember(change: (ArteLinks) -> ArteLinks) = linksLock.withLock {
-        val before = links ?: store.load()
-        val after = change(before)
-        links = after
-        if (after != before) store.save(after)
+    private fun loaded(): ArteLinks = links ?: store.load().also {
+        links = it
+        saved = it
     }
+
+    /** In memory only: [save] writes the file, once per listing, page or search. */
+    private suspend fun remember(change: (ArteLinks) -> ArteLinks) = linksLock.withLock { links = change(loaded()) }
+
+    private suspend fun save() = linksLock.withLock {
+        val current = loaded().pruned(clock())
+        links = current
+        if (current != saved) store.save(current)
+        saved = current
+    }
+
+    private suspend fun <T> offMain(work: suspend CoroutineScope.() -> T): T = withContext(Dispatchers.IO, work)
 
     // ---- Listing ----
 
     override suspend fun shows(genre: Genre?): List<Show> {
-        val listed = coroutineScope {
-            ArteGenres.LISTING.flatMap { category -> (1..category.pages).map { page -> async { listing(category, page) } } }.awaitAll()
-        }.flatten()
-        if (listed.isEmpty()) throw IOException("Listing Arte vide")
-        val shows = arrange(listed, MAX_QUESTIONS, readCollections = true)
-        remember { it.pruned(clock()) }
+        val shows = listing().shows
         return if (genre == null) shows else shows.filter { genre in it.genres }
+    }
+
+    /** Always [BackgroundWork]: the stored listing is on screen meanwhile. */
+    override suspend fun listing(): Listing = withContext(Dispatchers.IO + BackgroundWork) {
+        budget.checkListing()
+        val listed = try {
+            read()
+        } catch (error: IOException) {
+            budget.listingTried(ok = false)
+            throw error
+        }
+        val shows = arrange(listed.items).shows
+        save()
+        budget.listingTried(ok = true)
+        toRefine = listed
+        Listing(shows, listed.complete)
+    }
+
+    /**
+     * Every page, or all but [MAX_MISSING_PAGES]: one bad page must not cost the whole evening's
+     * listing. Past that, the pages not asked yet are left alone.
+     */
+    private suspend fun read(): Listed {
+        val failures = java.util.Collections.synchronizedList(ArrayList<IOException>())
+        val gate = Semaphore(ArteHttp.MAX_PARALLEL)
+        val listed = coroutineScope {
+            ArteGenres.LISTING.flatMap { category -> (1..category.pages).map { category to it } }.map { (category, page) ->
+                async {
+                    gate.withPermit {
+                        if (failures.size > MAX_MISSING_PAGES) return@withPermit emptyList()
+                        try {
+                            listing(category, page)
+                        } catch (error: IOException) {
+                            failures += error
+                            emptyList()
+                        }
+                    }
+                }
+            }.awaitAll()
+        }.flatten()
+        if (failures.size > MAX_MISSING_PAGES) throw failures.first()
+        if (listed.isEmpty()) throw failures.firstOrNull() ?: IOException("Listing Arte vide")
+        return Listed(listed, complete = failures.isEmpty())
     }
 
     private suspend fun listing(category: ArteCategory, page: Int): List<ArteListed> {
@@ -79,24 +148,32 @@ class ArteProvider(
     }
 
     /**
-     * [ArteFamilies.arrange], asking Arte at most [budget] questions, a few at a time: one answer
-     * often names the collection of several productions. The first failure ends the questions, never
-     * the listing: a family without an answer is shown as it is and asked about next time.
+     * Asks Arte at most [MAX_QUESTIONS] questions, a few at a time: one answer often names the
+     * collection of several productions. A question that fails is left for the next refresh; a
+     * refusal or a lost network ends them all. A family without an answer stays as it was listed.
      */
-    private suspend fun arrange(listed: List<ArteListed>, budget: Int, readCollections: Boolean): List<Show> {
-        var left = budget
-        while (true) {
-            val arranged = arrange(listed)
-            val batch = minOf(left, ArteHttp.MAX_PARALLEL)
-            val questions: List<suspend () -> Unit> =
-                (arranged.toAsk.map<String, suspend () -> Unit> { id -> { ask(id) } } +
-                    arranged.toRead.takeIf { readCollections }.orEmpty().map { id -> { describe(id, http.collection(id)) } })
-                    .take(batch)
-            if (questions.isEmpty()) return arranged.shows
+    override suspend fun refineListing(): Listing? = withContext(Dispatchers.IO + BackgroundWork) {
+        val listed = toRefine ?: return@withContext null
+        toRefine = null
+        var left = MAX_QUESTIONS
+        val asked = HashSet<String>()
+        while (left > 0) {
+            val arranged = arrange(listed.items)
+            val questions: List<Pair<String, suspend () -> Unit>> =
+                (arranged.toAsk.map<String, Pair<String, suspend () -> Unit>> { id -> id to { ask(id) } } +
+                    arranged.toRead.map { id -> id to { describe(id, orNullIfMissing { http.collection(id) }) } })
+                    .filter { it.first !in asked }
+                    .take(minOf(left, ArteHttp.MAX_PARALLEL))
+            if (questions.isEmpty()) break
             left -= questions.size
-            val answered = coroutineScope { questions.map { question -> async { succeeds(question) } }.awaitAll() }
-            if (false in answered) return arrange(listed).shows
+            asked += questions.map { it.first }
+            val goOn = coroutineScope { questions.map { (_, question) -> async { mayGoOn(question) } }.awaitAll() }
+            if (false in goOn) break
         }
+        if (asked.isEmpty()) return@withContext null
+        val shows = arrange(listed.items).shows
+        save()
+        Listing(shows, listed.complete)
     }
 
     private suspend fun arrange(listed: List<ArteListed>): ArteArrangement {
@@ -105,8 +182,12 @@ class ArteProvider(
         return arranged
     }
 
-    private suspend fun succeeds(question: suspend () -> Unit): Boolean = try {
+    private suspend fun mayGoOn(question: suspend () -> Unit): Boolean = try {
         question()
+        true
+    } catch (error: ArteHttpException) {
+        !error.isRefusal
+    } catch (_: ArteUnreadableException) {
         true
     } catch (_: IOException) {
         false
@@ -138,32 +219,65 @@ class ArteProvider(
             .filter { it.catalogType in COLLECTION_TYPES && it.id.startsWith("RC-") }
             .minByOrNull { COLLECTION_TYPES.indexOf(it.catalogType) }
 
-    private suspend fun describe(id: String, page: ArtePage) = remember { known ->
+    /** A null [page]: Arte has none, so there is nothing more to read. */
+    private suspend fun describe(id: String, page: ArtePage?) = remember { known ->
         val now = clock()
         val before = known.collections[id]
-        val title = page.title ?: before?.title ?: return@remember known
+        val title = page?.title ?: before?.title ?: return@remember known
         known.copy(
             collections = known.collections + (
-                id to ArteLinks.Collection(title, now, page.synopsis ?: before?.synopsis, page.imageUrl ?: before?.imageUrl, read = true)
+                id to ArteLinks.Collection(title, now, page?.synopsis ?: before?.synopsis, page?.imageUrl ?: before?.imageUrl, read = true)
                 ),
         )
     }
 
     // ---- Programme page ----
 
-    override suspend fun seasons(show: ShowId): List<Season> = ArteParsers.seasons(show, programme(show))
+    override suspend fun seasons(show: ShowId): List<Season> = offMain { ArteParsers.seasons(show, programme(show)) }
 
-    override suspend fun episodes(season: SeasonId?): List<Episode> {
+    override suspend fun episodes(season: SeasonId?): List<Episode> = offMain {
         val show = season?.let(ArteParsers::showOf)
             ?: throw IllegalArgumentException("Arte episodes(season=null) requires a season id carrying the Programme")
-        return ArteParsers.episodes(season, programme(show))
+        ArteParsers.episodes(season, programme(show))
+    }
+
+    override suspend fun show(id: ShowId): Show? = offMain {
+        val programme = programme(id)
+        val arteId = ArteParsers.arteId(currentId(id))
+        ArteFamilies.fromPage(arteId, links().collections[arteId], programme)
+    }
+
+    /** The collection of a family listed, pinned or synced before Arte named it. */
+    override suspend fun currentId(show: ShowId): ShowId {
+        val id = ArteParsers.arteId(show)
+        if (!show.value.startsWith(ArteParsers.ID_PREFIX) || id.startsWith("RC-")) return show
+        return offMain {
+            val known = links()
+            val collection = known.parents[id.substringBefore('-')]?.collectionId?.takeIf { it in known.collections }
+            // A lone film (…-000-A) shares its production number with nothing.
+            val family = id.split('-').getOrNull(1) != "000" || known.groupOf(id) != null
+            if (collection != null && family) ArteParsers.showId(collection) else show
+        }
     }
 
     private suspend fun programme(show: ShowId): ArteProgramme {
-        programmes.get(show)?.let { return it }
-        val id = ArteParsers.arteId(show)
-        val loaded = if (id.startsWith("RC-")) collection(id) else family(id)
-        programmes.put(show, loaded)
+        val current = currentId(show)
+        programmes.get(current)?.let { return it }
+        val background = BackgroundWork.isIn(coroutineContext)
+        if (background) budget.checkProgramme(current.value)
+        val id = ArteParsers.arteId(current)
+        val loaded = try {
+            if (id.startsWith("RC-")) collection(id) else family(id)
+        } catch (error: IOException) {
+            if (background) budget.programmeTried(current.value, ok = false)
+            throw error
+        }
+        save()
+        // Under the collection's id too when the page just named it: its Saisons cost nothing more.
+        for (key in setOf(current, currentId(show))) {
+            programmes.put(key, loaded)
+            if (background) budget.programmeTried(key.value, ok = true)
+        }
         return loaded
     }
 
@@ -182,8 +296,14 @@ class ArteProvider(
         val playable = ArteParsers.playable(items, now())
         remember { known ->
             val at = clock()
-            val productions = playable.filter { it.looksLikeEpisode }.map { it.production }.distinct()
-                .filter { known.parents[it]?.collectionId == null }
+            // Only a series or a magazine is where its Épisodes come from, not a theme or a festival,
+            // and a programme's own page, read lately, knows better.
+            val productions = if (page.kind !in ArteParsers.KEPT_KINDS) emptyList() else {
+                playable.filter { it.looksLikeEpisode && !it.isConcert }.map { it.production }.distinct().filter {
+                    val told = known.parents[it]
+                    told == null || (told.collectionId == null && at - told.askedAt >= ArteLinks.ASK_AGAIN_MS)
+                }
+            }
             known.copy(parents = known.parents + productions.associateWith { ArteLinks.Parent(id, at, at) })
         }
         return ArteProgramme.of(page.title.orEmpty(), page.kind, playable)
@@ -196,7 +316,6 @@ class ArteProvider(
      */
     private suspend fun family(id: String): ArteProgramme {
         val known = links()
-        known.parents[id.substringBefore('-')]?.collectionId?.takeIf { known.groupOf(id) != null }?.let { return collection(it) }
         val gone = HashSet<String>()
         var found: Pair<ArtePage, ArteItem>? = null
         for (member in (listOf(id) + known.groupOf(id)?.members.orEmpty()).distinct().take(1 + MAX_PARTS)) {
@@ -230,20 +349,24 @@ class ArteProvider(
 
     // ---- Search and Flux ----
 
+    /** One request, no question: a family found here is resolved when its page opens. */
     override suspend fun search(query: String): List<Show> {
         val wanted = Titles.normalize(query)
         if (wanted.length < MIN_QUERY) return emptyList()
         searches.get(wanted)?.let { return it }
-        val listed = http.search(query.trim(), page = 1).items.map { ArteListed(it, ArteGenres.ofSearch(it.genreId)) }
-        val shows = arrange(listed, MAX_SEARCH_QUESTIONS, readCollections = false)
-        searches.put(wanted, shows)
-        return shows
+        return offMain {
+            val listed = http.search(query.trim(), page = 1).items.map { ArteListed(it, ArteGenres.ofSearch(it.genreId)) }
+            val shows = arrange(listed).shows
+            save()
+            searches.put(wanted, shows)
+            shows
+        }
     }
 
-    override suspend fun stream(episode: EpisodeId): Stream {
+    override suspend fun stream(episode: EpisodeId): Stream = offMain {
         val config = orNullIfMissing { http.config(ArteParsers.programId(episode)) }
             ?: throw ContentUnavailableException(ContentUnavailableException.Reason.EXPIRED)
-        return http.parsed(config) { ArteParsers.stream(it, now()) }
+        http.parsed(config) { ArteParsers.stream(it, now()) }
     }
 
     private fun now(): Instant = Instant.ofEpochMilli(clock())
@@ -262,7 +385,9 @@ class ArteProvider(
 
         /** Requests a refresh may add to its listing pages: collections to find, then to describe. */
         const val MAX_QUESTIONS = 30
-        const val MAX_SEARCH_QUESTIONS = 3
+
+        /** Pages a refresh may miss and still be stored. */
+        const val MAX_MISSING_PAGES = 5
         const val MIN_QUERY = 3
 
         /** 20 Épisodes a page: the 200 newest of a magazine. */

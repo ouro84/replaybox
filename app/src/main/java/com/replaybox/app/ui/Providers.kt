@@ -11,6 +11,7 @@ import com.replaybox.provider.api.HealthTrackingProvider
 import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.api.Provider
 import com.replaybox.provider.api.ServerClock
+import com.replaybox.provider.arte.ArteHttp
 import com.replaybox.provider.arte.ArteParsers
 import com.replaybox.provider.arte.ArteProvider
 import com.replaybox.provider.francetv.FtvHttp
@@ -113,7 +114,7 @@ object Providers {
     }
 
     private val arte: CachedProvider by lazy {
-        cached(ProviderGroups.ARTE, ArteProvider(store = ReplayboxApplication.arteLinks))
+        cached(ProviderGroups.ARTE, ArteProvider(ArteHttp(budget = ReplayboxApplication.arteBudget), ReplayboxApplication.arteLinks))
     }
 
     /** Read by the live sources, through ReplayboxApplication.liveCatalog for everyone else. */

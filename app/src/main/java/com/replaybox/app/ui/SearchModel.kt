@@ -74,6 +74,8 @@ data class ChannelHits(
     val shows: List<Show>?,
     val pending: Boolean = false,
     val late: Boolean = false,
+    /** Picked by the Chaîne's server: shown whatever their title, below those that match by title. */
+    val chosen: Boolean = false,
 )
 
 /** Every Chaîne's answer to one (trimmed) [query], kept apart so filters apply before fusion. */
@@ -95,11 +97,12 @@ data class SearchHits(val query: String, val channels: List<ChannelHits>) {
             .filter { channelIds == null || it.channelId in channelIds }
             .map { hits -> hits.copy(shows = hits.shows.orEmpty().filter { genre == null || genre in it.genres }) }
         val (late, onTime) = kept.partition { it.late }
-        val first = SearchFusion.fuse(query, onTime.map { it.shows.orEmpty() })
+        val chosen = kept.filter { it.chosen }.flatMapTo(HashSet()) { hits -> hits.shows.orEmpty().map { it.id } }
+        val first = SearchFusion.fuse(query, onTime.map { it.shows.orEmpty() }, chosen)
         val titles = first.mapTo(HashSet()) { Titles.normalize(it.title) }
         // By id too: the cache may hold a Programme under a title its server has changed since.
         val ids = first.mapTo(HashSet()) { it.id }
-        val fused = first + SearchFusion.fuse(query, late.map { it.shows.orEmpty() })
+        val fused = first + SearchFusion.fuse(query, late.map { it.shows.orEmpty() }, chosen)
             .filter { it.id !in ids && Titles.normalize(it.title) !in titles }
         val origin = HashMap<ShowId, String>()
         for (hits in kept) for (show in hits.shows.orEmpty()) origin.putIfAbsent(show.id, hits.channelId)

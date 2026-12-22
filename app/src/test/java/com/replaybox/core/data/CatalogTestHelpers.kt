@@ -64,6 +64,31 @@ class FakeCatalogDao : CatalogDao {
         favoriteRows.values.filter { it.deletedAt == null }.mapTo(HashSet()) { it.showId } +
             progressRows.values.filter { it.deletedAt == null && it.updatedAt >= since }.mapNotNull { it.showId }
 
+    override suspend fun trackedShowIds(): Set<String> =
+        householdShowIds(0) + dismissalRows.values.filter { it.deletedAt == null }.map { it.showId }
+
+    override suspend fun moveShow(from: String, to: String, at: Long): Boolean {
+        var moved = false
+        for (pin in favoriteRows.values.filter { it.showId == from && it.deletedAt == null }) {
+            val there = favoriteRows[pin.profileId to to]
+            if (there == null || pin.updatedAt > there.updatedAt) favoriteRows[pin.profileId to to] = pin.copy(showId = to)
+            removeFavorite(pin.profileId, from, maxOf(at, pin.updatedAt))
+            moved = true
+        }
+        for (row in dismissalRows.values.filter { it.showId == from && it.deletedAt == null }) {
+            val there = dismissalRows[row.profileId to to]
+            if (there == null || row.updatedAt > there.updatedAt) dismissalRows[row.profileId to to] = row.copy(showId = to)
+            val gone = maxOf(at, row.updatedAt)
+            dismissalRows[row.profileId to from] = row.copy(updatedAt = gone, deletedAt = gone)
+            moved = true
+        }
+        for ((key, row) in progressRows.entries.map { it.key to it.value }) if (row.showId == from && row.deletedAt == null) {
+            progressRows[key] = row.copy(showId = to)
+            moved = true
+        }
+        return moved
+    }
+
     override suspend fun shows(channelId: String): List<Show> =
         shows[channelId].orEmpty().map { it.copy(firstSeenAt = firstSeen[it.id.value]?.first ?: 0) }.sortedWith(
             compareByDescending<Show> { (firstSeen[it.id.value]?.first ?: 0) / 86_400_000 }
@@ -103,7 +128,7 @@ class FakeCatalogDao : CatalogDao {
         programs[seasonId] = at
     }
 
-    override suspend fun episodes(seasonId: String): List<Episode> = 
+    override suspend fun episodes(seasonId: String): List<Episode> =
         episodeRows.values.filter { it.first == seasonId }.map { it.second }
 
     override suspend fun episodesById(episodeIds: List<String>): List<Episode> {
@@ -171,7 +196,26 @@ class FakeProvider(
     override val listingMaxAgeMs: Long = 0,
     override val listsRecentOnly: Boolean = false,
     override val searchesRemotely: Boolean = false,
+    private val complete: Boolean = true,
+    /** What [refineListing] gives, when the test wants one. */
+    private val refined: List<Show>? = null,
+    /** Old Programme id to the one it goes by now. */
+    private val moved: Map<String, String> = emptyMap(),
+    private val showResult: Show? = null,
 ) : Provider {
+
+    var showCalls = 0
+
+    override suspend fun listing() = com.replaybox.provider.api.Listing(shows(null), complete)
+
+    override suspend fun refineListing() = refined?.let { com.replaybox.provider.api.Listing(it, complete) }
+
+    override suspend fun currentId(show: ShowId) = moved[show.value]?.let(::ShowId) ?: show
+
+    override suspend fun show(id: ShowId): Show? {
+        showCalls += 1
+        return showResult
+    }
 
     var showsCalls = 0
     var seasonsCalls = 0

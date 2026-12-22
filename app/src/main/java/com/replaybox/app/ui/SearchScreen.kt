@@ -86,20 +86,26 @@ object SearchFusion {
     /** Local search is instant; the pause only spares one search per key while typing fast. */
     const val DEBOUNCE_MS = 150L
 
-    fun fuse(query: String, providerResults: List<List<Show>>): List<Show> {
+    /** [chosen]: ids a Chaîne's server picked for the query, kept even when their title does not hold it. */
+    fun fuse(query: String, providerResults: List<List<Show>>, chosen: Set<ShowId> = emptySet()): List<Show> {
         val wanted = Titles.normalize(query)
         val byTitle = LinkedHashMap<String, Show>()
         for (shows in providerResults) {
             for (show in shows) {
-                if (!Titles.normalize(show.title).contains(wanted)) continue
+                if (show.id !in chosen && !Titles.normalize(show.title).contains(wanted)) continue
                 byTitle.putIfAbsent(Titles.normalize(show.title), show)
             }
         }
-        return SearchRanking.rank(query, byTitle.values.toList())
+        val ranked = SearchRanking.rank(query, byTitle.values.toList())
+        val matching = ranked.mapTo(HashSet()) { it.id }
+        return ranked + byTitle.values.filter { it.id in chosen && it.id !in matching }
     }
 
-    /** More pause before a Chaîne's server is asked: typing a title is one or two requests, not ten. */
-    const val REMOTE_DEBOUNCE_MS = 450L
+    /**
+     * More pause before a Chaîne's server is asked: 1.2 s without a key in all, longer than the
+     * D-pad takes from one letter to the next, so a title costs one request, not one per letter.
+     */
+    const val REMOTE_DEBOUNCE_MS = 1_200L - DEBOUNCE_MS
 
     /** A slow server is given up after this; the cache then answers for it. */
     const val REMOTE_TIMEOUT_MS = 5_000L
@@ -135,8 +141,8 @@ object SearchFusion {
             val found = answers[i]
             when {
                 found == null -> listOf(ChannelHits(id, fallback[i].ifEmpty { null }))
-                keepOrder -> listOf(ChannelHits(id, fallback[i]), ChannelHits(id, found, late = true))
-                else -> listOf(ChannelHits(id, (found + fallback[i]).distinctBy { it.id }))
+                keepOrder -> listOf(ChannelHits(id, fallback[i]), ChannelHits(id, found, late = true, chosen = true))
+                else -> listOf(ChannelHits(id, (found + fallback[i]).distinctBy { it.id }, chosen = true))
             }
         }
         return hits.copy(channels = hits.channels + answered)
@@ -202,6 +208,8 @@ fun SearchScreen(
     // Read once per visit, like Home: Providers.all follows the M6+ account.
     val providers = remember { Providers.all }
     val channelIds = remember { providers.map { it.channel.id } }
+    // Their rows without a Genre are kept for Favoris and « À suivre »: the Chaîne lists them no more.
+    val recentOnly = remember { providers.filter { it.listsRecentOnly }.mapTo(HashSet()) { it.channel.id } }
     val channelNames = remember { providers.associate { it.channel.id to it.channel.name } }
     val groups = remember { GenreFilters.available(ProviderGroups.all, channelIds) }
     val scope = rememberCoroutineScope()
@@ -232,6 +240,8 @@ fun SearchScreen(
         if (!moved && fallback != null) runCatching { state.requester(fallback).requestFocus() }
     }
 
+    var opening by remember { mutableStateOf(false) }
+
     /** A result only its Chaîne's server knows is listed first: its page and a pin read the listing. */
     fun openShow(entry: SearchEntry) {
         val channelId = entry.channelId?.takeIf { id -> providers.any { it.channel.id == id && it.listsRecentOnly } }
@@ -239,9 +249,16 @@ fun SearchScreen(
             onOpenShow(entry.show.id, entry.show.title)
             return
         }
+        // A second OK while the row is written must not open the page twice.
+        if (opening) return
+        opening = true
         scope.launch {
-            runCatching { catalog.remember(channelId, entry.show) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
-            onOpenShow(entry.show.id, entry.show.title)
+            try {
+                runCatching { catalog.remember(channelId, entry.show) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                onOpenShow(entry.show.id, entry.show.title)
+            } finally {
+                opening = false
+            }
         }
     }
 
@@ -300,7 +317,7 @@ fun SearchScreen(
         state.hits = SearchFusion.search(
             providers = providers,
             query = state.query,
-            cached = { channelId, query -> catalog.searchShows(listOf(channelId), query) },
+            cached = { channelId, query -> catalog.searchShows(listOf(channelId), query, listedOnly = recentOnly) },
             inResults = { state.inRightColumn },
             onLocal = { state.hits = it },
         )
@@ -316,7 +333,7 @@ fun SearchScreen(
     LaunchedEffect(state.query.isBlank(), filter) {
         if (state.query.isNotBlank() || !filter.isActive || state.browse?.filter == filter) return@LaunchedEffect
         val ids = currentGroup().channelIds
-        val shows = withContext(Dispatchers.IO) { catalog.browse(ids, filter.genre) }
+        val shows = withContext(Dispatchers.IO) { catalog.browse(ids, filter.genre, listedOnly = recentOnly) }
         state.browse = BrowseResult(filter, shows.map { SearchEntry(it.show, it.channelId) })
     }
     // Captions name the Chaîne listing each result; otherwise the Provider that returned it

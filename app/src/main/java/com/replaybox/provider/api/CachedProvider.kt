@@ -33,6 +33,14 @@ class CachedProvider(
 
     override suspend fun shows(genre: Genre?): List<Show> = store.shows(inner, genre)
 
+    override suspend fun listing(): Listing = inner.listing()
+
+    override suspend fun refineListing(): Listing? = inner.refineListing()
+
+    override suspend fun currentId(show: ShowId): ShowId = inner.currentId(show)
+
+    override suspend fun show(id: ShowId): Show? = inner.show(id)
+
     override suspend fun seasons(show: ShowId): List<Season> = store.seasons(inner, show)
 
     override suspend fun episodes(season: SeasonId?): List<Episode> = store.episodes(inner, season)

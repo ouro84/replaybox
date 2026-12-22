@@ -39,6 +39,14 @@ class HealthTrackingProvider(
     override suspend fun shows(genre: Genre?): List<Show> =
         track(LocalHealthStore.Kind.CATALOGUE) { inner.shows(genre) }
 
+    override suspend fun listing(): Listing = track(LocalHealthStore.Kind.CATALOGUE) { inner.listing() }
+
+    override suspend fun refineListing(): Listing? = inner.refineListing()
+
+    override suspend fun currentId(show: ShowId): ShowId = inner.currentId(show)
+
+    override suspend fun show(id: ShowId): Show? = inner.show(id)
+
     override suspend fun seasons(show: ShowId): List<Season> = inner.seasons(show)
 
     override suspend fun episodes(season: SeasonId?): List<Episode> = inner.episodes(season)
@@ -55,6 +63,9 @@ class HealthTrackingProvider(
             throw error
         } catch (error: ContentUnavailableException) {
             // The Chaîne answered: neither a breakdown nor a proof that its Flux play.
+            throw error
+        } catch (error: RefreshPausedException) {
+            // Nothing was asked: the last outcome stands.
             throw error
         } catch (error: Exception) {
             store.record(groupId, kind, ok = false, error = describe(error), at = clock(), source = channel.id)

@@ -50,6 +50,8 @@ object ArteFamilies {
         val parents = known.parents.toMutableMap()
         val families = LinkedHashMap<String, MutableList<ArteListed>>()
         val unknown = LinkedHashMap<String, MutableList<ArteListed>>()
+        // Answered long ago: asked once more, after the productions Arte never told about.
+        val old = LinkedHashMap<String, String>()
         for (entry in items.values) {
             val item = entry.item
             if (item.isCollection) {
@@ -62,8 +64,14 @@ object ArteFamilies {
                 continue
             }
             val answer = parents[item.production]?.copy(seenAt = now)?.also { parents[item.production] = it }
-            val collection = answer?.collectionId?.takeIf { it in collections } ?: titled(item, byTitle)
+            val told = answer?.collectionId?.takeIf { it in collections }
+            val collection = told ?: titled(item, byTitle)
             if (collection != null) {
+                if (told != null && answer != null && now - answer.askedAt >= ASK_AGAIN_MS) old.putIfAbsent(item.production, item.programId)
+                // Shown as a family of its own until now: its id must lead to the collection (ArteProvider.currentId).
+                if (told == null && known.groupOf(item.programId) != null) {
+                    parents[item.production] = ArteLinks.Parent(collection, askedAt = 0, seenAt = now)
+                }
                 families.getOrPut(collection) { mutableListOf() }.add(entry)
                 collections[collection] = collections.getValue(collection).copy(seenAt = now)
                 continue
@@ -95,7 +103,7 @@ object ArteFamilies {
                     compareByDescending<List<ArteListed>> { family -> family.any { Genre.SERIES in it.genres } }
                         .thenByDescending { it.size },
                 )
-                .map { it.first().item.programId },
+                .map { it.first().item.programId } + old.values,
             toRead = families.keys.filter { id -> collections[id]?.read == false },
             links = ArteLinks(parents, collections, groups),
         )
@@ -163,6 +171,16 @@ object ArteFamilies {
     }
 
     // ---- Programmes ----
+
+    /** The Programme [id] from its own page: [known] when it is a collection. Without Genres: no listing holds it. */
+    fun fromPage(id: String, known: ArteLinks.Collection?, programme: ArteProgramme): Show? {
+        val members = programme.items.map { ArteListed(it, emptySet()) }.ifEmpty { return null }
+        return when {
+            known != null -> collection(id, known, members)
+            members.size == 1 -> lone(members.single()).copy(id = ArteParsers.showId(id))
+            else -> grouped(ArteLinks.Group(id, emptyList(), 0), members)
+        }
+    }
 
     private fun lone(entry: ArteListed): Show = show(entry.item.programId, entry.item.title, entry.item, listOf(entry), poster = true)
 

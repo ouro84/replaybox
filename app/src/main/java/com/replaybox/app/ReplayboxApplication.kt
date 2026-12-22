@@ -79,6 +79,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import com.replaybox.provider.arte.ArteLinksStore
+import com.replaybox.provider.arte.ArteBudget
+import com.replaybox.provider.arte.SharedPrefsArteLedgerStore
 import com.replaybox.provider.arte.SharedPrefsArteLinksStore
 import com.replaybox.provider.m6.M6Auth
 import com.replaybox.provider.tf1.Tf1Auth
@@ -458,6 +460,9 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         /** Which collection each Arte production belongs to, asked once (SPEC « Provider Arte »). */
         val arteLinks: ArteLinksStore by lazy { SharedPrefsArteLinksStore(instance) }
 
+        /** What Arte was asked in the background, across processes (SPEC « Provider Arte »). */
+        val arteBudget: ArteBudget by lazy { ArteBudget(SharedPrefsArteLedgerStore(instance)) }
+
         /** Last night's CI check, from the public `status` branch (SPEC §Health-check). */
         val ciHealth: CiHealthSource by lazy { CiHealthSource() }
 
@@ -467,6 +472,7 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
                 catalogDao(),
                 currentProfileId = { profiles.currentId() },
                 isLiveProfile = { profiles.isLive(it) },
+                passScope = appScope,
             )
         }
 
@@ -523,6 +529,10 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
                     profiles.reload()
                     profileSettings.reload()
                     catalog.syncApplied()
+                    // Pins of the other devices may name Programmes this one never listed.
+                    appScope.launch(Dispatchers.IO) {
+                        runCatching { catalog.adoptHousehold(Providers.afterHandoff().map { it.channel.id }) { Providers.resolveShow(it.value) } }
+                    }
                 },
             )
         }

@@ -28,7 +28,12 @@ class ProgrammeMemo<K, V>(
     }
 
     suspend fun put(key: K, value: V) {
-        mutex.withLock { entries[key] = clock() to value }
+        mutex.withLock {
+            val now = clock()
+            // Entries past their lifetime go too, or a key never read again would keep its value for good.
+            entries.values.removeAll { now - it.first >= lifetimeMs }
+            entries[key] = now to value
+        }
     }
 
     companion object {
