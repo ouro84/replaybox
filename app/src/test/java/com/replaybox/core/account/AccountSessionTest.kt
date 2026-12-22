@@ -114,13 +114,33 @@ class AccountSessionTest {
 
     @Test
     fun `an outage is not remembered`() = accounts { session ->
-        for (outage in listOf(refusal(AccountFailure.SERVICE), refusal(AccountFailure.REJECTED), IOException("offline"))) {
+        for (outage in listOf(refusal(AccountFailure.SERVICE), IOException("offline"))) {
             errors[old.first] = outage
             assertThat(session.error()).isSameInstanceAs(outage)
         }
-        assertThat(logins).hasSize(3)
+        assertThat(logins).hasSize(2)
         errors.clear()
         assertThat(session.get()).isNotNull()
+    }
+
+    @Test
+    fun `a refusal for an unknown reason is left alone for 5 minutes`() = accounts { session ->
+        val rejected = refusal(AccountFailure.REJECTED)
+        errors[old.first] = rejected
+        session.error()
+        advanceTimeBy(5 * MINUTE - 1)
+        // The same error: Santé tells by it that nothing was asked again.
+        assertThat(session.error()).isSameInstanceAs(rejected)
+        assertThat(logins).hasSize(1)
+
+        advanceTimeBy(1)
+        session.error()
+        assertThat(logins).hasSize(2)
+
+        // The viewer does not have to wait.
+        errors.clear()
+        session.signIn(old.first, old.second)
+        assertThat(session.get()).isEqualTo("old@example.test #3")
     }
 
     @Test
@@ -227,20 +247,43 @@ class AccountSessionTest {
     }
 
     @Test
-    fun `a sign-in cancelled, or signed out meanwhile, stores nothing`() = accounts { session ->
-        store.pair = null
+    fun `a sign-in whose page is left stores nothing`() = accounts { session ->
         val gate = CompletableDeferred<Unit>().also { gates[new.first] = it }
         val left = launch { session.signIn(new.first, new.second) }
-        val replaced = async { runCatching { session.signIn(new.first, new.second) } }
         runCurrent()
         left.cancel()
+        gate.complete(Unit)
+        left.join()
+
+        assertThat(store.pair).isEqualTo(old)
+        assertThat(session.get()).isEqualTo("old@example.test #2")
+    }
+
+    @Test
+    fun `a sign-out during a sign-in asked by the viewer stores nothing`() = accounts { session ->
+        val gate = CompletableDeferred<Unit>().also { gates[new.first] = it }
+        val replaced = async { runCatching { session.signIn(new.first, new.second) } }
+        runCurrent()
         session.signOut()
         gate.complete(Unit)
 
         assertThat(replaced.await().isFailure).isTrue()
-        left.join()
         assertThat(store.pair).isNull()
         assertThat(session.get()).isNull()
+    }
+
+    @Test
+    fun `the last sign-in asked wins, even when the one before answers after it`() = accounts { session ->
+        val gate = CompletableDeferred<Unit>().also { gates[old.first] = it }
+        val before = async { runCatching { session.signIn(old.first, old.second) } }
+        runCurrent()
+
+        session.signIn(new.first, new.second)
+        gate.complete(Unit)
+
+        assertThat(before.await().isFailure).isTrue()
+        assertThat(store.pair).isEqualTo(new)
+        assertThat(session.get()).isEqualTo("new@example.test #2")
     }
 
     @Test
@@ -263,6 +306,10 @@ class AccountSessionTest {
         // Without iat only the device's date can tell.
         assertThat(AccountSession.lifetimeOf(fakeJwt("a", iat = null, exp = 1_800_001_800)) { 1_800_000_000_000 }).isEqualTo(30 * MINUTE)
         assertThat(AccountSession.lifetimeOf("not a jwt", wrongClock)).isEqualTo(15 * MINUTE)
+        // A device ahead: the token would be over at once, and every request would sign in again.
+        for (ahead in listOf(1_800_001_800_000 - 30_000, 1_800_001_800_000, 1_900_000_000_000)) {
+            assertThat(AccountSession.lifetimeOf(fakeJwt("a", iat = null, exp = 1_800_001_800)) { ahead }).isEqualTo(15 * MINUTE)
+        }
     }
 
     private companion object {

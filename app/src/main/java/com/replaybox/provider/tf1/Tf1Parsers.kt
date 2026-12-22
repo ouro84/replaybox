@@ -376,8 +376,12 @@ object Tf1Parsers {
     fun gigyaFailure(errorCode: Int?): AccountFailure = when (errorCode) {
         // 403042 "invalid loginID or password" (measured, tf1_login_invalid_credentials.json).
         403042 -> AccountFailure.INVALID_CREDENTIALS
+        // Not measured (SPEC « Comptes »): the account's previous password, an unknown login.
+        401030, 403047 -> AccountFailure.INVALID_CREDENTIALS
         // 403120 "Account temporarily locked out" (Gigya error reference).
         403120 -> AccountFailure.ACCOUNT_LOCKED
+        // Not measured: a captcha is asked for after too many failures.
+        401020, 401021 -> AccountFailure.ACCOUNT_LOCKED
         // Not an answer of accounts.login.
         null -> AccountFailure.SERVICE
         else -> AccountFailure.REJECTED

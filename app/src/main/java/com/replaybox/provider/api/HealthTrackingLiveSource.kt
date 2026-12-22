@@ -15,6 +15,7 @@ import kotlin.coroutines.coroutineContext
  * not tracked: a Chaîne being listed does not prove that it plays.
  *
  * A refused or missing account is not an outage of the Chaîne: nothing is recorded, either way.
+ * A sign-in that failed otherwise is recorded once, not each time it is told again from memory.
  *
  * Once the caller is cancelled (the viewer zapped on) nothing is recorded, even when the blocking
  * HTTP call ends later with an error. A source's own timeout is a failure like another, and comes
@@ -31,7 +32,11 @@ class HealthTrackingLiveSource(
         val stream = try {
             inner.liveStream(channel)
         } catch (error: Exception) {
-            if (tells(error)) record(channel, HealthTrackingProvider.describe(error))
+            if (tells(error)) {
+                // Before firstCount: a caller that left must not use it up.
+                coroutineContext.ensureActive()
+                if ((error as? AccountException)?.firstCount() != false) record(channel, HealthTrackingProvider.describe(error))
+            }
             throw if (error is CancellationException) IOException(error.message, error) else error
         }
         record(channel, error = null)
