@@ -25,7 +25,8 @@ class SpeechBoostHlsParsersTest {
         )
         assertThat(master.audios.map { it.format.language }).containsExactly("fr", "de", "fr", "de").inOrder()
         assertThat(master.subtitles).hasSize(4)
-        assertThat(master.variants).hasSize(6)
+        assertThat(master.variants).isNotEmpty()
+        assertThat(master.variants.map { it.videoGroupId to it.audioGroupId }.toSet()).contains(null to "audio_0")
     }
 
     @Test

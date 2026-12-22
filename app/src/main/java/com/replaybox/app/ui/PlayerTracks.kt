@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -110,8 +111,13 @@ internal class PlayerTracks(
         private set
     private var audioDefaulted = false
     private var textDefaulted = false
+    private var audioLanguage: String? = null
 
-    val hasText: Boolean get() = refs.any { it.type == TrackKind.TEXT }
+    /** The forced track on screen, when no subtitle is chosen. */
+    private var forced: TrackRef? = null
+
+    /** Whether there are subtitles to choose; forced ones are not. */
+    val hasText: Boolean get() = subtitles.isNotEmpty()
 
     /** Whether Options has a row to show, Vitesse aside. */
     val hasOptions: Boolean
@@ -128,31 +134,37 @@ internal class PlayerTracks(
         val changed = live && tracks != refs
         refs = tracks
         val audio = audios
+        if (!audioDefaulted || changed) audioLanguage = playingAudio?.language
         if ((!audioDefaulted || changed) && audio.isNotEmpty()) {
             audioDefaulted = true
             // What the viewer or the Profile chose, never the fallback of the tracks before.
-            val chosen = oneOff.audio?.let { choice -> audio.firstOrNull { it.kind == choice.kind && it.track.language == choice.track.language } }
+            val chosen = oneOff.audio?.let { choice -> audio.firstOrNull { it.kind == choice.kind && it.track.sameAs(choice.track) } }
             val toApply = if (chosen != null) {
-                chosen.takeIf { playingAudio?.language != it.track.language }
+                chosen.takeIf { playingAudio?.language != it.track.language || playingAudio?.speechBoost == true }
             } else {
                 PlaybackChoices.audioToApply(audio, preferences.audio, playingAudio, roles)
             }
             if (toApply != null) applyAudio(toApply) else audioKind = playingAudio?.let { PlaybackChoices.kindOf(it, roles) }
         }
         val text = subtitles
-        if ((!textDefaulted || changed) && text.isNotEmpty()) {
+        if ((!textDefaulted || changed) && tracks.any { it.type == TrackKind.TEXT }) {
             textDefaulted = true
-            val chosen = oneOff.subtitle?.let { choice -> text.firstOrNull { it.kind == choice.kind && it.track.language == choice.track.language } }
-            applySubtitle(
-                chosen.takeIf { preferences.subtitlesOn }
-                    ?: PlaybackChoices.subtitleToApply(text, preferences.subtitlesOn, preferences.subtitleKind),
-            )
+            if (text.isEmpty()) {
+                // Forced tracks only: on or off is still what the viewer chose.
+                applyForced()
+            } else {
+                applySubtitle(
+                    oneOffSubtitle().takeIf { preferences.subtitlesOn }
+                        ?: PlaybackChoices.subtitleToApply(text, preferences.subtitlesOn, preferences.subtitleKind),
+                )
+            }
         }
     }
 
     fun chooseAudio(choice: AudioChoice) {
         oneOff.audio = choice.takeIf { it.kind == AudioKind.OTHER }
         applyAudio(choice)
+        if ((!subtitlesOn || !hasText) && forcedTrack() != forced) applyForced()
         save(preferences.withAudio(choice.kind))
     }
 
@@ -166,7 +178,8 @@ internal class PlayerTracks(
     fun toggleSubtitles() {
         val choices = subtitles
         val choice = if (subtitlesOn) null
-        else choices.firstOrNull { it.kind == subtitleKind }
+        else oneOffSubtitle()?.takeIf { subtitleKind == SubtitleKind.OTHER }
+            ?: choices.firstOrNull { it.kind == subtitleKind }
             ?: PlaybackChoices.subtitleToApply(choices, true, preferences.subtitleKind)
         if (live) {
             if (hasText) save(preferences.copy(subtitlesOn = choice != null))
@@ -192,14 +205,33 @@ internal class PlayerTracks(
     private fun applyAudio(choice: AudioChoice) {
         selector.select(choice.track)
         audioKind = choice.kind
+        audioLanguage = choice.track.language
+    }
+
+    /** The other language chosen in Options, among the subtitles of this Flux. */
+    private fun oneOffSubtitle(): SubtitleChoice? =
+        oneOff.subtitle?.let { choice -> subtitles.firstOrNull { it.kind == choice.kind && it.track.sameAs(choice.track) } }
+
+    /** The same track in another Flux, or in another period. */
+    private fun TrackRef.sameAs(other: TrackRef) =
+        language == other.language && hearingImpaired == other.hearingImpaired && describesVideo == other.describesVideo
+
+    private fun forcedTrack(): TrackRef? = PlaybackChoices.forcedSubtitle(refs, audioLanguage)
+
+    /** No subtitle chosen: the forced track of the audio's language, if any. */
+    private fun applyForced() {
+        val track = forcedTrack()
+        forced = track
+        if (track != null) selector.select(track) else selector.disableSubtitles()
     }
 
     private fun applySubtitle(choice: SubtitleChoice?) {
         if (choice == null) {
             subtitlesOn = false
-            selector.disableSubtitles()
+            applyForced()
         } else {
             subtitlesOn = true
+            forced = null
             subtitleKind = choice.kind
             selector.select(choice.track)
         }
@@ -233,20 +265,12 @@ internal fun Tracks.toTrackRefs(): List<TrackRef> =
                 describesVideo = format.roleFlags and C.ROLE_FLAG_DESCRIBES_VIDEO != 0,
                 height = format.height.coerceAtLeast(0),
                 hearingImpaired = format.roleFlags and HEARING_ROLES != 0,
+                forced = format.selectionFlags and C.SELECTION_FLAG_FORCED != 0,
+                // On audio only: LCI's captions carry this role too.
+                speechBoost = kind == TrackKind.AUDIO && format.roleFlags and C.ROLE_FLAG_ENHANCED_DIALOG_INTELLIGIBILITY != 0,
             )
         }
     }
-
-/** Fallback name for a language outside the France TV codes: label, else its French name. */
-private fun otherName(track: TrackRef): String =
-    track.label?.takeIf { it.isNotBlank() }
-        ?: track.language?.let { java.util.Locale(it).getDisplayLanguage(java.util.Locale.FRENCH) }
-            ?.takeIf { it.isNotBlank() }?.replaceFirstChar { it.uppercase() }
-        ?: "?"
-
-/** Stub. */
-internal fun otherNames(tracks: List<TrackRef>, resources: android.content.res.Resources): Map<TrackRef, String> =
-    tracks.associateWith { otherName(it) }
 
 /** Rows of the Options panel; a row with nothing to choose is left out (Q6, Q10). [speed] null: no Vitesse (Direct). */
 @Composable
@@ -258,7 +282,9 @@ internal fun optionRows(
     onSpeed: (Float) -> Unit,
 ): List<OptionRow> {
     val rows = mutableListOf<OptionRow>()
+    val resources = LocalContext.current.resources
     val audio = tracks.audios
+    val audioNames = otherNames(audio.filter { it.kind == AudioKind.OTHER }.map { it.track }, resources)
     if (audio.size >= 2) {
         rows += OptionRow(
             stringResource(R.string.options_audio),
@@ -267,13 +293,14 @@ internal fun optionRows(
                     AudioKind.FRENCH -> stringResource(R.string.audio_french)
                     AudioKind.ORIGINAL -> stringResource(R.string.audio_original)
                     AudioKind.DESCRIPTION -> stringResource(R.string.audio_description)
-                    AudioKind.OTHER -> otherName(choice.track)
+                    AudioKind.OTHER -> audioNames.getValue(choice.track)
                 }
                 OptionChip(label, selected = choice.kind == tracks.audioKind && choice.kind != AudioKind.OTHER) { tracks.chooseAudio(choice) }
             },
         )
     }
     val subtitles = tracks.subtitles
+    val subtitleNames = otherNames(subtitles.filter { it.kind == SubtitleKind.OTHER }.map { it.track }, resources)
     val subtitleKind = tracks.subtitleKind.takeIf { tracks.subtitlesOn }
     if (subtitles.isNotEmpty()) {
         rows += OptionRow(
@@ -283,7 +310,7 @@ internal fun optionRows(
                     val label = when (choice.kind) {
                         SubtitleKind.FRENCH -> stringResource(R.string.audio_french)
                         SubtitleKind.HEARING_IMPAIRED -> stringResource(R.string.subtitles_hearing)
-                        SubtitleKind.OTHER -> otherName(choice.track)
+                        SubtitleKind.OTHER -> subtitleNames.getValue(choice.track)
                     }
                     OptionChip(label, selected = choice.kind == subtitleKind && choice.kind != SubtitleKind.OTHER) { tracks.chooseSubtitle(choice) }
                 },

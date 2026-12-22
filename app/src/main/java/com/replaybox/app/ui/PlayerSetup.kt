@@ -8,6 +8,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.dash.DashMediaSource
+import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import com.replaybox.core.model.Stream
 import com.replaybox.core.model.StreamType
@@ -52,6 +53,9 @@ internal object PlayerSetup {
         // M6+ stays above: its manifests carry an UTCTiming (SPEC « Direct M6+ »).
         liveClock != null && stream.type == StreamType.DASH ->
             DashMediaSource.Factory(DefaultDataSource.Factory(context)).setManifestParser(LiveDashManifestParser(liveClock))
+        // Side-loaded subtitles and licences stay with ExoPlayer's own factory.
+        liveClock == null && stream.type == StreamType.HLS && stream.subtitleUrl == null && stream.licenseUrl == null ->
+            HlsMediaSource.Factory(DefaultDataSource.Factory(context)).setPlaylistParserFactory(SpeechBoostHlsParsers())
         else -> null
     }
 

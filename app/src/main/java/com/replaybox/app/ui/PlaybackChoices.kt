@@ -66,7 +66,7 @@ object PlaybackChoices {
      */
     fun audioToApply(choices: List<AudioChoice>, preferred: AudioKind?, playing: TrackRef?, roles: Boolean = false): AudioChoice? {
         val wanted = defaultAudio(choices, preferred) ?: return null
-        return wanted.takeIf { playing == null || audioKind(playing, roles) != wanted.kind }
+        return wanted.takeIf { playing == null || playing.speechBoost || audioKind(playing, roles) != wanted.kind }
     }
 
     /**
@@ -78,6 +78,8 @@ object PlaybackChoices {
         return when {
             roles && language == "qfr" -> AudioKind.DESCRIPTION
             roles && language == "mul" && !track.describesVideo -> AudioKind.ORIGINAL
+            // Arte also describes in German: never what « Audiodescription » stands for.
+            roles && track.describesVideo && !isFrench(language) && frenchLanguageName(language) != null -> AudioKind.OTHER
             track.describesVideo || language == "qad" -> AudioKind.DESCRIPTION
             language == "qaa" -> AudioKind.ORIGINAL
             isFrench(language) -> AudioKind.FRENCH
@@ -86,8 +88,9 @@ object PlaybackChoices {
     }
 
     /**
-     * In Direct the roles count too, measured on 2026-12-21: M6 has two `fr` tracks that only their
-     * role tells apart, and `qfr` is a hearing-impaired code. Replay keeps the language alone.
+     * With [roles] (Direct, and Arte's replay) the roles count too, measured on 2026-12-21: M6 and
+     * Arte have two `fr` tracks that only their role tells apart, and `qfr` is a hearing-impaired
+     * code. The other replays keep the language alone.
      */
     private fun subtitleKind(track: TrackRef, roles: Boolean): SubtitleKind {
         val language = track.language?.lowercase()
@@ -101,9 +104,9 @@ object PlaybackChoices {
 
     /** One choice per kind (per language for OTHER), the first group wins. */
     fun audio(tracks: List<TrackRef>, roles: Boolean = false): List<AudioChoice> =
-        tracks.filter { it.type == TrackKind.AUDIO }
+        tracks.filter { it.type == TrackKind.AUDIO && !it.speechBoost }
             .map { AudioChoice(audioKind(it, roles), it) }
-            .distinctBy { if (it.kind == AudioKind.OTHER) "other:${it.track.language}" else it.kind.name }
+            .distinctBy { if (it.kind == AudioKind.OTHER) "other:${it.track.language}:${roles && it.track.describesVideo}" else it.kind.name }
             .sortedBy { it.kind.ordinal }
 
     /** The remembered kind when this Flux has it, else Français, else the first. */
@@ -114,13 +117,19 @@ object PlaybackChoices {
 
     /** One choice per kind; the side-loaded French track dedupes against the manifest one. */
     fun subtitles(tracks: List<TrackRef>, roles: Boolean = false): List<SubtitleChoice> =
-        tracks.filter { it.type == TrackKind.TEXT }
+        tracks.filter { it.type == TrackKind.TEXT && !it.forced }
             .map { SubtitleChoice(subtitleKind(it, roles), it) }
-            .distinctBy { if (it.kind == SubtitleKind.OTHER) "other:${it.track.language}" else it.kind.name }
+            .distinctBy { if (it.kind == SubtitleKind.OTHER) "other:${it.track.language}:${roles && it.track.hearingImpaired}" else it.kind.name }
             .sortedBy { it.kind.ordinal }
 
-    /** Stub. */
-    fun forcedSubtitle(tracks: List<TrackRef>, audioLanguage: String?): TrackRef? = null
+    /** The forced track that goes with an audio in [audioLanguage]: shown alone, when no subtitle is chosen. */
+    fun forcedSubtitle(tracks: List<TrackRef>, audioLanguage: String?): TrackRef? =
+        tracks.firstOrNull { it.type == TrackKind.TEXT && it.forced && sameLanguage(it.language, audioLanguage) }
+
+    private fun sameLanguage(a: String?, b: String?): Boolean =
+        a != null && b != null && (isFrench(a) && isFrench(b) || primary(a) == primary(b))
+
+    private fun primary(language: String) = language.lowercase().substringBefore('-').substringBefore('_')
 
     /** Q7: French whenever available, then hearing impaired, then the first track. */
     fun defaultSubtitle(choices: List<SubtitleChoice>): SubtitleChoice? = choices.minByOrNull { it.kind.ordinal }
