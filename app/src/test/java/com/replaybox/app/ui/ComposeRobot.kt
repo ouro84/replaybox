@@ -51,7 +51,7 @@ internal class ComposeRobot {
     }
 
     /** [ms] of timers, without the frames in between. */
-    fun wait(ms: Long) {
+    fun elapse(ms: Long) {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
         settle()
     }

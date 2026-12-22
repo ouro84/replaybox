@@ -45,7 +45,7 @@ class KeepLiveFreshTest {
 
     private fun minutes(count: Int) = repeat(count) {
         now += LiveCatalog.MIN_REFRESH_MS
-        robot.wait(LiveCatalog.MIN_REFRESH_MS)
+        robot.elapse(LiveCatalog.MIN_REFRESH_MS)
     }
 
     @Test
