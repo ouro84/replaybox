@@ -47,19 +47,22 @@ class CiHealthSource(
     /** [live] without network; reads the disk. */
     fun storedLive(): List<CiLiveHealth> = CiHealthParser.parseLive(body ?: store?.read(), clock())
 
-    private suspend fun refresh() = fetching.withLock {
-        val last = fetchedAt
-        if (last != null && clock() - last <= REFRESH_MS) return@withLock
-        withContext(Dispatchers.IO) {
-            val answer = fetch()
-            if (answer != null) {
-                body = answer
-                fetchedAt = clock()
-                store?.write(answer)
-            } else if (body == null) {
-                body = store?.read()
-            }
+    private suspend fun refresh() {
+        fetching.withLock {
+            val last = fetchedAt
+            if (last == null || clock() - last > REFRESH_MS) withContext(Dispatchers.IO) { ask() }
         }
+    }
+
+    private fun ask() {
+        val answer = fetch()
+        if (answer == null) {
+            if (body == null) body = store?.read()
+            return
+        }
+        body = answer
+        fetchedAt = clock()
+        store?.write(answer)
     }
 
     private fun fetch(): String? = runCatching {
