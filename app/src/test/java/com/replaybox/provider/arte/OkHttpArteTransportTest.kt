@@ -61,7 +61,10 @@ class OkHttpArteTransportTest {
         val url = url()
         server.shutdown()
         assertThrows(ArteUnreachableException::class.java) { blocking { transport.get(url) } }
-        val noDns = client.newBuilder().dns { throw java.net.UnknownHostException("api.arte.tv") }.build()
+        val lost = object : okhttp3.Dns {
+            override fun lookup(hostname: String): List<java.net.InetAddress> = throw java.net.UnknownHostException(hostname)
+        }
+        val noDns = client.newBuilder().dns(lost).build()
         assertThrows(ArteUnreachableException::class.java) {
             blocking { OkHttpArteTransport(noDns).get("http://api.arte.tv/x") }
         }
