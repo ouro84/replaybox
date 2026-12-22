@@ -660,8 +660,8 @@ spike (à consigner ici).
   deux segments d'Arte. Vitesse fixée à 1×, sans rattrapage.
 - **« Recommencer »** : une seule règle pour toutes les Chaînes. Le bouton est là quand le `startAt` du
   programme affiché est connu et encore dans la fenêtre. Fenêtre de 4 h (France TV, Arte, TF1, TMC, TFX,
-  TF1 Séries Films) : presque toujours. Fenêtre d'environ 60 s (LCI, NOVO19, L'Équipe) : il disparaît
-  dès que le début en est sorti.
+  TF1 Séries Films) : presque toujours. Fenêtre courte (2 min sur M6+, environ 60 s sur LCI, NOVO19 et
+  L'Équipe) : il disparaît dès que le début en est sorti.
 - **Pause** : la position est gardée. Au-delà de la fenêtre, reprise au plus vieux point (10 s après son
   début, un quart d'une fenêtre courte), sans message, `BehindLiveWindowException` comprise.
 - **Erreurs** : une résolution ratée est retentée une fois ; une erreur de lecture signe un nouveau Flux
