@@ -653,6 +653,8 @@ spike (à consigner ici).
 - **Zapping** : le bandeau change tout de suite, le Flux est résolu 700 ms après le dernier zap. Une
   résolution remplacée est annulée sans être attendue et sa réponse tardive est ignorée. Un seul
   ExoPlayer à la fois.
+- **Chaîne réellement lue** : `onChannelPlaying(id)` est appelé à la première image de chaque Flux, jamais
+  pour une Chaîne seulement traversée.
 - **Position** : heure du flux = début de fenêtre du manifest + position. L'horloge de l'appareil ne
   sert ni au retard affiché ni à « Recommencer ». Si le point de direct de Media3 tombe à moins de 4 s
   ou à plus de 60 s du bord (horloge fausse, manifest sans `UTCTiming`), 15 s avant le bord le remplace.

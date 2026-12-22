@@ -306,10 +306,13 @@ class MainActivity : ComponentActivity() {
                                 onBack = leavePlayer,
                             )
                         }
-                        is Screen.Live -> LivePlayerScreen(
-                            channelId = current.channelId,
-                            onBack = { if (backStack.size > 1 && backStack.last() == current) backStack.removeAt(backStack.lastIndex) },
-                        )
+                        // Keyed by the Chaîne it opens on; zapping stays inside the player.
+                        is Screen.Live -> key(current.channelId) {
+                            LivePlayerScreen(
+                                channelId = current.channelId,
+                                onBack = { if (backStack.size > 1 && backStack.last() == current) backStack.removeAt(backStack.lastIndex) },
+                            )
+                        }
                         Screen.Settings -> SettingsScreen(
                             state = settingsState,
                             onOpenSubtitles = { backStack.add(Screen.SubtitleSettings) },
