@@ -3,16 +3,18 @@ package com.replaybox.core.data
 import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.profile.Profile
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import kotlin.coroutines.CoroutineContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LastLiveChannelsTest {
@@ -81,8 +83,11 @@ class LastLiveChannelsTest {
         failed.played(arte)
         assertThat(failed.byProfile.value["foyer"]).isEqualTo(arte)
 
-        // A disk that never answers: its dispatcher never runs anything.
-        val stuck = LastLiveChannels(FakeStore(), current, profiles, backgroundScope, StandardTestDispatcher(TestCoroutineScheduler()))
+        // A disk that never answers: nothing given to it ever runs.
+        val never = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) = Unit
+        }
+        val stuck = LastLiveChannels(FakeStore(), current, profiles, backgroundScope, never)
         stuck.awaitRestored()
         assertThat(currentTime).isEqualTo(LastLiveChannels.RESTORE_WAIT_MS)
     }
