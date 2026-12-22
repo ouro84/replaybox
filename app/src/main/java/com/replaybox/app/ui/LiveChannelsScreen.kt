@@ -97,8 +97,9 @@ internal fun LiveChannelsGrid(
     val ids = channels.map { it.id }
     var focused by remember { mutableStateOf<LiveChannelId?>(null) }
     LaunchedEffect(ids, answered) {
-        val target = placement.next(ids, focused, answered, last, plays(), mobile) ?: return@LaunchedEffect
+        // First: `answered` may restart this effect at once, and what [placement] gives is given once.
         withFrameNanos { }
+        val target = placement.next(ids, focused, answered, last, plays(), mobile) ?: return@LaunchedEffect
         if (state.grid.layoutInfo.visibleItemsInfo.none { it.key == target.value }) {
             // The title is the grid's first item.
             state.grid.scrollToItem(ids.indexOf(target) + 1)
@@ -151,6 +152,8 @@ internal fun LiveChannelsGrid(
             else -> item(key = "unavailable", span = { TvGridItemSpan(maxLineSpan) }) {
                 LiveUnavailable(
                     onRetry = {
+                        // The OK on « Réessayer » chose no Chaîne.
+                        placement.touched = false
                         answered = false
                         attempt++
                     },
