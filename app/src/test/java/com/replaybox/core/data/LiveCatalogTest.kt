@@ -51,7 +51,6 @@ class LiveCatalogTest {
         /** Every Chaîne it ever had, listed or not. */
         private val own = answer.map { it.id }
         var signedOut: Set<LiveChannelId> = emptySet()
-        var streamError: Exception? = null
 
         override suspend fun offers(channel: LiveChannelId) = channel !in signedOut
 
