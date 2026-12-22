@@ -8,6 +8,7 @@ import androidx.media3.common.TrackGroup
 import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.dash.manifest.DashManifestParser
 import androidx.media3.exoplayer.hls.playlist.HlsMultivariantPlaylist
+import androidx.media3.exoplayer.hls.playlist.HlsPlaylistParserFactory
 
 /** The tracks of each broadcaster as the player gives them: recorded manifests, else SPEC « Direct ». */
 internal object RecordedTracks {
@@ -65,8 +66,8 @@ internal object RecordedTracks {
         refs(period.adaptationSets.map { set -> set.representations.map { it.format } })
     }
 
-    fun master(name: String): HlsMultivariantPlaylist = open(name).use {
-        SpeechBoostHlsParsers().createPlaylistParser().parse(Uri.parse("https://cdn.example/a.m3u8"), it) as HlsMultivariantPlaylist
+    fun master(name: String, parsers: HlsPlaylistParserFactory = SpeechBoostHlsParsers()): HlsMultivariantPlaylist = open(name).use {
+        parsers.createPlaylistParser().parse(Uri.parse("https://cdn.example/a.m3u8"), it) as HlsMultivariantPlaylist
     }
 
     /** One group per rendition, as Media3 makes them; the sample type comes from the segments. */

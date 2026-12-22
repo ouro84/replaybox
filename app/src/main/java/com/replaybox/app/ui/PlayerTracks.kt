@@ -250,6 +250,9 @@ internal class PlayerTracks(
     }
 }
 
+/** Whether the roles tell the tracks of this Épisode apart: Arte's only, the other replays keep the language alone. */
+internal fun rolesCount(episodeId: String): Boolean = groupOfId(episodeId) == ProviderGroups.ARTE
+
 /** The same track in another Flux, or in another period: its place there may differ. */
 private fun TrackRef.sameAs(other: TrackRef) =
     language == other.language && hearingImpaired == other.hearingImpaired && describesVideo == other.describesVideo

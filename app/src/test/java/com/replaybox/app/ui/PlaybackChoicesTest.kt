@@ -213,4 +213,17 @@ class PlaybackChoicesTest {
         assertThat(PlaybackChoices.audio(tracks).map { it.kind })
             .containsExactly(AudioKind.FRENCH, AudioKind.DESCRIPTION, AudioKind.OTHER).inOrder()
     }
+
+    @Test
+    fun `clearer speech is dropped only next to the plain track of its language and kind`() {
+        val german = audio(1, "de")
+        val boosted = audio(2, "fr").copy(speechBoost = true)
+        val description = audio(3, "fr", describesVideo = true)
+        for (roles in listOf(false, true)) {
+            assertThat(PlaybackChoices.audio(listOf(german, boosted, description), roles).map { it.kind to it.track.group })
+                .containsExactly(AudioKind.FRENCH to 2, AudioKind.DESCRIPTION to 3, AudioKind.OTHER to 1).inOrder()
+            assertThat(PlaybackChoices.audio(listOf(german, boosted, description, audio(4, "fra")), roles).map { it.track.group })
+                .containsExactly(4, 3, 1).inOrder()
+        }
+    }
 }

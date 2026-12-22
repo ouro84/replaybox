@@ -50,4 +50,26 @@ class OtherNamesTest {
     fun `two tracks never read the same`() {
         assertThat(names(track(1, "pt"), track(2, "pt-br"), track(3, "en"))).containsExactly("Portugais", "Portugais 2", "Anglais").inOrder()
     }
+
+    @Test
+    fun `a label that says more than the language keeps it, once`() {
+        assertThat(
+            names(
+                track(1, "en", "VO"),
+                track(2, "de", "Version originale"),
+                track(3, "it", "Italian (Audio description)"),
+                track(4, "es", "Spanish (Audio description)").copy(describesVideo = true),
+                track(5, "pt", "VO").copy(hearingImpaired = true),
+                track(6, "nl", "VOST"),
+            ),
+        ).containsExactly(
+            "Anglais (VO)", "Allemand (VO)", "Italien (audiodescription)", "Espagnol (audiodescription)",
+            "Portugais (malentendants, VO)", "Néerlandais",
+        ).inOrder()
+    }
+
+    @Test
+    fun `VO used as a language code is no language`() {
+        assertThat(names(track(1, "vo", "Version originale"))).containsExactly("Version originale")
+    }
 }
