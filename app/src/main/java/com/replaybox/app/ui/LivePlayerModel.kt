@@ -1,0 +1,428 @@
+package com.replaybox.app.ui
+
+import android.view.KeyEvent
+import com.replaybox.core.model.LiveChannel
+import com.replaybox.core.model.LiveChannelId
+import com.replaybox.core.model.LiveProgramme
+import com.replaybox.core.model.Stream
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+
+// The rules of the Direct player (SPEC « Lecteur du Direct »), free of Media3 types.
+
+/**
+ * Remote keys over the Direct. As in replay ([PlayerKeys]), no row button has focus when the
+ * controls appear. What differs: with nothing shown, Up and Down change Chaîne, and CH+ / CH−
+ * change it whatever is shown. [Focus.ERROR] is the « Flux indisponible » panel: OK belongs to
+ * « Réessayer », Up and Down still zap.
+ */
+object LiveKeys {
+    enum class Focus { HIDDEN, CONTROLS, ROW, PANEL, ERROR }
+
+    /** [NONE] lets the key through; [SWALLOW] consumes it and does nothing. */
+    enum class Action {
+        NONE, SWALLOW, SHOW, NEXT_CHANNEL, PREVIOUS_CHANNEL, SEEK_BACK, SEEK_FORWARD, PLAY_PAUSE,
+        ENTER_ROW, LEAVE_ROW, TOGGLE_SUBTITLES, OPTIONS,
+    }
+
+    /** [focusInRow] is ignored once the controls are hidden: a stale value never counts. */
+    fun focus(controlsVisible: Boolean, optionsOpen: Boolean, focusInRow: Boolean, unavailable: Boolean): Focus = when {
+        unavailable -> Focus.ERROR
+        optionsOpen -> Focus.PANEL
+        !controlsVisible -> Focus.HIDDEN
+        focusInRow -> Focus.ROW
+        else -> Focus.CONTROLS
+    }
+
+    fun isChannelKey(keyCode: Int): Boolean =
+        keyCode == KeyEvent.KEYCODE_CHANNEL_UP || keyCode == KeyEvent.KEYCODE_CHANNEL_DOWN
+
+    /** [repeatCount] is the KeyDown repeat count: above 0 the key is held. */
+    fun action(keyCode: Int, focus: Focus, repeatCount: Int = 0): Action {
+        when (keyCode) {
+            KeyEvent.KEYCODE_CHANNEL_UP -> return Action.NEXT_CHANNEL
+            KeyEvent.KEYCODE_CHANNEL_DOWN -> return Action.PREVIOUS_CHANNEL
+        }
+        if (focus == Focus.ERROR) {
+            return when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_UP -> Action.NEXT_CHANNEL
+                KeyEvent.KEYCODE_DPAD_DOWN -> Action.PREVIOUS_CHANNEL
+                else -> Action.NONE
+            }
+        }
+        if (keyCode == KeyEvent.KEYCODE_CAPTIONS) return Action.TOGGLE_SUBTITLES
+        if (keyCode == KeyEvent.KEYCODE_MENU) return Action.OPTIONS
+        return when (focus) {
+            Focus.PANEL, Focus.ERROR -> Action.NONE
+            Focus.ROW -> if (keyCode == KeyEvent.KEYCODE_DPAD_UP) Action.LEAVE_ROW else Action.NONE
+            Focus.HIDDEN, Focus.CONTROLS -> when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_LEFT -> Action.SEEK_BACK
+                KeyEvent.KEYCODE_DPAD_RIGHT -> Action.SEEK_FORWARD
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER ->
+                    if (repeatCount > 0) Action.SWALLOW else Action.PLAY_PAUSE
+                KeyEvent.KEYCODE_DPAD_UP -> if (focus == Focus.HIDDEN) Action.NEXT_CHANNEL else Action.SHOW
+                KeyEvent.KEYCODE_DPAD_DOWN -> if (focus == Focus.HIDDEN) Action.PREVIOUS_CHANNEL else Action.ENTER_ROW
+                else -> Action.NONE
+            }
+        }
+    }
+}
+
+/** A held key repeats about 20 times a second: it changes Chaîne at most every [HELD_STEP_MS]. */
+class ZapPace {
+    private var lastAt = 0L
+
+    /** [atMs] is the key event's own time. A fresh press always counts. */
+    fun accepts(repeatCount: Int, atMs: Long): Boolean {
+        if (repeatCount > 0 && atMs - lastAt < HELD_STEP_MS) return false
+        lastAt = atMs
+        return true
+    }
+
+    companion object {
+        const val HELD_STEP_MS = 300L
+    }
+}
+
+/** The buttons of the Direct's control row, in display order. */
+enum class LiveControl { BACK10, FORWARD10, RESTART, GO_LIVE, SUBTITLES, OPTIONS }
+
+object LiveRow {
+    fun controls(behind: Boolean, canRestart: Boolean, hasSubtitles: Boolean, hasOptions: Boolean): List<LiveControl> =
+        LiveControl.values().filter {
+            when (it) {
+                LiveControl.BACK10 -> true
+                LiveControl.FORWARD10, LiveControl.GO_LIVE -> behind
+                LiveControl.RESTART -> canRestart
+                LiveControl.SUBTITLES -> hasSubtitles
+                LiveControl.OPTIONS -> hasOptions
+            }
+        }
+
+    /** The focused button left the row (« Revenir au direct » once back): focus goes to no button. */
+    fun focusLost(focused: LiveControl?, controls: List<LiveControl>): Boolean = focused != null && focused !in controls
+}
+
+/** Touch on the Direct, mobile only: taps as in replay ([PlayerTouch]), a vertical swipe changes Chaîne. */
+object LiveTouch {
+    /**
+     * +1 for a swipe up, −1 for a swipe down, 0 for anything else: shorter than [minPx], more
+     * sideways than vertical, or started within [edgePx] of the top or bottom edge, where a swipe
+     * calls the system bars.
+     */
+    fun swipe(dx: Float, dy: Float, startY: Float, height: Float, minPx: Float, edgePx: Float): Int = when {
+        startY < edgePx || startY > height - edgePx -> 0
+        abs(dy) < minPx || abs(dy) < 2 * abs(dx) -> 0
+        dy < 0 -> 1
+        else -> -1
+    }
+}
+
+/** Where a new Flux starts. */
+sealed interface LiveStart {
+    object Live : LiveStart
+
+    /** The oldest point still served: a pause outlasted the window. */
+    object Oldest : LiveStart
+
+    /** The stream's own time that was on screen. */
+    data class At(val wallClockMs: Long) : LiveStart
+}
+
+/**
+ * The window of a live Flux at one instant; positions are ms from its start, which moves forward.
+ * [startTimeMs] is the stream's own wall clock at position 0, null when the manifest gives none:
+ * the device's clock is never used for it.
+ */
+data class LiveWindow(val startTimeMs: Long?, val durationMs: Long, val defaultPositionMs: Long) {
+
+    /**
+     * Where « Revenir au direct » lands: the player's own live point, unless it sits on the edge or
+     * far from it. It is then the product of a wrong device clock, and [TARGET_OFFSET_MS] before the
+     * end of the window replaces it.
+     */
+    val livePointMs: Long
+        get() = if (durationMs - defaultPositionMs in SANE_OFFSET_MS && defaultPositionMs >= oldestPointMs) {
+            defaultPositionMs
+        } else {
+            maxOf(durationMs - TARGET_OFFSET_MS, durationMs / 2)
+        }
+
+    /** The oldest position to play from: right on the edge, the window would overtake the player at once. */
+    val oldestPointMs: Long get() = minOf(OLDEST_MARGIN_MS, durationMs / 4)
+
+    fun wallClock(positionMs: Long): Long? = startTimeMs?.let { it + positionMs }
+
+    fun back(positionMs: Long, stepMs: Long): Long = maxOf(oldestPointMs, positionMs - stepMs)
+
+    /** Where [start] is in this window; null when the player's default live point is right. */
+    fun startPosition(start: LiveStart): Long? = when (start) {
+        LiveStart.Live -> livePointMs.takeIf { it != defaultPositionMs }
+        LiveStart.Oldest -> oldestPointMs
+        is LiveStart.At -> startTimeMs?.let { (start.wallClockMs - it).coerceIn(oldestPointMs, livePointMs) }
+    }
+
+    /** After a pause: the oldest point when [positionMs] left the window, null when it is still in it. */
+    fun resumePosition(positionMs: Long): Long? = oldestPointMs.takeIf { positionMs < it }
+
+    /**
+     * « Recommencer »: the position of the programme's start, null when it is unknown, has left the
+     * window, or is not reached yet. The same rule for every Chaîne.
+     */
+    fun restartPosition(programmeStartMs: Long?): Long? {
+        if (programmeStartMs == null || startTimeMs == null) return null
+        return (programmeStartMs - startTimeMs).takeIf { it in oldestPointMs..livePointMs }
+    }
+
+    companion object {
+        /** About 15 s behind the broadcast's edge. */
+        const val TARGET_OFFSET_MS = 15_000L
+
+        /** A live point this far from the end is the manifest's; outside, the device clock is wrong. */
+        private val SANE_OFFSET_MS = 4_000L..60_000L
+        private const val OLDEST_MARGIN_MS = 10_000L
+    }
+}
+
+/**
+ * How late the viewer is on the Direct. Compares the stream's own clock with a monotonic one, so a
+ * wrong device clock changes nothing, and neither do the steps by which manifests move the window.
+ */
+class LiveLag {
+    /** The smallest delay of the live point seen so far. */
+    private var livePointDelay: Long? = null
+
+    /** The delay measured when playback started at the live point: the reference once known. */
+    private var reference: Long? = null
+
+    fun onWindow(window: LiveWindow, monotonicMs: Long) {
+        val delay = monotonicMs - (window.wallClock(window.livePointMs) ?: return)
+        livePointDelay = minOf(livePointDelay ?: delay, delay)
+    }
+
+    /** Playback (re)starts at the live point, at [positionMs]. */
+    fun onLive(window: LiveWindow, positionMs: Long, monotonicMs: Long) {
+        reference = monotonicMs - (window.wallClock(positionMs) ?: return)
+    }
+
+    fun behindMs(window: LiveWindow, positionMs: Long, monotonicMs: Long): Long {
+        val wallClock = window.wallClock(positionMs) ?: return maxOf(0, window.livePointMs - positionMs)
+        val zero = reference ?: livePointDelay ?: return 0
+        return maxOf(0, monotonicMs - wallClock - zero)
+    }
+
+    companion object {
+        /** From here « Revenir au direct » shows. Below one −10 s step, above a short rebuffering. */
+        const val BEHIND_MS = 5_000L
+
+        fun isBehind(behindMs: Long): Boolean = behindMs >= BEHIND_MS
+    }
+}
+
+object LiveProgrammes {
+    /** [seen] with [now] added; the same start is the same programme, updated. */
+    fun add(seen: List<LiveProgramme>, now: LiveProgramme): List<LiveProgramme> =
+        seen.filter { it.startAt != now.startAt } + now
+
+    /**
+     * What was on air at [wallClockMs], the time on screen, among the programmes [seen] on this
+     * Chaîne; null when it is before them. The newest one also covers the moment just before its
+     * start: the stream runs a little behind the guide.
+     */
+    fun at(seen: List<LiveProgramme>, wallClockMs: Long): LiveProgramme? =
+        seen.lastOrNull { wallClockMs >= it.startAt && wallClockMs < it.endAt }
+            ?: seen.maxByOrNull { it.startAt }?.takeIf { it.startAt - wallClockMs in 0..GUIDE_LEAD_MS }
+
+    /** Share of [programme] elapsed at [atMs], 0 to 1. */
+    fun ratio(programme: LiveProgramme, atMs: Long): Float {
+        val length = programme.endAt - programme.startAt
+        if (length <= 0) return 0f
+        return ((atMs - programme.startAt).toDouble() / length).coerceIn(0.0, 1.0).toFloat()
+    }
+
+    private const val GUIDE_LEAD_MS = 120_000L
+}
+
+/** The Flux of the Direct player. */
+sealed interface LiveFlux {
+    /** Nothing: the app is away, or a new Chaîne is not settled yet. */
+    object Idle : LiveFlux
+    data class Resolving(val channel: LiveChannelId) : LiveFlux
+
+    /** [request] is new for each resolution: one player each. */
+    data class Ready(val channel: LiveChannelId, val request: Int, val stream: Stream, val start: LiveStart) : LiveFlux
+
+    /** [cause] is why it did not resolve; null when it resolved but failed while playing. */
+    data class Unavailable(val channel: LiveChannelId, val cause: Exception?) : LiveFlux
+}
+
+/** [channel] is what the banner names; [flux] follows once the viewer stops zapping. */
+data class LiveState(val channel: LiveChannelId, val flux: LiveFlux) {
+    /** « Flux indisponible » is about the Chaîne on the banner. */
+    val unavailable: LiveFlux.Unavailable? get() = (flux as? LiveFlux.Unavailable)?.takeIf { it.channel == channel }
+}
+
+/**
+ * Which Chaîne plays and from which Flux. A zap changes [LiveState.channel] at once; the Flux is
+ * resolved [ZAP_SETTLE_MS] after the last one. Each resolution is its own request: whatever answers
+ * late (an OkHttp call may outlive its cancellation) is dropped, and nothing waits for it.
+ *
+ * Nothing here is written anywhere: the Direct has neither Progression nor « vu ».
+ */
+class LivePlayerModel(
+    channel: LiveChannelId,
+    private val scope: CoroutineScope,
+    private val resolve: suspend (LiveChannelId) -> Stream,
+    private val next: (LiveChannelId, Int) -> LiveChannel,
+) {
+    private val published = MutableStateFlow(LiveState(channel, LiveFlux.Idle))
+    val state: StateFlow<LiveState> = published.asStateFlow()
+
+    private var started = false
+    private var request = 0
+    private var resolving: Job? = null
+    private var settling: Job? = null
+
+    /** Playback errors since the Flux last played. */
+    private var failures = 0
+
+    /** Where « Réessayer », or a resume after an error during a pause, starts again. */
+    private var restart: LiveStart = LiveStart.Live
+
+    /** The Flux failed while paused: nothing moves until the viewer resumes. */
+    private var broken = false
+
+    /** The app is on screen: the Chaîne starts, or starts again, at live. */
+    fun start() {
+        if (started) return
+        started = true
+        failures = 0
+        open(LiveStart.Live)
+    }
+
+    /** The app left the screen: no Flux, and none on its way. */
+    fun stop() {
+        started = false
+        settling?.cancel()
+        abandon()
+    }
+
+    /** False when no other Chaîne is known. */
+    fun zap(step: Int): Boolean {
+        if (!started) return false
+        val from = state.value
+        val to = try {
+            next(from.channel, step).id
+        } catch (_: NoSuchElementException) {
+            return false
+        }
+        settling?.cancel()
+        // A Flux still on its way is of no use any more, even when the viewer comes back to it.
+        if (from.flux is LiveFlux.Resolving) abandon()
+        published.value = state.value.copy(channel = to)
+        settling = scope.launch {
+            delay(ZAP_SETTLE_MS)
+            settle()
+        }
+        return true
+    }
+
+    fun retry() {
+        failures = 0
+        open(restart)
+    }
+
+    /** True when a Flux that failed during the pause is resolved again, instead of played. */
+    fun resume(): Boolean {
+        if (!broken) return false
+        open(restart)
+        return true
+    }
+
+    fun onPlaying(request: Int) {
+        if (request == this.request) failures = 0
+    }
+
+    /**
+     * The player of [request] failed. [behindWindow]: it fell out of the live window.
+     * [wallClockMs]: the stream's time on screen, null when it was live. The first error resolves a
+     * new Flux silently (a signed URL is never prepared twice), a second one in a row shows the
+     * panel; out of the window twice in a row, it goes back to live first.
+     */
+    fun onError(request: Int, behindWindow: Boolean, wallClockMs: Long?, paused: Boolean) {
+        val ready = state.value.flux as? LiveFlux.Ready ?: return
+        if (request != ready.request || broken) return
+        failures++
+        restart = when {
+            behindWindow -> if (failures == 1) LiveStart.Oldest else LiveStart.Live
+            wallClockMs != null -> LiveStart.At(wallClockMs)
+            else -> LiveStart.Live
+        }
+        when {
+            paused -> broken = true
+            // Another Chaîne is about to play: no Flux for the one left behind.
+            ready.channel != state.value.channel -> abandon()
+            failures > (if (behindWindow) 2 else 1) -> {
+                abandon()
+                published.value = state.value.copy(flux = LiveFlux.Unavailable(ready.channel, cause = null))
+            }
+            else -> open(restart)
+        }
+    }
+
+    private fun settle() {
+        val now = state.value
+        // Back on the Chaîne that never stopped playing.
+        if ((now.flux as? LiveFlux.Ready)?.channel == now.channel) return
+        failures = 0
+        open(LiveStart.Live)
+    }
+
+    private fun abandon() {
+        request++
+        resolving?.cancel()
+        broken = false
+        published.value = state.value.copy(flux = LiveFlux.Idle)
+    }
+
+    private fun open(start: LiveStart) {
+        settling?.cancel()
+        abandon()
+        restart = start
+        val mine = request
+        val channel = state.value.channel
+        published.value = state.value.copy(flux = LiveFlux.Resolving(channel))
+        resolving = scope.launch {
+            val flux = resolveTwice(channel, mine, start)
+            if (mine == request) published.value = state.value.copy(flux = flux)
+        }
+    }
+
+    private suspend fun resolveTwice(channel: LiveChannelId, mine: Int, start: LiveStart): LiveFlux {
+        var cause: Exception? = null
+        repeat(2) {
+            try {
+                return LiveFlux.Ready(channel, mine, resolve(channel), start)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                cause = error
+                // One silent retry, as in replay.
+                if (mine != request) return LiveFlux.Idle
+            }
+        }
+        return LiveFlux.Unavailable(channel, cause)
+    }
+
+    companion object {
+        /** Without a key for this long, the Chaîne on the banner starts. */
+        const val ZAP_SETTLE_MS = 700L
+    }
+}
