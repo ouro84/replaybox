@@ -537,7 +537,8 @@ private fun PlayerSurface(
     // first. Never while Épisode suivant shows: there Back cancels the countdown.
     BackHandler(enabled = optionsOpen && !nextUp) { closeOptions() }
     // Legibility setting (Paramètres > Sous-titres or Options), applied live.
-    LaunchedEffect(subtitleStyle) { playerViewRef.value?.subtitleView?.applyStyle(subtitleStyle) }
+    val captionInset = remember(episodeId) { captionInset(Providers.resolveEpisode(episodeId.value).channel.id) }
+    LaunchedEffect(subtitleStyle) { playerViewRef.value?.subtitleView?.applyStyle(subtitleStyle, captionInset) }
     // Captions climb above the controls panel while it is shown, never under it.
     // France TV WebVTT cues carry explicit line positions, which ignore the
     // SubtitleView bottom padding: the whole caption layer is lifted instead.
@@ -587,7 +588,11 @@ private fun PlayerSurface(
                 .focusRequester(rootFocus)
                 .focusable(),
         )
-        PlayerVideo(player, subtitleStyle, keepScreenOn = isPlaying, onView = { playerViewRef.value = it })
+        PlayerVideo(player, subtitleStyle, keepScreenOn = isPlaying) { view ->
+            view.subtitleView?.applyStyle(subtitleStyle, captionInset)
+            view.subtitleView?.keepAbove(captionInset)
+            playerViewRef.value = view
+        }
         // Mobile: taps on the video (PlayerTouch). Under the overlays, so their buttons
         // take their own taps. The box has no such layer: the remote keys above drive it.
         if (LocalMobile.current) {

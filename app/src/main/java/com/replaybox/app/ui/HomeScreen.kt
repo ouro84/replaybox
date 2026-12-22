@@ -326,13 +326,9 @@ fun HomeScreen(
                 refreshing = false
             },
         ) { part -> withContext(Dispatchers.IO) { catalog.refreshListings(part) } }
-        // « Catalogue indisponible » was all there was on screen, the focus on Réessayer.
-        val said = empty && unavailable
         if (full) unavailable = providers.isNotEmpty() && failed == providers.size else if (failed < pending.size) unavailable = false
         state.unavailable = unavailable
         refreshing = false
-        // Réessayer left composition with the skeleton: focus the loaded Home.
-        if ((refreshRun > 0 || said) && !unavailable) refocus++
     }
     // Issue #79: the startup refresh runs once per process, and the box keeps the process for
     // days. Each time Home starts again (back from the background or from a Programme), the
@@ -370,7 +366,6 @@ fun HomeScreen(
         if (!shouldRecheck(state.refreshed, state.recheckedAt, android.os.SystemClock.elapsedRealtime())) {
             return@LaunchedEffect
         }
-        val empty = data?.isBlank == true
         val recovered = withContext(Dispatchers.IO) {
             val listingAts = providers.associate { it.channel.id to catalog.listingAt(it.channel.id) }
             val stale = staleChannels(listingAts, System.currentTimeMillis()).toSet()
@@ -378,11 +373,9 @@ fun HomeScreen(
         }
         // Set once done: a check cancelled by leaving Home runs again on the next start.
         state.recheckedAt = android.os.SystemClock.elapsedRealtime()
-        // « Catalogue indisponible » had the focus on Réessayer: like Réessayer, focus the loaded Home.
         if (unavailable && recovered) {
             unavailable = false
             state.unavailable = false
-            if (empty) refocus++
         }
     }
     LaunchedEffect(updates) {
@@ -491,7 +484,9 @@ fun HomeScreen(
         focused = null
         refocus++
     }
-    val focusRun = listOf(current != null, billboard != null, refocus, focusLocked)
+    // The one effect that places the focus: after « Réessayer » ([homeFocusRun]), and when
+    // « Catalogue indisponible » comes or goes.
+    val focusRun = homeFocusRun(current, billboard != null, refocus, retries = refreshRun, focusLocked)
     val focusRunSeen = remember { arrayOfNulls<List<Any>>(1) }
     LaunchedEffect(focusRun, noCatalogue, showsRetry) {
         if (current == null || focusLocked) return@LaunchedEffect
@@ -506,11 +501,7 @@ fun HomeScreen(
             runCatching { retryFocus.requestFocus() }
             return@LaunchedEffect
         }
-        val candidates = listOfNotNull(
-            remembered,
-            KEY_PRIMARY.takeIf { billboard != null },
-            firstCardKey(current, liveTargetKey()),
-        )
+        val candidates = homeFocusKeys(remembered, billboard != null, firstCardKey(current, liveTargetKey()))
         // One more frame for its row to bring that Chaîne into view (LiveRail).
         if (liveChannelOf(candidates.firstOrNull()) != null) withFrameNanos { }
         val restored = candidates.firstOrNull { key -> runCatching { state.requester(key).requestFocus() }.isSuccess }
@@ -852,6 +843,20 @@ internal fun staleNotice(listingAts: Map<String, Long?>, unreachable: Set<String
         StaleNotice(it.values.min(), it.keys.joinToString(" et "), it.size)
     }
 }
+
+/**
+ * What makes Home place the focus again. « Réessayer » ([retries]) left with the skeletons: it counts
+ * once there is something to focus, so with the first Chaîne that loads, and not again with Arte.
+ */
+internal fun homeFocusRun(data: HomeData?, hasBillboard: Boolean, refocus: Int, retries: Int, focusLocked: Boolean): List<Any> =
+    listOf(data != null, hasBillboard, refocus, if (data?.isBlank == false) retries else 0, focusLocked)
+
+/**
+ * Where Home places the focus, the first one on screen wins: the card the viewer was on ([remembered],
+ * null on « Réessayer »; one of « En direct » reached meanwhile keeps the focus), the billboard, the first card.
+ */
+internal fun homeFocusKeys(remembered: String?, hasBillboard: Boolean, firstCard: String?): List<String> =
+    listOfNotNull(remembered, KEY_PRIMARY.takeIf { hasBillboard }, firstCard)
 
 /**
  * Whether Home's focus effect may move the focus. When the same [run] as [before] starts again, only

@@ -495,6 +495,10 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
             )
         }
 
+        /** [account] for Paramètres: [liveCatalog] gains and loses [channels] with it. */
+        fun liveAccount(account: ProviderAccount, channels: Set<LiveChannelId>): ProviderAccount =
+            LiveAccount(account, channels, { liveCatalog }, appScope)
+
         /** The last Chaîne each Profile watched in Direct: the live player calls `played(id)`, the screens read it. */
         val lastLiveChannels: LastLiveChannels by lazy {
             LastLiveChannels(
@@ -504,10 +508,6 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
                 appScope,
             )
         }
-
-        /** [account] for Paramètres: [liveCatalog] gains and loses [channels] with it. */
-        fun liveAccount(account: ProviderAccount, channels: Set<LiveChannelId>): ProviderAccount =
-            LiveAccount(account, channels, { liveCatalog }, appScope)
 
         /** On the clock that also dates the live successes in [Providers.liveSources]. */
         private val liveOutages: LiveOutages by lazy { LiveOutages(ciHealth, localHealth, Providers.liveClock::now) }
