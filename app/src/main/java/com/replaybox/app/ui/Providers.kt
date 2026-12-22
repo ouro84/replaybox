@@ -117,7 +117,7 @@ object Providers {
     val liveSources: List<LiveSource> = listOf(
         FtvLiveSource(ProviderGroups.FRANCETV, ftvHttp, liveClock),
         Tf1LiveSource(ProviderGroups.TF1, tf1Http, liveClock),
-    ).map { HealthTrackingLiveSource(it, ReplayboxApplication.localHealth) }
+    ).map { HealthTrackingLiveSource(it, ReplayboxApplication.localHealth, liveClock::now) }
 
     private val alwaysOn: List<Provider> = tf1Group + ftv
 

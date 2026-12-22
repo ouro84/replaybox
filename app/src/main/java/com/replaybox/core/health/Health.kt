@@ -1,5 +1,7 @@
 package com.replaybox.core.health
 
+import com.replaybox.core.model.LiveChannelId
+
 /** Santé of a Provider (glossary): last night's CI check combined with what this box observed. */
 enum class HealthState { OK, KO, UNKNOWN }
 
@@ -10,6 +12,9 @@ data class CiHealth(
     val error: String?,
     val checkedAt: Long?,
 )
+
+/** One Chaîne's line of the `live` array of `healthcheck.json`; [group] is the source that carries it. */
+data class CiLiveHealth(val channel: LiveChannelId, val group: String, val health: CiHealth)
 
 /** One observed outcome on the box; [error] is a short text (class name + message, ≤ 120 chars). */
 data class Outcome(val ok: Boolean, val at: Long, val error: String?)

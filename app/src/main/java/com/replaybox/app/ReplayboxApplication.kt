@@ -52,6 +52,7 @@ import com.replaybox.core.google.GoogleAccount
 import com.replaybox.core.google.PlayServicesAccountPicker
 import com.replaybox.core.data.CatalogDao
 import com.replaybox.core.health.CiHealthSource
+import com.replaybox.core.health.LiveVisibility
 import com.replaybox.core.health.LocalHealthStore
 import com.replaybox.core.health.SharedPrefsLocalHealthStore
 import com.replaybox.core.data.CatalogStore
@@ -474,6 +475,19 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
                 clock = Providers.liveClock::now,
                 elapsed = SystemClock::elapsedRealtime,
             )
+        }
+
+        /**
+         * Leaves the Chaînes that are down out of [liveCatalog] (SPEC « Santé du Direct »): in the
+         * background, at each start of the app. Without an answer nothing more is hidden, and
+         * nothing waits for it.
+         */
+        fun refreshLiveVisibility() {
+            appScope.launch {
+                val live = ciHealth.live()
+                liveCatalog.hidden =
+                    LiveVisibility.hiddenChannels(live, { localHealth.readLive(it).lastSuccessAt }, liveCatalog.now())
+            }
         }
 
         private val profileDao: ProfileDao by lazy { RoomProfileDao(database, database.rawDao()) }

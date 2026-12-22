@@ -26,13 +26,23 @@ class CiHealthSource(
     fun cached(): Map<String, CiHealth> = CiHealthParser.parse(body, clock())
 
     suspend fun health(): Map<String, CiHealth> {
+        refresh()
+        return cached()
+    }
+
+    /** The Direct's results, one per Chaîne; none without an answer. */
+    suspend fun live(): List<CiLiveHealth> {
+        refresh()
+        return CiHealthParser.parseLive(body, clock())
+    }
+
+    private suspend fun refresh() {
         if (body == null || clock() - fetchedAt > REFRESH_MS) {
             fetch()?.let {
                 body = it
                 fetchedAt = clock()
             }
         }
-        return cached()
     }
 
     private suspend fun fetch(): String? = withContext(Dispatchers.IO) {

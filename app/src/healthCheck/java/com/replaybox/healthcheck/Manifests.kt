@@ -6,6 +6,8 @@ import java.net.URI
 import java.util.Base64
 import java.util.concurrent.TimeUnit
 
+class ManifestHttpException(val code: Int, message: String) : IllegalStateException(message)
+
 /** Checks on a resolved Flux URL (manifest). */
 object Manifests {
 
@@ -23,7 +25,9 @@ object Manifests {
     fun checkDash(url: String) {
         val request = Request.Builder().url(url).header("User-Agent", BROWSER_UA).build()
         client.newCall(request).execute().use { response ->
-            check(response.isSuccessful) { "manifest HTTP ${response.code} at ${host(url)}" }
+            if (!response.isSuccessful) {
+                throw ManifestHttpException(response.code, "manifest HTTP ${response.code} at ${host(url)}")
+            }
             val head = response.body?.source()?.let { source ->
                 source.request(64 * 1024)
                 source.buffer.snapshot().utf8()
