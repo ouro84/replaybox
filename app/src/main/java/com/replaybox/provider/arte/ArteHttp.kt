@@ -10,11 +10,14 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.EventListener
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.Proxy
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
 import kotlin.coroutines.resume
@@ -45,7 +48,7 @@ fun interface ArteTransport {
  * The owner accepted this API on condition that calls stay limited, so the limits live here:
  * at most [MAX_PARALLEL] requests at a time whatever the caller, one retry at most, and only for
  * a network error or a 5xx (never for a refusal: 403, 429). A request sent in [BackgroundWork],
- * retries included, first asks the [budget].
+ * retries included, first asks the [budget]; one that found no network is given back, not retried.
  */
 class ArteHttp(
     private val transport: ArteTransport = OkHttpArteTransport(),
@@ -85,15 +88,21 @@ class ArteHttp(
             send(url)
         } catch (error: IOException) {
             if (error is RefreshPausedException || (error is ArteHttpException && error.code < 500)) throw error
+            if (error is ArteUnreachableException && BackgroundWork.isIn(coroutineContext)) throw error
             delay(retryDelayMs)
             send(url)
         }
     }
 
     private suspend fun send(url: String): String {
-        if (BackgroundWork.isIn(coroutineContext)) budget.spend()
+        val sentAt = if (!BackgroundWork.isIn(coroutineContext)) null else {
+            budget.spend(kept = if (coroutineContext[ListingPass.Key] != null) 0 else ArteBudget.LISTING_RESERVE)
+        }
         return try {
             transport.get(url)
+        } catch (error: ArteUnreachableException) {
+            sentAt?.let(budget::giveBack)
+            throw error
         } catch (error: ArteHttpException) {
             if (error.isRefusal) budget.refused()
             throw error
@@ -138,18 +147,31 @@ class ArteHttp(
  * key press, or cut by its timeout, must not keep the box waiting on a slow Arte.
  */
 class OkHttpArteTransport(
-    private val client: OkHttpClient = defaultClient(),
+    client: OkHttpClient = defaultClient(),
     private val maxBytes: Long = MAX_BYTES,
 ) : ArteTransport {
+    private val client = client.newBuilder().eventListenerFactory { it.request().tag(Connection::class.java) ?: EventListener.NONE }.build()
+
+    /** Whether a call got as far as a server: without that, its failure is the box's network ([ArteUnreachableException]). */
+    private class Connection : EventListener() {
+        @Volatile var made = false
+
+        // Each new attempt starts from nothing: OkHttp drops a dead connection and dials again.
+        override fun dnsStart(call: Call, domainName: String) { made = false }
+        override fun connectStart(call: Call, inetSocketAddress: InetSocketAddress, proxy: Proxy) { made = false }
+        override fun secureConnectStart(call: Call) { made = true }
+        override fun connectionAcquired(call: Call, connection: okhttp3.Connection) { made = true }
+    }
 
     override suspend fun get(url: String): String = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(url).header("User-Agent", BROWSER_UA).build()
+        val connection = Connection()
+        val request = Request.Builder().url(url).header("User-Agent", BROWSER_UA).tag(Connection::class.java, connection).build()
         suspendCancellableCoroutine { continuation ->
             val call = client.newCall(request)
             continuation.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
-                    if (continuation.isActive) continuation.resumeWithException(e)
+                    if (continuation.isActive) continuation.resumeWithException(if (connection.made) e else ArteUnreachableException(e))
                 }
 
                 override fun onResponse(call: Call, response: Response) {

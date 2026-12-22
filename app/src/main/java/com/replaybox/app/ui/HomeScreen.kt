@@ -159,10 +159,14 @@ data class HomeData(
     val stale: StaleNotice?,
 )
 
+/** Nothing to show, « À suivre » and Favoris included. */
+internal val HomeData.isBlank: Boolean get() = genres.isEmpty() && upNext.isEmpty() && favorites.isEmpty()
+
 /**
  * The refresh of the [pending] Chaînes in the order Home wants, [refresh] answering how many
  * failed. The ones refreshed rarely (Arte) come last: with every other one down, an [empty] Home
- * says so at once ([onUnavailable]) instead of waiting for a slow page.
+ * says so at once ([onUnavailable]) instead of waiting for a slow page. [state] takes note of each
+ * part as it ends: leaving Home meanwhile does not have the others refreshed again.
  */
 internal suspend fun refreshHome(
     state: HomeUiState,
@@ -174,10 +178,14 @@ internal suspend fun refreshHome(
 ): Int {
     val (prompt, rare) = pending.partition { it.listingMaxAgeMs == 0L }
     var failed = refresh(prompt)
-    if (full && rare.isNotEmpty() && failed == prompt.size) onUnavailable()
-    failed += refresh(rare)
-    state.refreshedChannels = state.refreshedChannels + pending.map { it.channel.id }
+    state.refreshedChannels = state.refreshedChannels + prompt.map { it.channel.id }
     state.refreshed = true
+    if (full && empty && rare.isNotEmpty() && failed == prompt.size) {
+        state.unavailable = true
+        onUnavailable()
+    }
+    failed += refresh(rare)
+    state.refreshedChannels = state.refreshedChannels + rare.map { it.channel.id }
     return failed
 }
 
@@ -288,25 +296,21 @@ fun HomeScreen(
         if (pending.isEmpty()) return@LaunchedEffect
         val full = pending.size == providers.size
         if (full) refreshing = true
-        // The Chaînes refreshed rarely (Arte) come apart: with every other one down, an empty Home
-        // says so at once instead of waiting for a slow page.
-        val (prompt, rare) = pending.partition { it.listingMaxAgeMs == 0L }
-        var failed = withContext(Dispatchers.IO) { catalog.refreshListings(prompt) }
-        val early = full && rare.isNotEmpty() && failed == prompt.size
-        if (early) {
-            unavailable = true
-            refreshing = false
-        }
-        failed += withContext(Dispatchers.IO) { catalog.refreshListings(rare) }
-        state.refreshedChannels = state.refreshedChannels + pending.map { it.channel.id }
-        if (full) {
-            unavailable = providers.isNotEmpty() && failed == providers.size
-            state.unavailable = unavailable
-        }
-        state.refreshed = true
+        val empty = data?.isBlank == true
+        val failed = refreshHome(
+            state, pending, full, empty,
+            onUnavailable = {
+                unavailable = true
+                refreshing = false
+            },
+        ) { part -> withContext(Dispatchers.IO) { catalog.refreshListings(part) } }
+        // « Catalogue indisponible » was all there was on screen, the focus on Réessayer.
+        val said = empty && unavailable
+        if (full) unavailable = providers.isNotEmpty() && failed == providers.size else if (failed < pending.size) unavailable = false
+        state.unavailable = unavailable
         refreshing = false
         // Réessayer left composition with the skeleton: focus the loaded Home.
-        if ((refreshRun > 0 || early) && !unavailable) refocus++
+        if ((refreshRun > 0 || said) && !unavailable) refocus++
     }
     // Issue #79: the startup refresh runs once per process, and the box keeps the process for
     // days. Each time Home starts again (back from the background or from a Programme), the
@@ -344,6 +348,7 @@ fun HomeScreen(
         if (!shouldRecheck(state.refreshed, state.recheckedAt, android.os.SystemClock.elapsedRealtime())) {
             return@LaunchedEffect
         }
+        val empty = data?.isBlank == true
         val recovered = withContext(Dispatchers.IO) {
             val listingAts = providers.associate { it.channel.id to catalog.listingAt(it.channel.id) }
             val stale = staleChannels(listingAts, System.currentTimeMillis()).toSet()
@@ -355,7 +360,7 @@ fun HomeScreen(
         if (unavailable && recovered) {
             unavailable = false
             state.unavailable = false
-            refocus++
+            if (empty) refocus++
         }
     }
     LaunchedEffect(updates) {
@@ -523,7 +528,7 @@ fun HomeScreen(
             }
             when {
                 current == null || (current.genres.isEmpty() && refreshing) -> SkeletonRails()
-                current.genres.isEmpty() && current.upNext.isEmpty() && current.favorites.isEmpty() -> Column(
+                current.isBlank -> Column(
                     Modifier.padding(start = GUTTER, top = 16.dp),
                 ) {
                     // A failed refresh is never presented as an empty catalogue.

@@ -51,8 +51,8 @@ interface RoomRawDao {
     @Query("SELECT * FROM up_next_dismissals WHERE showId = :showId AND deletedAt IS NULL")
     suspend fun liveDismissalsOf(showId: String): List<UpNextDismissalEntity>
 
-    @Query("UPDATE progress SET showId = :to WHERE showId = :from AND deletedAt IS NULL")
-    suspend fun moveProgress(from: String, to: String): Int
+    @Query("UPDATE progress SET showId = :to, showTitle = COALESCE(:title, showTitle) WHERE showId = :from AND deletedAt IS NULL")
+    suspend fun moveProgress(from: String, to: String, title: String?): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertGenres(genres: List<GenreMapEntity>)
@@ -99,19 +99,22 @@ interface RoomRawDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertEpisodes(episodes: List<EpisodeEntity>)
 
-    /**
-     * The Saisons of other Programmes that hold some of [ids]. Not those of the same Programme:
-     * a broadcaster listing an Épisode in two Saisons would have both read again at every visit.
-     */
-    @Query(
-        "SELECT DISTINCT seasonId FROM episodes WHERE id IN (:ids) AND seasonId != :seasonId AND seasonId NOT IN " +
-            "(SELECT id FROM seasons WHERE showId = (SELECT showId FROM seasons WHERE id = :seasonId))",
-    )
-    suspend fun otherSeasonsHolding(ids: List<String>, seasonId: String): List<String>
+    /** The rows of [ids] stored under another Saison. */
+    @Query("SELECT * FROM episodes WHERE id IN (:ids) AND seasonId != :seasonId")
+    suspend fun episodesHeldElsewhere(ids: List<String>, seasonId: String): List<EpisodeEntity>
 
-    /** The Saison and its Programme stop counting as fetched. */
-    @Query("DELETE FROM programs WHERE `key` = :seasonId OR `key` IN (SELECT showId FROM seasons WHERE id = :seasonId)")
-    suspend fun forgetProgram(seasonId: String)
+    @Query("UPDATE episodes SET seasonId = :to WHERE id = :id AND seasonId = :from")
+    suspend fun giveEpisode(id: String, from: String, to: String)
+
+    /** The [SharedEpisode] marks whose key is in a range. */
+    @Query("SELECT * FROM programs WHERE `key` >= :from AND `key` < :until")
+    suspend fun marks(from: String, until: String): List<ProgramMetaEntity>
+
+    @Query("DELETE FROM programs WHERE `key` >= :from AND `key` < :until")
+    suspend fun clearMarks(from: String, until: String)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMarks(marks: List<ProgramMetaEntity>)
 
     @Query("SELECT * FROM episodes WHERE seasonId = :seasonId ORDER BY rowid")
     suspend fun episodes(seasonId: String): List<EpisodeEntity>
@@ -285,7 +288,7 @@ class RoomCatalogDao(
 
     override suspend fun trackedShowIds(): Set<String> = raw.trackedShowIds().toSet()
 
-    override suspend fun moveShow(from: String, to: String, at: Long): Boolean = db.withTransaction {
+    override suspend fun moveShow(from: String, to: String, at: Long, title: String?): Boolean = db.withTransaction {
         val pins = raw.livePinsOf(from)
         for (pin in pins) {
             val there = raw.favoriteRow(pin.profileId, to)
@@ -300,7 +303,7 @@ class RoomCatalogDao(
             val gone = maxOf(at, dismissal.updatedAt)
             raw.insertDismissal(dismissal.copy(updatedAt = gone, deletedAt = gone))
         }
-        raw.moveProgress(from, to) + pins.size + dismissals.size > 0
+        raw.moveProgress(from, to, title) + pins.size + dismissals.size > 0
     }
 
     override suspend fun listingAt(channelId: String): Long? = raw.listingAt(channelId)
@@ -359,18 +362,36 @@ class RoomCatalogDao(
         }
 
     override suspend fun putEpisodes(seasonId: String, episodes: List<Episode>, at: Long) = db.withTransaction {
-        // An Épisode has one row: storing it here takes it from any other Programme listing it,
-        // whose cache would otherwise stay « fresh » with rows missing.
-        episodes.map { it.id.value }.chunked(500)
-            .flatMapTo(LinkedHashSet()) { raw.otherSeasonsHolding(it, seasonId) }
-            .forEach { raw.forgetProgram(it) }
+        // An Épisode has one row, under the last Saison stored: the others listing it keep a mark.
+        val ids = episodes.map { it.id.value }
+        val taken = ids.chunked(500).flatMap { raw.episodesHeldElsewhere(it, seasonId) }.groupBy { it.seasonId!! }
+        for ((other, rows) in taken) {
+            val order = episodes(other).map { it.id.value }
+            raw.insertMarks(rows.map { SharedEpisode(other, it.id, order.indexOf(it.id)).toMark() })
+        }
+        // What this Saison no longer lists stays with another one that does.
+        val listed = ids.toHashSet()
+        raw.marks(SharedEpisode.ALL, SharedEpisode.ALL_END).map(SharedEpisode::of)
+            .filter { it.seasonId != seasonId && it.episodeId !in listed }
+            .forEach { raw.giveEpisode(it.episodeId, from = seasonId, to = it.seasonId) }
+        raw.clearMarks(SharedEpisode.from(seasonId), SharedEpisode.until(seasonId))
         raw.clearEpisodes(seasonId)
         raw.insertEpisodes(episodes.map { it.toEntity() })
         raw.insertProgramMeta(ProgramMetaEntity(seasonId, at))
     }
 
-    override suspend fun episodes(seasonId: String): List<Episode> =
-        raw.episodes(seasonId).map { it.toEpisode() }
+    override suspend fun episodes(seasonId: String): List<Episode> {
+        val own = raw.episodes(seasonId)
+        val shared = raw.marks(SharedEpisode.from(seasonId), SharedEpisode.until(seasonId)).map(SharedEpisode::of)
+        if (shared.isEmpty()) return own.map { it.toEpisode() }
+        val rows = shared.map { it.episodeId }.chunked(500).flatMap { raw.episodesById(it) }.associateBy { it.id }
+        val listed = own.filterTo(ArrayList()) { it.id !in rows }
+        for (mark in shared.sortedBy { it.position }) {
+            val row = rows[mark.episodeId] ?: continue
+            listed.add(mark.position.coerceIn(0, listed.size), row.copy(seasonId = seasonId))
+        }
+        return listed.map { it.toEpisode() }
+    }
 
     override suspend fun episodesById(episodeIds: List<String>): List<Episode> =
         // SQLite caps bound parameters (999 on old versions): query in chunks.
@@ -431,4 +452,25 @@ class RoomProfileDao(
     override suspend fun settings(profileId: String): ProfileSettingsEntity? = raw.settings(profileId)
 
     override suspend fun putSettings(settings: ProfileSettingsEntity) = raw.insertSettings(settings)
+}
+
+/**
+ * An Épisode that [seasonId] lists at [position] while its only row is, or was, stored under another
+ * Saison. Kept as a row of `programs`, which holds dates by key: no change of schema. The key is
+ * `shared:<Saison>\n<Épisode>`, and no id holds a line break.
+ */
+private data class SharedEpisode(val seasonId: String, val episodeId: String, val position: Int) {
+    fun toMark() = ProgramMetaEntity(from(seasonId) + episodeId, position.toLong())
+
+    companion object {
+        const val ALL = "shared:"
+        const val ALL_END = "shared;"
+
+        fun from(seasonId: String) = "$ALL$seasonId\n"
+        fun until(seasonId: String) = "$ALL$seasonId\u000B"
+        fun of(mark: ProgramMetaEntity): SharedEpisode {
+            val (seasonId, episodeId) = mark.key.removePrefix(ALL).split('\n', limit = 2)
+            return SharedEpisode(seasonId, episodeId, mark.fetchedAt.toInt())
+        }
+    }
 }

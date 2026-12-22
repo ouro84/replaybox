@@ -68,7 +68,7 @@ class FakeCatalogDao : CatalogDao {
     override suspend fun trackedShowIds(): Set<String> =
         householdShowIds(0) + dismissalRows.values.filter { it.deletedAt == null }.map { it.showId }
 
-    override suspend fun moveShow(from: String, to: String, at: Long): Boolean {
+    override suspend fun moveShow(from: String, to: String, at: Long, title: String?): Boolean {
         var moved = false
         for (pin in favoriteRows.values.filter { it.showId == from && it.deletedAt == null }) {
             val there = favoriteRows[pin.profileId to to]
@@ -84,7 +84,7 @@ class FakeCatalogDao : CatalogDao {
             moved = true
         }
         for ((key, row) in progressRows.entries.map { it.key to it.value }) if (row.showId == from && row.deletedAt == null) {
-            progressRows[key] = row.copy(showId = to)
+            progressRows[key] = row.copy(showId = to, showTitle = title ?: row.showTitle)
             moved = true
         }
         return moved

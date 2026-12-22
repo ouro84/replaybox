@@ -98,10 +98,13 @@ class ArteProvider(
     }
 
     /** Always [BackgroundWork]: the stored listing is on screen meanwhile. */
-    override suspend fun listing(): Listing = withContext(Dispatchers.IO + BackgroundWork) {
+    override suspend fun listing(): Listing = withContext(Dispatchers.IO + BackgroundWork + ListingPass) {
         budget.checkListing()
         val listed = try {
             read()
+        } catch (error: ArteUnreachableException) {
+            // The box has no network: Arte did not fail, « Réessayer » may ask at once.
+            throw error
         } catch (error: IOException) {
             budget.listingTried(ok = false)
             throw error
@@ -115,16 +118,17 @@ class ArteProvider(
 
     /**
      * Every page, or all but [MAX_MISSING_PAGES]: one bad page must not cost the whole evening's
-     * listing. Past that, the pages not asked yet are left alone.
+     * listing. Past that, or without a network, the pages not asked yet are left alone.
      */
     private suspend fun read(): Listed {
         val failures = java.util.Collections.synchronizedList(ArrayList<IOException>())
+        fun noNetwork() = synchronized(failures) { failures.firstOrNull { it is ArteUnreachableException } }
         val gate = Semaphore(ArteHttp.MAX_PARALLEL)
         val listed = coroutineScope {
             ArteGenres.LISTING.flatMap { category -> (1..category.pages).map { category to it } }.map { (category, page) ->
                 async {
                     gate.withPermit {
-                        if (failures.size > MAX_MISSING_PAGES) return@withPermit emptyList()
+                        if (failures.size > MAX_MISSING_PAGES || noNetwork() != null) return@withPermit emptyList()
                         try {
                             listing(category, page)
                         } catch (error: IOException) {
@@ -135,6 +139,7 @@ class ArteProvider(
                 }
             }.awaitAll()
         }.flatten()
+        noNetwork()?.let { throw it }
         if (failures.size > MAX_MISSING_PAGES) throw failures.first()
         if (listed.isEmpty()) throw failures.firstOrNull() ?: IOException("Listing Arte vide")
         return Listed(listed, complete = failures.isEmpty())
@@ -152,7 +157,7 @@ class ArteProvider(
      * collection of several productions. A question that fails is left for the next refresh; a
      * refusal or a lost network ends them all. A family without an answer stays as it was listed.
      */
-    override suspend fun refineListing(): Listing? = withContext(Dispatchers.IO + BackgroundWork) {
+    override suspend fun refineListing(): Listing? = withContext(Dispatchers.IO + BackgroundWork + ListingPass) {
         val listed = toRefine ?: return@withContext null
         toRefine = null
         var left = MAX_QUESTIONS
@@ -257,6 +262,8 @@ class ArteProvider(
         }
     }
 
+    override suspend fun knownTitle(show: ShowId): String? = offMain { links().collections[ArteParsers.arteId(show)]?.title }
+
     private suspend fun programme(show: ShowId): ArteProgramme {
         val current = currentId(show)
         programmes.get(current)?.let { return it }
@@ -266,7 +273,7 @@ class ArteProvider(
         val loaded = try {
             if (id.startsWith("RC-")) collection(id) else family(id)
         } catch (error: IOException) {
-            if (background) budget.programmeTried(current.value, ok = false)
+            if (background && error !is ArteUnreachableException) budget.programmeTried(current.value, ok = false)
             throw error
         }
         save()
