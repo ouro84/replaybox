@@ -2,11 +2,12 @@ package com.replaybox.app.ui
 
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 
 class RailMetricsTest {
 
-    private val compactHeights = listOf(320, 360, 383, 411, 479)
+    private val compactHeights = listOf(320, 336, 360, 383, 411, 479)
     private val mobileCases = compactHeights.map { RailMetrics.of(mobile = true, heightDp = it) } +
         RailMetrics.of(mobile = true, heightDp = 800)
 
@@ -53,10 +54,12 @@ class RailMetricsTest {
 
     @Test
     fun destinationsNeverMove() {
-        // The back slot (one item + the gap) comes out of the top padding: Accueil stays put.
-        for (m in mobileCases) {
-            assertThat(m.topPadding(showBack = true) + m.item + RailMetrics.GAP).isEqualTo(m.topPadding(showBack = false))
-            assertThat(m.topPadding(showBack = true)).isAtLeast(0.dp)
+        // The back slot (one item + the gap) comes out of the top padding: Accueil stays put,
+        // with the usual gap as with the tightened one of a phone.
+        for (m in mobileCases) for (gap in listOf(RailMetrics.GAP, 2.dp)) {
+            assertThat((m.topPadding(showBack = true, gap) + m.item + gap).value)
+                .isWithin(0.01f).of(m.topPadding(showBack = false, gap).value)
+            assertThat(m.topPadding(showBack = true, gap)).isAtLeast(0.dp)
         }
         assertThat(RailMetrics.Tv.topPadding(showBack = false)).isEqualTo(72.dp)
     }
@@ -68,18 +71,56 @@ class RailMetricsTest {
         assertThat(RailMetrics.Tv.width).isEqualTo(RailMetrics.Tv.item + RailMetrics.INSET * 2)
     }
 
+    /** Canvas height left to the rail between the margins, and its slots: destinations, back arrow, avatar. */
+    private val inset = MobileInsets.vertical
+    private val destinations = RailDestination.values().size
+
+    private fun canvas(heightDp: Int) = (if (heightDp < LayoutClass.COMPACT_MAX_HEIGHT_DP) CompactCanvas.HEIGHT_DP else heightDp).dp
+
+    private fun stack(m: RailMetrics, slots: Int, gap: androidx.compose.ui.unit.Dp) = m.item * slots + gap * (slots - 1)
+
     @Test
     fun railFitsTheCanvas() {
-        val inset = MobileInsets.vertical.value
-        fun stack(m: RailMetrics) = inset + m.itemsTop.value + 4 * m.item.value + 3 * RailMetrics.GAP.value
-        // Phones draw on the compact canvas; its 540 dp height is the design floor.
-        for (h in compactHeights) {
+        // Phones from 360 dp of height draw on the compact canvas; tablets unscaled, from 480 dp.
+        for (h in compactHeights.filter { it >= 360 } + LayoutClass.COMPACT_MAX_HEIGHT_DP) {
             val m = RailMetrics.of(mobile = true, heightDp = h)
-            assertThat(stack(m)).isAtMost(CompactCanvas.HEIGHT_DP - inset)
+            val room = canvas(h) - inset * 2
+            for (slots in listOf(destinations + 1, destinations + 2)) {
+                val gap = m.gap(slots, room)
+                assertWithMessage("$h dp, $slots slots").that(stack(m, slots, gap).value).isAtMost(room.value + 0.01f)
+                assertThat(gap).isAtLeast(0.dp)
+            }
         }
-        // Tablets draw unscaled: pin the shortest tablet window (480 dp).
-        val tabletFloor = LayoutClass.COMPACT_MAX_HEIGHT_DP
-        assertThat(stack(RailMetrics.of(mobile = true, heightDp = tabletFloor))).isAtMost(tabletFloor - inset)
+    }
+
+    @Test
+    fun smallPhoneShowsHalfOfTheLastDestination() {
+        // A phone 360 dp wide reports about 336 dp in landscape (the status bar is subtracted).
+        val m = RailMetrics.of(mobile = true, heightDp = 336)
+        val room = canvas(336) - inset * 2
+        // One Profil: everything fits.
+        assertThat(stack(m, destinations + 1, m.gap(destinations + 1, room)).value).isAtMost(room.value + 0.01f)
+        // With the avatar the rail scrolls; at rest, half of Paramètres shows, down to the canvas edge.
+        val slots = destinations + 2
+        val gap = m.gap(slots, room)
+        assertThat(gap).isEqualTo(0.dp)
+        val top = inset + m.topPadding(showBack = true, gap) + (m.item + gap) * (slots - 1)
+        assertThat((canvas(336) - top).value).isAtLeast(m.item.value / 2)
+    }
+
+    @Test
+    fun gapTightensOnlyWhenTheSlotsDoNotFit() {
+        // Pixel 7: five destinations and the back arrow keep the 8 dp; the avatar takes them.
+        val pixel = RailMetrics.of(mobile = true, heightDp = 383)
+        assertThat(pixel.gap(destinations + 1, canvas(383) - inset * 2)).isEqualTo(RailMetrics.GAP)
+        assertThat(pixel.gap(destinations + 2, canvas(383) - inset * 2)).isLessThan(2.dp)
+        // Never negative: a window too short for the 48 dp targets scrolls (320 dp).
+        assertThat(RailMetrics.of(mobile = true, heightDp = 320).gap(destinations + 2, canvas(320) - inset * 2)).isEqualTo(0.dp)
+        // Tablet, and the box (overscan margins, no back arrow): room to spare.
+        assertThat(RailMetrics.of(mobile = true, heightDp = 800).gap(destinations + 2, 800.dp - inset * 2)).isEqualTo(RailMetrics.GAP)
+        val box = RailMetrics.Tv
+        assertThat((box.itemsTop + stack(box, destinations + 1, RailMetrics.GAP)).value)
+            .isAtMost((CompactCanvas.HEIGHT_DP.dp - TvInsets.vertical * 2).value)
     }
 
     @Test

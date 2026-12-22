@@ -52,10 +52,15 @@
     <string name="update_ready">Mise à jour %1$s prête</string>
     <string name="update_install">Installer</string>
     <string name="nav_home">Accueil</string>
+    <string name="nav_live">Direct</string>
     <string name="nav_genres">Genres</string>
     <string name="nav_search">Recherche</string>
     <string name="nav_settings">Paramètres</string>
     <string name="rail_up_next">À suivre</string>
+    <!-- The Direct: Home's row and the « Direct » screen. A card without a known programme reads live_on_air. -->
+    <string name="rail_live">En direct</string>
+    <string name="live_title">Direct</string>
+    <string name="live_unavailable">Direct indisponible. Vérifie la connexion.</string>
     <string name="see_all">Tout voir</string>
     <string name="genres_title">Genres</string>
     <string name="genre_grid_empty">Aucun Programme dans ce Genre.</string>
@@ -118,6 +123,21 @@
     <!-- TalkBack label of the mobile video tap layer while playing; paused, it reads action_play. -->
     <string name="player_pause">Pause</string>
     <string name="options_title">Options</string>
+    <!-- Direct (live player) -->
+    <string name="live_on_air">En direct</string>
+    <string name="live_behind_seconds">En retard de %1$d s</string>
+    <string name="live_behind_minutes">En retard de %1$d min</string>
+    <string name="live_behind_hours">En retard de %1$d h %2$02d</string>
+    <string name="control_go_live">Revenir au direct</string>
+    <string name="live_error_resolve">Cette Chaîne ne répond pas pour l\u0027instant.</string>
+    <string name="live_error_account_needed">%1$s exige un compte connecté pour cette Chaîne. Ouvre « Paramètres » puis « %1$s » pour te connecter.</string>
+    <string name="live_error_account_invalid">%1$s n\u0027accepte plus l\u0027e-mail ou le mot de passe enregistré. Ouvre « Paramètres » puis « %1$s » pour te reconnecter.</string>
+    <string name="live_error_account_content">Cette Chaîne reste indisponible avec ce compte (droits %1$s ou zone).</string>
+    <string name="live_error_zap">Haut et Bas changent de Chaîne.</string>
+    <string name="live_error_zap_touch">Balaie vers le haut ou le bas pour changer de Chaîne.</string>
+    <!-- TalkBack actions of the mobile video layer: a vertical swipe does the same. -->
+    <string name="live_next_channel">Chaîne suivante</string>
+    <string name="live_previous_channel">Chaîne précédente</string>
     <string name="options_audio">Audio</string>
     <string name="options_subtitles">Sous-titres</string>
     <string name="options_quality">Qualité</string>

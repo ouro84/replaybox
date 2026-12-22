@@ -136,4 +136,43 @@ class PlaybackChoicesTest {
         assertThat(PlaybackChoices.SPEEDS.map(PlaybackChoices::speedLabel))
             .containsExactly("0,75×", "1×", "1,25×", "1,5×").inOrder()
     }
+
+    private fun liveText(group: Int, language: String, hearingImpaired: Boolean = false) =
+        TrackRef(TrackKind.TEXT, group, 0, language, null, hearingImpaired = hearingImpaired)
+
+    private fun kinds(live: Boolean, vararg tracks: TrackRef) =
+        PlaybackChoices.subtitles(tracks.toList(), live).map { it.kind to it.track.group }
+
+    @Test
+    fun `in Direct TF1's mul and qfr are the original version and the audio description`() {
+        val tracks = listOf(audio(1, "qfr"), audio(2, "mul"), audio(3, "fr"))
+        assertThat(PlaybackChoices.audio(tracks, live = true).map { it.kind to it.track.group })
+            .containsExactly(AudioKind.FRENCH to 3, AudioKind.ORIGINAL to 2, AudioKind.DESCRIPTION to 1).inOrder()
+        assertThat(PlaybackChoices.kindOf(tracks[1], live = true)).isEqualTo(AudioKind.ORIGINAL)
+        // Replay is unchanged.
+        assertThat(PlaybackChoices.audio(tracks).map { it.kind })
+            .containsExactly(AudioKind.FRENCH, AudioKind.OTHER, AudioKind.OTHER).inOrder()
+        assertThat(PlaybackChoices.kindOf(tracks[0])).isEqualTo(AudioKind.OTHER)
+    }
+
+    @Test
+    fun `in Direct the role tells the two French tracks of M6 apart`() {
+        val tracks = arrayOf(liveText(3, "fr", hearingImpaired = true), liveText(4, "fr"))
+        assertThat(kinds(live = true, *tracks))
+            .containsExactly(SubtitleKind.FRENCH to 4, SubtitleKind.HEARING_IMPAIRED to 3).inOrder()
+        // Replay is unchanged: the first French track, whatever its role.
+        assertThat(kinds(live = false, *tracks)).containsExactly(SubtitleKind.FRENCH to 3)
+    }
+
+    @Test
+    fun `in Direct qsm and qfr are for the hard of hearing, other languages stay others`() {
+        assertThat(kinds(live = true, liveText(1, "qsm"))).containsExactly(SubtitleKind.HEARING_IMPAIRED to 1)
+        assertThat(kinds(live = true, liveText(1, "qfr"))).containsExactly(SubtitleKind.HEARING_IMPAIRED to 1)
+        assertThat(kinds(live = false, liveText(1, "qfr"))).containsExactly(SubtitleKind.OTHER to 1)
+        // Arte: de, fr, qgs, qsm.
+        assertThat(kinds(live = true, liveText(1, "de"), liveText(2, "fr"), liveText(3, "qgs", hearingImpaired = true), liveText(4, "qsm")))
+            .containsExactly(
+                SubtitleKind.FRENCH to 2, SubtitleKind.HEARING_IMPAIRED to 4, SubtitleKind.OTHER to 1, SubtitleKind.OTHER to 3,
+            ).inOrder()
+    }
 }

@@ -3,8 +3,13 @@ package com.replaybox.app.ui
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.data.FakeProvider
+import com.replaybox.core.data.GenreRail
 import com.replaybox.core.data.blocking
+import com.replaybox.core.data.show
 import com.replaybox.core.model.Channel
+import com.replaybox.core.model.ChannelShow
+import com.replaybox.core.model.Genre
+import com.replaybox.core.model.LiveChannelId
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
@@ -24,7 +29,7 @@ class HomeRefreshTest {
         coroutineScope {
             val slow = CompletableDeferred<Unit>()
             val home = launch(start = CoroutineStart.UNDISPATCHED) {
-                refreshHome(state, listOf(tf1, arte), full = true, empty = false, retried = false, onUnavailable = {}, onLoaded = {}) {
+                refreshHome(state, listOf(tf1, arte), full = true, empty = false, onUnavailable = {}) {
                     if (arte in it) slow.await()
                     0
                 }
@@ -37,9 +42,7 @@ class HomeRefreshTest {
 
     private suspend fun offline(empty: Boolean): Int {
         var said = 0
-        refreshHome(
-            state, listOf(tf1, arte), full = true, empty = empty, retried = false, onUnavailable = { said += 1 }, onLoaded = {},
-        ) { it.size }
+        refreshHome(state, listOf(tf1, arte), full = true, empty = empty, onUnavailable = { said += 1 }) { it.size }
         return said
     }
 
@@ -54,36 +57,37 @@ class HomeRefreshTest {
         assertThat(offline(empty = false)).isEqualTo(0)
     }
 
-    /** What happened, in order: each part asked, and each time Home takes the focus. */
-    private suspend fun steps(retried: Boolean, down: Set<String>, empty: Boolean = true): List<String> {
-        val steps = ArrayList<String>()
-        refreshHome(
-            state, listOf(tf1, arte), full = true, empty = empty, retried = retried,
-            onUnavailable = {}, onLoaded = { steps += "focus" },
-        ) { part ->
-            steps += part.map { it.channel.id }
-            part.count { it.channel.id in down }
-        }
-        return steps
+    private fun home(vararg genres: Genre) =
+        HomeData(
+            upNext = emptyList(),
+            favorites = emptyList(),
+            genres = genres.map { GenreRail(it, listOf(ChannelShow(show("s", "S", it), "tf1")), hasMore = false) },
+            stale = null,
+        )
+
+    private fun run(data: HomeData, retries: Int) = homeFocusRun(data, hasBillboard = false, refocus = 0, retries, focusLocked = false)
+
+    @Test
+    fun `« Réessayer » gives the focus once, with the first Chaîne that loads`() {
+        val before = run(home(), retries = 0)
+        // Skeletons: nothing to focus yet.
+        assertThat(run(home(), retries = 1)).isEqualTo(before)
+        val loaded = run(home(Genre.SERIES), retries = 1)
+        assertThat(loaded).isNotEqualTo(before)
+        // Arte's rails come later: the viewer may have moved by then.
+        assertThat(run(home(Genre.SERIES, Genre.DOCUMENTARY), retries = 1)).isEqualTo(loaded)
     }
 
     @Test
-    fun `after « Réessayer » the focus comes once, before Arte is asked`() = blocking<Unit> {
-        assertThat(steps(retried = true, down = emptySet())).containsExactly("tf1", "focus", "arte").inOrder()
-        assertThat(steps(retried = true, down = setOf("arte"))).containsExactly("tf1", "focus", "arte").inOrder()
+    fun `a refresh nobody asked for is no reason to place the focus`() {
+        assertThat(run(home(Genre.SERIES), retries = 0)).isEqualTo(run(home(), retries = 0))
     }
 
     @Test
-    fun `with every other Chaîne down the focus comes with Arte`() = blocking<Unit> {
-        assertThat(steps(retried = true, down = setOf("tf1"))).containsExactly("tf1", "arte", "focus").inOrder()
-        assertThat(steps(retried = true, down = setOf("tf1", "arte"))).containsExactly("tf1", "arte").inOrder()
-    }
-
-    @Test
-    fun `a refresh nobody asked for takes the focus only from « Catalogue indisponible »`() = blocking<Unit> {
-        assertThat(steps(retried = false, down = emptySet())).containsExactly("tf1", "arte").inOrder()
-        assertThat(steps(retried = false, down = setOf("tf1"))).containsExactly("tf1", "arte", "focus").inOrder()
-        state.unavailable = false
-        assertThat(steps(retried = false, down = setOf("tf1"), empty = false)).containsExactly("tf1", "arte").inOrder()
+    fun `the focus goes to the billboard, unless the viewer is on a card of « En direct »`() {
+        val live = liveKey(LiveChannelId("france-2"))
+        assertThat(homeFocusKeys(null, hasBillboard = true, firstCard = live).first()).isEqualTo("cta:primary")
+        assertThat(homeFocusKeys(null, hasBillboard = false, firstCard = live).first()).isEqualTo(live)
+        assertThat(homeFocusKeys(live, hasBillboard = true, firstCard = "genre:SERIES:s").first()).isEqualTo(live)
     }
 }

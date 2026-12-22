@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.Genre
+import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.ShowId
 import org.junit.Test
 
@@ -16,9 +17,26 @@ class RailNavigationTest {
     @Test
     fun everyDestinationSitsOnHome() {
         assertThat(RailNavigation.stackFor(RailDestination.HOME)).containsExactly(Screen.Home)
+        assertThat(RailNavigation.stackFor(RailDestination.LIVE)).containsExactly(Screen.Home, Screen.LiveChannels).inOrder()
         assertThat(RailNavigation.stackFor(RailDestination.SEARCH)).containsExactly(Screen.Home, Screen.Search).inOrder()
         assertThat(RailNavigation.stackFor(RailDestination.GENRES)).containsExactly(Screen.Home, Screen.Genres).inOrder()
         assertThat(RailNavigation.stackFor(RailDestination.SETTINGS)).containsExactly(Screen.Home, Screen.Settings).inOrder()
+    }
+
+    @Test
+    fun directSitsRightUnderAccueil() {
+        assertThat(RailDestination.values().toList()).containsExactly(
+            RailDestination.HOME, RailDestination.LIVE, RailDestination.GENRES, RailDestination.SEARCH, RailDestination.SETTINGS,
+        ).inOrder()
+    }
+
+    @Test
+    fun theDirectScreenIsItsOwnDestinationWithTheBackArrow() {
+        val stack = listOf(Screen.Home, Screen.LiveChannels)
+        assertThat(RailNavigation.destinationFor(stack)).isEqualTo(RailDestination.LIVE)
+        assertThat(RailNavigation.showsBack(stack)).isTrue()
+        assertThat(RailNavigation.next(stack, RailDestination.LIVE)).isNull()
+        assertThat(RailNavigation.keepsState(stack, RailDestination.LIVE)).isFalse()
     }
 
     @Test
@@ -53,6 +71,13 @@ class RailNavigationTest {
             listOf(Screen.Home, Screen.Settings, Screen.ProviderDetail("tf1")),
             listOf(Screen.Home, Screen.Settings, Screen.About),
         )) assertWithMessage("$stack").that(RailNavigation.destinationFor(stack)).isEqualTo(RailDestination.SETTINGS)
+    }
+
+    @Test
+    fun theDirectPlayerHasNoRail() {
+        val live = Screen.Live(LiveChannelId("france-2"))
+        assertThat(RailNavigation.destinationFor(listOf(Screen.Home, live))).isNull()
+        assertThat(RailNavigation.showsBack(listOf(Screen.Home, live))).isFalse()
     }
 
     @Test

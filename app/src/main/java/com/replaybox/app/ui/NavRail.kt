@@ -60,12 +60,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextOverflow
 
-enum class RailDestination { HOME, GENRES, SEARCH, SETTINGS }
+enum class RailDestination { HOME, LIVE, GENRES, SEARCH, SETTINGS }
 
 /** Where a rail destination lands: always on top of Home, so Back from it returns to Home. */
 object RailNavigation {
     fun stackFor(destination: RailDestination): List<Screen> = when (destination) {
         RailDestination.HOME -> listOf(Screen.Home)
+        RailDestination.LIVE -> listOf(Screen.Home, Screen.LiveChannels)
         RailDestination.GENRES -> listOf(Screen.Home, Screen.Genres)
         RailDestination.SEARCH -> listOf(Screen.Home, Screen.Search)
         RailDestination.SETTINGS -> listOf(Screen.Home, Screen.Settings)
@@ -84,16 +85,17 @@ object RailNavigation {
      * which has no rail.
      */
     fun destinationFor(stack: List<Screen>): RailDestination? {
-        if (stack.lastOrNull() is Screen.Player) return null
+        if (stack.lastOrNull().let { it is Screen.Player || it is Screen.Live }) return null
         return stack.firstNotNullOfOrNull { screen ->
             when (screen) {
+                is Screen.LiveChannels -> RailDestination.LIVE
                 is Screen.Genres, is Screen.GenreGrid -> RailDestination.GENRES
                 is Screen.Search -> RailDestination.SEARCH
                 is Screen.Settings, is Screen.SubtitleSettings, is Screen.ProviderDetail, is Screen.About,
                 is Screen.Profiles, is Screen.Sync -> RailDestination.SETTINGS
                 // « Nouveau Profil » from the picker belongs to no destination (Home, like a Programme).
                 is Screen.ProfileName -> RailDestination.SETTINGS.takeIf { !screen.fromPicker }
-                is Screen.Home, is Screen.ShowDetail, is Screen.Player -> null
+                is Screen.Home, is Screen.ShowDetail, is Screen.Player, is Screen.Live -> null
             }
         } ?: RailDestination.HOME
     }
@@ -163,6 +165,16 @@ fun NavRail(
         label = "railWidth",
     )
     val currentRequester = remember { FocusRequester() }
+    val mobile = LocalMobile.current
+    // On a phone the avatar and « Retour » above five destinations need more than the canvas height
+    // with the usual 8 dp: the gap tightens (the targets keep their 48 real dp). The back slot counts
+    // even when empty (Home), so the destinations never move. A window still too short scrolls.
+    val gap = if (mobile) {
+        val slots = RailDestination.values().size + 1 + if (profile != null) 1 else 0
+        LocalRail.current.gap(slots, canvasHeight() - Rb.safeVertical * 2)
+    } else {
+        RailMetrics.GAP
+    }
     Column(
         modifier = modifier
             .fillMaxHeight()
@@ -176,14 +188,16 @@ fun NavRail(
             .focusGroup()
             // Mobile: the opaque rail takes the taps between and below its items; content scrolled
             // under it (a Programme's Saison pills) stays out of reach. Items still take their own.
-            .then(if (LocalMobile.current) Modifier.pointerInput(Unit) { detectTapGestures { } } else Modifier)
+            .then(if (mobile) Modifier.pointerInput(Unit) { detectTapGestures { } } else Modifier)
+            .mobileVerticalScroll()
             // The back slot comes out of the top padding: the destinations never move.
             .padding(
-                top = Rb.safeVertical + LocalRail.current.topPadding(showBack),
+                top = Rb.safeVertical + LocalRail.current.topPadding(showBack, gap),
                 start = RailMetrics.INSET,
                 end = RailMetrics.INSET,
+                bottom = if (mobile) Rb.safeVertical else 0.dp,
             ),
-        verticalArrangement = Arrangement.spacedBy(RailMetrics.GAP),
+        verticalArrangement = Arrangement.spacedBy(gap),
     ) {
         if (profile != null) RailAvatar(profile, expanded, onProfile)
         if (showBack) {
@@ -200,6 +214,7 @@ fun NavRail(
         }
         val items = listOf(
             Triple(RailDestination.HOME, Icons.Filled.Home, R.string.nav_home),
+            Triple(RailDestination.LIVE, LiveIcon, R.string.nav_live),
             Triple(RailDestination.GENRES, GenresIcon, R.string.nav_genres),
             Triple(RailDestination.SEARCH, Icons.Filled.Search, R.string.nav_search),
             Triple(RailDestination.SETTINGS, Icons.Filled.Settings, R.string.nav_settings),
@@ -333,6 +348,42 @@ private fun RailAvatar(profile: Profile, expanded: Boolean, onClick: () -> Unit)
 
 /** The ring's gap to the avatar, as on cards (The Concentric Ring Rule). */
 private val RING_GAP = 3.dp
+
+/**
+ * Material « Live TV » (filled): a television with its aerial and a play triangle. Drawn from its
+ * path, like [GenresIcon].
+ */
+private val LiveIcon: ImageVector = materialIcon(name = "Filled.LiveTv") {
+    materialPath {
+        moveTo(21f, 6f)
+        horizontalLineToRelative(-7.59f)
+        lineToRelative(3.29f, -3.29f)
+        lineTo(16f, 2f)
+        lineToRelative(-4f, 4f)
+        lineToRelative(-4f, -4f)
+        lineToRelative(-0.71f, 0.71f)
+        lineTo(10.59f, 6f)
+        horizontalLineTo(3f)
+        curveToRelative(-1.1f, 0f, -2f, 0.89f, -2f, 2f)
+        verticalLineToRelative(12f)
+        curveToRelative(0f, 1.1f, 0.9f, 2f, 2f, 2f)
+        horizontalLineToRelative(18f)
+        curveToRelative(1.1f, 0f, 2f, -0.9f, 2f, -2f)
+        verticalLineTo(8f)
+        curveToRelative(0f, -1.11f, -0.9f, -2f, -2f, -2f)
+        close()
+        moveTo(21f, 20f)
+        horizontalLineTo(3f)
+        verticalLineTo(8f)
+        horizontalLineToRelative(18f)
+        verticalLineToRelative(12f)
+        close()
+        moveTo(9f, 10f)
+        verticalLineToRelative(8f)
+        lineToRelative(7f, -4f)
+        close()
+    }
+}
 
 /**
  * Material « Category » (filled): triangle, circle and square, the Material icon for

@@ -1,6 +1,7 @@
 package com.replaybox.provider.tf1
 
 import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.account.AccountFailure
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertThrows
@@ -55,8 +56,24 @@ class Tf1AuthParserTest {
         }
         val error = assertThrows(Tf1AuthException::class.java) { Tf1Parsers.gigyaIdentity(login) }
         // AccountForm shows « E-mail ou mot de passe incorrect. » for this failure.
-        assertThat(error.failure).isEqualTo(com.replaybox.core.account.AccountFailure.INVALID_CREDENTIALS)
+        assertThat(error.failure).isEqualTo(AccountFailure.INVALID_CREDENTIALS)
         assertThat(error.code).isEqualTo("403042")
+    }
+
+    @Test
+    fun `an old password, an unknown login and a captcha are refusals of the account`() {
+        // Never seen on a real account: codes of Gigya, not measured on TF1+ nor M6+.
+        val expected = mapOf(
+            401030 to AccountFailure.INVALID_CREDENTIALS,
+            403047 to AccountFailure.INVALID_CREDENTIALS,
+            401020 to AccountFailure.ACCOUNT_LOCKED,
+            401021 to AccountFailure.ACCOUNT_LOCKED,
+            403120 to AccountFailure.ACCOUNT_LOCKED,
+        )
+        for ((code, failure) in expected) {
+            val login = buildJsonObject { put("errorCode", code) }
+            assertThat(assertThrows(Tf1AuthException::class.java) { Tf1Parsers.gigyaIdentity(login) }.failure).isEqualTo(failure)
+        }
     }
 
     @Test

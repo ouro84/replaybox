@@ -1,5 +1,6 @@
 package com.replaybox.provider.api
 
+import com.replaybox.core.account.AccountException
 import com.replaybox.core.health.LocalHealthStore
 import com.replaybox.core.model.Channel
 import com.replaybox.core.model.Episode
@@ -70,7 +71,10 @@ class HealthTrackingProvider(
             // Nothing was asked: the last outcome stands.
             throw error
         } catch (error: Exception) {
-            store.record(groupId, kind, ok = false, error = describe(error), at = clock(), source = channel.id)
+            // A refused sign-in told again from memory is no new failure.
+            if ((error as? AccountException)?.firstCount() != false) {
+                store.record(groupId, kind, ok = false, error = describe(error), at = clock(), source = channel.id)
+            }
             throw error
         }
         store.record(groupId, kind, ok = true, error = null, at = clock(), source = channel.id)

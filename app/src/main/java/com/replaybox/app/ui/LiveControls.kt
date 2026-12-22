@@ -1,0 +1,240 @@
+package com.replaybox.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.replaybox.R
+import com.replaybox.core.model.LiveChannel
+import com.replaybox.core.model.LiveProgramme
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+/** What the banner and the controls say of the Direct; the Chaîne may have no known programme. */
+internal data class LiveOnScreen(
+    val channel: LiveChannel,
+    val programme: LiveProgramme?,
+    /** The time on screen: the viewer's, late or not. */
+    val watchedAtMs: Long,
+    /** The time on air. */
+    val onAirAtMs: Long,
+    /** Null while the Flux is not there yet. */
+    val behindMs: Long?,
+)
+
+/**
+ * The Direct over the video (DESIGN.md « Direct player »), on the controls' own scrim and safe
+ * frame. Without [controls] it is the banner; with them, the same lines stay in place above the
+ * control row. No button has focus when the row appears. [onScreen] changes twice a second: only
+ * [LiveStatus] reads it.
+ */
+@Composable
+internal fun LiveOverlay(
+    onScreen: () -> LiveOnScreen,
+    modifier: Modifier = Modifier,
+    controls: (@Composable () -> Unit)? = null,
+) {
+    val mobile = LocalMobile.current
+    Column(
+        modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(0f to Color.Transparent, 0.35f to Rb.ground.copy(alpha = 0.7f), 1f to Rb.ground.copy(alpha = 0.92f)))
+            .padding(top = 72.dp)
+            // Mobile: stray taps stay in the controls, as in replay. The banner lets them through.
+            .then(if (mobile && controls != null) Modifier.pointerInput(Unit) { detectTapGestures { } } else Modifier)
+            .padding(start = Rb.safeHorizontal, end = Rb.safeHorizontal, bottom = Rb.safeVertical),
+    ) {
+        LiveStatus(onScreen)
+        if (controls != null) Box(Modifier.padding(top = 16.dp)) { controls() }
+    }
+}
+
+@Composable
+private fun LiveStatus(onScreen: () -> LiveOnScreen) {
+    val now = onScreen()
+    // One node: a composable called in a Column places each of its children itself.
+    Column {
+        LiveHeader(now)
+        now.programme?.let { ProgrammeBar(it, now.watchedAtMs, now.onAirAtMs, Modifier.padding(top = 14.dp)) }
+    }
+}
+
+/** TNT number, logo, then the programme over the Chaîne's name; the delay at the end of the line. */
+@Composable
+private fun LiveHeader(onScreen: LiveOnScreen) {
+    val channel = onScreen.channel
+    val programme = onScreen.programme
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        val numbered = channel.number > 0
+        if (numbered) Text(channel.number.toString(), style = RbType.display.copy(fontFeatureSettings = "tnum"), color = Rb.text, maxLines = 1)
+        if (channel.logoUrl != null) {
+            // Decorative: the name is written beside it.
+            key(channel.id) {
+                AsyncImage(
+                    model = channel.logoUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.padding(start = if (numbered) 20.dp else 0.dp).size(width = 72.dp, height = 40.dp),
+                )
+            }
+        }
+        Column(Modifier.padding(start = if (numbered || channel.logoUrl != null) 20.dp else 0.dp).weight(1f)) {
+            Text(
+                programme?.title ?: channel.name,
+                style = RbType.railTitle,
+                color = Rb.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (programme != null) {
+                Text(
+                    listOfNotNull(channel.name, programme.subtitle).joinToString(" · "),
+                    style = RbType.meta,
+                    color = Rb.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        onScreen.behindMs?.let {
+            Text(
+                delayText(it),
+                style = RbType.meta.copy(fontFeatureSettings = "tnum"),
+                color = Rb.text,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 20.dp),
+            )
+        }
+    }
+}
+
+/** « En direct », « En retard de 40 s », « En retard de 12 min », « En retard de 1 h 05 ». */
+@Composable
+private fun delayText(behindMs: Long): String {
+    if (!LiveLag.isBehind(behindMs)) return stringResource(R.string.live_on_air)
+    val seconds = (behindMs / 1000).toInt()
+    return when {
+        seconds < 60 -> stringResource(R.string.live_behind_seconds, seconds)
+        seconds < 3600 -> stringResource(R.string.live_behind_minutes, seconds / 60)
+        else -> stringResource(R.string.live_behind_hours, seconds / 3600, seconds % 3600 / 60)
+    }
+}
+
+/**
+ * Start · bar · end of the programme. The bar is the broadcast's, not a Progression, so it is never
+ * amber: Paper White up to the time on screen, Mist at half strength from there to the time on air.
+ */
+@Composable
+private fun ProgrammeBar(programme: LiveProgramme, watchedAtMs: Long, onAirAtMs: Long, modifier: Modifier) {
+    val clock = RbType.meta.copy(fontFeatureSettings = "tnum")
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(clockTime(programme.startAt), style = clock, color = Rb.textSecondary)
+        Box(
+            Modifier
+                .padding(horizontal = 16.dp)
+                .weight(1f)
+                .height(6.dp)
+                .background(Rb.track, Rb.pillShape),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(LiveProgrammes.ratio(programme, onAirAtMs))
+                    .background(Rb.textSecondary.copy(alpha = 0.5f), Rb.pillShape),
+            )
+            Box(
+                Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(LiveProgrammes.ratio(programme, watchedAtMs))
+                    .background(Rb.text, Rb.pillShape),
+            )
+        }
+        Text(clockTime(programme.endAt), style = clock, color = Rb.textSecondary)
+    }
+}
+
+private val CLOCK = DateTimeFormatter.ofPattern("HH:mm")
+
+/** « 20:55 », on the device's clock: the banner and the live cards alike. */
+internal fun clockTime(epochMs: Long): String = CLOCK.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))
+
+/**
+ * The control row: [controls] in order, panel buttons as in replay. [firstRequester] is on the
+ * first one (« −10 s », where Down lands); [onFocusChanged] names the focused one, null when none.
+ */
+@Composable
+internal fun LiveControlRow(
+    controls: List<LiveControl>,
+    subtitlesOn: Boolean,
+    firstRequester: FocusRequester,
+    onFocusChanged: (LiveControl?) -> Unit,
+    onControl: (LiveControl) -> Unit,
+) {
+    Row(
+        Modifier
+            .onFocusChanged { if (!it.hasFocus) onFocusChanged(null) }
+            .mobileHorizontalScroll(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        controls.forEachIndexed { index, control ->
+            // Keyed: a button that comes or goes never takes its neighbour's focus.
+            key(control) {
+                PanelButton(
+                    label = stringResource(control.label),
+                    icon = control.icon(subtitlesOn),
+                    requester = if (index == 0) firstRequester else remember { FocusRequester() },
+                    onFocused = { onFocusChanged(control) },
+                    onClick = { onControl(control) },
+                )
+            }
+        }
+    }
+}
+
+private val LiveControl.label: Int
+    get() = when (this) {
+        LiveControl.BACK10 -> R.string.control_back10
+        LiveControl.FORWARD10 -> R.string.control_fwd10
+        LiveControl.RESTART -> R.string.control_restart
+        LiveControl.GO_LIVE -> R.string.control_go_live
+        LiveControl.SUBTITLES -> R.string.subtitle_toggle
+        LiveControl.OPTIONS -> R.string.options_title
+    }
+
+/**
+ * Six buttons hold in the box's 864 dp only without icons (920 dp with replay's): the one left says
+ * a state by its shape, check when on, cross when off.
+ */
+private fun LiveControl.icon(subtitlesOn: Boolean): ImageVector? = when (this) {
+    LiveControl.SUBTITLES -> if (subtitlesOn) Icons.Filled.Check else Icons.Filled.Close
+    else -> null
+}

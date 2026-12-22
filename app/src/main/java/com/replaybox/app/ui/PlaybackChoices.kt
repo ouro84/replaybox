@@ -16,6 +16,8 @@ data class TrackRef(
     val label: String?,
     val describesVideo: Boolean = false,
     val height: Int = 0,
+    /** The manifest marks captions for the hard of hearing. Read in Direct only ([PlaybackChoices.subtitles]). */
+    val hearingImpaired: Boolean = false,
 )
 
 /** Audio choices in display order (Q6). */
@@ -51,21 +53,27 @@ object PlaybackChoices {
     private fun isFrench(language: String?) = language != null && FRENCH.matches(language.lowercase())
 
     /** Kind of any audio track, including one left out of [audio] by deduplication. */
-    fun kindOf(track: TrackRef): AudioKind = audioKind(track)
+    fun kindOf(track: TrackRef, live: Boolean = false): AudioKind = audioKind(track, live)
 
     /**
      * The choice to force when a Flux starts, or null when the track Media3
      * picked is already of the wanted kind (it may be a better group of that
      * kind, 5.1 or a higher bitrate, that [audio] deduplicated away).
      */
-    fun audioToApply(choices: List<AudioChoice>, preferred: AudioKind?, playing: TrackRef?): AudioChoice? {
+    fun audioToApply(choices: List<AudioChoice>, preferred: AudioKind?, playing: TrackRef?, live: Boolean = false): AudioChoice? {
         val wanted = defaultAudio(choices, preferred) ?: return null
-        return wanted.takeIf { playing == null || audioKind(playing) != wanted.kind }
+        return wanted.takeIf { playing == null || audioKind(playing, live) != wanted.kind }
     }
 
-    private fun audioKind(track: TrackRef): AudioKind {
+    /**
+     * TF1's codes in Direct, measured on 2026-12-22: `qfr` is the audio description and `mul` the
+     * original version. Replay keeps its own rule.
+     */
+    private fun audioKind(track: TrackRef, live: Boolean): AudioKind {
         val language = track.language?.lowercase()
         return when {
+            live && language == "qfr" -> AudioKind.DESCRIPTION
+            live && language == "mul" && !track.describesVideo -> AudioKind.ORIGINAL
             track.describesVideo || language == "qad" -> AudioKind.DESCRIPTION
             language == "qaa" -> AudioKind.ORIGINAL
             isFrench(language) -> AudioKind.FRENCH
@@ -73,9 +81,14 @@ object PlaybackChoices {
         }
     }
 
-    private fun subtitleKind(track: TrackRef): SubtitleKind {
+    /**
+     * In Direct the roles count too, measured on 2026-12-21: M6 has two `fr` tracks that only their
+     * role tells apart, and `qfr` is a hearing-impaired code. Replay keeps the language alone.
+     */
+    private fun subtitleKind(track: TrackRef, live: Boolean): SubtitleKind {
         val language = track.language?.lowercase()
         return when {
+            live && (language == "qfr" || (track.hearingImpaired && isFrench(language))) -> SubtitleKind.HEARING_IMPAIRED
             language == "qsm" -> SubtitleKind.HEARING_IMPAIRED
             isFrench(language) -> SubtitleKind.FRENCH
             else -> SubtitleKind.OTHER
@@ -83,9 +96,9 @@ object PlaybackChoices {
     }
 
     /** One choice per kind (per language for OTHER), the first group wins. */
-    fun audio(tracks: List<TrackRef>): List<AudioChoice> =
+    fun audio(tracks: List<TrackRef>, live: Boolean = false): List<AudioChoice> =
         tracks.filter { it.type == TrackKind.AUDIO }
-            .map { AudioChoice(audioKind(it), it) }
+            .map { AudioChoice(audioKind(it, live), it) }
             .distinctBy { if (it.kind == AudioKind.OTHER) "other:${it.track.language}" else it.kind.name }
             .sortedBy { it.kind.ordinal }
 
@@ -96,9 +109,9 @@ object PlaybackChoices {
             ?: choices.firstOrNull()
 
     /** One choice per kind; the side-loaded French track dedupes against the manifest one. */
-    fun subtitles(tracks: List<TrackRef>): List<SubtitleChoice> =
+    fun subtitles(tracks: List<TrackRef>, live: Boolean = false): List<SubtitleChoice> =
         tracks.filter { it.type == TrackKind.TEXT }
-            .map { SubtitleChoice(subtitleKind(it), it) }
+            .map { SubtitleChoice(subtitleKind(it, live), it) }
             .distinctBy { if (it.kind == SubtitleKind.OTHER) "other:${it.track.language}" else it.kind.name }
             .sortedBy { it.kind.ordinal }
 
