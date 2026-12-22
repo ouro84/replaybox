@@ -596,6 +596,9 @@ franceinfo `qsa` et `qsm` ; Arte `de` (défaut), `fr`, `qgs`, `qsm`.
 programmes de France 2 à 5 et franceinfo durent moins de 4 h : leur début est dans la fenêtre pendant
 toute leur diffusion.
 
+Arte (HLS, mesuré le 2026-12-22) : segments de 7,68 s (`TARGETDURATION` 8), 1875 segments soit 4,0 h,
+un seul `PROGRAM-DATE-TIME`, bord de la playlist à environ 7 s de l'heure réelle.
+
 ### Direct TF1+
 
 `GET https://www.tf1.fr/graphql/web?id=sha256:a66d183a3fcb4cdae0f50b2e24b1bd6a2d42cc3e692bf77a91b0c6f90ef38525&variables={"offset":0,"limit":200,"ofChannelTypes":["TV","PARTNER"]}`
@@ -612,8 +615,10 @@ Flux : la requête mediainfo du replay avec l'id `L_…`. Sans compte, HTTP 200 
 `delivery.code: 403` et `media.error_code: PERMISSION_DENIED`, sauf LCI (`delivery.code: 200`).
 Fixtures : `tf1_mediainfo_live_lci.json`, `tf1_mediainfo_live_permission_denied.json`. LCI : jeton de
 4 h dans le chemin, `suggestedPresentationDelay` PT10S, pas d'`UTCTiming` ; audio `fr` ; sous-titres
-`fr` et `qfr` (sourds, wvtt). Le start-over de TF1 est un avantage de l'abonnement payant : absent de
-Replaybox. Avec compte : voir le spike (à consigner ici).
+`fr` et `qfr` (sourds, wvtt). TF1 vend le start-over dans son offre payante ; le Flux du Direct donné à
+un compte gratuit porte pourtant déjà la fenêtre de 4 h (mesuré sur le Pixel). Arnaud a choisi le
+2026-12-22 d'y proposer « Recommencer » comme ailleurs (voir Lecteur du Direct). Reculer réellement dans
+la fenêtre de TF1 : non vérifié. Avec compte : voir le spike (à consigner ici).
 
 ### Direct M6+
 
@@ -634,6 +639,39 @@ Licence : l'upfront-token du Direct n'est pas celui du replay :
 6ter et Gulli, le `contentId` suit `dashcenc_<code>` ; leur `serviceCode` est non vérifié. Aucune URL
 de start-over exposée. Paris Première et Téva n'ont aucun asset (offre payante). Avec compte : voir le
 spike (à consigner ici).
+
+### Lecteur du Direct
+
+`LivePlayerScreen` (`Screen.Live(channelId)`), règles pures dans `LivePlayerModel.kt`, Media3 dans
+`LivePlayback.kt`. Rien n'y mène encore dans l'interface. Sur un build debug :
+`am start -S -n io.github.ouro84.replaybox/com.replaybox.app.ui.MainActivity --es replaybox.live france-2`
+(l'extra est ignoré en release). Touches, bandeau et contrôles : DESIGN.md « Direct player ».
+
+- **Rien n'est écrit** : ni Progression, ni « vu », ni « À suivre », ni Synchro. Seuls les choix faits
+  dans Options (audio, sous-titres, qualité) et le bouton Sous-titres sont mémorisés, comme en replay ;
+  un repli automatique ne l'est jamais.
+- **Zapping** : le bandeau change tout de suite, le Flux est résolu 700 ms après le dernier zap. Une
+  résolution remplacée est annulée sans être attendue et sa réponse tardive est ignorée. Un seul
+  ExoPlayer à la fois.
+- **Position** : heure du flux = début de fenêtre du manifest + position. L'horloge de l'appareil ne
+  sert ni au retard affiché ni à « Recommencer ». Si le point de direct de Media3 tombe à moins de 4 s
+  ou à plus de 60 s du bord (horloge fausse, manifest sans `UTCTiming`), 15 s avant le bord le remplace.
+- **Décalage** : 15 s visées en DASH ; en HLS, la règle de Media3 (trois segments), 15 s ne couvrant pas
+  deux segments d'Arte. Vitesse fixée à 1×, sans rattrapage.
+- **« Recommencer »** : une seule règle pour toutes les Chaînes. Le bouton est là quand le `startAt` du
+  programme affiché est connu et encore dans la fenêtre. Fenêtre de 4 h (France TV, Arte, TF1, TMC, TFX,
+  TF1 Séries Films) : presque toujours. Fenêtre d'environ 60 s (LCI, NOVO19, L'Équipe) : il disparaît
+  dès que le début en est sorti.
+- **Pause** : la position est gardée. Au-delà de la fenêtre, reprise au plus vieux point (10 s après son
+  début, un quart d'une fenêtre courte), sans message, `BehindLiveWindowException` comprise.
+- **Erreurs** : une résolution ratée est retentée une fois ; une erreur de lecture signe un nouveau Flux
+  à la même heure, la deuxième d'affilée affiche « Flux indisponible ». Une URL n'est jamais préparée
+  deux fois. Pendant une pause, rien ne bouge avant la reprise.
+- **Accueil ou veille** : le lecteur est libéré ; au retour, la même Chaîne reprend au direct.
+- **MediaSession** : lecture, pause et ±10 s ; précédent, suivant et vitesse sont sans effet.
+- **Sous-titres** : le rôle compte en plus de la langue, en Direct seulement. `fr` de rôle `caption` ou
+  « musique et sons », `qsm` et `qfr` : sourds et malentendants. Les choix s'appliquent à nouveau quand
+  les pistes changent en cours de Flux.
 
 ### Géographie
 

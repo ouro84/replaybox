@@ -487,6 +487,20 @@ The video owns the screen. Every overlay sits at the bottom over a ground scrim 
 - **Playback error.** The first error re-resolves the Flux silently and resumes at the last position; a second one in a row shows « Flux indisponible » / « La lecture s'est interrompue. » with « Réessayer », which resumes there.
 - **Focus holder.** The idle focus target is a sibling of the overlays, never their parent: Compose maps Back to a focus exit, and a focusable parent swallows the first press.
 
+### Direct player
+The replay player's world, for a Flux with no beginning and no end: same scrim, safe frame, panel buttons, Options, centre glyph, loading ring and captions. What differs follows.
+- **Banner.** On entry and on every zap, on the controls' bottom scrim: the TNT number in Display (tabular), the logo fitted in 72 x 40 dp, then the current programme in Rail Title over « France 2 · L'Épisode » in Meta Mist. The Chaîne is named once, in that line; with no known programme its name takes the title and the line goes. At the end of the row, in Meta Paper White, « En direct » or « En retard de 40 s », « de 12 min », « de 1 h 05 » (from 5 s late). Below, start clock, bar, end clock. It takes no focus, changes at once with each zap, even while the Chaîne before still plays, stays while the Flux loads and leaves 5 s after the last zap once the Chaîne plays. Back with only the banner showing leaves the player.
+- **Programme bar.** The 6 dp track of the timeline, never amber: amber is Progression (One Amber Rule) and the Direct has none. Paper White up to the time on screen, half-strength Mist from there to the time on air. Display only on every device: no thumb, no drag.
+- **Controls.** The banner's lines stay in place and the row joins them: −10 s, +10 s (late only), Recommencer (only while the programme's start is still in the window), Revenir au direct (late only), Sous-titres, Options. The six fit the box's 864 dp only without icons, so just Sous-titres keeps one, its check or cross. No pause button, as in replay: OK or a tap, and the centre glyph. No button has focus when they appear. When the focused button leaves the row (« Revenir au direct » once pressed), focus goes back to no button. They hide 5 s after the last key while playing and stay while paused.
+- **Keys, nothing shown.** Up or CH+ is the next Chaîne, Down or CH− the one before, looping; OK pauses and shows the controls; Left goes back 10 s and shows them; Right goes forward 10 s when late, else only shows them; MENU opens Options; CC toggles the subtitles.
+- **Keys, controls shown.** Up and Down navigate and never zap: Down enters the row, Up leaves it. CH+ and CH− zap whatever is shown, Options included, and bring the banner back alone.
+- **Zapping.** The Flux starts 700 ms after the last zap; the Chaîne before plays on until then, and back on it nothing restarts. A held key steps about three times a second.
+- **Touch (mobile).** As in replay (tap, double-tap, back arrow, portrait block), plus a vertical swipe on the video: up for the next Chaîne, down for the one before. At least 72 dp, twice as vertical as sideways, and not begun within 40 dp of the top or bottom edge, where the system bars answer. TalkBack has « Chaîne suivante » and « Chaîne précédente » as actions of the video.
+- **Options.** The replay panel without Vitesse.
+- **Captions.** They lift 22 % of their height over the banner, 34 % over the controls, 62 % over Options.
+- **Flux indisponible.** The replay panel, titled with the Chaîne; its line adds « Haut et Bas changent de Chaîne. » (mobile: « Balaie vers le haut ou le bas pour changer de Chaîne. »). « Réessayer » has the focus; Up, Down, CH+, CH− and the swipe still zap.
+- **Pause longer than the window.** Playback resumes at the oldest point still there, with no message: the banner's « En retard de… » says where.
+
 ### Moved screen
 com.replaybox once the new package is installed: the only screen of the old app. Laid out like « Qui regarde ? »: Night Ground over the whole screen, centred. « Replaybox a déménagé » in Display; 14 dp below, one Body Mist line within 720 dp: « Tes Profils, ta Progression et tes comptes sont dans la nouvelle Replaybox. »; 28 dp below, two panel buttons 12 dp apart: « Ouvrir la nouvelle Replaybox » (initial focus) and « Désinstaller celle-ci ». When no system screen takes the uninstall request, the Mist line reads « Désinstalle-la depuis les réglages d'Android, dans Applications. ». Focus never leaves the two buttons. Back leaves the app. No amber: nothing here is Progression or navigation.
 
@@ -497,6 +511,7 @@ A failure is never shown as an empty result, and every error screen has one focu
 - **Programme page.** « Impossible de charger les Épisodes. » with a focused « Réessayer »; « Aucun Épisode disponible. » when the list is empty.
 - **Genres / Tout voir.** Read from the cache only, so no network error: an empty Genre or filter reads « Aucun Programme dans ce Genre. ». A cover that fails to load leaves the text tile, with no message.
 - **Player.** The Flux resolution error and the second playback error in a row use one panel: title « Flux indisponible » in Display Compact, one Body Mist line, a focused « Réessayer ». The line names the cause when it is known: « TF1 exige désormais un compte connecté… » / « M6+ exige un compte connecté… » (both point to Paramètres), « Ce contenu reste indisponible avec ce compte (droits TF1 ou zone). », « Ce contenu est bloqué dans ta zone. », « La lecture s'est interrompue. », else « Impossible de résoudre le Flux pour cet Épisode. ».
+- **Direct player.** The same panel and the same « Réessayer », with how to change Chaîne. Causes: « TF1+ exige un compte connecté pour cette Chaîne… » (points to Paramètres), « Cette Chaîne reste indisponible avec ce compte (droits TF1 ou zone). », « Ce contenu est bloqué dans ta zone. », « La lecture s'est interrompue. », else « Cette Chaîne ne répond pas pour l'instant. ». A Flux that fails during a pause says nothing: it is resolved again on resume.
 - **Account form.** One Body Soft Coral line in French: wrong e-mail or password, account locked, connection refused (with the code), service not answering, no network.
 - **À propos.** « Impossible de vérifier les mises à jour. Vérifie la connexion. »; the button stays focused for another try.
 - **France TV size guard.** A response over its byte limit fails as a normal Provider error (the screens above), never as a crash.
@@ -519,6 +534,10 @@ Every screen's initial focus, Back target and focus on return, checked on the Bb
 | Resume prompt (code) | « Reprendre » | Leaves the player | — |
 | Épisode suivant (code) | « Lire maintenant » | Hides the panel, the Épisode plays on | — |
 | Player error (code) | « Réessayer » | Leaves the player | — |
+| Direct, banner or nothing shown (code) | No button (OK pauses; Up/Down zap) | Leaves the player | Same Chaîne, at live, after Home or standby |
+| Direct controls (code) | No button (OK plays or pauses; Down: « −10 s ») | Hides the controls | — |
+| Direct Options (code) | Selected choice of the first row | Back to the controls | — |
+| Direct error (code) | « Réessayer » (Up/Down zap) | Leaves the player | — |
 | Search | Key « A » | From the results: last key; from the keyboard: leaves | Query, filters, scroll and the focused key or poster |
 | Paramètres | First row (Sous-titres) | Home | The row that opened the page |
 | « Qui regarde ? » | The Profil just created, else the current Profil | Cold start: « Quitter Replaybox ? »; from the rail: closes, Profil unchanged | Back from « Nouveau Profil »: « + » |
