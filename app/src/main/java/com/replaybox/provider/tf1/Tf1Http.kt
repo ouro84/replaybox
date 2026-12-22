@@ -8,6 +8,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
+import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
@@ -28,6 +29,13 @@ open class Tf1Http(private val client: OkHttpClient = defaultClient()) {
         referer = REFERER,
     )
 
+    /** `LiveContainerDocument`: every live channel with its current and next programmes. */
+    suspend fun lives(onHeaders: (Headers) -> Unit = {}): JsonObject = get(
+        "$GRAPHQL?id=${Tf1QueryIds.LIVES}&variables=${encode(livesVariables().toString())}",
+        referer = REFERER,
+        onHeaders = onHeaders,
+    )
+
     suspend fun mediainfo(mediaId: String, token: String? = null): JsonObject =
         get(mediainfoUrl(mediaId), referer = REFERER, token = token)
 
@@ -43,11 +51,17 @@ open class Tf1Http(private val client: OkHttpClient = defaultClient()) {
             "&topDomain=${encode("https://www.tf1.fr")}&playerVersion=5.19.0" +
             "&productName=mytf1&productVersion=3.22.0"
 
-    private suspend fun get(url: String, referer: String?, token: String? = null): JsonObject = withContext(Dispatchers.IO) {
+    private suspend fun get(
+        url: String,
+        referer: String?,
+        token: String? = null,
+        onHeaders: (Headers) -> Unit = {},
+    ): JsonObject = withContext(Dispatchers.IO) {
         val builder = Request.Builder().url(url).header("User-Agent", BROWSER_UA)
         referer?.let { builder.header("Referer", it) }
         token?.let { builder.header("Authorization", "Bearer $it") }
         client.newCall(builder.build()).execute().use { response ->
+            if (response.isSuccessful) onHeaders(response.headers)
             val body = response.body?.string()
             if (!response.isSuccessful || body == null) {
                 throw Tf1HttpException("HTTP ${response.code} for $url")
@@ -103,7 +117,7 @@ open class Tf1Http(private val client: OkHttpClient = defaultClient()) {
     }
 
     /** `DIGITAL` (themed channels) and `EVENT` are left out: Replaybox shows TNT Chaînes only. */
-    fun livesVariables(): JsonObject = buildJsonObject {
+    private fun livesVariables(): JsonObject = buildJsonObject {
         put("offset", 0)
         put("limit", 200)
         put("ofChannelTypes", buildJsonArray { add("TV"); add("PARTNER") })

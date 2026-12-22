@@ -4,15 +4,16 @@ import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.Stream
 import com.replaybox.provider.api.LiveSource
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +21,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.coroutineContext
 
 /**
  * Every Chaîne in Direct, all sources merged by TNT number (SPEC « Direct »). The Chaîne list comes
@@ -30,63 +32,111 @@ class LiveCatalog(
     private val sources: List<LiveSource>,
     private val store: LiveChannelStore,
     private val scope: CoroutineScope,
-    private val clock: () -> Long = System::currentTimeMillis,
+    /** Wall time, corrected when the device's is wrong (ServerClock). */
+    private val clock: () -> Long,
+    /** Milliseconds that never jump, for the pace of the refreshes. */
+    private val elapsed: () -> Long,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    /** Last answer of each source by group id; guarded by `this`. */
+    // Everything mutable below is guarded by `this`.
+
+    /** Last answer of each source, by group id. */
     private val known = HashMap<String, List<LiveChannel>>()
+
+    /** Who carried each Chaîne, for the life of the process: one that left the listing may still play. */
+    private val carriers = HashMap<LiveChannelId, LiveSource>()
+
+    /** Groups whose source failed in the last refresh. */
+    private var failed: Set<String> = emptySet()
+
+    /** [elapsed] at the end of the last refresh. */
+    private var refreshedAt: Long? = null
+    private var running: Deferred<Unit>? = null
     private var programmeEnd: Job? = null
+
+    private val saving = Mutex()
+    private var stored: Map<String, List<LiveChannel>> = emptyMap()
 
     private val published = MutableStateFlow<List<LiveChannel>>(emptyList())
     val channels: StateFlow<List<LiveChannel>> = published.asStateFlow()
 
-    /** Holds a refresh; the ones that waited for it find [refreshedAt] fresh and stop there. */
-    private val refreshing = Mutex()
-    private var refreshedAt: Long? = null
-    private var stored: Map<String, List<LiveChannel>> = emptyMap()
+    /** Chaînes kept out of [channels], thus of [next] (a known outage). [stream] still serves them. */
+    var hidden: Set<LiveChannelId> = emptySet()
+        @Synchronized get
+        @Synchronized set(value) {
+            field = value
+            publish()
+        }
 
     private val restored: Job = scope.launch(io) {
         stored = store.read()
-        synchronized(this@LiveCatalog) { known.putAll(stored) }
+        sources.forEach { source -> stored[source.groupId]?.let { keep(source, it) } }
         publish()
     }
 
+    /** The time to compare with a programme's: the device clock, corrected when it is wrong. */
+    fun now(): Long = clock()
+
     /**
      * Asks every source, at most once a minute; each one shows as soon as it answers. A source that
-     * fails keeps its last Chaînes, without their programme. A cancelled refresh does not count.
+     * fails keeps its last Chaînes, without their programme. Calls made meanwhile share one refresh,
+     * which goes on when a caller leaves.
+     *
+     * [force] asks again whatever the pace, after any refresh under way: an account came or went.
      */
-    suspend fun refresh() {
+    suspend fun refresh(force: Boolean = false) {
         restored.join()
         // After a sleep of the device, before any network: nothing that ended meanwhile.
         publish()
-        refreshing.withLock {
-            // A clock set back must not block the refresh.
-            val age = refreshedAt?.let { clock() - it }
-            if (age != null && age in 0 until MIN_REFRESH_MS) return
-            // awaitAll, not launch: a CancellationException thrown by a source must come out.
-            coroutineScope { sources.map { async { refresh(it) } }.awaitAll() }
-            refreshedAt = clock()
-            save()
+        shared(force)?.await()
+    }
+
+    /** The refresh to wait for; null when the last one is under a minute old. */
+    @Synchronized
+    private fun shared(force: Boolean): Deferred<Unit>? {
+        val current = running?.takeIf { it.isActive }
+        if (!force) {
+            if (current != null) return current
+            val last = refreshedAt
+            if (last != null && elapsed() - last < MIN_REFRESH_MS) return null
         }
+        return scope.async {
+            current?.join()
+            askAll()
+        }.also { running = it }
     }
 
     /**
      * Keeps [channels] fresh for as long as the caller runs it (a visible screen): now, at the
-     * earliest programme end, and every minute while a programme is missing.
+     * earliest programme end, and every minute while a programme is missing or a source fails.
      */
     suspend fun keepFresh(): Nothing {
+        refresh()
         while (true) {
-            refresh()
-            val at = clock()
-            val next = channels.value.minOfOrNull { it.now?.endAt ?: at } ?: at
-            delay((next - at).coerceAtLeast(MIN_REFRESH_MS))
+            val wait = untilDue()
+            if (wait > 0) delay(minOf(wait, MAX_DELAY_MS)) else refresh()
         }
     }
 
-    /** A new Flux of [id] on each call, never kept: the URL is signed and short-lived. */
+    @Synchronized
+    private fun untilDue(): Long {
+        val last = refreshedAt ?: return 0
+        val allowed = last + MIN_REFRESH_MS - elapsed()
+        if (failed.isNotEmpty()) return allowed
+        val at = clock()
+        val end = channels.value.minOfOrNull { it.now?.endAt ?: at } ?: at
+        return maxOf(allowed, end - at)
+    }
+
+    /**
+     * A new Flux of [id] on each call, never kept: the URL is signed and short-lived. A Chaîne that
+     * left the listing since the app started is still asked to the source that had it.
+     */
     suspend fun stream(id: LiveChannelId): Stream {
         restored.join()
-        val source = synchronized(this) { sources.firstOrNull { source -> known[source.groupId].orEmpty().any { it.id == id } } }
+        val source = synchronized(this) {
+            sources.firstOrNull { source -> known[source.groupId].orEmpty().any { it.id == id } } ?: carriers[id]
+        }
             ?: throw IllegalArgumentException("Unknown live Chaîne: ${id.value}")
         return source.liveStream(id)
     }
@@ -104,18 +154,58 @@ class LiveCatalog(
         return all[Math.floorMod(index + step, all.size)]
     }
 
-    private suspend fun refresh(source: LiveSource) {
+    /**
+     * Drops Chaînes a source no longer offers, on the device too and without network. For a sign-out:
+     * clear the account first, then forget its Chaînes, then `refresh(force = true)`.
+     */
+    suspend fun forget(ids: Set<LiveChannelId>) {
+        restored.join()
+        drop(ids)
+        // A refresh begun with the account may bring them back.
+        synchronized(this) { running?.takeIf { it.isActive } }?.let {
+            save()
+            it.join()
+            drop(ids)
+        }
+        save()
+    }
+
+    @Synchronized
+    private fun drop(ids: Set<LiveChannelId>) {
+        known.keys.toList().forEach { group -> known[group] = known.getValue(group).filter { it.id !in ids } }
+        carriers.keys.removeAll(ids)
+        publish()
+    }
+
+    private suspend fun askAll() {
+        val failures = coroutineScope { sources.map { source -> async { if (ask(source)) null else source.groupId } }.awaitAll() }
+        synchronized(this) {
+            failed = failures.filterNotNull().toSet()
+            refreshedAt = elapsed()
+        }
+        save()
+    }
+
+    /** Whether [source] answered. */
+    private suspend fun ask(source: LiveSource): Boolean {
         val answer = try {
             source.liveChannels()
-        } catch (error: CancellationException) {
-            throw error
         } catch (_: Exception) {
+            // A cancellation of ours goes on; a source's own timeout is a failure like another.
+            coroutineContext.ensureActive()
             null
         }
         synchronized(this) {
-            known[source.groupId] = answer ?: known[source.groupId].orEmpty().withoutProgramme()
+            keep(source, answer ?: known[source.groupId].orEmpty().withoutProgramme())
+            publish()
         }
-        publish()
+        return answer != null
+    }
+
+    @Synchronized
+    private fun keep(source: LiveSource, channels: List<LiveChannel>) {
+        known[source.groupId] = channels
+        channels.forEach { carriers[it.id] = source }
     }
 
     @Synchronized
@@ -123,29 +213,33 @@ class LiveCatalog(
         val at = clock()
         val merged = sources.flatMap { known[it.groupId].orEmpty() }
             .distinctBy { it.id }
+            .filter { it.id !in hidden }
             .sortedBy { it.number }
             .map { channel -> if (channel.now != null && channel.now.endAt <= at) channel.copy(now = null) else channel }
         published.value = merged
         programmeEnd?.cancel()
         programmeEnd = merged.mapNotNull { it.now?.endAt }.minOrNull()?.let { end ->
             scope.launch {
-                delay(end - at)
+                delay(minOf(end - at, MAX_DELAY_MS))
                 publish()
             }
         }
     }
 
-    /** Called under [refreshing]. */
-    private suspend fun save() {
+    private suspend fun save() = saving.withLock {
         val current = synchronized(this) { known.mapValues { it.value.withoutProgramme() } }
-        if (current == stored) return
-        withContext(io) { store.write(current) }
-        stored = current
+        if (current != stored) {
+            withContext(io) { store.write(current) }
+            stored = current
+        }
     }
 
     private fun List<LiveChannel>.withoutProgramme() = map { it.copy(now = null) }
 
     companion object {
         const val MIN_REFRESH_MS = 60_000L
+
+        /** No longer sleep: the clock may jump, and timers stop while the device sleeps. */
+        const val MAX_DELAY_MS = 5 * 60_000L
     }
 }

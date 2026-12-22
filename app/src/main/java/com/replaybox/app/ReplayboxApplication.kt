@@ -467,7 +467,13 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
 
         /** Every Chaîne in Direct (SPEC « Direct »); its first use shows the list kept on this device. */
         val liveCatalog: LiveCatalog by lazy {
-            LiveCatalog(Providers.liveSources, SharedPrefsLiveChannelStore(instance), appScope)
+            LiveCatalog(
+                Providers.liveSources,
+                SharedPrefsLiveChannelStore(instance),
+                appScope,
+                clock = Providers.liveClock::now,
+                elapsed = SystemClock::elapsedRealtime,
+            )
         }
 
         private val profileDao: ProfileDao by lazy { RoomProfileDao(database, database.rawDao()) }

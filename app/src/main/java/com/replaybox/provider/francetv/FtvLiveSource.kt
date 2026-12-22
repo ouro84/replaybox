@@ -5,6 +5,7 @@ import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
 import com.replaybox.core.model.Stream
 import com.replaybox.provider.api.LiveSource
+import com.replaybox.provider.api.ServerClock
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -14,16 +15,18 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 class FtvLiveSource(
     override val groupId: String,
-    private val http: FtvHttp = FtvHttp(),
+    private val http: FtvHttp,
+    private val clock: ServerClock,
 ) : LiveSource {
 
-    override suspend fun liveChannels(): List<LiveChannel> = FtvLive.channels(http.directs())
+    private val flux = FtvFluxResolver(http)
+
+    override suspend fun liveChannels(): List<LiveChannel> = FtvLive.channels(http.directs(clock::answered))
 
     override suspend fun liveStream(channel: LiveChannelId): Stream {
         val known = FtvLive.CHANNELS.firstOrNull { it.id == channel }
             ?: throw IllegalArgumentException("Not a France TV live Chaîne: ${channel.value}")
-        // An unsigned live URL answers 403: no signature is a failed resolution.
-        return http.resolveFlux(known.siId, unsignedFallback = false)
+        return flux.resolve(known.siId, unsignedFallback = false)
     }
 }
 
@@ -42,7 +45,10 @@ internal object FtvLive {
         Known(LiveChannelId("franceinfo"), "franceinfo", 16, "35be22fb-1569-43ff-857c-99bf81defa2e"),
     )
 
-    /** The [CHANNELS] on air. The item's own `si_id` is the programme's, never read here. */
+    /**
+     * The [CHANNELS] on air. The item's own `si_id` is the programme's, never read here. Finding none
+     * of them means that the answer changed, not that France TV went off air: a failure.
+     */
     fun channels(root: JsonObject): List<LiveChannel> {
         val items = FtvJson.objects(root["items"])
         if (items.isEmpty()) throw FtvHttpException("directs response has no items")
@@ -50,10 +56,11 @@ internal object FtvLive {
             val carrier = FtvJson.obj(item, "channel") ?: FtvJson.obj(item, "partner") ?: return@mapNotNull null
             FtvJson.string(carrier, "si_id")?.let { it to (carrier to item) }
         }.toMap()
-        return CHANNELS.mapNotNull { known ->
+        val channels = CHANNELS.mapNotNull { known ->
             val (carrier, item) = onAir[known.siId] ?: return@mapNotNull null
             LiveChannel(known.id, known.name, known.number, image(carrier, "logo", LOGO_WIDTH), programme(item))
         }
+        return channels.ifEmpty { throw FtvHttpException("directs response has none of the known Chaînes") }
     }
 
     private fun programme(item: JsonObject): LiveProgramme? {
@@ -64,8 +71,11 @@ internal object FtvLive {
         return LiveProgramme(title, subtitle, startAt * 1000, endAt * 1000, image(item, "vignette_16x9", IMAGE_WIDTH))
     }
 
-    private fun text(item: JsonObject, vararg path: String): String? =
-        FtvJson.string(item, *path)?.let { FtvJson.text(item, *path) }?.trim()?.ifEmpty { null }
+    /** Display text, null when absent or blank. FtvJson.text alone reads a JSON `null` as « null ». */
+    private fun text(item: JsonObject, vararg path: String): String? {
+        if (FtvJson.string(item, *path).isNullOrBlank()) return null
+        return FtvJson.text(item, *path)?.trim()
+    }
 
     /**
      * The widest image of [type] up to [maxWidth], else the narrowest above it. `w:0` is empty. The

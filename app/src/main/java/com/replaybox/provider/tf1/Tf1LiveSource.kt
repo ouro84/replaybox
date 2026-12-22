@@ -5,8 +5,10 @@ import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
 import com.replaybox.core.model.Stream
 import com.replaybox.provider.api.LiveSource
+import com.replaybox.provider.api.ServerClock
 import kotlinx.serialization.json.JsonObject
-import java.time.Instant
+import kotlinx.serialization.json.JsonPrimitive
+import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 
 /** A Chaîne of TF1+'s Direct: [streamId] is its mediainfo id (`L_…`). */
@@ -19,13 +21,13 @@ data class Tf1LiveChannel(val id: LiveChannelId, val name: String, val number: I
  */
 class Tf1LiveSource(
     override val groupId: String,
-    private val http: Tf1Http = Tf1Http(),
+    private val http: Tf1Http,
+    private val clock: ServerClock,
     private val channels: () -> List<Tf1LiveChannel> = { Tf1Live.WITHOUT_ACCOUNT },
-    private val clock: () -> Long = System::currentTimeMillis,
 ) : LiveSource {
 
     override suspend fun liveChannels(): List<LiveChannel> =
-        Tf1Live.channels(http.graphql(Tf1QueryIds.LIVES, http.livesVariables()), channels(), clock())
+        Tf1Live.channels(http.lives(clock::answered), channels(), clock.now())
 
     override suspend fun liveStream(channel: LiveChannelId): Stream {
         val known = channels().firstOrNull { it.id == channel }
@@ -52,10 +54,10 @@ object Tf1Live {
         }
     }
 
-    /** `live.rights`: `BASIC` is free, `MAX` alone is paid. */
+    /** `live.rights` without the free offer's right: the paid one alone (`MAX`). */
     private fun paidOnly(channel: JsonObject): Boolean {
-        val rights = Tf1Json.array(channel, "live", "rights")?.map { it.toString().trim('"') }.orEmpty()
-        return rights.isNotEmpty() && "BASIC" !in rights
+        val rights = Tf1Json.array(channel, "live", "rights")?.map { (it as? JsonPrimitive)?.content }.orEmpty()
+        return rights.isNotEmpty() && Tf1Parsers.FREE_RIGHT !in rights
     }
 
     /** `now`, or `next` once `now` is over: the answer is cached 60 s and the two may overlap. */
@@ -79,12 +81,12 @@ object Tf1Live {
         Tf1Json.str(slot, *path)?.trim()?.takeUnless { it.isEmpty() || it == "null" }
 
     private fun instant(slot: JsonObject?, key: String): Long? = try {
-        Tf1Json.str(slot, key)?.let { Instant.parse(it).toEpochMilli() }
+        Tf1Json.str(slot, key)?.let { OffsetDateTime.parse(it).toInstant().toEpochMilli() }
     } catch (_: DateTimeParseException) {
         null
     }
 
-    /** The densest PNG or JPEG: every scale also comes in WebP and AVIF, which Android 11 cannot read. */
+    /** The densest PNG or JPEG; the same images also come in WebP, and in AVIF (Android 12 and later only). */
     private fun image(decoration: JsonObject?): String? =
         Tf1Json.objects(Tf1Json.array(decoration, "sourcesWithScales"))
             .filter { Tf1Json.str(it, "type") in setOf("png", "jpg", "jpeg") }
