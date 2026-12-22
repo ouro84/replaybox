@@ -1,13 +1,16 @@
 package com.replaybox.app.ui
 
 import com.google.common.truth.Truth.assertThat
-import android.view.View.MeasureSpec
+import android.app.Activity
+import android.os.Looper
+import android.view.ViewGroup
 import androidx.media3.ui.SubtitleView
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
+import java.time.Duration
 
 @RunWith(AndroidJUnit4::class)
 class SubtitleStyleTest {
@@ -47,13 +50,12 @@ class SubtitleStyleTest {
 
     /** The height the captions are drawn in, on a 1080p picture. */
     private fun canvasHeight(channelId: String): Int {
-        val view = SubtitleView(ApplicationProvider.getApplicationContext())
+        // In a window, as in the player: a view posts nothing before that.
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val view = SubtitleView(activity)
         view.keepAbove(captionInset(channelId))
-        repeat(2) {
-            view.measure(MeasureSpec.makeMeasureSpec(1920, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(1080, MeasureSpec.EXACTLY))
-            view.layout(0, 0, 1920, 1080)
-            shadowOf(android.os.Looper.getMainLooper()).idle()
-        }
+        activity.setContentView(view, ViewGroup.LayoutParams(1920, 1080))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
         assertThat(view.height).isEqualTo(1080)
         return view.getChildAt(0).height
     }
