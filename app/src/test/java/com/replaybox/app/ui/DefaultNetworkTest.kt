@@ -3,6 +3,8 @@ package com.replaybox.app.ui
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
+import android.os.Handler
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -17,13 +19,24 @@ class DefaultNetworkTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val manager = context.getSystemService(ConnectivityManager::class.java)
     private val told = mutableListOf<Any?>()
-    private val network = DefaultNetwork(context, told::add)
+    private var handler: Handler? = null
+
+    /** Robolectric only knows the call without a handler. */
+    private val network = DefaultNetwork(
+        context,
+        register = { manager, callback, on ->
+            handler = on
+            manager.registerDefaultNetworkCallback(callback)
+        },
+        onChange = { told += it },
+    )
 
     private fun callback() = shadowOf(manager).networkCallbacks.single()
 
     @Test
     fun `it tells the network at the start, then each change`() {
         network.start()
+        assertThat(handler?.looper).isEqualTo(Looper.getMainLooper())
         val callback = callback()
         val wifi: Network = ShadowNetwork.newInstance(7)
         val ethernet: Network = ShadowNetwork.newInstance(8)
@@ -49,5 +62,16 @@ class DefaultNetworkTest {
         assertThat(told).isEmpty()
         network.start()
         assertThat(shadowOf(manager).networkCallbacks).hasSize(1)
+    }
+
+    @Test
+    fun `refused by the system, it counts as a network, for the timed attempts`() {
+        val refused = DefaultNetwork(context, register = { _, _, _ -> throw SecurityException("does not belong to") }, onChange = { told += it })
+        refused.start()
+        assertThat(told).hasSize(2)
+        assertThat(told.last()).isNotNull()
+        assertThat(told.last()).isNotEqualTo(manager.activeNetwork)
+        refused.stop()
+        assertThat(shadowOf(manager).networkCallbacks).isEmpty()
     }
 }

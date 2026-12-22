@@ -29,13 +29,15 @@ internal object LiveConnection {
     /**
      * Whether [error], of a resolution or of the player, comes from the network: DNS, connection,
      * timeout, broken transfer, a licence request included; or any I/O error when the device is not
-     * [online]. Never once a server answered: an HTTP status, a refused account, a certificate. Nor
-     * a DRM or an unexpected error, online or not.
+     * [online]. Never once a server answered: an HTTP status, a refused account. Nor a DRM or an
+     * unexpected error, online or not. A refused certificate is an answer too, unless the connection
+     * is already [lost]: a router that restarts, or a captive portal, then answers for the server.
      */
-    fun isCut(error: Throwable?, online: Boolean): Boolean {
+    fun isCut(error: Throwable?, online: Boolean, lost: Boolean): Boolean {
         val causes = generateSequence(error) { it.cause }.take(MAX_CAUSES).toList()
         return when {
             causes.any(::isAnswer) -> false
+            causes.any(::isRefusedTls) -> lost
             causes.any(::isNetwork) -> true
             online -> false
             else -> causes.any { it is IOException } && causes.none { it is RuntimeException || it is DrmSession.DrmSessionException }
@@ -43,11 +45,12 @@ internal object LiveConnection {
     }
 
     private fun isAnswer(error: Throwable): Boolean = when (error) {
-        is HttpDataSource.InvalidResponseCodeException, is ArteHttpException, is AccountException,
-        is CertificateException, is SSLPeerUnverifiedException, is SSLProtocolException, is RefreshPausedException,
-        -> true
+        is HttpDataSource.InvalidResponseCodeException, is ArteHttpException, is AccountException, is RefreshPausedException -> true
         else -> false
     }
+
+    private fun isRefusedTls(error: Throwable): Boolean =
+        error is CertificateException || error is SSLPeerUnverifiedException || error is SSLProtocolException
 
     private fun isNetwork(error: Throwable): Boolean = when (error) {
         is PlaybackException -> error.errorCode in NETWORK_CODES
@@ -83,11 +86,18 @@ internal class ReconnectPace {
     /** The connection failed, and no playback has proved it since. */
     val running: Boolean get() = since != null
 
-    /** An attempt failed at [nowMs]: when the next one starts, null once the time is up. */
-    fun next(nowMs: Long): Long? {
+    /**
+     * The connection failed at [nowMs]: when the next attempt starts, null once the time is up. The
+     * time is that of the message: when it was not [shown], it starts again rather than being up.
+     */
+    fun next(nowMs: Long, shown: Boolean): Long? {
         val start = since ?: nowMs.also { since = it }
         val at = nowMs + STEPS_MS[minOf(asked, STEPS_MS.lastIndex)]
-        if (at - start > LIMIT_MS) return null
+        if (at - start > LIMIT_MS) {
+            if (shown) return null
+            reset()
+            return next(nowMs, shown = true)
+        }
         asked++
         return at
     }
@@ -96,8 +106,11 @@ internal class ReconnectPace {
     fun networkBack(nowMs: Long): Long {
         since = nowMs
         asked = 0
-        return maxOf(nowMs, lastAt?.plus(STEPS_MS.first()) ?: nowMs)
+        return soonest(nowMs)
     }
+
+    /** From [nowMs], the first moment far enough from the last attempt. */
+    fun soonest(nowMs: Long): Long = maxOf(nowMs, lastAt?.plus(STEPS_MS.first()) ?: nowMs)
 
     fun onAttempt(nowMs: Long) {
         lastAt = nowMs

@@ -19,6 +19,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import java.security.cert.CertificateException
+import javax.net.ssl.SSLHandshakeException
 
 /** « Connexion perdue »: what the Direct does by itself, and what stops it. Virtual time, no network. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -93,7 +95,7 @@ class LiveConnectionLostTest {
     @Test
     fun `without a network the message comes at once, and nothing is asked until one is back`() = live { model ->
         offline(model)
-        assertThat(model.lost).isTrue()
+        assertThat(model.state.value.loss).isEqualTo(LiveLoss.OFFLINE)
         assertThat(model.state.value.unavailable).isNull()
         wait(3_600)
         assertThat(askedAt).isEmpty()
@@ -141,14 +143,18 @@ class LiveConnectionLostTest {
     @Test
     fun `behind a dead router it asks after 10, 20, 40, then every 60 s, for 10 minutes`() = live { model ->
         routerDown(model)
-        assertThat(model.lost).isTrue()
-        wait(3_600)
+        wait(550)
+        // The last failure, not the end of the 10 minutes.
+        assertThat(model.state.value.loss).isEqualTo(LiveLoss.STOPPED)
+        wait(3_050)
         assertThat(askedAt).containsExactly(10L, 30L, 70L, 130L, 190L, 250L, 310L, 370L, 430L, 490L, 550L).inOrder()
-        assertThat(model.lost).isTrue()
         // « Réessayer » and a network remain.
+        model.onNetwork(null)
+        assertThat(model.state.value.loss).isEqualTo(LiveLoss.OFFLINE)
         model.onNetwork("ethernet")
         runCurrent()
         assertThat(askedAt.last()).isEqualTo(3_600L)
+        assertThat(model.state.value.loss).isEqualTo(LiveLoss.RETRYING)
         askedAt.clear()
         model.retry()
         runCurrent()
@@ -159,19 +165,104 @@ class LiveConnectionLostTest {
     fun `a slow attempt is never doubled`() = live { model ->
         routerDown(model)
         gate = CompletableDeferred()
-        wait(10)
-        model.onNetwork("ethernet")
-        model.onFront(false)
-        model.onFront(true)
         wait(300)
         assertThat(askedAt).containsExactly(10L)
         gate?.complete(Unit)
         gate = null
-        runCurrent()
-        wait(9)
+        wait(19)
         assertThat(askedAt).hasSize(1)
         wait(1)
-        assertThat(askedAt).containsExactly(10L, 320L)
+        assertThat(askedAt).containsExactly(10L, 320L).inOrder()
+    }
+
+    @Test
+    fun `a network that comes back during an attempt gets its own, 10 s after that one at the soonest`() = live { model ->
+        for ((failsAfter, nextAt) in listOf(3 to 20L, 40 to 50L)) {
+            model.stop()
+            failure = null
+            model.start()
+            runCurrent()
+            val start = testScheduler.currentTime / 1_000
+            routerDown(model)
+            gate = CompletableDeferred()
+            wait(10)
+            model.onNetwork("network $failsAfter")
+            wait(failsAfter)
+            assertThat(askedAt).containsExactly(start + 10)
+            gate?.complete(Unit)
+            gate = null
+            failure = cut
+            wait(20)
+            assertThat(askedAt.take(2)).containsExactly(start + 10, start + nextAt).inOrder()
+        }
+    }
+
+    @Test
+    fun `« Réessayer » acts at once, the automatic attempt after it waits`() = live { model ->
+        offline(model)
+        wait(100)
+        repeat(2) {
+            model.retry()
+            runCurrent()
+        }
+        assertThat(askedAt).containsExactly(100L, 100L)
+        wait(3)
+        model.onNetwork("wifi 2")
+        wait(6)
+        assertThat(askedAt).hasSize(2)
+        wait(1)
+        assertThat(askedAt.last()).isEqualTo(110L)
+    }
+
+    @Test
+    fun `a new cut after the image came back has 10 minutes of its own`() = live { model ->
+        routerDown(model)
+        wait(549)
+        failure = null
+        wait(1)
+        model.onImage(model.ready.request)
+        model.onPlaying(model.ready.request, playing = true)
+        wait(20)
+        model.fails(cut)
+        assertThat(model.state.value.loss).isEqualTo(LiveLoss.RETRYING)
+        wait(10)
+        assertThat(askedAt.last()).isEqualTo(580L)
+    }
+
+    @Test
+    fun `a certificate refused by a router that restarts goes on, on a good connection it is said`() = live { model ->
+        routerDown(model)
+        val refused = SSLHandshakeException("certificate").apply { initCause(CertificateException("captive portal")) }
+        failure = refused
+        wait(10)
+        assertThat(model.state.value.loss).isEqualTo(LiveLoss.RETRYING)
+        assertThat(askedAt).hasSize(1)
+        model.retry()
+        runCurrent()
+        assertThat(model.lost).isFalse()
+        assertThat(model.state.value.unavailable?.cause).isEqualTo(refused)
+    }
+
+    @Test
+    fun `a system dialog during an attempt is no pause of the viewer's`() = live { model ->
+        routerDown(model)
+        failure = null
+        wait(10)
+        model.onFront(false, paused = false)
+        assertThat(model.lost).isTrue()
+        assertThat(model.state.value.flux).isEqualTo(LiveFlux.Idle)
+        wait(60)
+        assertThat(askedAt).hasSize(1)
+        model.onFront(true)
+        runCurrent()
+        assertThat(askedAt).containsExactly(10L, 70L).inOrder()
+        assertThat(model.ready.paused).isFalse()
+        // Paused by the viewer before the dialog, it stays so.
+        model.onFront(false, paused = true)
+        model.onFront(true)
+        wait(10)
+        assertThat(askedAt.last()).isEqualTo(80L)
+        assertThat(model.ready.paused).isTrue()
     }
 
     @Test
@@ -279,25 +370,35 @@ class LiveConnectionLostTest {
 
     @Test
     fun `a zap or leaving ends the attempts, the one under way included`() = live { model ->
-        for (leave in listOf<(LivePlayerModel) -> Unit>({ it.zap(1) }, { it.stop() })) {
-            for (seconds in listOf(5, 10)) {
-                model.stop()
-                failure = null
-                model.start()
-                runCurrent()
-                routerDown(model)
-                failure = null
-                wait(seconds)
-                askedAt.clear()
-                leave(model)
-                assertThat(model.lost).isFalse()
-                assertThat(model.state.value.flux).isEqualTo(LiveFlux.Idle)
-                model.onNetwork("network $seconds ${model.state.value.channel}")
-                wait(3_600)
-                // The new Chaîne, or nothing.
-                assertThat(askedAt.size).isAtMost(1)
-                assertThat(model.lost).isFalse()
-                model.stop()
+        for (zap in listOf(true, false)) for (moment in listOf("waiting", "resolving", "loading")) {
+            model.stop()
+            failure = null
+            model.start()
+            runCurrent()
+            routerDown(model)
+            failure = null
+            if (moment == "resolving") gate = CompletableDeferred()
+            wait(if (moment == "waiting") 5 else 10)
+            assertThat(askedAt).hasSize(if (moment == "waiting") 0 else 1)
+            assertThat(model.lost).isTrue()
+            askedAt.clear()
+            if (zap) model.zap(1) else model.stop()
+            assertThat(model.lost).isFalse()
+            assertThat(model.state.value.flux).isEqualTo(LiveFlux.Idle)
+            // The attempt under way answers now.
+            gate?.complete(Unit)
+            gate = null
+            runCurrent()
+            assertThat(model.state.value.flux).isEqualTo(LiveFlux.Idle)
+            model.onNetwork("network $zap $moment")
+            wait(3_600)
+            assertThat(model.lost).isFalse()
+            if (zap) {
+                assertThat(askedAt).hasSize(1)
+                assertThat(model.ready.channel).isEqualTo(model.state.value.channel)
+                assertThat(model.ready.start).isEqualTo(LiveStart.Live)
+            } else {
+                assertThat(askedAt).isEmpty()
                 assertThat(model.state.value.flux).isEqualTo(LiveFlux.Idle)
             }
         }

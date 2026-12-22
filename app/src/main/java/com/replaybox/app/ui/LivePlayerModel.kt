@@ -308,12 +308,26 @@ sealed interface LiveFlux {
     data class Unavailable(val channel: LiveChannelId, val cause: Exception?) : LiveFlux
 }
 
+/** What « Connexion perdue » says comes next. */
+enum class LiveLoss {
+    /** The device has no network: one that comes back starts the Direct again. */
+    OFFLINE,
+
+    /** It has one that leads nowhere, or this broadcaster alone is out of reach: asked at [ReconnectPace]. */
+    RETRYING,
+
+    /** The same, and the time is up: only the viewer, or another network, starts it again. */
+    STOPPED,
+}
+
 /**
- * [channel] is what the banner names; [flux] follows once the viewer stops zapping. [lost]:
- * « Connexion perdue », which stays through the automatic attempts, whatever [flux] is meanwhile,
- * until the first image.
+ * [channel] is what the banner names; [flux] follows once the viewer stops zapping. [loss]:
+ * « Connexion perdue », null without it. It stays through the automatic attempts, whatever [flux]
+ * is meanwhile, until the first image.
  */
-data class LiveState(val channel: LiveChannelId, val flux: LiveFlux, val lost: Boolean = false) {
+data class LiveState(val channel: LiveChannelId, val flux: LiveFlux, val loss: LiveLoss? = null) {
+    val lost: Boolean get() = loss != null
+
     /** « Flux indisponible » is about the Chaîne on the banner. */
     val unavailable: LiveFlux.Unavailable? get() = (flux as? LiveFlux.Unavailable)?.takeIf { it.channel == channel }
 
@@ -439,6 +453,7 @@ class LivePlayerModel(
     fun retry() {
         failures = 0
         clearLoss()
+        pace.onAttempt(elapsed())
         open(restart)
     }
 
@@ -479,7 +494,8 @@ class LivePlayerModel(
         val now = state.value
         if (!now.lost || request != (now.flux as? LiveFlux.Ready)?.request) return
         lostPaused = false
-        published.value = now.copy(lost = false)
+        due = null
+        published.value = now.copy(loss = null)
     }
 
     /** The default network of the device: null without one, another value when it changes. */
@@ -487,13 +503,24 @@ class LivePlayerModel(
         if (network == this.network) return
         this.network = network
         if (!state.value.lost) return
+        // During an attempt, for the next one: this one may have begun on the network before.
         due = network?.let { pace.networkBack(elapsed()) }
+        if (network == null) published.value = state.value.copy(loss = LiveLoss.OFFLINE)
         waitForDue()
     }
 
-    /** [front] is false under a system dialog: no attempt begins there. */
-    fun onFront(front: Boolean) {
+    /**
+     * [front] is false under a system dialog, which pauses the player: no attempt goes on there, and
+     * the one under way starts again afterwards. [paused] is what the viewer had asked of its player
+     * before that, null without one.
+     */
+    fun onFront(front: Boolean, paused: Boolean? = null) {
         this.front = front
+        if (!front && state.value.lost && state.value.flux != LiveFlux.Idle) {
+            paused?.let { lostPaused = it }
+            abandon()
+            due = if (network == null) null else pace.soonest(elapsed())
+        }
         waitForDue()
     }
 
@@ -540,13 +567,16 @@ class LivePlayerModel(
         open(LiveStart.Live)
     }
 
-    private fun isCut(error: Exception?) = LiveConnection.isCut(error, online = network != null)
+    private fun isCut(error: Exception?) = LiveConnection.isCut(error, online = network != null, state.value.lost)
 
     /** « Connexion perdue »: the next attempt comes with a network, or at its pace. */
     private fun lose() {
+        val shown = state.value.lost
         abandon()
-        published.value = state.value.copy(lost = true)
-        due = if (network == null) null else pace.next(elapsed())
+        // A network that came back during the attempt has set its own time.
+        due = if (network == null) null else due ?: pace.next(elapsed(), shown)
+        val loss = if (network == null) LiveLoss.OFFLINE else if (due == null) LiveLoss.STOPPED else LiveLoss.RETRYING
+        published.value = state.value.copy(loss = loss)
         waitForDue()
     }
 
@@ -570,7 +600,7 @@ class LivePlayerModel(
         due = null
         pace.reset()
         lostPaused = false
-        published.value = state.value.copy(lost = false)
+        published.value = state.value.copy(loss = null)
     }
 
     private fun abandon() {

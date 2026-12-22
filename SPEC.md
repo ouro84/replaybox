@@ -841,27 +841,36 @@ Coupure pub ou changement de Period pendant la lecture, TF1+ comme M6+ : non vé
   avec l'ancien jeton upfront). Pendant une pause, rien ne bouge avant la reprise, qui part de là où l'on
   s'est déplacé entre-temps (±10 s, « Recommencer », « Revenir au direct »).
 - **Connexion perdue** : une panne de réseau affiche « Connexion perdue » au lieu de « Flux
-  indisponible », et le Direct reprend seul. Mesuré sur le Pixel (France 2, mode avion 47 s) : environ
-  10 s de tampon, puis l'erreur.
-  - *Quelle panne* (`LiveConnection`) : DNS, connexion, délai dépassé, transfert coupé, à la résolution, en
-    lecture ou pendant la demande de licence ; sans réseau par défaut, toute erreur d'entrée-sortie. Jamais
-    un statut HTTP (5xx compris), un blocage de zone, un refus de DRM ou de compte, un certificat refusé, ni
-    une erreur inattendue : ils gardent la règle « Erreurs » et ne relancent rien seuls.
-  - *Quand le message apparaît* : tout de suite sans réseau ; sinon après la relance silencieuse habituelle,
-    si elle échoue aussi.
-  - *Reprise* : un réseau par défaut qui arrive (`DefaultNetwork`) déclenche une tentative immédiate. Une box
-    garde souvent son Wi-Fi quand le routeur a perdu internet, et rien ne prévient de son retour : une
-    tentative suit donc chaque échec après 10, 20, 40, puis 60 s, pendant 10 minutes au plus
-    (`ReconnectPace`). Ensuite, seuls « Réessayer » et un nouveau réseau relancent.
+  indisponible », et le Direct reprend seul. Mesuré sur le Pixel (France 2, mode avion 47 s) : environ 10
+  s de tampon, puis l'erreur.
+  - *Quelle panne* (`LiveConnection`) : DNS, connexion, délai dépassé, transfert coupé, à la résolution,
+    en lecture ou pendant la demande de licence ; sans réseau par défaut, toute erreur d'entrée-sortie.
+    Jamais un statut HTTP (5xx compris), un blocage de zone, un refus de DRM ou de compte, ni une erreur
+    inattendue : ils gardent la règle « Erreurs » et ne relancent rien seuls. Un certificat refusé non
+    plus, sauf tant que le message est affiché : un routeur qui redémarre ou un portail captif répond
+    alors à la place du serveur.
+  - *Quand le message apparaît* : tout de suite sans réseau ; sinon après la relance silencieuse
+    habituelle, si elle échoue aussi.
+  - *Reprise* : un réseau par défaut qui arrive (`DefaultNetwork`) déclenche une tentative immédiate. Une
+    box garde souvent son Wi-Fi quand le routeur a perdu internet, et rien ne prévient de son retour :
+    une tentative suit donc chaque échec après 10, 20, 40, puis 60 s, pendant 10 minutes au plus
+    (`ReconnectPace`). Ensuite, seuls « Réessayer » et un nouveau réseau relancent, et le texte le dit.
+    Un réseau qui arrive pendant une tentative a droit à la sienne. Les 10 minutes sont celles du
+    message : une nouvelle coupure après le retour de l'image en ouvre d'autres si les premières sont
+    écoulées.
   - *Limites* : ces appels vont aussi à Arte. Une seule tentative à la fois, une seule résolution par
-    tentative tant que le réseau manque, jamais deux départs à moins de 10 s, aucun sans réseau ou sous une
-    boîte de dialogue système.
-    Seules 30 s de lecture terminent une série : une image qui ne tient pas ne la remet pas à zéro.
-  - *Où* : au direct, à la même heure ou au plus vieux point, comme pour « Erreurs ». Le message reste
-    jusqu'à la première image. Une pause faite pendant une tentative est gardée. Une panne survenue pendant
-    une pause n'affiche rien et ne relance rien avant la reprise.
-  - *Fin* : zap, « Réessayer », sortie, Accueil et veille annulent tout ; l'écoute du réseau s'arrête avec
-    l'écran. `ACCESS_NETWORK_STATE` ne demande rien à l'utilisateur. Le lecteur de replay ne change pas.
+    tentative tant que le réseau manque, jamais deux départs à moins de 10 s (« Réessayer » agit tout de
+    suite, la tentative automatique suivante attend), aucun sans réseau. Une boîte de dialogue système
+    arrête la tentative en cours, qui recommence ensuite : ce n'est pas une pause du spectateur. Seules
+    30 s de lecture terminent une série : une image qui ne tient pas ne la remet pas à zéro.
+  - *Où* : au direct, à la même heure ou au plus vieux point, comme pour « Erreurs ». L'image se fige 20
+    à 30 s avant que Media3 ne signale la panne : être en retard se juge avant ce gel, et celui qui était
+    au direct y revient. Le message reste jusqu'à la première image. Une pause faite pendant une
+    tentative est gardée. Une panne survenue pendant une pause n'affiche rien et ne relance rien avant la
+    reprise.
+  - *Fin* : zap, « Réessayer », sortie, Accueil et veille annulent tout ; l'écoute du réseau s'arrête
+    avec l'écran. `ACCESS_NETWORK_STATE` ne demande rien à l'utilisateur. Le lecteur de replay ne change
+    pas.
 - **Accueil ou veille** : le lecteur est libéré ; au retour, la même Chaîne reprend au direct.
 - **MediaSession** : lecture, pause et ±10 s ; précédent, suivant, vitesse et déplacement libre sont sans
   effet.

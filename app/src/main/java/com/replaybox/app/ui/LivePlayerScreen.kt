@@ -192,7 +192,7 @@ fun LivePlayerScreen(
     // observer: Compose applies no effect while the app is stopped. A pause alone (a system
     // dialog on top) keeps its position.
     var started by remember { mutableStateOf(false) }
-    val network = remember { DefaultNetwork(context.applicationContext, model::onNetwork) }
+    val network = remember { DefaultNetwork(context.applicationContext, onChange = model::onNetwork) }
     val syncHold = remember { SyncHold(ReplayboxApplication.syncOrchestrator::setPlaying) }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -205,7 +205,8 @@ fun LivePlayerScreen(
                 }
                 Lifecycle.Event.ON_RESUME -> model.onFront(true)
                 Lifecycle.Event.ON_PAUSE -> {
-                    model.onFront(false)
+                    // Before the pause below, which is not the viewer's.
+                    model.onFront(false, paused = playback?.let { !it.playIntent })
                     playback?.pause()
                 }
                 Lifecycle.Event.ON_STOP -> {
@@ -440,12 +441,20 @@ fun LivePlayerScreen(
         PlayerCentre(glyph, playFlash, Modifier.align(Alignment.Center))
         when {
             failure != null -> {
+                val otherChannel = stringResource(if (mobile) R.string.live_error_zap_touch else R.string.live_error_zap)
                 PlayerErrorPanel(
                     title = channel.name,
                     headline = stringResource(if (state.lost) R.string.live_lost_title else R.string.player_error_title),
-                    message = if (unavailable == null) stringResource(R.string.live_lost_message) else listOf(
-                        LiveErrors.text(context, unavailable.channel, unavailable.cause) { ProviderGroups.byId(it)?.account?.hasCredentials() == true },
-                        stringResource(if (mobile) R.string.live_error_zap_touch else R.string.live_error_zap),
+                    message = listOfNotNull(
+                        when (state.loss) {
+                            LiveLoss.OFFLINE, LiveLoss.RETRYING -> stringResource(R.string.live_lost_message)
+                            LiveLoss.STOPPED -> stringResource(R.string.live_lost_stopped)
+                            null -> unavailable?.let { error ->
+                                LiveErrors.text(context, error.channel, error.cause) { ProviderGroups.byId(it)?.account?.hasCredentials() == true }
+                            }
+                        },
+                        // Without a network no other Chaîne plays either.
+                        otherChannel.takeIf { state.loss != LiveLoss.OFFLINE },
                     ).joinToString(" "),
                     focusKey = failure,
                     onRetry = {

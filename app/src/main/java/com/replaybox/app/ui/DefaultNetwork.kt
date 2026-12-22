@@ -10,7 +10,12 @@ import android.os.Looper
  * The network the device uses, told to [onChange] on the main thread between [start] and [stop]:
  * null without one, a new value when it changes. A Wi-Fi without internet still counts as one.
  */
-internal class DefaultNetwork(context: Context, private val onChange: (Any?) -> Unit) {
+internal class DefaultNetwork(
+    context: Context,
+    private val register: (ConnectivityManager, ConnectivityManager.NetworkCallback, Handler) -> Unit =
+        ConnectivityManager::registerDefaultNetworkCallback,
+    private val onChange: (Any?) -> Unit,
+) {
     private val manager = context.getSystemService(ConnectivityManager::class.java)
     private var callback: Callback? = null
 
@@ -19,7 +24,7 @@ internal class DefaultNetwork(context: Context, private val onChange: (Any?) -> 
         onChange(manager.activeNetwork)
         val added = Callback()
         try {
-            manager.registerDefaultNetworkCallback(added, Handler(Looper.getMainLooper()))
+            register(manager, added, Handler(Looper.getMainLooper()))
             callback = added
         } catch (_: RuntimeException) {
             // Some Android 11 builds refuse it (SecurityException), and an app may have too many. Only

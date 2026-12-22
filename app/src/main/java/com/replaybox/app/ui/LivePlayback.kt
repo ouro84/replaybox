@@ -191,6 +191,11 @@ internal class LivePlayback(
 
         override fun onIsPlayingChanged(playing: Boolean) {
             isPlaying = playing
+            if (playing) {
+                playhead.onPlaying()
+            } else if (exo.playWhenReady && exo.playbackState == Player.STATE_BUFFERING) {
+                window()?.let { playhead.onStall(it, exo.currentPosition, SystemClock.elapsedRealtime()) }
+            }
             events.onPlaying(flux.request, playing)
         }
 
