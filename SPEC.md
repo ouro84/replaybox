@@ -554,6 +554,16 @@ réponse sans `items`, ou sans aucune des Chaînes connues de France TV, est un 
 - **`forget(ids)`** : retire des Chaînes de la liste et de l'appareil, sans réseau (déconnexion).
 - **`now()`** : l'heure à comparer aux programmes.
 
+Accueil et l'écran « Direct » lancent `keepFresh()` tant qu'ils sont affichés et que l'app est au premier
+plan (`repeatOnLifecycle(STARTED)`) ; Accueil attend d'abord que ses propres rails soient à l'écran.
+
+Dernière Chaîne (`LastLiveChannels`, `ReplayboxApplication.lastLiveChannels`) : une par Profil, sur
+l'appareil seulement (SharedPreferences `replaybox_last_live`, id du Profil → id de la Chaîne), jamais
+dans le document de la Synchro. Le lecteur du Direct appelle `played(id)` à la première image de chaque
+Chaîne vraiment lue. Un Profil qui disparaît de la liste (supprimé ici, par une Synchro ou pendant que
+l'app était fermée) emporte la sienne. `awaitRestored()` attend la lecture du fichier (2 s au plus) :
+Accueil et « Direct » ne montrent le Direct qu'après, pour que le focus ne parte pas sur la première Chaîne.
+
 Horloge (`ServerClock`) : l'horloge d'une box peut se tromper de plusieurs minutes. L'en-tête `Date` des
 deux listes (plus `Age` s'il est présent) donne l'heure du serveur ; la plus tardive entendue est gardée,
 car un cache ne peut que la retarder. Elle remplace l'horloge de l'appareil si celle-ci retarde de plus
@@ -805,7 +815,8 @@ rollback et chaque écriture du rafraîchissement bloquait les lectures de l'Acc
 lignes (lecture par identifiants) ; `Providers.all` (≈ 350 ms, coffre M6+ chiffré) se lisait sur le
 thread principal. L'Accueil s'affiche en deux temps (« À suivre » et Favoris, puis les rails de
 Genres) et le rafraîchissement réseau attend que l'Accueil soit affiché. Un build debug reste bien
-plus lent (≈ 7 s avant la première image) : mesurer en release.
+plus lent (≈ 7 s avant la première image) : mesurer en release. Deux lignes : « Home shown » (données lues), puis
+« Home rails laid out » avec les rails placés à l'écran, « En direct » compris ou non.
 
 
 Room : `shows`, `seasons`, `episodes`, `genre_map` + `progress`, `favorites`. TTL 12 h, refresh au

@@ -79,6 +79,8 @@ sealed interface Screen {
     data class ProviderDetail(val groupId: String) : Screen
     object About : Screen
     object SubtitleSettings : Screen
+    /** The « Direct » screen: every Chaîne in Direct. The live player is another entry above it. */
+    object LiveChannels : Screen
     object Search : Screen
     object Genres : Screen
     data class GenreGrid(val genre: Genre) : Screen
@@ -217,6 +219,10 @@ class MainActivity : ComponentActivity() {
             var genresState by remember { mutableStateOf(GenresUiState()) }
             // One state per opened grid: kept while a Programme opened from it is on top.
             var gridState by remember { mutableStateOf<GenreGridUiState?>(null) }
+            // One state per visit of « Direct »: Back from the live player finds its scroll and focus.
+            var liveState by remember { mutableStateOf(LiveChannelsUiState()) }
+            // The one door to the live player, for Home's row and the « Direct » screen alike.
+            val onOpenLive: (LiveChannelId) -> Unit = { id -> backStack.add(Screen.Live(id)) }
             fun openGrid(genre: Genre) {
                 gridState = GenreGridUiState(genre)
                 backStack.add(Screen.GenreGrid(genre))
@@ -230,6 +236,7 @@ class MainActivity : ComponentActivity() {
                 // Reset only for a fresh visit; back to the destination's root keeps its state.
                 if (!RailNavigation.keepsState(backStack.toList(), destination)) {
                     when (destination) {
+                        RailDestination.LIVE -> liveState = LiveChannelsUiState(homeState.live)
                         RailDestination.GENRES -> genresState = GenresUiState(covers = genresState.covers)
                         RailDestination.SEARCH -> searchState = SearchUiState()
                         RailDestination.HOME, RailDestination.SETTINGS -> Unit
@@ -261,6 +268,7 @@ class MainActivity : ComponentActivity() {
                             },
                             onNavigate = ::navigate,
                             onOpenGenre = ::openGrid,
+                            onOpenLive = onOpenLive,
                             onExitRequest = { exitAsked = true },
                             railProfile = railProfile,
                             onOpenPicker = ::openPicker,
@@ -311,6 +319,8 @@ class MainActivity : ComponentActivity() {
                             LivePlayerScreen(
                                 channelId = current.channelId,
                                 onBack = { if (backStack.size > 1 && backStack.last() == current) backStack.removeAt(backStack.lastIndex) },
+                                // The focus comes back to it, on Home's row and on « Direct ».
+                                onChannelPlaying = ReplayboxApplication.lastLiveChannels::played,
                             )
                         }
                         Screen.Settings -> SettingsScreen(
@@ -356,6 +366,7 @@ class MainActivity : ComponentActivity() {
                                 onGone = leave,
                             )
                         }
+                        Screen.LiveChannels -> LiveChannelsScreen(state = liveState, onOpen = onOpenLive)
                         Screen.Genres -> GenresScreen(state = genresState, onOpenGenre = ::openGrid)
                         is Screen.GenreGrid -> key(current.genre) {
                             GenreGridScreen(
