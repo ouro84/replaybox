@@ -34,6 +34,9 @@ abstract class ProviderProbe {
 /** A named step of the Provider chain failed; [step] is what the alert reports. */
 class StepFailed(val step: String, message: String, cause: Throwable? = null) : Exception(message, cause)
 
+/** The probe saw no breakdown but could not follow the chain to its end from here (geoblocked). */
+class NotChecked(message: String) : Exception(message)
+
 /**
  * Runs named steps (Provider method names: shows, seasons, episodes, stream…).
  * With [simulateFailure], the first step fails on purpose so the alerting path

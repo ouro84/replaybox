@@ -67,6 +67,11 @@ test('an unknown probe (added before KNOWN_PROVIDERS is updated) is kept', () =>
   assert.deepEqual(status.providers.map(p => p.provider), ['tf1', 'francetv', 'm6', 'arte', 'next']);
 });
 
+test('a Provider its probe could not check is left out, neither OK nor KO', () => {
+  const status = buildStatus({ results: [tf1Ok, ftvKo, m6Ok, { ...arteOk, checked: false }], generatedAt: NOW, runUrl: RUN });
+  assert.deepEqual(status.providers.map(p => p.provider), ['tf1', 'francetv', 'm6']);
+});
+
 test('a probe file without checkedAt falls back to generatedAt', () => {
   const { checkedAt, ...old } = tf1Ok;
   const status = buildStatus({ results: [old, ftvKo], generatedAt: NOW, runUrl: RUN });

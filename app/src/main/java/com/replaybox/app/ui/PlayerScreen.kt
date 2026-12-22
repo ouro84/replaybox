@@ -168,7 +168,8 @@ fun PlayerScreen(
                 return
             } catch (error: Exception) {
                 failures += 1
-                if (failures >= 2) {
+                // A refusal (403, 429) is never replayed without the viewer (SPEC « Provider Arte »).
+                if (failures >= 2 || (error is ArteHttpException && error.isRefusal)) {
                     val account = error is StreamResolutionException && error.accountOrDrmRequired
                     // Account steps (M6+ upfront token) explain themselves in French.
                     val message = when (error) {

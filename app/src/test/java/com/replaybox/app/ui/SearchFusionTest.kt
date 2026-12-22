@@ -203,4 +203,18 @@ class SearchFusionTest {
         )
         assertThat(hits.filtered(null, null).map { it.show.id.value }).containsExactly("arte:RC-1")
     }
+
+    @Test
+    fun `what the server found shows even when its title does not hold the query`() {
+        val server = object : com.replaybox.provider.api.Provider by remote() {
+            override suspend fun search(query: String) = listOf(show("arte:RC-1", "Tracks"), show("arte:2-000-A", "La guerre"))
+        }
+        val hits = blocking { SearchFusion.search(listOf(local, server), "guerre", { _, _ -> emptyList() }, { false }) {} }
+        assertThat(hits.titles()).containsExactly("Guerre et Paix", "La guerre", "Tracks").inOrder()
+    }
+
+    @Test
+    fun `the server is asked after 1,2 s without a key`() {
+        assertThat(SearchFusion.DEBOUNCE_MS + SearchFusion.REMOTE_DEBOUNCE_MS).isEqualTo(1_200)
+    }
 }

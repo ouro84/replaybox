@@ -7,6 +7,7 @@ import com.replaybox.core.model.ProgressContext
 import com.replaybox.core.model.Show
 import com.replaybox.core.model.ShowId
 import com.replaybox.provider.api.CachedProvider
+import kotlinx.coroutines.launch
 import org.junit.Test
 
 /** A Chaîne whose calls must stay few and that lists recent Programmes only (Arte). */
@@ -104,5 +105,109 @@ class RecentListingTest {
         assertThat(dao.listingAt("arte")).isEqualTo(at)
         catalog.toggleFavorite(ShowId("found"))
         assertThat(catalog.favoriteShows(listOf("arte")).map { it.title }).containsExactly("Trouvé")
+    }
+
+    @Test
+    fun `an incomplete listing drops nothing, Genres kept, and the next complete one does`() = blocking<Unit> {
+        val movies = com.replaybox.core.model.Genre.MOVIES
+        catalog.refreshListings(listOf(provider(show("a", "A", movies), show("b", "B", movies))))
+        now += 12 * hour
+        val partial = FakeProvider(
+            channel = arte, showsResult = listOf(show("c", "C", movies)), listingMaxAgeMs = 12 * hour, listsRecentOnly = true, complete = false,
+        )
+        assertThat(catalog.refreshListings(listOf(partial))).isEqualTo(0)
+        assertThat(dao.shows("arte").filter { movies in it.genres }.map { it.id.value }).containsExactly("a", "b", "c")
+
+        now += 12 * hour
+        catalog.refreshListings(listOf(provider(show("c", "C", movies))))
+        assertThat(dao.shows("arte").map { it.id.value }).containsExactly("c")
+    }
+
+    @Test
+    fun `the listing is stored before its refinement, which replaces it`() = blocking<Unit> {
+        val seen = ArrayList<List<String>>()
+        val network = object : com.replaybox.provider.api.Provider by provider(show("7-1", "Le magazine")) {
+            override suspend fun listing() = com.replaybox.provider.api.Listing(shows(null))
+            override suspend fun refineListing(): com.replaybox.provider.api.Listing {
+                seen += dao.shows("arte").map { it.id.value }
+                return com.replaybox.provider.api.Listing(listOf(show("RC-7", "Le magazine")))
+            }
+        }
+        catalog.refreshListings(listOf(network))
+        assertThat(seen).containsExactly(listOf("7-1"))
+        assertThat(dao.shows("arte").map { it.id.value }).containsExactly("RC-7")
+    }
+
+    @Test
+    fun `leaving Home neither loses the pass nor starts a second one`() = blocking<Unit> {
+        kotlinx.coroutines.coroutineScope {
+            val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val network = object : com.replaybox.provider.api.Provider by provider(show("a", "A")) {
+                var passes = 0
+                override suspend fun listing(): com.replaybox.provider.api.Listing {
+                    passes += 1
+                    gate.await()
+                    return com.replaybox.provider.api.Listing(shows(null))
+                }
+            }
+            val shared = CatalogStore(dao, passScope = this) { now }
+            val home = launch { shared.refreshListings(listOf(network)) }
+            kotlinx.coroutines.yield()
+            kotlinx.coroutines.yield()
+            home.cancel()
+            val back = launch { shared.refreshListings(listOf(network)) }
+            kotlinx.coroutines.yield()
+            gate.complete(Unit)
+            back.join()
+            assertThat(network.passes).isEqualTo(1)
+            assertThat(dao.shows("arte").map { it.id.value }).containsExactly("a")
+        }
+    }
+
+    @Test
+    fun `what the household keeps follows a Programme to its new id, art included`() = blocking<Unit> {
+        catalog.refreshListings(listOf(provider(show("7-1", "Le magazine"))))
+        catalog.toggleFavorite(ShowId("7-1"))
+        catalog.saveProgress(EpisodeId("e"), 600, 3_000, ProgressContext(ShowId("7-1"), "Le magazine", "É", null))
+        val told = FakeProvider(channel = arte, listsRecentOnly = true, moved = mapOf("7-1" to "RC-7"))
+
+        assertThat(catalog.currentShow(told, ShowId("7-1"))).isEqualTo(ShowId("RC-7"))
+
+        assertThat(catalog.favoriteShows(listOf("arte")).map { it.id.value to it.title }).containsExactly("RC-7" to "Le magazine")
+        assertThat(catalog.continueWatching(listOf("arte")).single().showId).isEqualTo(ShowId("RC-7"))
+        assertThat(catalog.resumeFor(ShowId("RC-7"), listOf("arte"))?.episodeId).isEqualTo(EpisodeId("e"))
+    }
+
+    @Test
+    fun `a pin arriving by Sync is read once from its page, after the first listing`() = blocking<Unit> {
+        dao.putFavorite(com.replaybox.core.profile.Profiles.FOYER_ID, "RC-9", now)
+        val network = FakeProvider(
+            channel = arte, showsResult = listOf(show("a", "A")), listsRecentOnly = true, showResult = show("RC-9", "Tracks"),
+        )
+        catalog.adoptHousehold(listOf("arte")) { network }
+        assertThat(network.showCalls).isEqualTo(0)
+
+        catalog.refreshListings(listOf(network))
+        repeat(2) { catalog.adoptHousehold(listOf("arte")) { network } }
+
+        assertThat(catalog.favoriteShows(listOf("arte")).map { it.title }).containsExactly("Tracks")
+        assertThat(network.showCalls).isEqualTo(1)
+        // Another Chaîne's missing pin stays as it always was.
+        val tf1 = FakeProvider(channel = Channel("tf1", "TF1"), showsResult = listOf(show("t", "T")), showResult = show("x", "X"))
+        dao.putFavorite(com.replaybox.core.profile.Profiles.FOYER_ID, "x", now)
+        catalog.refreshListings(listOf(tf1))
+        catalog.adoptHousehold(listOf("tf1")) { tf1 }
+        assertThat(tf1.showCalls).isEqualTo(0)
+    }
+
+    @Test
+    fun `household rows without a Genre stay out of Search and of the Chaîne's chip`() = blocking<Unit> {
+        catalog.refreshListings(listOf(provider(show("a", "Tracks", com.replaybox.core.model.Genre.MOVIES))))
+        catalog.remember("arte", show("kept", "Tracks, le retour"))
+        val arteOnly = setOf("arte")
+        assertThat(catalog.searchShows(listOf("arte"), "tracks", arteOnly).map { it.id.value }).containsExactly("a")
+        assertThat(catalog.browse(listOf("arte"), null, arteOnly).map { it.show.id.value }).containsExactly("a")
+        // The other Chaînes list Programmes without a Genre: nothing changes for them.
+        assertThat(catalog.searchShows(listOf("arte"), "tracks")).hasSize(2)
     }
 }

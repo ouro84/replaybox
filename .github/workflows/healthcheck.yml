@@ -69,7 +69,7 @@ jobs:
             const day = new Date().toISOString().slice(0, 10);
             const cell = s => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
             const table = '| Provider | Statut | Étape | Détail |\n|---|---|---|---|\n' + results
-              .map(r => `| ${cell(r.label)} | ${r.ok ? 'OK' : '**KO**'} | ${r.ok ? '' : '`' + cell(r.step) + '`'} | ${cell(r.ok ? r.detail : r.error)} |`)
+              .map(r => `| ${cell(r.label)} | ${r.checked === false ? 'not checked' : r.ok ? 'OK' : '**KO**'} | ${r.ok ? '' : '`' + cell(r.step) + '`'} | ${cell(r.ok ? r.detail : r.error)} |`)
               .join('\n');
 
             const TITLE = 'health-check KO';

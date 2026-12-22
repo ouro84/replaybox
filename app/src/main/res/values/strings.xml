@@ -40,6 +40,7 @@
     <string name="back">Retour</string>
     <string name="empty_shows">Aucun Programme disponible pour l\u0027instant.</string>
     <string name="empty_episodes">Aucun Épisode disponible.</string>
+    <string name="programme_gone">Ce Programme n\u0027est plus en ligne.</string>
     <string name="account_button">Compte TF1+</string>
     <string name="account_connected">Connecté</string>
     <string name="login_title">Connexion %1$s</string>

@@ -266,7 +266,16 @@ fun HomeScreen(
         if (pending.isEmpty()) return@LaunchedEffect
         val full = pending.size == providers.size
         if (full) refreshing = true
-        val failed = withContext(Dispatchers.IO) { catalog.refreshListings(pending) }
+        // The Chaînes refreshed rarely (Arte) come apart: with every other one down, an empty Home
+        // says so at once instead of waiting for a slow page.
+        val (prompt, rare) = pending.partition { it.listingMaxAgeMs == 0L }
+        var failed = withContext(Dispatchers.IO) { catalog.refreshListings(prompt) }
+        val early = full && rare.isNotEmpty() && failed == prompt.size
+        if (early) {
+            unavailable = true
+            refreshing = false
+        }
+        failed += withContext(Dispatchers.IO) { catalog.refreshListings(rare) }
         state.refreshedChannels = state.refreshedChannels + pending.map { it.channel.id }
         if (full) {
             unavailable = providers.isNotEmpty() && failed == providers.size
@@ -275,7 +284,7 @@ fun HomeScreen(
         state.refreshed = true
         refreshing = false
         // Réessayer left composition with the skeleton: focus the loaded Home.
-        if (refreshRun > 0 && !unavailable) refocus++
+        if ((refreshRun > 0 || early) && !unavailable) refocus++
     }
     // Issue #79: the startup refresh runs once per process, and the box keeps the process for
     // days. Each time Home starts again (back from the background or from a Programme), the

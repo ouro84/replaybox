@@ -28,12 +28,15 @@ function isoSeconds(date) {
  * Pure aggregation. [results] = parsed probe files; a known Provider without
  * a result (build or setup failure) is reported KO at step `build`, as the
  * alert does. Probes not in [known] are kept, so a new probe shows up even
- * before KNOWN_PROVIDERS is updated.
+ * before KNOWN_PROVIDERS is updated. A Provider whose probe could check nothing
+ * (`checked: false`, Arte geoblocked from the runner) is left out: the app then
+ * shows it as unknown, neither OK nor KO.
  */
 function buildStatus({ results, generatedAt, runUrl, known = KNOWN_PROVIDERS }) {
   const byName = new Map(results.map(r => [r.provider, r]));
   const names = [...known.map(k => k.provider), ...results.map(r => r.provider)]
-    .filter((name, i, all) => all.indexOf(name) === i);
+    .filter((name, i, all) => all.indexOf(name) === i)
+    .filter(name => byName.get(name)?.checked !== false);
   const providers = names.map(name => {
     const r = byName.get(name);
     if (!r) {

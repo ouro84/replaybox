@@ -17,6 +17,8 @@ class ProgrammeMemo<K, V>(
     private val entries = HashMap<K, Pair<Long, V>>()
     private val mutex = Mutex()
 
+    internal val size: Int get() = entries.size
+
     suspend fun get(key: K): V? = mutex.withLock {
         val entry = entries[key] ?: return@withLock null
         if (clock() - entry.first < lifetimeMs) {
