@@ -1,0 +1,96 @@
+package com.replaybox.provider.francetv
+
+import com.replaybox.core.model.LiveChannel
+import com.replaybox.core.model.LiveChannelId
+import com.replaybox.core.model.LiveProgramme
+import com.replaybox.core.model.Stream
+import com.replaybox.provider.api.LiveSource
+import com.replaybox.provider.api.ServerClock
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/**
+ * The Direct of France TV, anonymous (SPEC « Direct France TV »): its own Chaînes and those of its
+ * partners Arte and LCP-Public Sénat. The Flux goes through k7 and hdfauth as in replay.
+ */
+class FtvLiveSource(
+    override val groupId: String,
+    private val http: FtvHttp,
+    private val clock: ServerClock,
+) : LiveSource {
+
+    private val flux = FtvFluxResolver(http)
+
+    override suspend fun liveChannels(): List<LiveChannel> = FtvLive.channels(http.directs(clock::answered))
+
+    override suspend fun liveStream(channel: LiveChannelId): Stream {
+        val known = FtvLive.CHANNELS.firstOrNull { it.id == channel }
+            ?: throw IllegalArgumentException("Not a France TV live Chaîne: ${channel.value}")
+        return flux.resolve(known.siId, unsignedFallback = false)
+    }
+}
+
+internal object FtvLive {
+
+    /** [siId] is the Chaîne's own k7 id: a partner's label and path change with what is on air. */
+    data class Known(val id: LiveChannelId, val name: String, val number: Int, val siId: String)
+
+    val CHANNELS = listOf(
+        Known(LiveChannelId("france-2"), "France 2", 2, "006194ea-117d-4bcf-94a9-153d999c59ae"),
+        Known(LiveChannelId("france-3"), "France 3", 3, "29bdf749-7082-4426-a4f3-595cc436aa0d"),
+        Known(LiveChannelId("france-4"), "France 4", 4, "9a6a7670-dde9-4264-adbc-55b89558594b"),
+        Known(LiveChannelId("france-5"), "France 5", 5, "45007886-f3ff-4b3e-9706-1ef1014c5a60"),
+        Known(LiveChannelId("arte"), "Arte", 7, "7e3d129e-9c17-4d49-a25e-5e913ba91e35"),
+        Known(LiveChannelId("lcp"), "LCP-Public Sénat", 8, "733d60e7-914f-40ed-b296-0ddbc4b6d414"),
+        Known(LiveChannelId("franceinfo"), "franceinfo", 16, "35be22fb-1569-43ff-857c-99bf81defa2e"),
+    )
+
+    /**
+     * The [CHANNELS] on air. The item's own `si_id` is the programme's, never read here. Finding none
+     * of them means that the answer changed, not that France TV went off air: a failure.
+     */
+    fun channels(root: JsonObject): List<LiveChannel> {
+        val items = FtvJson.objects(root["items"])
+        if (items.isEmpty()) throw FtvHttpException("directs response has no items")
+        val onAir = items.mapNotNull { item ->
+            val carrier = FtvJson.obj(item, "channel") ?: FtvJson.obj(item, "partner") ?: return@mapNotNull null
+            FtvJson.string(carrier, "si_id")?.let { it to (carrier to item) }
+        }.toMap()
+        val channels = CHANNELS.mapNotNull { known ->
+            val (carrier, item) = onAir[known.siId] ?: return@mapNotNull null
+            LiveChannel(known.id, known.name, known.number, image(carrier, "logo", LOGO_WIDTH), programme(item))
+        }
+        return channels.ifEmpty { throw FtvHttpException("directs response has none of the known Chaînes") }
+    }
+
+    private fun programme(item: JsonObject): LiveProgramme? {
+        val startAt = FtvJson.long(item, "broadcast_begin_date") ?: return null
+        val endAt = FtvJson.long(item, "broadcast_end_date") ?: return null
+        val title = text(item, "program", "label") ?: text(item, "title") ?: return null
+        val subtitle = (text(item, "episode_title") ?: text(item, "title"))?.takeIf { it != title }
+        return LiveProgramme(title, subtitle, startAt * 1000, endAt * 1000, image(item, "vignette_16x9", IMAGE_WIDTH))
+    }
+
+    /** Display text, null when absent or blank. FtvJson.text alone reads a JSON `null` as « null ». */
+    private fun text(item: JsonObject, vararg path: String): String? {
+        if (FtvJson.string(item, *path).isNullOrBlank()) return null
+        return FtvJson.text(item, *path)?.trim()
+    }
+
+    /**
+     * The widest image of [type] up to [maxWidth], else the narrowest above it. `w:0` is empty. The
+     * row shows eight cards at once: the 2500 px originals are of no use there.
+     */
+    private fun image(owner: JsonObject, type: String, maxWidth: Int): String? {
+        val urls = FtvJson.objects(owner["images"]).firstOrNull { FtvJson.str(it, "type") == type }
+            ?.let { FtvJson.obj(it, "urls") } ?: return null
+        val byWidth = urls.entries.mapNotNull { (key, value) ->
+            val width = key.removePrefix("w:").toIntOrNull()?.takeIf { it > 0 } ?: return@mapNotNull null
+            (value as? JsonPrimitive)?.takeIf { it.isString }?.let { width to it.content }
+        }.sortedBy { it.first }
+        return (byWidth.lastOrNull { it.first <= maxWidth } ?: byWidth.firstOrNull())?.second
+    }
+
+    private const val LOGO_WIDTH = 450
+    private const val IMAGE_WIDTH = 1024
+}

@@ -55,12 +55,12 @@ import com.replaybox.core.health.CiHealthSource
 import com.replaybox.core.health.LocalHealthStore
 import com.replaybox.core.health.SharedPrefsLocalHealthStore
 import com.replaybox.core.data.CatalogStore
-import com.replaybox.provider.arte.ArteLinksStore
-import com.replaybox.provider.arte.SharedPrefsArteLinksStore
+import com.replaybox.core.data.LiveCatalog
 import com.replaybox.core.data.ProgressRecorder
 import com.replaybox.core.data.ReplayboxDatabase
 import com.replaybox.core.data.RoomCatalogDao
 import com.replaybox.core.data.RoomProfileDao
+import com.replaybox.core.data.SharedPrefsLiveChannelStore
 import com.replaybox.core.profile.ProfileDao
 import com.replaybox.core.profile.ProfileRepository
 import com.replaybox.core.profile.SharedPrefsProfileSelection
@@ -73,10 +73,13 @@ import com.replaybox.app.sync.SharedPrefsSyncStatusStore
 import com.replaybox.app.sync.watchSyncedTables
 import com.replaybox.app.profile.LegacySettingsImport
 import com.replaybox.app.profile.ProfileSettingsStore
+import com.replaybox.app.ui.Providers
 import com.replaybox.app.ui.SharedPrefsQualityCapStore
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
+import com.replaybox.provider.arte.ArteLinksStore
+import com.replaybox.provider.arte.SharedPrefsArteLinksStore
 import com.replaybox.provider.m6.M6Auth
 import com.replaybox.provider.tf1.Tf1Auth
 import java.util.UUID
@@ -464,6 +467,17 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
                 catalogDao(),
                 currentProfileId = { profiles.currentId() },
                 isLiveProfile = { profiles.isLive(it) },
+            )
+        }
+
+        /** Every Chaîne in Direct (SPEC « Direct »); its first use shows the list kept on this device. */
+        val liveCatalog: LiveCatalog by lazy {
+            LiveCatalog(
+                Providers.liveSources,
+                SharedPrefsLiveChannelStore(instance),
+                appScope,
+                clock = Providers.liveClock::now,
+                elapsed = SystemClock::elapsedRealtime,
             )
         }
 
