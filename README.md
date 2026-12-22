@@ -12,13 +12,15 @@
 
 # Replaybox
 
-Replaybox regroupe le replay de TF1+, France TV et M6+ dans une seule app Android, sans pub. La même app tourne sur une TV, un téléphone ou une tablette.
+Replaybox regroupe le replay de TF1+, France TV, M6+ et Arte dans une seule app Android, sans pub, avec 18 Chaînes en direct. La même app tourne sur une TV, un téléphone ou une tablette.
 
-Les diffuseurs n'intègrent pas leurs pubs dans les vidéos : c'est leur lecteur qui les ajoute pendant la lecture. Replaybox lit directement les flux vidéo, donc aucune pub n'apparaît. Rien n'est bloqué ni sauté, il n'y a simplement rien à bloquer (constat fait en novembre 2026 : pas de marqueur de pub dans les flux, et des durées identiques à la diffusion TV).
+Les diffuseurs n'intègrent pas leurs pubs dans les vidéos de replay : c'est leur lecteur qui les ajoute pendant la lecture. Replaybox lit directement les flux vidéo, donc aucune pub n'apparaît. Rien n'est bloqué ni sauté, il n'y a simplement rien à bloquer (constat fait en novembre 2026 : pas de marqueur de pub dans les flux, et des durées identiques à la diffusion TV). Le direct, lui, est la Chaîne telle qu'elle est diffusée, pubs comprises.
 
 ## Ce que fait l'app
 
-- 15 Chaînes : TF1, TMC, TFX, TF1 Séries Films, LCI, France 2, France 3, France 4, France 5, franceinfo, M6, W9, 6ter, Gulli et les programmes originaux M6+.
+- Le replay de 16 Chaînes : TF1, TMC, TFX, TF1 Séries Films, LCI, France 2, France 3, France 4, France 5, franceinfo, M6, W9, 6ter, Gulli, les programmes originaux M6+ et Arte.
+- Le direct de 18 Chaînes, avec le programme en cours : les cinq Chaînes de France TV, Arte, LCP, LCI, TF1, TMC, TFX, TF1 Séries Films, NOVO19, L'Équipe, M6, W9, 6ter et Gulli.
+- Dans le lecteur du direct, on zappe avec Haut et Bas ou CH+ et CH−, on met en pause et on revient en arrière : jusqu'à 4 heures sur France TV, Arte, TF1, TMC, TFX et TF1 Séries Films, une ou deux minutes ailleurs. « Recommencer » reprend le programme à son début quand il est encore dans ce délai.
 - Un accueil par Chaîne et par Genre, avec en tête le rail « À suivre » (Épisodes en cours et nouveaux Épisodes des Programmes que tu as épinglés).
 - Une recherche sur toutes les Chaînes à la fois, et une grille « Tout voir » par Genre.
 - La reprise de lecture là où tu t'es arrêté, « Marquer comme vu » et l'enchaînement automatique sur l'Épisode suivant.
@@ -26,13 +28,13 @@ Les diffuseurs n'intègrent pas leurs pubs dans les vidéos : c'est leur lecteur
 - Les sous-titres français activés par défaut, l'audiodescription quand le diffuseur la propose. L'app retient ensuite le dernier choix (activés ou non, et leur type).
 - Un mode dégradé : si un diffuseur ne répond pas, l'app affiche le dernier catalogue connu, avec sa date.
 - La pause automatique quand une autre app prend le son (un appel, une vidéo lancée ailleurs).
-- Sur téléphone et tablette, tout se fait au doigt, en paysage et en plein écran. Dans le lecteur, un tap met en pause ou relance la lecture (les contrôles s'affichent à la pause), un double-tap à gauche ou à droite recule ou avance de 10 s, et la barre de lecture se fait glisser. La recherche passe par le clavier du téléphone, et débrancher le casque met la lecture en pause. Sur un téléphone, l'écran TV est mis à l'échelle pour tenir en entier ; une tablette garde la mise en page TV, sans les marges prévues pour les téléviseurs.
+- Sur téléphone et tablette, tout se fait au doigt, en paysage et en plein écran. Dans le lecteur, un tap met en pause ou relance la lecture (les contrôles s'affichent à la pause), un double-tap à gauche ou à droite recule ou avance de 10 s, et la barre de lecture se fait glisser. En direct, on change de Chaîne en balayant l'écran vers le haut ou vers le bas. La recherche passe par le clavier du téléphone, et débrancher le casque met la lecture en pause. Sur un téléphone, l'écran TV est mis à l'échelle pour tenir en entier ; une tablette garde la mise en page TV, sans les marges prévues pour les téléviseurs.
 
 ## Comptes
 
-- France TV : aucun compte.
-- TF1+ : un compte TF1+ (gratuit). TF1 l'exige pour la plupart des Programmes depuis début 2026, quelques-uns se lisent encore sans.
-- M6+ : un compte M6+ (gratuit), obligatoire pour lire.
+- France TV et Arte : aucun compte, en replay comme en direct. Le direct de LCI s'en passe aussi.
+- TF1+ : un compte TF1+ (gratuit). TF1 l'exige pour la plupart des Programmes depuis début 2026, quelques-uns se lisent encore sans. Il ouvre aussi le direct de TF1, TMC, TFX, TF1 Séries Films, NOVO19 et L'Équipe.
+- M6+ : un compte M6+ (gratuit), obligatoire pour lire, en replay comme en direct (M6, W9, 6ter et Gulli).
 
 Tu te connectes dans Paramètres, puis TF1+ ou M6+. Tes identifiants sont stockés chiffrés sur l'appareil (Keystore Android) et ne partent que vers le diffuseur concerné. Les contenus que le diffuseur réserve à ses offres payantes restent inaccessibles.
 
@@ -41,7 +43,7 @@ Tu te connectes dans Paramètres, puis TF1+ ou M6+. Tes identifiants sont stock�
 On y accède par le menu à gauche de l'accueil.
 
 - Sous-titres : taille du texte (Normal, Grand, Très grand) et fond (Contour, Semi-opaque, Opaque), avec un aperçu en direct. Le même réglage existe dans les options du lecteur.
-- TF1+, France TV et M6+ : le compte (connexion, déconnexion) et la Santé du diffuseur. La Santé croise la vérification automatique de la nuit (le badge « santé des API » en haut de cette page) et ce que ton appareil a constaté lui-même.
+- TF1+, France TV, M6+ et Arte : le compte s'il en faut un (connexion, déconnexion) et la Santé du diffuseur. La Santé croise la vérification automatique de la nuit (le badge « santé des API » en haut de cette page) et ce que ton appareil a constaté lui-même.
 - À propos : la version installée et la recherche de mise à jour.
 
 ## Installation
@@ -116,7 +118,7 @@ Ton APK est signé avec ta propre clé de debug, pas celle des versions publiée
 
 ## Avertissement
 
-Replaybox est un projet perso, sans aucun lien avec TF1, France Télévisions ou le groupe M6. Les marques citées appartiennent à leurs propriétaires.
+Replaybox est un projet perso, sans aucun lien avec TF1, France Télévisions, le groupe M6, Arte ou les autres Chaînes citées. Les marques citées appartiennent à leurs propriétaires.
 
 L'app utilise tes propres comptes et lit les flux que les diffuseurs servent à leurs propres applications. Elle ne contourne aucune protection : les vidéos M6+ sont protégées par Widevine, et la licence de lecture est demandée au serveur de M6+ avec ton compte, comme le fait leur app.
 
