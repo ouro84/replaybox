@@ -219,7 +219,25 @@ Chaîne authentifiée (mesurée, validée en lecture réelle le 05/11) :
    (context=MYTF1, platform=web, device=desktop, os=linux, osVersion, topDomain, playerVersion,
    productName=mytf1, productVersion) + `Authorization: Bearer <token>` → `delivery.code=200`,
    manifest DASH + `delivery.drms[]` (widevine : license url + headers) quand le contenu est DRM.
-   Re-login silencieux à l'expiration du JWT (exp) ; sur 401/403, régénérer le token une fois.
+   Re-login silencieux à l'expiration du JWT ; sur un refus, régénérer le token une fois. Règles de
+   connexion communes à TF1+ et M6+ : voir « Comptes ».
+
+### Comptes (TF1+ et M6+)
+
+`AccountSession` porte les règles des deux connexions, pour le replay comme pour le Direct :
+- **Enregistrement** : e-mail et mot de passe ne sont enregistrés qu'une fois la connexion réussie. Une
+  faute de frappe laisse le compte en place, et n'en crée pas. Quitter la page pendant la connexion
+  l'abandonne.
+- **Une seule connexion à la fois** : tous les appelants attendent la même, qui continue quand l'un d'eux
+  part (zapping). Son résultat est jeté si le compte a changé entre-temps.
+- **Refus retenu** : un mot de passe refusé (403042) n'est plus renvoyé avant une connexion ou une
+  déconnexion dans Paramètres ; un compte bloqué (403120) est laissé tranquille 15 min. La même erreur
+  revient sans réseau. Se connecter dans Paramètres interroge toujours le serveur. La mémoire dure
+  autant que le processus.
+- **Renouvellement** : l'appelant donne le jeton refusé. Si un autre l'a déjà remplacé, il reçoit le
+  nouveau ; un jeton de moins d'une minute n'est pas renouvelé.
+- **Durée** : `exp - iat` comptés depuis la réception sur une horloge monotone, moins une minute. Sans
+  `iat` : `exp` contre l'heure de l'appareil ; jeton illisible : 15 min.
 
 ## Provider France TV
 
@@ -452,8 +470,9 @@ level 1 ») malgré le profil `drm_software` des assets ; décodeur `OMX.Berlin.
    compte bloqué, autre → refus avec son code.
 2. `GET https://front-auth.6cloud.fr/v2/platforms/m6group_web/getJwt` avec `x-auth-gigya-uid`,
    `x-auth-gigya-signature`, `x-auth-gigya-signature-timestamp`, `x-auth-device-id`,
-   `x-customer-name: m6web`, `x-client-release` → `{token}` (JWT), gardé en mémoire jusqu'à son
-   `exp` (re-connexion complète une minute avant : la signature Gigya est horodatée). Le device id
+   `x-customer-name: m6web`, `x-client-release` → `{token}` (JWT), gardé en mémoire pour
+   sa durée (« Comptes » ; re-connexion complète une minute avant sa fin : la signature Gigya est
+   horodatée). Le device id
    est un UUID aléatoire tiré une fois par installation (prefs `replaybox_m6_device`, pas un
    secret). Erreurs enregistrées en anonyme le 2026-11-07 : sans device id → 400
    « Missing homeid or deviceid » (`m6_auth_getjwt_no_device.json`), signature invalide → 498
@@ -546,7 +565,9 @@ réponse sans `items`, ou sans aucune des Chaînes connues de France TV, est un 
 - **`keepFresh()`** : à lancer tant qu'un écran montre le Direct. Rafraîchit tout de suite, puis à la
   première fin de programme, et chaque minute tant qu'un programme manque ou qu'une source échoue.
 - **`stream(id)`** : résout un nouveau Flux à chaque appel, rien n'est gardé. Une Chaîne sortie de la
-  liste depuis le lancement reste demandée à sa source.
+  liste depuis le lancement reste demandée à sa source. Une Chaîne jamais listée, ou oubliée, est demandée
+  à chaque source : la sienne la joue ou dit que son compte manque, les autres répondent
+  `UnknownLiveChannelException` sans réseau.
 - **`next(id, step)`** : zapping en boucle ; depuis une Chaîne sortie de la liste, la première en
   montant, la dernière en descendant.
 - **`hidden`** : Chaînes retirées de `channels`, donc du zapping (vide par défaut).
@@ -554,12 +575,14 @@ réponse sans `items`, ou sans aucune des Chaînes connues de France TV, est un 
 - **`now()`** : l'heure à comparer aux programmes.
 
 Comptes : une Chaîne qui exige un compte n'est listée que tant qu'il est enregistré ; la source relit
-sa présence à chaque appel. Paramètres passe par `LiveAccount`, qui enveloppe le compte du Provider :
+sa présence à chaque appel, après la réponse du serveur. La liste gardée sur l'appareil est filtrée au
+démarrage (`LiveSource.offers`) : le processus a pu s'arrêter juste après une déconnexion. Paramètres passe par `LiveAccount`, qui enveloppe le compte du Provider :
 connexion réussie → `refresh(force = true)`, déconnexion → compte effacé, puis `forget(ids)` et
 `refresh(force = true)`, sans redémarrage et même hors réseau. Les listes sont anonymes : un compte
 expiré ou refusé laisse les Chaînes en place. Il se voit à la lecture (`AccountException`), avec un
 message par cause (`LiveErrors`) : aucun compte, e-mail ou mot de passe refusé, compte bloqué,
-connexion refusée, Chaîne hors des droits du compte, service en panne.
+connexion refusée, Chaîne hors des droits du compte, service en panne. Le lecteur ne retente pas un
+compte refusé (`accountRefused`).
 
 Horloge (`ServerClock`) : l'horloge d'une box peut se tromper de plusieurs minutes. L'en-tête `Date` des
 listes de France TV et de TF1+ (plus `Age` s'il est présent) donne l'heure du serveur ; la plus tardive entendue est gardée,
@@ -571,10 +594,10 @@ Mesuré le 2026-12-22 : les deux CDN récrivent `Date` à chaque réponse et n'e
 Santé du Direct : `HealthTrackingLiveSource` enregistre l'issue de chaque `liveStream` par Chaîne
 (`LocalHealthStore`, `Kind.LIVE`) ; `readLive(id)` donne la dernière issue et la date du dernier succès,
 que les échecs suivants n'effacent pas. Rien n'est enregistré une fois l'appel annulé (zapping), ni quand
-le compte est refusé ou absent : la Chaîne n'y est pour rien. Une panne du service de connexion
-(`AccountFailure.SERVICE`) compte, elle, comme un échec. Le badge
-du Provider n'en tient pas compte. La liste n'est pas suivie : une Chaîne listée n'est pas forcément
-lisible.
+le compte est absent, bloqué, sans droit sur la Chaîne, ou son mot de passe refusé : la Chaîne n'y est
+pour rien. Une panne du service de connexion ou un code inconnu (`SERVICE`, `REJECTED`) compte, lui,
+comme un échec. Le badge du Provider n'en tient pas compte. La liste n'est pas suivie : une Chaîne listée
+n'est pas forcément lisible.
 
 ### Direct France TV
 
@@ -631,7 +654,8 @@ Fixtures : `tf1_mediainfo_live_lci.json`, `tf1_mediainfo_live_permission_denied.
 
 Avec un compte gratuit (mesuré le 2026-12-22) : la même requête avec `Authorization: Bearer <jeton
 TF1>`, celui du replay (`Tf1Auth`, valable 12 h). Réponse : `delivery.code` 200, `delivery.format`,
-`delivery.url`, pas de `drms`. Un refus demande un nouveau jeton une fois. Un second
+`delivery.url`, pas de `drms`. Un `PERMISSION_DENIED`, ou un 401 ou 403 de la requête, demande un
+nouveau jeton une fois ; un `DELIVERY_ERROR`, non : ce n'est pas une affaire de jeton. Un second
 `PERMISSION_DENIED` est un refus du compte pour cette Chaîne, un second 401 ou 403 un refus de la
 connexion. LCI ne reçoit jamais le jeton. Fixture : `tf1_mediainfo_live_account_shape.json` (**forme**
 tirée des journaux du spike, pas une réponse enregistrée).
@@ -669,7 +693,8 @@ et L'Équipe, `now` n'est qu'un créneau d'une heure au titre générique (`isTi
 un code inconnu fait échouer toute la requête (400). Programme en cours : `program.title`, `subtitle`
 (l'Épisode ; il répète le titre quand il n'y en a pas, ou finit sur son tiret, « S1 E8 - »),
 `diffusion_start_date`, `diffusion_end_date` (**heure de Paris, sans décalage**), `display_image`. Pas de
-programme suivant. Cache 30 s, ou jusqu'à 300 s de plus (`stale-while-revalidate`). Logo :
+programme suivant. Des Chaînes sans un seul asset lisible sont un échec (l'API a changé), pas un Direct
+vide. Cache 30 s, ou jusqu'à 300 s de plus (`stale-while-revalidate`). Logo :
 `service_display.images[]` de rôle `logo` (PNG sur fond transparent, 72 à 300 px) ; Gulli n'en a pas, son
 nom le remplace. Fixtures : `m6_live.json` (nuit, avec Paris Première), `m6_live_logos.json`
 (2026-12-22, 14:31 UTC, avec logos et Épisodes).
@@ -690,7 +715,7 @@ jeton et licence acceptés ; `w9replay` marche aussi pour W9). Paris Première e
 seconde licence demandée avec un jeton d'environ 36 min a été refusée (HTTP 403, code drmtoday 20002) ;
 un nouveau jeton a marché aussitôt. Trop vieux ou à usage unique : non établi. `M6LiveSource.liveStream`
 en demande donc un à chaque appel et ne garde rien ; une relance silencieuse du lecteur passe par là. Le
-JWT (30 min) est réutilisé jusqu'à son `exp`, et renouvelé une fois sur 401 ou 498.
+JWT (30 min) est réutilisé tant qu'il dure, et renouvelé une fois sur 401 ou 498 (« Comptes »).
 
 Mesuré avec un compte gratuit le 2026-12-22 :
 - **Flux** : 360p à 1080p, fenêtre de 2 min, écart au direct de 13 à 14 s. L'asset `sd` se lit en 720p.
