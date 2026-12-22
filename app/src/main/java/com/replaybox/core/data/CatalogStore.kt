@@ -29,6 +29,7 @@ import com.replaybox.provider.api.BackgroundWork
 import com.replaybox.provider.api.CachedProvider
 import com.replaybox.provider.api.Listing
 import com.replaybox.provider.api.Provider
+import com.replaybox.provider.api.UnreachableException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -246,6 +247,25 @@ class CatalogStore(
         return current
     }
 
+    /** The Chaînes one background pass found without a network: their other Programmes are not tried. */
+    private class CutOff {
+        private val channels: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+        operator fun contains(provider: Provider) = provider.channel.id in channels
+
+        /** [load], or null when it fails. */
+        suspend fun <T> tryRead(provider: Provider, load: suspend () -> T): T? = try {
+            load()
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            throw error
+        } catch (_: UnreachableException) {
+            channels += provider.channel.id
+            null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     /** After a Sync: what the other devices saved, made to show here ([followHousehold], [readMissingPins]). */
     suspend fun adoptHousehold(channelIds: List<String>, providerFor: (ShowId) -> Provider): Unit = withContext(BackgroundWork) {
         val profile = profile()
@@ -272,6 +292,7 @@ class CatalogStore(
         profile: String,
         channelIds: List<String>,
         providerFor: (ShowId) -> Provider,
+        cutOff: CutOff = CutOff(),
     ): Set<ShowId> = missingPinsLock.withLock {
         val found = LinkedHashSet<ShowId>()
         val pins = dao.favoriteIds(profile)
@@ -281,7 +302,8 @@ class CatalogStore(
             val channel = provider.channel.id
             // Before the first listing, wait for it: it usually holds the pin.
             if (!provider.listsRecentOnly || channel !in channelIds || dao.listingAt(channel) == null) continue
-            loadOrNull { provider.network().show(id) }?.let {
+            if (provider in cutOff) continue
+            cutOff.tryRead(provider) { provider.network().show(id) }?.let {
                 remember(channel, it)
                 // Its page may just have told that it goes by another id.
                 found += currentShow(provider, id)
@@ -548,7 +570,8 @@ class CatalogStore(
      * crawl per Programme, ProgrammeMemo), [parallelism] Programmes at a time, one store tick
      * per Programme. The ones read longest ago go first, so that a Chaîne whose calls are capped
      * gets round to all of them; those Chaînes come last, and so do the pins no listing holds
-     * ([readMissingPins]): a slow Arte holds up nobody. A failure keeps the cache silently.
+     * ([readMissingPins]): a slow Arte holds up nobody. A failure keeps the cache silently;
+     * without a network, a Chaîne that says so ([UnreachableException]) is left at its first Programme.
      * Returns how many were refreshed.
      */
     suspend fun refreshPinned(
@@ -558,12 +581,18 @@ class CatalogStore(
     ): Int = withContext(BackgroundWork) {
         val profile = profile()
         followHousehold(providerFor)
-        val refreshed = refreshStale(favoriteChannelShows(profile, channelIds).map { it.show.id }, providerFor, parallelism)
+        val cutOff = CutOff()
+        val refreshed = refreshStale(favoriteChannelShows(profile, channelIds).map { it.show.id }, providerFor, parallelism, cutOff)
         // Their page is in their Provider's memory by now.
-        refreshed + refreshStale(readMissingPins(profile, channelIds, providerFor), providerFor, parallelism)
+        refreshed + refreshStale(readMissingPins(profile, channelIds, providerFor, cutOff), providerFor, parallelism, cutOff)
     }
 
-    private suspend fun refreshStale(shows: Collection<ShowId>, providerFor: (ShowId) -> Provider, parallelism: Int): Int {
+    private suspend fun refreshStale(
+        shows: Collection<ShowId>,
+        providerFor: (ShowId) -> Provider,
+        parallelism: Int,
+        cutOff: CutOff,
+    ): Int {
         val stale = shows.map { it to dao.programAt(it.value) }
             .filter { (_, at) -> at == null || clock() - at >= TTL_MS }
             .sortedWith(compareBy({ (id, _) -> providerFor(id).listingMaxAgeMs > 0 }, { (_, at) -> at ?: Long.MIN_VALUE }))
@@ -571,24 +600,24 @@ class CatalogStore(
         if (stale.isEmpty()) return 0
         val gate = Semaphore(parallelism)
         return coroutineScope {
-            stale.map { id -> async { gate.withPermit { refreshProgramme(providerFor(id).network(), id) } } }
+            stale.map { id -> async { gate.withPermit { refreshProgramme(providerFor(id), id, cutOff) } } }
                 .awaitAll()
                 .count { it }
         }
     }
 
-    private suspend fun refreshProgramme(provider: Provider, showId: ShowId): Boolean = try {
+    private suspend fun refreshProgramme(provider: Provider, showId: ShowId, cutOff: CutOff): Boolean {
+        if (provider in cutOff) return false
+        return cutOff.tryRead(provider) { readProgramme(provider.network(), showId) } != null
+    }
+
+    private suspend fun readProgramme(provider: Provider, showId: ShowId) {
         val seasons = provider.seasons(showId)
         val episodes = seasons.map { it to provider.episodes(it.id) }
         val at = clock()
         dao.putSeasons(showId.value, seasons, at)
         for ((season, listed) in episodes) dao.putEpisodes(season.id.value, listed, at)
         tick()
-        true
-    } catch (error: kotlinx.coroutines.CancellationException) {
-        throw error
-    } catch (_: Exception) {
-        false
     }
 
     /**

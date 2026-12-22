@@ -741,7 +741,7 @@ player seulement, absent du Flux. Fixtures : `arte_config_*.json`. Cas à traite
   du cache : ces relectures comptent comme du fond (`ProgrammeViewReads`), pas l'ouverture.
 - **Sans réseau** : une requête qui n'a joint aucun serveur (hôte inconnu, pas de route, connexion
   refusée ou expirée : `ArteUnreachableException`) n'est pas un échec d'Arte. Elle est retirée du
-  compte, sans nouvel essai, la passe s'arrête à la première, et rien n'est daté : « Réessayer »
+  compte, sans nouvel essai, la passe s'arrête à la première (celle des épinglés aussi, `UnreachableException`), et rien n'est daté : « Réessayer »
   redemande aussitôt. Une coupure ou un silence après la connexion reste un échec (1 h).
 - **Horloge** : avant le 2026-12-22 (`WRITTEN_AT_MS`), la box n'est pas à l'heure : rien ne part, le
   compte n'est pas touché. Une date en avance sur l'horloge compte à partir du moment où on l'a vue,
