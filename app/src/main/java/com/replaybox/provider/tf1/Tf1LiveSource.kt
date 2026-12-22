@@ -1,5 +1,7 @@
 package com.replaybox.provider.tf1
 
+import com.replaybox.core.account.AccountException
+import com.replaybox.core.account.AccountFailure
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
@@ -11,19 +13,31 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 
-/** A Chaîne of TF1+'s Direct: [streamId] is its mediainfo id (`L_…`). */
-data class Tf1LiveChannel(val id: LiveChannelId, val name: String, val number: Int, val streamId: String)
+/**
+ * A Chaîne of TF1+'s Direct: [streamId] is its mediainfo id (`L_…`). [needsAccount]: its Flux is
+ * refused without a TF1+ account; the listing gives its programme all the same.
+ */
+data class Tf1LiveChannel(
+    val id: LiveChannelId,
+    val name: String,
+    val number: Int,
+    val streamId: String,
+    val needsAccount: Boolean = false,
+)
 
 /**
- * The Direct of TF1+ (SPEC « Direct TF1+ »). [channels] is read on each call, so Chaînes that need
- * the account can come and go with it; only LCI plays without one. A refused Flux (HTTP 200 with
- * `delivery.code` 403) is a [StreamResolutionException].
+ * The Direct of TF1+ (SPEC « Direct TF1+ »). [channels] is read on each call, so the Chaînes that need
+ * the account come and go with it. [token] is the account's (Tf1Auth.token), asked only for them.
+ *
+ * A refused Flux (HTTP 200 with `delivery.code` 403) is a [StreamResolutionException]; when the
+ * account is what TF1+ refuses, even with a new token, it is an [AccountException].
  */
 class Tf1LiveSource(
     override val groupId: String,
     private val http: Tf1Http,
     private val clock: ServerClock,
-    private val channels: () -> List<Tf1LiveChannel> = { Tf1Live.WITHOUT_ACCOUNT },
+    private val token: suspend (forceRefresh: Boolean) -> String? = { null },
+    private val channels: () -> List<Tf1LiveChannel> = { Tf1Live.channels(signedIn = false) },
 ) : LiveSource {
 
     override suspend fun liveChannels(): List<LiveChannel> =
@@ -32,13 +46,60 @@ class Tf1LiveSource(
     override suspend fun liveStream(channel: LiveChannelId): Stream {
         val known = channels().firstOrNull { it.id == channel }
             ?: throw IllegalArgumentException("Not a TF1+ live Chaîne: ${channel.value}")
-        return Tf1Parsers.streamFrom(Tf1Parsers.delivery(http.mediainfo(known.streamId)))
+        val delivery = if (known.needsAccount) signedInDelivery(known.streamId) else Tf1Parsers.delivery(http.mediainfo(known.streamId))
+        return Tf1Parsers.streamFrom(delivery)
+    }
+
+    /** With the kept token, then once with a new one when TF1+ refuses it. */
+    private suspend fun signedInDelivery(streamId: String): Tf1Parsers.Delivery {
+        val first = ask(streamId, forceRefresh = false)
+        return if (first.refused) ask(streamId, forceRefresh = true).delivery() else first.delivery()
+    }
+
+    private suspend fun ask(streamId: String, forceRefresh: Boolean): Answer {
+        val bearer = token(forceRefresh)
+            ?: throw AccountException(AccountFailure.NOT_SIGNED_IN, "TF1+ account not signed in")
+        return try {
+            Answer(Tf1Parsers.delivery(http.mediainfo(streamId, bearer)), httpCode = null)
+        } catch (error: Tf1HttpException) {
+            if (error.code != 401 && error.code != 403) throw error
+            Answer(null, error.code)
+        }
+    }
+
+    /** What mediainfo said to a token: a delivery, or the HTTP status that refused it. */
+    private class Answer(private val delivery: Tf1Parsers.Delivery?, private val httpCode: Int?) {
+        val refused: Boolean get() = delivery == null || (delivery as? Tf1Parsers.Delivery.Failure)?.accountOrDrm == true
+
+        fun delivery(): Tf1Parsers.Delivery {
+            if (delivery == null) {
+                throw AccountException(AccountFailure.REJECTED, "TF1+ refused the account (HTTP $httpCode)", httpCode.toString())
+            }
+            if (delivery is Tf1Parsers.Delivery.Failure && delivery.errorCode == "PERMISSION_DENIED") {
+                throw AccountException(AccountFailure.NOT_ALLOWED, "TF1+ gives this account no access", delivery.errorCode)
+            }
+            return delivery
+        }
     }
 }
 
 object Tf1Live {
 
-    val WITHOUT_ACCOUNT = listOf(Tf1LiveChannel(LiveChannelId("lci"), "LCI", 15, "L_LCI"))
+    /** Numbers of the TNT: no API gives them. */
+    private val ALL = listOf(
+        Tf1LiveChannel(LiveChannelId("tf1"), "TF1", 1, "L_TF1", needsAccount = true),
+        Tf1LiveChannel(LiveChannelId("tmc"), "TMC", 10, "L_TMC", needsAccount = true),
+        Tf1LiveChannel(LiveChannelId("tfx"), "TFX", 11, "L_TFX", needsAccount = true),
+        Tf1LiveChannel(LiveChannelId("lci"), "LCI", 15, "L_LCI"),
+        Tf1LiveChannel(LiveChannelId("novo19"), "NOVO19", 19, "L_NOVO19", needsAccount = true),
+        Tf1LiveChannel(LiveChannelId("tf1-series-films"), "TF1 Séries Films", 20, "L_TF1-SERIES-FILMS", needsAccount = true),
+        Tf1LiveChannel(LiveChannelId("l-equipe"), "L'Équipe", 21, "L_L-EQUIPE", needsAccount = true),
+    )
+
+    /** What a sign-out takes away. */
+    val ACCOUNT_IDS: Set<LiveChannelId> = ALL.filter { it.needsAccount }.map { it.id }.toSet()
+
+    fun channels(signedIn: Boolean): List<Tf1LiveChannel> = ALL.filter { signedIn || !it.needsAccount }
 
     /** The [known] Chaînes that TF1+ lists and does not reserve for its paid offer. */
     internal fun channels(root: JsonObject, known: List<Tf1LiveChannel>, at: Long): List<LiveChannel> {

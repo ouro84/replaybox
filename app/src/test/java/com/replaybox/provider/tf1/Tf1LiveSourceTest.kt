@@ -1,6 +1,8 @@
 package com.replaybox.provider.tf1
 
 import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.account.AccountException
+import com.replaybox.core.account.AccountFailure
 import com.replaybox.core.data.blocking
 import com.replaybox.core.google.FakeHttp
 import com.replaybox.core.google.fixture
@@ -135,5 +137,125 @@ class Tf1LiveSourceTest {
     fun `a Chaine out of the current list is refused without a request`() {
         assertThrows(IllegalArgumentException::class.java) { blocking { source().liveStream(LiveChannelId("tf1")) } }
         assertThat(http.requests).isEmpty()
+    }
+
+    // ---- With an account ----
+
+    /** What the account was asked, in order: true for a forced sign-in. */
+    private val asked = mutableListOf<Boolean>()
+
+    private fun signedIn(token: (Boolean) -> String? = { fresh -> if (fresh) "fresh-token" else "kept-token" }) =
+        Tf1LiveSource("tf1", Tf1Http(http.client), ServerClock({ now }, { now }), { fresh -> asked += fresh; token(fresh) }) {
+            Tf1Live.channels(signedIn = true)
+        }
+
+    private fun refused(source: Tf1LiveSource, id: String = "tf1") =
+        assertThrows(AccountException::class.java) { blocking { source.liveStream(LiveChannelId(id)) } }
+
+    @Test
+    fun `an account adds its six Chaines to LCI, on their TNT numbers`() {
+        assertThat(channels(signedIn()).map { Triple(it.id.value, it.name, it.number) }).containsExactly(
+            Triple("tf1", "TF1", 1),
+            Triple("tmc", "TMC", 10),
+            Triple("tfx", "TFX", 11),
+            Triple("lci", "LCI", 15),
+            Triple("novo19", "NOVO19", 19),
+            Triple("tf1-series-films", "TF1 Séries Films", 20),
+            Triple("l-equipe", "L'Équipe", 21),
+        )
+        assertThat(Tf1Live.channels(signedIn = false).map { it.id.value }).containsExactly("lci")
+        assertThat(Tf1Live.ACCOUNT_IDS.map { it.value })
+            .containsExactly("tf1", "tmc", "tfx", "novo19", "tf1-series-films", "l-equipe")
+        // The listing is anonymous: an expired account does not empty the Direct.
+        assertThat(asked).isEmpty()
+        assertThat(http.requests.single().authorization).isNull()
+    }
+
+    @Test
+    fun `an account Chaine is asked with the token, in HLS and without a licence`() = blocking<Unit> {
+        http.enqueue(200, "tf1_mediainfo_live_account_shape.json")
+
+        val stream = signedIn().liveStream(LiveChannelId("tf1"))
+
+        assertThat(stream.type).isEqualTo(StreamType.HLS)
+        assertThat(stream.manifestUrl).startsWith("https://ssai.example/")
+        assertThat(stream.licenseUrl).isNull()
+        assertThat(http.requests.single().url.encodedPath).isEqualTo("/mediainfocombo/L_TF1")
+        assertThat(http.requests.single().authorization).isEqualTo("Bearer kept-token")
+        assertThat(asked).containsExactly(false)
+    }
+
+    @Test
+    fun `LCI never uses the account`() = blocking<Unit> {
+        http.enqueue(200, "tf1_mediainfo_live_lci.json")
+
+        signedIn().liveStream(LiveChannelId("lci"))
+
+        assertThat(http.requests.single().authorization).isNull()
+        assertThat(asked).isEmpty()
+    }
+
+    @Test
+    fun `a refused token is renewed once`() = blocking<Unit> {
+        for (refusal in listOf(200 to "tf1_mediainfo_live_permission_denied.json", 401 to null)) {
+            http.requests.clear()
+            asked.clear()
+            http.enqueue(refusal.first, refusal.second)
+            http.enqueue(200, "tf1_mediainfo_live_account_shape.json")
+
+            signedIn().liveStream(LiveChannelId("tf1"))
+
+            assertThat(http.requests.map { it.authorization }).containsExactly("Bearer kept-token", "Bearer fresh-token").inOrder()
+            assertThat(asked).containsExactly(false, true).inOrder()
+        }
+    }
+
+    @Test
+    fun `refused again with a new token, it is the account's fault, not the Chaine's`() {
+        http.enqueue(200, "tf1_mediainfo_live_permission_denied.json")
+        http.enqueue(200, "tf1_mediainfo_live_permission_denied.json")
+        assertThat(refused(signedIn()).failure).isEqualTo(AccountFailure.NOT_ALLOWED)
+
+        http.enqueue(401)
+        http.enqueue(401)
+        val error = refused(signedIn())
+        assertThat(error.failure).isEqualTo(AccountFailure.REJECTED)
+        assertThat(error.code).isEqualTo("401")
+    }
+
+    @Test
+    fun `a rejected sign-in comes out as it is, without a request`() {
+        val rejected = Tf1AuthException("TF1 sign-in rejected", AccountFailure.INVALID_CREDENTIALS)
+
+        assertThat(refused(signedIn { throw rejected })).isSameInstanceAs(rejected)
+        assertThat(refused(signedIn { null }).failure).isEqualTo(AccountFailure.NOT_SIGNED_IN)
+        assertThat(http.requests).isEmpty()
+    }
+
+    @Test
+    fun `a broken service or a blocked zone does not sign in again`() {
+        http.enqueue(503)
+        assertThrows(Tf1HttpException::class.java) { blocking { signedIn().liveStream(LiveChannelId("tmc")) } }
+
+        http.enqueueBody(
+            200,
+            """{"media":{"error_code":"GEOBLOCKED","error_desc":"Zone"},"delivery":{"code":403}}""",
+        )
+        val blocked = assertThrows(StreamResolutionException::class.java) {
+            blocking { signedIn().liveStream(LiveChannelId("tmc")) }
+        }
+
+        assertThat(blocked.geoBlocked).isTrue()
+        assertThat(asked).containsExactly(false, false)
+        assertThat(http.requests).hasSize(2)
+    }
+
+    @Test
+    fun `no error carries the token`() {
+        http.enqueue(401)
+        http.enqueue(401)
+        val error = refused(signedIn())
+
+        assertThat(generateSequence<Throwable>(error) { it.cause }.joinToString { it.toString() }).doesNotContain("token")
     }
 }

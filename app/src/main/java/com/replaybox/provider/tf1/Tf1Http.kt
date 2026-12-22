@@ -13,7 +13,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
 
-class Tf1HttpException(message: String) : Exception(message)
+/** [code] is the HTTP status, null when the answer itself is at fault. */
+class Tf1HttpException(message: String, val code: Int? = null) : Exception(message)
 
 /**
  * HTTP layer of the TF1 provider.
@@ -64,7 +65,7 @@ open class Tf1Http(private val client: OkHttpClient = defaultClient()) {
             if (response.isSuccessful) onHeaders(response.headers)
             val body = response.body?.string()
             if (!response.isSuccessful || body == null) {
-                throw Tf1HttpException("HTTP ${response.code} for $url")
+                throw Tf1HttpException("HTTP ${response.code} for $url", response.code)
             }
             Tf1Json.parse(body)
         }
