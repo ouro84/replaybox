@@ -295,14 +295,25 @@ sealed interface LiveFlux {
     data class Resolving(val channel: LiveChannelId) : LiveFlux
 
     /** [request] is new for each resolution: one player each. */
-    data class Ready(val channel: LiveChannelId, val request: Int, val stream: Stream, val start: LiveStart) : LiveFlux
+    data class Ready(
+        val channel: LiveChannelId,
+        val request: Int,
+        val stream: Stream,
+        val start: LiveStart,
+        /** The viewer paused the Flux it takes over from. */
+        val paused: Boolean = false,
+    ) : LiveFlux
 
     /** [cause] is why it did not resolve; null when it resolved but failed while playing. */
     data class Unavailable(val channel: LiveChannelId, val cause: Exception?) : LiveFlux
 }
 
-/** [channel] is what the banner names; [flux] follows once the viewer stops zapping. */
-data class LiveState(val channel: LiveChannelId, val flux: LiveFlux) {
+/**
+ * [channel] is what the banner names; [flux] follows once the viewer stops zapping. [lost]:
+ * « Connexion perdue », which stays through the automatic attempts, whatever [flux] is meanwhile,
+ * until the first image.
+ */
+data class LiveState(val channel: LiveChannelId, val flux: LiveFlux, val lost: Boolean = false) {
     /** « Flux indisponible » is about the Chaîne on the banner. */
     val unavailable: LiveFlux.Unavailable? get() = (flux as? LiveFlux.Unavailable)?.takeIf { it.channel == channel }
 
@@ -310,7 +321,7 @@ data class LiveState(val channel: LiveChannelId, val flux: LiveFlux) {
     val settling: Boolean get() = (flux as? LiveFlux.Ready)?.channel != channel
 
     /** [playIntent] is the player's, null without one. A Flux on its way is meant to play. */
-    fun meantToPlay(playIntent: Boolean?): Boolean = unavailable == null && (playIntent ?: true)
+    fun meantToPlay(playIntent: Boolean?): Boolean = !lost && unavailable == null && (playIntent ?: true)
 }
 
 /** When the few seconds of the banner may start to run: never before its Chaîne is there. */
@@ -337,6 +348,10 @@ object LiveChannels {
  * resolved [ZAP_SETTLE_MS] after the last one. Each resolution is its own request: whatever answers
  * late (an OkHttp call may outlive its cancellation) is dropped, and nothing waits for it.
  *
+ * A Flux lost to the network ([LiveConnection]) is [LiveState.lost]: asked again by itself, one
+ * attempt at a time, when a network comes back or at the pace of [ReconnectPace]. The viewer's next
+ * move, or leaving, ends that.
+ *
  * Nothing here is written anywhere: the Direct has neither Progression nor « vu ».
  */
 class LivePlayerModel(
@@ -344,6 +359,8 @@ class LivePlayerModel(
     private val scope: CoroutineScope,
     private val resolve: suspend (LiveChannelId) -> Stream,
     private val next: (LiveChannelId, Int) -> LiveChannel,
+    /** Milliseconds that never jump, for [ReconnectPace]. */
+    private val elapsed: () -> Long,
 ) {
     private val published = MutableStateFlow(LiveState(channel, LiveFlux.Idle))
     val state: StateFlow<LiveState> = published.asStateFlow()
@@ -366,11 +383,27 @@ class LivePlayerModel(
     /** The Flux failed while paused: nothing moves until the viewer resumes. */
     private var broken = false
 
+    private val pace = ReconnectPace()
+
+    /** When the next automatic attempt starts, null for none; [waiting] waits for it. */
+    private var due: Long? = null
+    private var waiting: Job? = null
+
+    /** The Flux lost to the network was paused: the next one starts paused. */
+    private var lostPaused = false
+
+    /** The device's default network, null without one. */
+    private var network: Any? = null
+
+    /** Nothing of the system is over the app. */
+    private var front = false
+
     /** The app is on screen: the Chaîne starts, or starts again, at live. */
     fun start() {
         if (started) return
         started = true
         failures = 0
+        clearLoss()
         open(LiveStart.Live)
     }
 
@@ -378,6 +411,7 @@ class LivePlayerModel(
     fun stop() {
         started = false
         settling?.cancel()
+        clearLoss()
         abandon()
     }
 
@@ -391,8 +425,9 @@ class LivePlayerModel(
             return false
         }
         settling?.cancel()
+        clearLoss()
         // A Flux still on its way is of no use any more, even when the viewer comes back to it.
-        if (from.flux is LiveFlux.Resolving) abandon()
+        if (from.flux is LiveFlux.Resolving || from.lost) abandon()
         published.value = state.value.copy(channel = to)
         settling = scope.launch {
             delay(ZAP_SETTLE_MS)
@@ -403,6 +438,7 @@ class LivePlayerModel(
 
     fun retry() {
         failures = 0
+        clearLoss()
         open(restart)
     }
 
@@ -414,6 +450,7 @@ class LivePlayerModel(
     /** True when a Flux that failed during the pause is resolved again, instead of played. */
     fun resume(): Boolean {
         if (!broken) return false
+        clearLoss()
         // Just after a zap: the time of the Chaîne being left means nothing on the new one.
         if ((state.value.flux as? LiveFlux.Ready)?.channel != state.value.channel) settle() else open(restart)
         return true
@@ -421,19 +458,43 @@ class LivePlayerModel(
 
     /**
      * Playback of [request] began, or stopped (a pause, a stall): [STEADY_MS] of it since the last
-     * error prove the Flux, in one go or not. Counted by the second.
+     * error prove the Flux, and the connection, in one go or not. Counted by the second.
      */
     fun onPlaying(request: Int, playing: Boolean) {
         if (request != this.request) return
         playedCount?.cancel()
-        if (!playing || failures == 0) return
+        if (!playing || (failures == 0 && !pace.running)) return
         playedCount = scope.launch {
             while (playedMs < STEADY_MS) {
                 delay(PLAYED_STEP_MS)
                 playedMs += PLAYED_STEP_MS
             }
             failures = 0
+            pace.reset()
         }
+    }
+
+    /** The first image of [request] is on screen: « Connexion perdue » goes. */
+    fun onImage(request: Int) {
+        val now = state.value
+        if (!now.lost || request != (now.flux as? LiveFlux.Ready)?.request) return
+        lostPaused = false
+        published.value = now.copy(lost = false)
+    }
+
+    /** The default network of the device: null without one, another value when it changes. */
+    fun onNetwork(network: Any?) {
+        if (network == this.network) return
+        this.network = network
+        if (!state.value.lost) return
+        due = network?.let { pace.networkBack(elapsed()) }
+        waitForDue()
+    }
+
+    /** [front] is false under a system dialog: no attempt begins there. */
+    fun onFront(front: Boolean) {
+        this.front = front
+        waitForDue()
     }
 
     /**
@@ -443,8 +504,11 @@ class LivePlayerModel(
      * does not say what an unexpected error leaves behind. Another before [STEADY_MS] of playback
      * shows the panel, with one more chance out of the window: the oldest point is close to its
      * edge, a slow first image may lose it, so live comes next, silently, and then the panel.
+     *
+     * [cause] tells a network failure: without a network, or when the connection was not proved since
+     * the last one, « Connexion perdue » at once instead of the silent new Flux.
      */
-    fun onError(request: Int, behindWindow: Boolean, at: LiveStart, paused: Boolean) {
+    fun onError(request: Int, behindWindow: Boolean, at: LiveStart, paused: Boolean, cause: Exception?) {
         val ready = state.value.flux as? LiveFlux.Ready ?: return
         if (request != ready.request || broken) return
         playedCount?.cancel()
@@ -452,12 +516,16 @@ class LivePlayerModel(
         failures++
         // A long pause leaves the window by itself: that is no failure of its oldest point.
         restart = if (behindWindow && !paused && failures > 1) LiveStart.Live else at
+        val lost = state.value.lost
+        lostPaused = lost && paused
         when {
-            paused -> broken = true
+            paused && !lost -> broken = true
             // Another Chaîne is about to play: no Flux for the one left behind.
             ready.channel != state.value.channel -> abandon()
+            !behindWindow && isCut(cause) && (failures > 1 || network == null || pace.running) -> lose()
             failures > (if (behindWindow) 2 else 1) -> {
                 abandon()
+                clearLoss()
                 published.value = state.value.copy(flux = LiveFlux.Unavailable(ready.channel, cause = null))
             }
             else -> open(restart)
@@ -470,6 +538,39 @@ class LivePlayerModel(
         if ((now.flux as? LiveFlux.Ready)?.channel == now.channel) return
         failures = 0
         open(LiveStart.Live)
+    }
+
+    private fun isCut(error: Exception?) = LiveConnection.isCut(error, online = network != null)
+
+    /** « Connexion perdue »: the next attempt comes with a network, or at its pace. */
+    private fun lose() {
+        abandon()
+        published.value = state.value.copy(lost = true)
+        due = if (network == null) null else pace.next(elapsed())
+        waitForDue()
+    }
+
+    /** One attempt at a time: the next one is not even planned before this one has failed. */
+    private fun waitForDue() {
+        waiting?.cancel()
+        val at = due ?: return
+        if (!front || !state.value.lost || state.value.flux != LiveFlux.Idle) return
+        waiting = scope.launch {
+            delay(at - elapsed())
+            due = null
+            pace.onAttempt(elapsed())
+            failures = 0
+            open(restart)
+        }
+    }
+
+    /** No more « Connexion perdue », nor attempts of its own. */
+    private fun clearLoss() {
+        waiting?.cancel()
+        due = null
+        pace.reset()
+        lostPaused = false
+        published.value = state.value.copy(lost = false)
     }
 
     private fun abandon() {
@@ -490,7 +591,12 @@ class LivePlayerModel(
         published.value = state.value.copy(flux = LiveFlux.Resolving(channel))
         resolving = scope.launch {
             val flux = resolveTwice(channel, mine, start)
-            if (mine == request) published.value = state.value.copy(flux = flux)
+            if (mine != request) return@launch
+            if (flux is LiveFlux.Unavailable) {
+                if (isCut(flux.cause)) return@launch lose()
+                clearLoss()
+            }
+            published.value = state.value.copy(flux = flux)
         }
     }
 
@@ -498,7 +604,7 @@ class LivePlayerModel(
         var cause: Exception? = null
         repeat(2) {
             try {
-                return LiveFlux.Ready(channel, mine, resolve(channel), start)
+                return LiveFlux.Ready(channel, mine, resolve(channel), start, lostPaused)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -506,6 +612,8 @@ class LivePlayerModel(
                 if (mine != request) return LiveFlux.Idle
                 // One silent retry, as in replay; none for a refused account, which only the viewer can fix.
                 if ((error as? AccountException)?.accountRefused == true) return LiveFlux.Unavailable(channel, error)
+                // Nor without a network, or in an automatic attempt that finds it still down.
+                if (isCut(error) && (network == null || state.value.lost)) return LiveFlux.Unavailable(channel, error)
             }
         }
         return LiveFlux.Unavailable(channel, cause)

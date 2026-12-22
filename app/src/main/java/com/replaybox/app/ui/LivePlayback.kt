@@ -21,7 +21,8 @@ import com.replaybox.core.model.StreamType
 
 /**
  * The one player of a live Flux: Media3 under the rules of LivePlayerModel.kt and [LivePlayhead]. A
- * new Flux is a new instance; [release] always comes first. [startPaused]: the app is not in front.
+ * new Flux is a new instance; [release] always comes first. [startPaused]: the app is not in
+ * front, or the Flux before was paused.
  * [clock] is the server-corrected time, for the manifests that give none.
  */
 @OptIn(UnstableApi::class)
@@ -39,8 +40,10 @@ internal class LivePlayback(
         fun onPlaying(request: Int, playing: Boolean)
 
         /** The first image of this Flux is on screen: its Chaîne really plays. Once per Flux. */
-        fun onFirstFrame(channel: LiveChannelId)
-        fun onError(request: Int, behindWindow: Boolean, at: LiveStart, paused: Boolean)
+        fun onFirstFrame(request: Int, channel: LiveChannelId)
+
+        /** [cause] is null when the Flux ended by itself. */
+        fun onError(request: Int, behindWindow: Boolean, at: LiveStart, paused: Boolean, cause: Exception?)
 
         /** The viewer moved within the window. */
         fun onMoved(to: LiveStart)
@@ -172,7 +175,7 @@ internal class LivePlayback(
             // Again after each seek and each new surface.
             if (firstFrameSeen) return
             firstFrameSeen = true
-            events.onFirstFrame(flux.channel)
+            events.onFirstFrame(flux.request, flux.channel)
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -181,7 +184,9 @@ internal class LivePlayback(
                 window()?.let { playhead.onReady(it, exo.currentPosition, SystemClock.elapsedRealtime()) }
             }
             // A Direct does not end: its manifest closed, a new Flux takes over.
-            if (playbackState == Player.STATE_ENDED) events.onError(flux.request, false, LiveStart.Live, !exo.playWhenReady)
+            if (playbackState == Player.STATE_ENDED) {
+                events.onError(flux.request, false, LiveStart.Live, !exo.playWhenReady, cause = null)
+            }
         }
 
         override fun onIsPlayingChanged(playing: Boolean) {
@@ -204,7 +209,7 @@ internal class LivePlayback(
         override fun onPlayerError(error: PlaybackException) {
             val behindWindow = error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW
             val at = playhead.startAgain(window(), exo.currentPosition, SystemClock.elapsedRealtime(), behindWindow)
-            events.onError(flux.request, behindWindow, at, paused = !exo.playWhenReady)
+            events.onError(flux.request, behindWindow, at, paused = !exo.playWhenReady, cause = error)
         }
     }
 

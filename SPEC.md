@@ -798,7 +798,7 @@ Coupure pub ou changement de Period pendant la lecture, TF1+ comme M6+ : non vé
   dans Options (audio, sous-titres, qualité) et le bouton Sous-titres sont mémorisés, comme en replay ;
   un repli automatique ne l'est jamais.
 - **Synchro** : retenue tant que le Direct est censé jouer, comme en replay ; une pause, « Flux
-  indisponible » ou la sortie la libère, un zap non. Accueil et veille la libèrent dès `ON_STOP`, même si
+  indisponible », « Connexion perdue » ou la sortie la libère, un zap non. Accueil et veille la libèrent dès `ON_STOP`, même si
   un Flux est encore en cours de résolution.
 - **Zapping** : le bandeau change tout de suite, le Flux est résolu 700 ms après le dernier zap. Une
   résolution remplacée est annulée sans être attendue et sa réponse tardive est ignorée. Un seul
@@ -839,6 +839,28 @@ Coupure pub ou changement de Period pendant la lecture, TF1+ comme M6+ : non vé
   chaque relance résout à nouveau et crée un nouveau lecteur (M6 a refusé, en 403, une licence redemandée
   avec l'ancien jeton upfront). Pendant une pause, rien ne bouge avant la reprise, qui part de là où l'on
   s'est déplacé entre-temps (±10 s, « Recommencer », « Revenir au direct »).
+- **Connexion perdue** : une panne de réseau affiche « Connexion perdue » au lieu de « Flux
+  indisponible », et le Direct reprend seul. Mesuré sur le Pixel (France 2, mode avion 47 s) : environ
+  10 s de tampon, puis l'erreur.
+  - *Quelle panne* (`LiveConnection`) : DNS, connexion, délai dépassé, transfert coupé, à la résolution, en
+    lecture ou pendant la demande de licence ; sans réseau par défaut, toute erreur d'entrée-sortie. Jamais
+    un statut HTTP (5xx compris), un blocage de zone, un refus de DRM ou de compte, un certificat refusé, ni
+    une erreur inattendue : ils gardent la règle « Erreurs » et ne relancent rien seuls.
+  - *Quand le message apparaît* : tout de suite sans réseau ; sinon après la relance silencieuse habituelle,
+    si elle échoue aussi.
+  - *Reprise* : un réseau par défaut qui arrive (`DefaultNetwork`) déclenche une tentative immédiate. Une box
+    garde souvent son Wi-Fi quand le routeur a perdu internet, et rien ne prévient de son retour : une
+    tentative suit donc chaque échec après 10, 20, 40, puis 60 s, pendant 10 minutes au plus
+    (`ReconnectPace`). Ensuite, seuls « Réessayer » et un nouveau réseau relancent.
+  - *Limites* : ces appels vont aussi à Arte. Une seule tentative à la fois, une seule résolution par
+    tentative tant que le réseau manque, jamais deux départs à moins de 10 s, aucun sans réseau ou sous une
+    boîte de dialogue système.
+    Seules 30 s de lecture terminent une série : une image qui ne tient pas ne la remet pas à zéro.
+  - *Où* : au direct, à la même heure ou au plus vieux point, comme pour « Erreurs ». Le message reste
+    jusqu'à la première image. Une pause faite pendant une tentative est gardée. Une panne survenue pendant
+    une pause n'affiche rien et ne relance rien avant la reprise.
+  - *Fin* : zap, « Réessayer », sortie, Accueil et veille annulent tout ; l'écoute du réseau s'arrête avec
+    l'écran. `ACCESS_NETWORK_STATE` ne demande rien à l'utilisateur. Le lecteur de replay ne change pas.
 - **Accueil ou veille** : le lecteur est libéré ; au retour, la même Chaîne reprend au direct.
 - **MediaSession** : lecture, pause et ±10 s ; précédent, suivant, vitesse et déplacement libre sont sans
   effet.
