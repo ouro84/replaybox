@@ -7,7 +7,7 @@ const { execFileSync } = require('node:child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { KNOWN_PROVIDERS, buildLive, readLive, readResults } = require('./healthcheck-status.js');
+const { KNOWN_PROVIDERS, alertRows, buildLive, markdown, readLive, readResults } = require('./healthcheck-status.js');
 
 const NOW = '2026-12-23T02:14:03Z';
 const RUN = 'https://github.com/ouro84/replaybox/actions/runs/1';
@@ -81,11 +81,18 @@ test('the fixture the app is tested on is what the script publishes', () => {
   assert.deepEqual(publish([...PROVIDERS, ...LIVE]).live, fixture.live);
 });
 
-// A broken build says nothing about a Chaîne (2026-12-22: Maven Central answered 429).
-test('build failure: every known Provider KO at build, no Chaîne at all', () => {
+// A broken build says nothing about a Provider nor a Chaîne (2026-12-22: Maven Central answered 429).
+test('build failure: nothing is published KO, the fixture of the 1.1.2 test included', () => {
   const status = publish([]);
-  assert.ok(status.providers.length >= 3 && status.providers.every(p => p.step === 'build'));
-  assert.deepEqual(status.live, []);
+  assert.deepEqual([status.providers, status.live], [[], []]);
+  const file = path.join(ROOT, 'app/src/test/resources/fixtures/healthcheck_status_build_broken.json');
+  const fixture = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.deepEqual({ ...status, generatedAt: fixture.generatedAt }, fixture);
+});
+
+test('a Chaîne that was not checked is left out of live', () => {
+  const live = buildLive([LIVE[0], { ...LIVE[2], checked: false }], NOW);
+  assert.deepEqual(live.map(c => c.channel), ['france-2']);
 });
 
 /** The alert step's own script, taken out of the workflow. */
@@ -100,8 +107,9 @@ function alertScript() {
 }
 
 /** Runs the alert step on [results] against a GitHub that only records; [open] = an alert is open. */
-async function alert(results, { open }) {
-  const { root } = resultsDir(results);
+async function alert(results, { open, outcome = results.every(r => r.ok) ? 'success' : 'failure', truncated }) {
+  const { root, dir } = resultsDir(results);
+  if (truncated) fs.writeFileSync(path.join(dir, truncated), '{ truncated');
   const calls = [];
   const record = name => async args => { calls.push({ ...args, name }); return { data: { number: 9 } }; };
   const issues = Object.fromEntries(
@@ -114,6 +122,7 @@ async function alert(results, { open }) {
   const AsyncFunction = (async () => {}).constructor;
   const cwd = process.cwd();
   process.chdir(root);
+  Object.assign(process.env, { RUN_OUTCOME: outcome, GITHUB_WORKSPACE: ROOT });
   try {
     await new AsyncFunction('require', 'github', 'context', 'core', alertScript())(
       require, github, context, { notice() {} });
@@ -146,4 +155,51 @@ test('alert: all well closes the issue, for the Direct too', async () => {
   assert.match(calls[0].body, /rétabli, tous les Providers et le Direct sont OK/);
   assert.equal(calls[1].state, 'closed');
   assert.deepEqual(await alert([...PROVIDERS, ...well], { open: false }), []);
+});
+
+const WELL = [...PROVIDERS, ...LIVE.map(r => ({ ...r, ok: true, step: null, error: null }))];
+
+test('alert: a failed run without any KO is said, and never closes the issue', async () => {
+  const calls = await alert(WELL, { open: true, outcome: 'failure' });
+  assert.deepEqual(calls.map(c => c.name), ['createComment']);
+  assert.match(calls[0].body, /KO : Gradle à l'étape `build`$/m);
+  // Skipped too: a setup step failed before it.
+  assert.equal((await alert([], { open: false, outcome: 'skipped' }))[0].name, 'create');
+});
+
+test('alert: a known Provider without a result is KO, a truncated file included', async () => {
+  const [missing] = PROVIDERS;
+  const results = WELL.filter(r => r !== missing);
+  for (const truncated of [undefined, `${missing.provider}.json`]) {
+    const calls = await alert(results, { open: true, outcome: 'success', truncated });
+    assert.deepEqual(calls.map(c => c.name), ['createComment']);
+    assert.ok(calls[0].body.includes(`KO : ${missing.label} à l'étape \`build\``), calls[0].body);
+  }
+});
+
+test('alert rows: the results, then what is missing', () => {
+  assert.deepEqual(alertRows(WELL, 'success'), WELL);
+  assert.deepEqual(alertRows([...PROVIDERS, ...LIVE], 'failure'), [...PROVIDERS, ...LIVE]);
+  const none = alertRows([], 'failure');
+  assert.deepEqual(none.map(r => r.label), ['Gradle', ...PROVIDERS.map(p => p.label)]);
+  assert.ok(none.every(r => !r.ok && r.step === 'build'));
+});
+
+test('alert: what was not checked is said so when the issue closes', async () => {
+  const results = WELL.map(r => (r.channel === 'lci' ? { ...r, checked: false } : r));
+  const [comment, close] = await alert(results, { open: true });
+  assert.equal(close.state, 'closed');
+  assert.match(comment.body, /\| Direct — LCI \| not checked \|/);
+  assert.match(comment.body, /rétabli, aucun KO \(non vérifié : Direct — LCI\)/);
+  assert.doesNotMatch(comment.body, /tous les Providers/);
+});
+
+test('text of a broadcaster cannot mention, link or format in the issue', async () => {
+  assert.equal(markdown('a|b\r\nc'), 'a\\|b c');
+  assert.equal(markdown('@me #12 <b> [x](y) `z` \\ &#64;me'),
+    '@\u200bme #\u200b12 &lt;b> \\[x](y) \'z\' \\\\ &amp;#\u200b64;me');
+  assert.equal(markdown(null), '');
+  const bad = down(LIVE[0], 'liveStream', 'IOException: @ouro84 see #1 <img src=x>');
+  const [created] = await alert([...PROVIDERS, bad], { open: false });
+  assert.doesNotMatch(created.body, /@ouro84|#1 |<img/);
 });

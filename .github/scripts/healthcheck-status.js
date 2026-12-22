@@ -11,8 +11,8 @@
 const fs = require('fs');
 const path = require('path');
 
-// Every Provider the status file must always list, even when the build broke
-// before any probe ran. Keep in sync with Probes.all (app/src/healthCheck).
+// Every Provider the nightly run must report on: the alert says which one has no
+// result. Keep in sync with Probes.all (app/src/healthCheck).
 const KNOWN_PROVIDERS = [
   { provider: 'tf1', label: 'TF1+ — Le 20h (anonyme)' },
   { provider: 'francetv', label: 'France TV — france-2 (anonyme)' },
@@ -25,27 +25,20 @@ function isoSeconds(date) {
 }
 
 /**
- * Pure aggregation. [results] = parsed probe files; a known Provider without
- * a result (build or setup failure) is reported KO at step `build`, as the
- * alert does. Probes not in [known] are kept, so a new probe shows up even
- * before KNOWN_PROVIDERS is updated.
+ * Pure aggregation. [results] = parsed probe files. A known Provider without a
+ * result is left out: a broken build or setup says nothing about it, and the app
+ * then shows it as unknown, neither OK nor KO (the alert does report the build).
+ * Probes not in [known] are kept, so a new probe shows up even before
+ * KNOWN_PROVIDERS is updated. A Provider whose probe could check nothing
+ * (`checked: false`, geoblocked from the runner) is left out too.
  */
 function buildStatus({ results, generatedAt, runUrl, known = KNOWN_PROVIDERS }) {
   const byName = new Map(results.map(r => [r.provider, r]));
   const names = [...known.map(k => k.provider), ...results.map(r => r.provider)]
-    .filter((name, i, all) => all.indexOf(name) === i);
+    .filter((name, i, all) => all.indexOf(name) === i)
+    .filter(name => byName.has(name) && byName.get(name).checked !== false);
   const providers = names.map(name => {
     const r = byName.get(name);
-    if (!r) {
-      return {
-        provider: name,
-        label: known.find(k => k.provider === name).label,
-        ok: false,
-        step: 'build',
-        error: 'no result produced: build or setup failed, see the run',
-        checkedAt: generatedAt,
-      };
-    }
     return {
       provider: name,
       label: r.label ?? name,
@@ -59,12 +52,44 @@ function buildStatus({ results, generatedAt, runUrl, known = KNOWN_PROVIDERS }) 
 }
 
 /**
+ * What the alert reports: the [results], plus a KO at step `build` for each known Provider without
+ * one, and for the Gradle run itself when it failed ([outcome], a step outcome of Actions) while no
+ * result says why. So the issue never closes on a run that broke.
+ */
+function alertRows(results, outcome, known = KNOWN_PROVIDERS) {
+  const build = (label, error) => ({ label, ok: false, step: 'build', error, detail: null });
+  const gradle = outcome !== 'success' && results.every(r => r.ok)
+    ? [build('Gradle', `run en échec (${outcome || 'inconnu'}) sans KO de sonde : compilation, setup ou test, voir le run`)]
+    : [];
+  const missing = known.filter(k => !results.some(r => r.provider === k.provider))
+    .map(k => build(k.label, 'aucun résultat produit, voir le run'));
+  return [...results, ...gradle, ...missing];
+}
+
+/**
+ * Text from a broadcaster or an exception, on one line of the issue: it cannot mention someone, link
+ * an issue, open a link or a tag, nor leave its table cell. The zero-width space breaks `@name` and
+ * `#12`, which GitHub reads after the escapes.
+ */
+function markdown(text) {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/\\/g, '\\\\')
+    .replace(/</g, '&lt;')
+    .replace(/\[/g, '\\[')
+    .replace(/`/g, "'")
+    .replace(/\|/g, '\\|')
+    .replace(/[@#]/g, '$&\u200b')
+    .replace(/\s*[\r\n]+\s*/g, ' ');
+}
+
+/**
  * The `live` array: one line per Chaîne probed in Direct, read by the app to hide the ones that are
- * down (1.1.2 ignores it). A Chaîne without a result is left out, never KO: a build that broke says
- * nothing about it, and the app hides nothing without a result.
+ * down (1.1.2 ignores it). A Chaîne without a result, or not checked, is left out, as for a Provider:
+ * the app hides nothing without a result.
  */
 function buildLive(results, generatedAt) {
-  return results.map(r => ({
+  return results.filter(r => r.checked !== false).map(r => ({
     channel: r.channel,
     group: r.group ?? null,
     label: r.label ?? r.channel,
@@ -77,7 +102,7 @@ function buildLive(results, generatedAt) {
 
 /**
  * Reads every <provider>.json of [dir]; a missing dir means no result. An
- * unreadable file is skipped, so its Provider falls back to KO at `build`.
+ * unreadable file is skipped: no result for its Provider.
  */
 function readResults(dir) {
   return readFiles(dir).filter(r => typeof r?.provider === 'string');
@@ -103,7 +128,7 @@ function readFiles(dir) {
     });
 }
 
-module.exports = { KNOWN_PROVIDERS, buildStatus, buildLive, readResults, readLive, isoSeconds };
+module.exports = { KNOWN_PROVIDERS, buildStatus, buildLive, alertRows, markdown, readResults, readLive, isoSeconds };
 
 if (require.main === module) {
   const [dir, out] = process.argv.slice(2);
