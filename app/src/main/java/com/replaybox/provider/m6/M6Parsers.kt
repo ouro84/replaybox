@@ -80,7 +80,7 @@ object M6Parsers {
         return CataloguePage(entries, hasMore)
     }
 
-    private fun imageUrl(images: List<JsonObject>, role: String): String? =
+    internal fun imageUrl(images: List<JsonObject>, role: String): String? =
         images.firstOrNull { str(it, "role") == role }?.let { str(it, "external_key") }?.let { IMAGE_URL.format(it) }
 
     // ---- Videos of a Programme ----
@@ -220,7 +220,7 @@ object M6Parsers {
 
     // ---- JSON helpers ----
 
-    private fun get(element: JsonElement?, vararg path: String): JsonElement? {
+    internal fun get(element: JsonElement?, vararg path: String): JsonElement? {
         var current: JsonElement? = element
         for (key in path) {
             current = (current as? JsonObject)?.get(key) ?: return null
@@ -228,11 +228,11 @@ object M6Parsers {
         return current
     }
 
-    private fun str(element: JsonElement?, vararg path: String): String? =
+    internal fun str(element: JsonElement?, vararg path: String): String? =
         (get(element, *path) as? JsonPrimitive)?.takeUnless { it.content == "null" && !it.isString }?.content
 
     private fun int(element: JsonElement?, vararg path: String): Int? = str(element, *path)?.toIntOrNull()
 
-    private fun objects(element: JsonElement?): List<JsonObject> =
+    internal fun objects(element: JsonElement?): List<JsonObject> =
         (element as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
 }

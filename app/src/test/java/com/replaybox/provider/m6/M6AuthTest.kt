@@ -26,6 +26,7 @@ class M6AuthTest {
         val calls = mutableListOf<String>()
         var loginBody = M6Fixtures.text("m6_auth_login_shape.json")
         val upfrontCodes = ArrayDeque<Int>()
+        val upfrontPaths = mutableListOf<String>()
 
         override suspend fun execute(request: Request): M6AuthResponse {
             val host = request.url.host
@@ -35,6 +36,7 @@ class M6AuthTest {
                 request.url.encodedPath.endsWith("/upfront-token") -> "upfront"
                 else -> error("unexpected ${request.url}")
             }
+            if (calls.last() == "upfront") upfrontPaths += request.url.encodedPath
             return when (calls.last()) {
                 "login" -> M6AuthResponse(200, "jsonp_3bbusffr388pem4($loginBody);")
                 "getJwt" -> M6AuthResponse(200, M6Fixtures.text("m6_auth_getjwt_shape.json"))
@@ -169,5 +171,35 @@ class M6AuthTest {
         assertThat(joined).contains("gigya login: HTTP 200")
         assertThat(joined).contains("getJwt: HTTP 200")
         assertThat(joined).contains("upfront-token m6replay: HTTP 498")
+    }
+
+    @Test
+    fun liveTokenIsAskedAnewEachTime() = runBlocking<Unit> {
+        val transport = FakeTransport()
+        val auth = auth(MemoryCredentials("someone@example.test" to "pw-123456"), transport)
+        repeat(2) { assertThat(auth.liveUpfrontToken("dashcenc_M6")).isEqualTo("upfront-shape-token") }
+        assertThat(transport.calls).containsExactly("login", "getJwt", "upfront", "upfront").inOrder()
+        assertThat(transport.upfrontPaths.last()).isEqualTo(
+            "/v1/customers/m6web/platforms/m6group_web/services/6play/users/uid-shape-0001/live/dashcenc_M6/upfront-token",
+        )
+    }
+
+    @Test
+    fun aRefusedLiveTokenIsTheAccountsFault() = runBlocking<Unit> {
+        val expected = listOf(
+            listOf(498, 498) to AccountFailure.REJECTED,
+            listOf(401, 401) to AccountFailure.REJECTED,
+            listOf(403) to AccountFailure.NOT_ALLOWED,
+            listOf(503) to AccountFailure.SERVICE,
+        )
+        for ((codes, failure) in expected) {
+            val transport = FakeTransport().apply { upfrontCodes += codes }
+            val auth = auth(MemoryCredentials("someone@example.test" to "pw-123456"), transport)
+            val error = assertThrows(AccountException::class.java) { runBlocking { auth.liveUpfrontToken("dashcenc_M6") } }
+            assertThat(error.failure).isEqualTo(failure)
+            assertThat(error.code).isEqualTo(codes.last().toString())
+            assertThat(transport.upfrontCodes).isEmpty()
+        }
+        assertThat(logs.joinToString()).doesNotContain("uid-shape-0001")
     }
 }

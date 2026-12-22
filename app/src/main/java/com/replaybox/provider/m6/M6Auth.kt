@@ -95,18 +95,41 @@ class M6Auth(
      * the web app (the spike tells which the server wants).
      */
     suspend fun upfrontToken(serviceCode: String, clipId: String): String {
-        var current = session(forceRefresh = false)
-        var response = transport.execute(M6AuthApi.upfrontRequest(serviceCode, current.uid, clipId, current.jwt))
-        log("upfront-token $serviceCode: HTTP ${response.code}")
-        if (response.code == 401 || response.code == 498) {
-            current = session(forceRefresh = true)
-            response = transport.execute(M6AuthApi.upfrontRequest(serviceCode, current.uid, clipId, current.jwt))
-            log("upfront-token $serviceCode (after JWT refresh): HTTP ${response.code}")
-        }
+        val response = upfront(serviceCode) { uid, jwt -> M6AuthApi.upfrontRequest(serviceCode, uid, clipId, jwt) }
         if (!response.ok) {
             throw AccountException(AccountFailure.SERVICE, "M6 upfront-token HTTP ${response.code}", response.code.toString())
         }
         return M6AuthApi.parseToken(response.body, "upfront-token")
+    }
+
+    /**
+     * Upfront token of the Direct for [contentId] (`dashcenc_M6`). To ask again before each
+     * preparation of a player: drmtoday refused a token used before (SPEC « Direct M6+ »).
+     */
+    suspend fun liveUpfrontToken(contentId: String): String {
+        val response = upfront("live") { uid, jwt -> M6AuthApi.liveUpfrontRequest(uid, contentId, jwt) }
+        if (!response.ok) {
+            val failure = when (response.code) {
+                401, 498 -> AccountFailure.REJECTED
+                403 -> AccountFailure.NOT_ALLOWED
+                else -> AccountFailure.SERVICE
+            }
+            throw AccountException(failure, "M6 live upfront-token HTTP ${response.code}", response.code.toString())
+        }
+        return M6AuthApi.parseToken(response.body, "live upfront-token")
+    }
+
+    /** One upfront-token request, sent once more with a new JWT when the first is refused. */
+    private suspend fun upfront(what: String, request: (uid: String, jwt: String) -> Request): M6AuthResponse {
+        var current = session(forceRefresh = false)
+        var response = transport.execute(request(current.uid, current.jwt))
+        log("upfront-token $what: HTTP ${response.code}")
+        if (response.code == 401 || response.code == 498) {
+            current = session(forceRefresh = true)
+            response = transport.execute(request(current.uid, current.jwt))
+            log("upfront-token $what (after JWT refresh): HTTP ${response.code}")
+        }
+        return response
     }
 
     private suspend fun session(forceRefresh: Boolean): Session = mutex.withLock {
