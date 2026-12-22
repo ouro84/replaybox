@@ -11,6 +11,9 @@ import com.replaybox.provider.api.HealthTrackingProvider
 import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.api.Provider
 import com.replaybox.provider.api.ServerClock
+import com.replaybox.provider.arte.ArteHttp
+import com.replaybox.provider.arte.ArteParsers
+import com.replaybox.provider.arte.ArteProvider
 import com.replaybox.provider.francetv.FtvHttp
 import com.replaybox.provider.francetv.FtvParsers
 import com.replaybox.provider.francetv.FtvProvider
@@ -108,6 +111,10 @@ object Providers {
         )
     }
 
+    private val arte: CachedProvider by lazy {
+        cached(ProviderGroups.ARTE, ArteProvider(ArteHttp(budget = ReplayboxApplication.arteBudget), ReplayboxApplication.arteLinks))
+    }
+
     /** Read by the live sources, through ReplayboxApplication.liveCatalog for everyone else. */
     val liveClock = ServerClock(elapsed = SystemClock::elapsedRealtime)
 
@@ -125,14 +132,15 @@ object Providers {
     private val alwaysOn: List<Provider> = tf1Group + ftv
 
     /**
-     * Every listed Chaîne; the M6 ones only while an M6+ account is stored. The M6+ account
+     * Every listed Chaîne; the M6 ones only while an M6+ account is stored. Arte comes last: the
+     * listings refresh in this order, so a slow Arte delays no other Chaîne. The M6+ account
      * remembers its answer at its first read: a read during the local handoff import would keep
      * a « no account » the import is about to change. Code that can run before the startup gate
      * opens reads [afterHandoff]; the other screens open only once the Profiles are read, which
      * waits for the gate (MainActivity's startup lock).
      */
     val all: List<Provider>
-        get() = if (ReplayboxApplication.m6Auth.hasCredentials()) alwaysOn + m6Group else alwaysOn
+        get() = (if (ReplayboxApplication.m6Auth.hasCredentials()) alwaysOn + m6Group else alwaysOn) + arte
 
     /** [all], once the local handoff import is over (SPEC « Transfert local »). */
     suspend fun afterHandoff(): List<Provider> {
@@ -142,15 +150,24 @@ object Providers {
 
     /**
      * Routes a namespaced id back to its provider: France TV `ftv::`, M6 `m6:` (Saisons,
-     * Épisodes and Flux carry the M6 service in the id, so the first M6 provider serves them);
-     * TF1 keeps bare ids, and its Seasons, Épisodes and Flux do not depend on the Chaîne: the
-     * first TF1 provider serves them.
+     * Épisodes and Flux carry the M6 service in the id, so the first M6 provider serves them),
+     * Arte `arte:`; TF1 keeps bare ids, and its Seasons, Épisodes and Flux do not depend on the
+     * Chaîne: the first TF1 provider serves them.
      */
-    fun resolveShow(id: String): Provider = when {
-        id.startsWith(FtvParsers.ID_PREFIX) -> ftv.first()
-        id.startsWith(M6Parsers.ID_PREFIX) -> m6Group.first()
+    fun resolveShow(id: String): Provider = when (groupOfId(id)) {
+        ProviderGroups.FRANCETV -> ftv.first()
+        ProviderGroups.M6 -> m6Group.first()
+        ProviderGroups.ARTE -> arte
         else -> tf1Group.first()
     }
 
     fun resolveEpisode(id: String): Provider = resolveShow(id)
+}
+
+/** The ProviderGroups id behind a namespaced Programme, Saison or Épisode id ([Providers.resolveShow]). */
+internal fun groupOfId(id: String): String = when {
+    id.startsWith(FtvParsers.ID_PREFIX) -> ProviderGroups.FRANCETV
+    id.startsWith(M6Parsers.ID_PREFIX) -> ProviderGroups.M6
+    id.startsWith(ArteParsers.ID_PREFIX) -> ProviderGroups.ARTE
+    else -> ProviderGroups.TF1
 }

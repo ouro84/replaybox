@@ -25,6 +25,14 @@
       "step": null,
       "error": null,
       "checkedAt": "2026-12-23T02:13:00Z"
+    },
+    {
+      "provider": "arte",
+      "label": "Arte (anonyme)",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-23T02:13:00Z"
     }
   ],
   "live": [

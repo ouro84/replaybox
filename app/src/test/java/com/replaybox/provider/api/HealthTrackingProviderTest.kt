@@ -58,6 +58,56 @@ class HealthTrackingProviderTest {
     }
 
     @Test
+    fun `an Épisode that cannot be watched now says nothing about the Chaîne`() {
+        val tracked = HealthTrackingProvider(
+            FakeProvider(channel = tf1, streamError = ContentUnavailableException(ContentUnavailableException.Reason.EXPIRED)),
+            "tf1",
+            store,
+        )
+
+        assertThrows(ContentUnavailableException::class.java) { blocking { tracked.stream(EpisodeId("e")) } }
+
+        assertThat(store.read("tf1").stream).isNull()
+    }
+
+    @Test
+    fun `a refresh its Provider puts off leaves the last outcome as it is`() {
+        fun tracked(error: Exception) = HealthTrackingProvider(FakeProvider(channel = tf1, showsError = error), "tf1", store)
+        assertThrows(java.io.IOException::class.java) { blocking { tracked(java.io.IOException("HTTP 503")).listing() } }
+        val before = store.read("tf1").catalogue
+
+        assertThrows(RefreshPausedException::class.java) { blocking { tracked(RefreshPausedException("later")).listing() } }
+
+        assertThat(before?.ok).isFalse()
+        assertThat(store.read("tf1").catalogue).isEqualTo(before)
+    }
+
+    @Test
+    fun `both decorators pass on listings, ids and pages too`() {
+        val catalog = com.replaybox.core.data.CatalogStore(com.replaybox.core.data.FakeCatalogDao())
+        val found = com.replaybox.core.data.show("RC-7", "Le magazine")
+        val inner = FakeProvider(complete = false, refined = listOf(found), moved = mapOf("7-1" to "RC-7"), showResult = found)
+        val decorated = CachedProvider(HealthTrackingProvider(inner, "x", store), catalog)
+        blocking<Unit> {
+            assertThat(decorated.listing().complete).isFalse()
+            assertThat(decorated.refineListing()?.shows).containsExactly(found)
+            assertThat(decorated.currentId(com.replaybox.core.model.ShowId("7-1"))).isEqualTo(found.id)
+            assertThat(decorated.show(found.id)).isEqualTo(found)
+        }
+    }
+
+    @Test
+    fun `both decorators pass on how a Provider lists and searches`() {
+        val catalog = com.replaybox.core.data.CatalogStore(com.replaybox.core.data.FakeCatalogDao())
+        fun decorated(inner: Provider) = CachedProvider(HealthTrackingProvider(inner, "x", store), catalog)
+
+        val arte = decorated(FakeProvider(listingMaxAgeMs = 5, listsRecentOnly = true, searchesRemotely = true))
+        assertThat(listOf(arte.listingMaxAgeMs, arte.listsRecentOnly, arte.searchesRemotely)).containsExactly(5L, true, true).inOrder()
+        val other = decorated(FakeProvider())
+        assertThat(listOf(other.listingMaxAgeMs, other.listsRecentOnly, other.searchesRemotely)).containsExactly(0L, false, false).inOrder()
+    }
+
+    @Test
     fun aSignInRefusedOnceCountsOnce() {
         var now = 7L
         val refused = AccountException(AccountFailure.REJECTED, "refused (400006)")

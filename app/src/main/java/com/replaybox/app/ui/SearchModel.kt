@@ -64,14 +64,28 @@ object SearchKeyboard {
 /** One shown Programme with the Chaîne it was found on (null when unknown, never guessed). */
 data class SearchEntry(val show: Show, val channelId: String?)
 
-/** What one Chaîne's Provider answered for a query; [shows] is null when it failed. */
-data class ChannelHits(val channelId: String, val shows: List<Show>?)
+/**
+ * What one Chaîne's Provider answered for a query; [shows] is null when it failed. [pending]: the
+ * Chaîne's server has not answered yet, [shows] holds the cache. [late]: it answered while the
+ * viewer was in the results, so its Programmes go after those already on screen.
+ */
+data class ChannelHits(
+    val channelId: String,
+    val shows: List<Show>?,
+    val pending: Boolean = false,
+    val late: Boolean = false,
+    /** Picked by the Chaîne's server: shown whatever their title, below those that match by title. */
+    val chosen: Boolean = false,
+)
 
 /** Every Chaîne's answer to one (trimmed) [query], kept apart so filters apply before fusion. */
 data class SearchHits(val query: String, val channels: List<ChannelHits>) {
 
     /** Every Provider failed: « Recherche indisponible. », not « no result » (Round 8 Q4). */
-    val failed: Boolean get() = channels.isNotEmpty() && channels.all { it.shows == null }
+    val failed: Boolean get() = channels.isNotEmpty() && channels.all { it.shows == null && !it.pending }
+
+    /** Every Chaîne has answered, or failed. */
+    val complete: Boolean get() = channels.none { it.pending }
 
     /**
      * The ranked results under a Chaîne group ([channelIds], null: every Chaîne) and a [genre].
@@ -81,10 +95,17 @@ data class SearchHits(val query: String, val channels: List<ChannelHits>) {
     fun filtered(channelIds: Set<String>?, genre: Genre?): List<SearchEntry> {
         val kept = channels
             .filter { channelIds == null || it.channelId in channelIds }
-            .map { hits -> hits.channelId to hits.shows.orEmpty().filter { genre == null || genre in it.genres } }
-        val fused = SearchFusion.fuse(query, kept.map { it.second })
+            .map { hits -> hits.copy(shows = hits.shows.orEmpty().filter { genre == null || genre in it.genres }) }
+        val (late, onTime) = kept.partition { it.late }
+        val chosen = kept.filter { it.chosen }.flatMapTo(HashSet()) { hits -> hits.shows.orEmpty().map { it.id } }
+        val first = SearchFusion.fuse(query, onTime.map { it.shows.orEmpty() }, chosen)
+        val titles = first.mapTo(HashSet()) { Titles.normalize(it.title) }
+        // By id too: the cache may hold a Programme under a title its server has changed since.
+        val ids = first.mapTo(HashSet()) { it.id }
+        val fused = first + SearchFusion.fuse(query, late.map { it.shows.orEmpty() }, chosen)
+            .filter { it.id !in ids && Titles.normalize(it.title) !in titles }
         val origin = HashMap<ShowId, String>()
-        for ((channelId, shows) in kept) for (show in shows) origin.putIfAbsent(show.id, channelId)
+        for (hits in kept) for (show in hits.shows.orEmpty()) origin.putIfAbsent(show.id, hits.channelId)
         return fused.map { SearchEntry(it, origin[it.id]) }
     }
 }
@@ -262,10 +283,14 @@ class SearchUiState {
      */
     val opensKeyboardOnEntry: Boolean get() = query.isEmpty() && focusKey == null
 
-    /** Coming back with the same query reuses the results; a new query or « Réessayer » searches. */
+    /**
+     * Coming back with the same query reuses the results; a new query, « Réessayer » or a visit
+     * left before every Chaîne had answered searches.
+     */
     fun needsSearch(fromRetry: Boolean): Boolean {
         val wanted = query.trim()
-        return wanted.isNotEmpty() && (fromRetry || hits?.query != wanted)
+        val answered = hits?.takeIf { it.query == wanted }
+        return wanted.isNotEmpty() && (fromRetry || answered == null || !answered.complete)
     }
 
     /** Where focus lands on arrival: the element focused last when still shown, else « A ». */

@@ -18,7 +18,8 @@ import kotlinx.coroutines.CancellationException
  * catalogue listing ([shows]) and Flux resolution ([stream]) goes to [store]
  * under [groupId], then the result or the error passes through unchanged.
  * Seasons, Épisodes and search are not tracked. A cancelled call (the user
- * left the screen) records nothing. Sits under [CachedProvider], so only real
+ * left the screen) records nothing, nor does an Épisode that cannot be watched now
+ * ([ContentUnavailableException]). Sits under [CachedProvider], so only real
  * network calls are counted, never cache hits.
  */
 class HealthTrackingProvider(
@@ -30,8 +31,24 @@ class HealthTrackingProvider(
 
     override val channel: Channel get() = inner.channel
 
+    override val listingMaxAgeMs: Long get() = inner.listingMaxAgeMs
+
+    override val listsRecentOnly: Boolean get() = inner.listsRecentOnly
+
+    override val searchesRemotely: Boolean get() = inner.searchesRemotely
+
     override suspend fun shows(genre: Genre?): List<Show> =
         track(LocalHealthStore.Kind.CATALOGUE) { inner.shows(genre) }
+
+    override suspend fun listing(): Listing = track(LocalHealthStore.Kind.CATALOGUE) { inner.listing() }
+
+    override suspend fun refineListing(): Listing? = inner.refineListing()
+
+    override suspend fun currentId(show: ShowId): ShowId = inner.currentId(show)
+
+    override suspend fun knownTitle(show: ShowId): String? = inner.knownTitle(show)
+
+    override suspend fun show(id: ShowId): Show? = inner.show(id)
 
     override suspend fun seasons(show: ShowId): List<Season> = inner.seasons(show)
 
@@ -46,6 +63,12 @@ class HealthTrackingProvider(
         val result = try {
             call()
         } catch (error: CancellationException) {
+            throw error
+        } catch (error: ContentUnavailableException) {
+            // The Chaîne answered: neither a breakdown nor a proof that its Flux play.
+            throw error
+        } catch (error: RefreshPausedException) {
+            // Nothing was asked: the last outcome stands.
             throw error
         } catch (error: Exception) {
             // A refused sign-in told again from memory is no new failure.

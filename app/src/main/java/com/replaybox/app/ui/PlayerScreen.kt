@@ -59,6 +59,8 @@ import com.replaybox.core.model.Episode
 import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.ProgressContext
 import com.replaybox.core.model.Stream
+import com.replaybox.provider.api.ContentUnavailableException
+import com.replaybox.provider.arte.ArteHttpException
 import com.replaybox.provider.m6.M6Parsers
 import com.replaybox.provider.tf1.StreamResolutionException
 import kotlinx.coroutines.CoroutineScope
@@ -127,15 +129,20 @@ fun PlayerScreen(
                 return
             } catch (error: kotlinx.coroutines.CancellationException) {
                 throw error
+            } catch (error: ContentUnavailableException) {
+                // An answer, not a breakdown: asking again would give the same one.
+                state = PlayerState.Error(context.getString(unavailableText(error.reason)), accountRequired = false)
+                return
             } catch (error: Exception) {
                 failures += 1
-                if (failures >= 2) {
+                // A refusal (403, 429) is never replayed without the viewer (SPEC « Provider Arte »).
+                if (failures >= 2 || (error is ArteHttpException && error.isRefusal)) {
                     val account = error is StreamResolutionException && error.accountOrDrmRequired
                     // Account steps (sign-in, M6+ upfront token) explain themselves in French.
-                    val message = if (error is AccountException) {
-                        accountErrorText(context, if (isM6) "M6+" else "TF1+", error)
-                    } else {
-                        error.message ?: "error"
+                    val message = when (error) {
+                        is AccountException -> accountErrorText(context, if (isM6) "M6+" else "TF1+", error)
+                        is ArteHttpException -> "" // « HTTP 503 » says nothing here: the generic line does
+                        else -> error.message ?: "error"
                     }
                     state = PlayerState.Error(message, account)
                     return
@@ -192,6 +199,14 @@ fun PlayerScreen(
             },
         )
     }
+}
+
+/** Why this Épisode cannot be watched now, on the error panel (DESIGN.md « Player »). */
+internal fun unavailableText(reason: ContentUnavailableException.Reason): Int = when (reason) {
+    ContentUnavailableException.Reason.NOT_YET_AVAILABLE -> R.string.player_error_not_yet
+    ContentUnavailableException.Reason.EXPIRED -> R.string.player_error_expired
+    ContentUnavailableException.Reason.GEOBLOCKED -> R.string.player_error_geoblocked
+    ContentUnavailableException.Reason.AGE_SLOT -> R.string.player_error_age_slot
 }
 
 @Composable
@@ -516,7 +531,8 @@ private fun PlayerSurface(
     // first. Never while Épisode suivant shows: there Back cancels the countdown.
     BackHandler(enabled = optionsOpen && !nextUp) { closeOptions() }
     // Legibility setting (Paramètres > Sous-titres or Options), applied live.
-    LaunchedEffect(subtitleStyle) { playerViewRef.value?.subtitleView?.applyStyle(subtitleStyle) }
+    val captionInset = remember(episodeId) { captionInset(Providers.resolveEpisode(episodeId.value).channel.id) }
+    LaunchedEffect(subtitleStyle) { playerViewRef.value?.subtitleView?.applyStyle(subtitleStyle, captionInset) }
     // Captions climb above the controls panel while it is shown, never under it.
     // France TV WebVTT cues carry explicit line positions, which ignore the
     // SubtitleView bottom padding: the whole caption layer is lifted instead.
@@ -566,7 +582,11 @@ private fun PlayerSurface(
                 .focusRequester(rootFocus)
                 .focusable(),
         )
-        PlayerVideo(player, subtitleStyle, keepScreenOn = isPlaying, onView = { playerViewRef.value = it })
+        PlayerVideo(player, subtitleStyle, keepScreenOn = isPlaying) { view ->
+            view.subtitleView?.applyStyle(subtitleStyle, captionInset)
+            view.subtitleView?.keepAbove(captionInset)
+            playerViewRef.value = view
+        }
         // Mobile: taps on the video (PlayerTouch). Under the overlays, so their buttons
         // take their own taps. The box has no such layer: the remote keys above drive it.
         if (LocalMobile.current) {

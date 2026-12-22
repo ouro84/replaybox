@@ -1,0 +1,28 @@
+{
+ "data": {
+  "id": "123915-000-A_fr",
+  "type": "ConfigPlayer",
+  "attributes": {
+   "provider": "arte",
+   "metadata": {
+    "providerId": "123915-000-A",
+    "language": "fr",
+    "title": "Trois brigands à l'opéra",
+    "subtitle": null,
+    "duration": {
+     "seconds": 124
+    }
+   },
+   "live": false,
+   "rights": null,
+   "streams": [],
+   "restriction": null,
+   "stickers": [],
+   "error": {
+    "code": "ERROR_NO_RIGHTS",
+    "title": "Cette vidéo n'est plus disponible.",
+    "message": ""
+   }
+  }
+ }
+}

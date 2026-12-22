@@ -103,6 +103,7 @@ import com.replaybox.core.model.ResumeItem
 import com.replaybox.core.model.ShowId
 import com.replaybox.core.model.UpNextItem
 import com.replaybox.core.sync.SyncProblem
+import com.replaybox.provider.arte.ArteProvider
 import com.replaybox.provider.m6.M6Channels
 import com.replaybox.provider.tf1.Tf1Channels
 import kotlinx.coroutines.Dispatchers
@@ -166,9 +167,36 @@ data class HomeData(
     val favorites: List<ChannelShow>,
     val genres: List<GenreRail>,
     val stale: StaleNotice?,
-) {
-    /** No replay rail to show; « En direct » does not count. */
-    val isEmpty: Boolean get() = upNext.isEmpty() && favorites.isEmpty() && genres.isEmpty()
+)
+
+/** No replay rail to show, « À suivre » and Favoris included; « En direct » does not count. */
+internal val HomeData.isBlank: Boolean get() = genres.isEmpty() && upNext.isEmpty() && favorites.isEmpty()
+
+/**
+ * The refresh of the [pending] Chaînes in the order Home wants, [refresh] answering how many
+ * failed. The ones refreshed rarely (Arte) come last: with every other one down, an [empty] Home
+ * says so at once ([onUnavailable]) instead of waiting for a slow page. [state] takes note of each
+ * part as it ends: leaving Home meanwhile does not have the others refreshed again.
+ */
+internal suspend fun refreshHome(
+    state: HomeUiState,
+    pending: List<Provider>,
+    full: Boolean,
+    empty: Boolean,
+    onUnavailable: () -> Unit,
+    refresh: suspend (List<Provider>) -> Int,
+): Int {
+    val (prompt, rare) = pending.partition { it.listingMaxAgeMs == 0L }
+    var failed = refresh(prompt)
+    state.refreshedChannels = state.refreshedChannels + prompt.map { it.channel.id }
+    state.refreshed = true
+    if (full && empty && rare.isNotEmpty() && failed == prompt.size) {
+        state.unavailable = true
+        onUnavailable()
+    }
+    failed += refresh(rare)
+    state.refreshedChannels = state.refreshedChannels + rare.map { it.channel.id }
+    return failed
 }
 
 data class StaleNotice(val asOf: Long, val sources: String, val sourceCount: Int)
@@ -290,16 +318,17 @@ fun HomeScreen(
         if (pending.isEmpty()) return@LaunchedEffect
         val full = pending.size == providers.size
         if (full) refreshing = true
-        val failed = withContext(Dispatchers.IO) { catalog.refreshListings(pending) }
-        state.refreshedChannels = state.refreshedChannels + pending.map { it.channel.id }
-        if (full) {
-            unavailable = providers.isNotEmpty() && failed == providers.size
-            state.unavailable = unavailable
-        }
-        state.refreshed = true
+        val empty = data?.isBlank == true
+        val failed = refreshHome(
+            state, pending, full, empty,
+            onUnavailable = {
+                unavailable = true
+                refreshing = false
+            },
+        ) { part -> withContext(Dispatchers.IO) { catalog.refreshListings(part) } }
+        if (full) unavailable = providers.isNotEmpty() && failed == providers.size else if (failed < pending.size) unavailable = false
+        state.unavailable = unavailable
         refreshing = false
-        // Réessayer left composition with the skeleton: focus the loaded Home.
-        if (refreshRun > 0 && !unavailable) refocus++
     }
     // Issue #79: the startup refresh runs once per process, and the box keeps the process for
     // days. Each time Home starts again (back from the background or from a Programme), the
@@ -344,11 +373,9 @@ fun HomeScreen(
         }
         // Set once done: a check cancelled by leaving Home runs again on the next start.
         state.recheckedAt = android.os.SystemClock.elapsedRealtime()
-        // « Catalogue indisponible » had the focus on Réessayer: like Réessayer, focus the loaded Home.
         if (unavailable && recovered) {
             unavailable = false
             state.unavailable = false
-            refocus++
         }
     }
     LaunchedEffect(updates) {
@@ -425,7 +452,7 @@ fun HomeScreen(
     val latestRailKeys by rememberUpdatedState(railKeys)
     // No replay catalogue at all, not even a cached one: « Réessayer » above « En direct ».
     val loading = current == null || (current.genres.isEmpty() && refreshing)
-    val noCatalogue = !loading && current?.isEmpty == true
+    val noCatalogue = !loading && current?.isBlank == true
     val showsRetry = noCatalogue && unavailable
 
     /** The live card the focus goes to (LiveFocus), or would without the card [browsed] last; null without the row. */
@@ -457,7 +484,9 @@ fun HomeScreen(
         focused = null
         refocus++
     }
-    val focusRun = listOf(current != null, billboard != null, refocus, focusLocked)
+    // The one effect that places the focus: after « Réessayer » ([homeFocusRun]), and when
+    // « Catalogue indisponible » comes or goes.
+    val focusRun = homeFocusRun(current, billboard != null, refocus, retries = refreshRun, focusLocked)
     val focusRunSeen = remember { arrayOfNulls<List<Any>>(1) }
     LaunchedEffect(focusRun, noCatalogue, showsRetry) {
         if (current == null || focusLocked) return@LaunchedEffect
@@ -472,11 +501,7 @@ fun HomeScreen(
             runCatching { retryFocus.requestFocus() }
             return@LaunchedEffect
         }
-        val candidates = listOfNotNull(
-            remembered,
-            KEY_PRIMARY.takeIf { billboard != null },
-            firstCardKey(current, liveTargetKey()),
-        )
+        val candidates = homeFocusKeys(remembered, billboard != null, firstCardKey(current, liveTargetKey()))
         // One more frame for its row to bring that Chaîne into view (LiveRail).
         if (liveChannelOf(candidates.firstOrNull()) != null) withFrameNanos { }
         val restored = candidates.firstOrNull { key -> runCatching { state.requester(key).requestFocus() }.isSuccess }
@@ -602,7 +627,7 @@ fun HomeScreen(
                     contentPadding = PaddingValues(bottom = Rb.safeVertical),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (current.isEmpty) {
+                    if (current.isBlank) {
                         item(key = KEY_NOTICE) {
                             Column(Modifier.padding(start = GUTTER, top = 16.dp, bottom = 16.dp)) {
                                 // A failed refresh is never presented as an empty catalogue.
@@ -809,6 +834,7 @@ internal fun staleNotice(listingAts: Map<String, Long?>, unreachable: Set<String
         val source = when {
             Tf1Channels.isGroup(id) -> "TF1"
             M6Channels.isGroup(id) -> "M6+"
+            id == ArteProvider.CHANNEL_ID -> "Arte"
             else -> "France TV"
         }
         staleSources[source] = minOf(at, staleSources[source] ?: at)
@@ -817,6 +843,20 @@ internal fun staleNotice(listingAts: Map<String, Long?>, unreachable: Set<String
         StaleNotice(it.values.min(), it.keys.joinToString(" et "), it.size)
     }
 }
+
+/**
+ * What makes Home place the focus again. « Réessayer » ([retries]) left with the skeletons: it counts
+ * once there is something to focus, so with the first Chaîne that loads, and not again with Arte.
+ */
+internal fun homeFocusRun(data: HomeData?, hasBillboard: Boolean, refocus: Int, retries: Int, focusLocked: Boolean): List<Any> =
+    listOf(data != null, hasBillboard, refocus, if (data?.isBlank == false) retries else 0, focusLocked)
+
+/**
+ * Where Home places the focus, the first one on screen wins: the card the viewer was on ([remembered],
+ * null on « Réessayer »; one of « En direct » reached meanwhile keeps the focus), the billboard, the first card.
+ */
+internal fun homeFocusKeys(remembered: String?, hasBillboard: Boolean, firstCard: String?): List<String> =
+    listOfNotNull(remembered, KEY_PRIMARY.takeIf { hasBillboard }, firstCard)
 
 /**
  * Whether Home's focus effect may move the focus. When the same [run] as [before] starts again, only
@@ -1415,4 +1455,5 @@ internal fun Genre.genreLabel(): String = when (this) {
     Genre.YOUTH -> "Jeunesse"
     Genre.ENTERTAINMENT -> "Divertissement"
     Genre.SPORT_AND_INFO -> "Sport & Info"
+    Genre.CONCERTS_AND_SHOWS -> "Concerts & Spectacles"
 }

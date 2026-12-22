@@ -17,6 +17,8 @@ class ProgrammeMemo<K, V>(
     private val entries = HashMap<K, Pair<Long, V>>()
     private val mutex = Mutex()
 
+    internal val size: Int get() = entries.size
+
     suspend fun get(key: K): V? = mutex.withLock {
         val entry = entries[key] ?: return@withLock null
         if (clock() - entry.first < lifetimeMs) {
@@ -28,7 +30,12 @@ class ProgrammeMemo<K, V>(
     }
 
     suspend fun put(key: K, value: V) {
-        mutex.withLock { entries[key] = clock() to value }
+        mutex.withLock {
+            val now = clock()
+            // Entries past their lifetime go too, or a key never read again would keep its value for good.
+            entries.values.removeAll { now - it.first >= lifetimeMs }
+            entries[key] = now to value
+        }
     }
 
     companion object {

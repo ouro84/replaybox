@@ -65,8 +65,10 @@ import com.replaybox.core.model.ResumeItem
 import com.replaybox.core.model.Season
 import com.replaybox.core.model.SeasonId
 import com.replaybox.core.model.ShowId
+import com.replaybox.provider.api.BackgroundWork
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.view.KeyEvent as NativeKeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -117,6 +119,24 @@ private fun HeroTarget.toPlayTarget(): PlayTarget = when (this) {
 }
 
 /**
+ * The reads of [ProgrammeView] for one list of Saisons. The first is the viewer's; the ones that
+ * follow a tick of the store are repeats nobody asked for, held to their Chaîne's budget.
+ */
+internal class ProgrammeViewReads {
+    private var answered = false
+
+    suspend fun read(load: suspend () -> ProgrammeView): ProgrammeView = try {
+        (if (answered) withContext(BackgroundWork) { load() } else load()).also { answered = true }
+    } catch (e: CancellationException) {
+        // Cut by the next tick, before any answer: that one still reads for the viewer.
+        throw e
+    } catch (e: Exception) {
+        answered = true
+        throw e
+    }
+}
+
+/**
  * Programme page: a hero (key art, title, Chaîne · Genre, synopsis, one-press
  * play) over the Saisons and the Épisode list, each row carrying its
  * Progression. Everything but the Saisons/Épisodes calls comes from the cache.
@@ -139,6 +159,9 @@ fun ShowScreen(
     val updates by catalog.updates.collectAsState()
     val scope = rememberCoroutineScope()
 
+    // The id this page works with: an Arte family takes its collection's once Arte names it, and
+    // what it saves (pin, Progression) goes there (CatalogStore.currentShow).
+    var programmeId by remember { mutableStateOf(showId) }
     var listed by remember { mutableStateOf<ChannelShow?>(null) }
     var seasons by remember { mutableStateOf<List<Season>?>(null) }
     var episodes by remember { mutableStateOf<List<Episode>?>(null) }
@@ -150,14 +173,20 @@ fun ShowScreen(
     var attempt by remember { mutableStateOf(0) }
     var marking by remember { mutableStateOf<Episode?>(null) }
 
-    LaunchedEffect(showId) {
-        listed = catalog.listedShow(showId, channelIds)
-        pinned = catalog.isFavorite(showId)
+    LaunchedEffect(programmeId) {
+        listed = catalog.listedShow(programmeId, channelIds)
+        pinned = catalog.isFavorite(programmeId)
     }
-    LaunchedEffect(showId, attempt) {
+    LaunchedEffect(programmeId, attempt) {
         failed = false
         try {
-            val loaded = provider.seasons(showId)
+            var loaded = provider.seasons(programmeId)
+            val current = catalog.currentShow(provider, programmeId)
+            if (current != programmeId) {
+                // Already in the Provider's memory: no other request.
+                loaded = provider.seasons(current)
+                programmeId = current
+            }
             if (state.selectedSeason != null && loaded.none { it.id == state.selectedSeason }) {
                 state.selectedSeason = null
             }
@@ -171,10 +200,11 @@ fun ShowScreen(
     // Hero target (Reprendre, else the next unwatched Épisode, else the first / newest) and
     // checked Saisons, re-read on every catalog tick so returning from the player shows what
     // was just watched. On first open, the target's Saison is the one selected.
+    val viewReads = remember(seasons) { ProgrammeViewReads() }
     LaunchedEffect(seasons, updates) {
         val loadedSeasons = seasons ?: return@LaunchedEffect
         val computed = try {
-            catalog.programmeView(provider, showId, loadedSeasons, channelIds)
+            viewReads.read { catalog.programmeView(provider, programmeId, loadedSeasons, channelIds) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -217,7 +247,7 @@ fun ShowScreen(
 
     fun open(episode: Episode) {
         state.focusedKey = episodeKey(episode)
-        onOpenEpisode(episode, ProgressContext(showId, title, episode.title, episode.thumbnailUrl), false)
+        onOpenEpisode(episode, ProgressContext(programmeId, title, episode.title, episode.thumbnailUrl), false)
     }
 
     fun play(target: PlayTarget) {
@@ -225,7 +255,7 @@ fun ShowScreen(
         when (target) {
             is PlayTarget.Start -> target.episode.let { episode ->
                 // Played from the start: the target is unwatched, or a fallback the viewer chose.
-                onOpenEpisode(episode, ProgressContext(showId, title, episode.title, episode.thumbnailUrl), false)
+                onOpenEpisode(episode, ProgressContext(programmeId, title, episode.title, episode.thumbnailUrl), false)
             }
             is PlayTarget.Resume -> {
                 val item = target.item
@@ -234,7 +264,7 @@ fun ShowScreen(
                         item.episodeId, null, item.episodeTitle.ifBlank { item.showTitle },
                         null, null, item.durationSeconds, item.thumbnailUrl,
                     )
-                onOpenEpisode(episode, ProgressContext(showId, title, episode.title, episode.thumbnailUrl ?: item.thumbnailUrl), true)
+                onOpenEpisode(episode, ProgressContext(programmeId, title, episode.title, episode.thumbnailUrl ?: item.thumbnailUrl), true)
             }
         }
     }
@@ -300,7 +330,7 @@ fun ShowScreen(
                     pinned = pinned,
                     state = state,
                     onPlay = { target -> play(target) },
-                    onPin = { scope.launch { pinned = catalog.toggleFavorite(showId) } },
+                    onPin = { scope.launch { pinned = catalog.toggleFavorite(programmeId) } },
                 )
             }
             item(key = "seasons") {
@@ -330,7 +360,8 @@ fun ShowScreen(
                 list == null -> items(3) { EpisodeSkeleton() }
                 list.isEmpty() -> item(key = "empty") {
                     Text(
-                        text = stringResource(R.string.empty_episodes),
+                        // A Chaîne listing recent Programmes only (Arte): nothing left means gone for good.
+                        text = stringResource(if (provider.listsRecentOnly) R.string.programme_gone else R.string.empty_episodes),
                         style = RbType.body,
                         color = Rb.textSecondary,
                         modifier = Modifier.padding(start = Rb.contentStart, top = 8.dp),
@@ -383,7 +414,7 @@ fun ShowScreen(
                             catalog.markWatched(
                                 episode.id,
                                 episode.durationSeconds,
-                                ProgressContext(showId, title, episode.title, episode.thumbnailUrl),
+                                ProgressContext(programmeId, title, episode.title, episode.thumbnailUrl),
                             )
                         }
                     }

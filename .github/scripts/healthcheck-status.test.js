@@ -21,9 +21,12 @@ const m6Ok = {
   provider: 'm6', label: 'M6+ (anonyme)', ok: true, step: null, error: null,
   detail: 'resolved', checkedAt: '2026-11-07T02:13:45Z',
 };
+const arteOk = {
+  provider: 'arte', label: 'Arte (anonyme)', ok: true, step: null, error: null, detail: 'x', checkedAt: '2026-11-07T02:13:50Z',
+};
 
 test('all probes reported: one entry each, in known order, detail dropped', () => {
-  const status = buildStatus({ results: [m6Ok, ftvKo, tf1Ok], generatedAt: NOW, runUrl: RUN });
+  const status = buildStatus({ results: [arteOk, m6Ok, ftvKo, tf1Ok], generatedAt: NOW, runUrl: RUN });
   assert.deepEqual(status, {
     generatedAt: NOW,
     runUrl: RUN,
@@ -34,12 +37,14 @@ test('all probes reported: one entry each, in known order, detail dropped', () =
         error: 'IllegalStateException: no exp', checkedAt: '2026-11-07T02:13:30Z' },
       { provider: 'm6', label: 'M6+ (anonyme)', ok: true, step: null, error: null,
         checkedAt: '2026-11-07T02:13:45Z' },
+      { provider: 'arte', label: 'Arte (anonyme)', ok: true, step: null, error: null,
+        checkedAt: '2026-11-07T02:13:50Z' },
     ],
   });
 });
 
-test('known Providers mirror Probes.all: tf1, francetv, m6', () => {
-  assert.deepEqual(KNOWN_PROVIDERS.map(k => k.provider), ['tf1', 'francetv', 'm6']);
+test('known Providers mirror Probes.all: tf1, francetv, m6, arte', () => {
+  assert.deepEqual(KNOWN_PROVIDERS.map(k => k.provider), ['tf1', 'francetv', 'm6', 'arte']);
 });
 
 test('a Provider without a result (broken build, partial run) is left out, never KO', () => {
@@ -55,8 +60,8 @@ test('a Provider its probe could not check is left out, neither OK nor KO', () =
 
 test('an unknown probe (added before KNOWN_PROVIDERS is updated) is kept', () => {
   const next = { provider: 'next', label: 'Next', ok: true, step: null, error: null, checkedAt: NOW };
-  const status = buildStatus({ results: [tf1Ok, ftvKo, m6Ok, next], generatedAt: NOW, runUrl: RUN });
-  assert.deepEqual(status.providers.map(p => p.provider), ['tf1', 'francetv', 'm6', 'next']);
+  const status = buildStatus({ results: [tf1Ok, ftvKo, m6Ok, arteOk, next], generatedAt: NOW, runUrl: RUN });
+  assert.deepEqual(status.providers.map(p => p.provider), ['tf1', 'francetv', 'm6', 'arte', 'next']);
 });
 
 test('a probe file without checkedAt falls back to generatedAt', () => {

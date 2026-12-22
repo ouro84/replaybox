@@ -21,8 +21,15 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.replaybox.provider.api.BackgroundWork
 import com.replaybox.provider.api.CachedProvider
+import com.replaybox.provider.api.Listing
 import com.replaybox.provider.api.Provider
+import com.replaybox.provider.api.UnreachableException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -45,6 +52,11 @@ class CatalogStore(
     private val currentProfileId: suspend () -> String = { Profiles.FOYER_ID },
     /** Whether a Profile is still live (ProfileRepository.isLive): late playhead writes for a deleted one are dropped. */
     private val isLiveProfile: suspend (String) -> Boolean = { true },
+    /**
+     * Where the listing pass of a Chaîne whose calls must stay few runs (the app's scope): leaving
+     * Home does not lose what it already asked. Null: in the caller, as for the other Chaînes.
+     */
+    private val passScope: CoroutineScope? = null,
     private val clock: () -> Long = { System.currentTimeMillis() },
 ) {
 
@@ -70,7 +82,7 @@ class CatalogStore(
         val fresh = dao.listingAt(channel)?.let { clock() - it < TTL_MS } == true
         if (!fresh) {
             try {
-                val fetched = provider.shows(null)
+                val fetched = withHousehold(provider, provider.listing())
                 dao.putListing(channel, fetched, clock())
                 forget(channel)
                 tick()
@@ -108,11 +120,14 @@ class CatalogStore(
      * Without a Saison the list spans several, so it is left as the Provider gave it.
      */
     suspend fun episodes(provider: Provider, season: SeasonId?): List<Episode> {
-        val episodes = loadEpisodes(provider, season).withoutExpired()
-        return if (season == null) episodes else episodes.sortedWith(compareBy(nullsLast()) { it.number })
+        val episodes = loadEpisodes(provider, season)
+        return if (season == null) episodes.withoutExpired() else episodes.asListed()
     }
 
-    private suspend fun loadEpisodes(provider: Provider, season: SeasonId?): List<Episode> {
+    private fun List<Episode>.asListed() = withoutExpired().sortedWith(compareBy(nullsLast()) { it.number })
+
+    /** [onFailure]: the network did not answer, whether the cache then does or not. */
+    private suspend fun loadEpisodes(provider: Provider, season: SeasonId?, onFailure: () -> Unit = {}): List<Episode> {
         if (season == null) return provider.network().episodes(null)
         val fresh = dao.programAt(season.value)?.let { clock() - it < TTL_MS } == true
         if (fresh) return dao.episodes(season.value)
@@ -122,6 +137,7 @@ class CatalogStore(
             tick()
             fetched
         } catch (error: Exception) {
+            onFailure()
             val cached = dao.episodes(season.value)
             if (cached.isEmpty()) throw error
             cached
@@ -147,29 +163,209 @@ class CatalogStore(
      * `origin.shows` goes through its HealthTrackingProvider, which records
      * the outcome per Chaîne; LocalHealthStore reports the group KO while any
      * Chaîne failed its latest pass.
+     *
+     * A Chaîne whose listing is younger than its [Provider.listingMaxAgeMs] is left alone, not a
+     * failure (Arte, whose calls must stay few); the default, 0, refreshes at every launch.
      */
     suspend fun refreshListings(providers: List<Provider>): Int {
         var failed = 0
         for (provider in providers) {
-            try {
-                // A cache-first Provider would serve the fresh cache: go to its network side.
-                val source = (provider as? CachedProvider)?.origin ?: provider
-                val fetched = source.shows(null)
-                dao.putListing(provider.channel.id, fetched, clock())
-                unreachable.remove(provider.channel.id)
-                forget(provider.channel.id)
-                tick()
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                // Degraded mode: keep serving the cache.
-                unreachable.add(provider.channel.id)
-                failed += 1
-            }
+            if (isRecentEnough(provider)) continue
+            if (!(if (provider.listingMaxAgeMs > 0) sharedPass(provider) else refreshListing(provider))) failed += 1
         }
         // No write happened for the failed Chaînes: tick once so Home re-reads the stale notice.
         if (failed > 0) tick()
         return failed
+    }
+
+    private suspend fun refreshListing(provider: Provider): Boolean = try {
+        // A cache-first Provider would serve the fresh cache: go to its network side.
+        val source = provider.network()
+        store(source, source.listing())
+        unreachable.remove(provider.channel.id)
+        true
+    } catch (error: kotlinx.coroutines.CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        // Degraded mode: keep serving the cache.
+        unreachable.add(provider.channel.id)
+        false
+    }
+
+    private suspend fun store(source: Provider, listing: Listing) {
+        followMoves(source)
+        dao.putListing(source.channel.id, withHousehold(source, listing), clock())
+        forget(source.channel.id)
+        tick()
+    }
+
+    private val passes = HashMap<String, Deferred<Boolean>>()
+    private val passesLock = Mutex()
+
+    /**
+     * [refreshListing] in [passScope], one at a time per Chaîne: a caller arriving meanwhile waits
+     * for the same pass. Answers once the listing is stored; [Provider.refineListing] follows on
+     * its own, so its questions hold up nobody.
+     */
+    private suspend fun sharedPass(provider: Provider): Boolean {
+        val scope = passScope ?: return refreshListing(provider).also { if (it) refine(provider.network()) }
+        val pass = passesLock.withLock {
+            passes[provider.channel.id]?.takeIf { it.isActive } ?: scope.async {
+                refreshListing(provider).also { if (it) scope.launch { refine(provider.network()) } }
+            }.also { passes[provider.channel.id] = it }
+        }
+        return pass.await()
+    }
+
+    private suspend fun refine(source: Provider) {
+        val refined = loadOrNull { source.refineListing() } ?: return
+        store(source, refined)
+    }
+
+    /** Moves what the household keeps under ids [source] has since replaced ([Provider.currentId]). */
+    private suspend fun followMoves(source: Provider) {
+        for (id in dao.trackedShowIds()) {
+            val current = source.currentId(ShowId(id))
+            if (current.value != id) move(source, ShowId(id), current)
+        }
+    }
+
+    private suspend fun move(source: Provider, from: ShowId, to: ShowId) {
+        // The new Programme needs a listed row: the old one's, until a listing holds it.
+        val channel = source.channel.id
+        val listed = listing(channel)
+        val title = source.knownTitle(to)
+        if (dao.listingAt(channel) != null && listed.none { it.id == to }) {
+            listed.firstOrNull { it.id == from }?.let { remember(channel, it.copy(id = to, title = title ?: it.title)) }
+        }
+        if (dao.moveShow(from.value, to.value, clock(), title)) tick()
+    }
+
+    /**
+     * The id the page of [show] works with from now on (page, pin, Progress): the one its Chaîne
+     * gives it, everything saved under the older one moved along.
+     */
+    suspend fun currentShow(provider: Provider, show: ShowId): ShowId {
+        val current = provider.currentId(show)
+        if (current != show) move(provider.network(), show, current)
+        return current
+    }
+
+    /** The Chaînes one background pass found without a network: their other Programmes are not tried. */
+    private class CutOff {
+        private val channels: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+        operator fun contains(provider: Provider) = provider.channel.id in channels
+
+        /** [load], or null when it fails. */
+        suspend fun <T> tryRead(provider: Provider, load: suspend () -> T): T? = try {
+            load()
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            throw error
+        } catch (_: UnreachableException) {
+            channels += provider.channel.id
+            null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** After a Sync: what the other devices saved, made to show here ([followHousehold], [readMissingPins]). */
+    suspend fun adoptHousehold(channelIds: List<String>, providerFor: (ShowId) -> Provider): Unit = withContext(BackgroundWork) {
+        val profile = profile()
+        followHousehold(providerFor)
+        readMissingPins(profile, channelIds, providerFor)
+    }
+
+    /** Pins and Progress another device saved under an older id move. No request. */
+    private suspend fun followHousehold(providerFor: (ShowId) -> Provider) {
+        for (id in dao.trackedShowIds().map(::ShowId)) {
+            val provider = providerFor(id)
+            if (provider.listsRecentOnly) currentShow(provider, id)
+        }
+    }
+
+    /** One reader at a time: a Sync during a visit to Home finds the pins the visit read. */
+    private val missingPinsLock = Mutex()
+
+    /**
+     * A pinned Programme of a [Provider.listsRecentOnly] Chaîne that no listing holds is read once
+     * from its own page, or it would never show. Answers the ones found.
+     */
+    private suspend fun readMissingPins(
+        profile: String,
+        channelIds: List<String>,
+        providerFor: (ShowId) -> Provider,
+        cutOff: CutOff = CutOff(),
+    ): Set<ShowId> = missingPinsLock.withLock {
+        val found = LinkedHashSet<ShowId>()
+        val pins = dao.favoriteIds(profile)
+        val listed = listedByIds(pins, channelIds).keys
+        for (id in pins.filter { it !in listed }.map(::ShowId)) {
+            val provider = providerFor(id)
+            val channel = provider.channel.id
+            // Before the first listing, wait for it: it usually holds the pin.
+            if (!provider.listsRecentOnly || channel !in channelIds || dao.listingAt(channel) == null) continue
+            if (provider in cutOff) continue
+            cutOff.tryRead(provider) { provider.network().show(id) }?.let {
+                remember(channel, it)
+                // Its page may just have told that it goes by another id.
+                found += currentShow(provider, id)
+                tick()
+            }
+        }
+        found
+    }
+
+    private suspend fun isRecentEnough(provider: Provider): Boolean {
+        val maxAge = provider.listingMaxAgeMs
+        if (maxAge <= 0) return false
+        val at = dao.listingAt(provider.channel.id) ?: return false
+        return clock() - at in 0 until maxAge
+    }
+
+    /**
+     * [fetched], plus the Programmes of a [Provider.listsRecentOnly] Chaîne that the household
+     * pinned or watched lately and that left the recent pages: from the cache, no request.
+     * Without them a pin would vanish from Favoris and « À suivre » after a few weeks. They keep
+     * no Genre: the rails and grids show what the Chaîne lists now, so an Arte family pinned
+     * before its collection was known never sits there beside that collection.
+     *
+     * After an incomplete listing, everything listed before stays as it was: a Programme is never
+     * dropped because its page failed. The next complete one sorts them out.
+     */
+    private suspend fun withHousehold(provider: Provider, listing: Listing): List<Show> {
+        val fetched = listing.shows
+        if (!provider.listsRecentOnly && listing.complete) return fetched
+        val kept = if (provider.listsRecentOnly) dao.householdShowIds(since = clock() - HOUSEHOLD_KEEP_MS) else emptySet()
+        val listed = fetched.mapTo(HashSet()) { it.id }
+        val before = dao.shows(provider.channel.id)
+            .map { show ->
+                val id = provider.currentId(show.id)
+                if (id == show.id) show else show.copy(id = id, title = provider.knownTitle(id) ?: show.title)
+            }
+            .distinctBy { it.id }
+            .filter { it.id !in listed }
+        return fetched + before.mapNotNull { show ->
+            when {
+                !listing.complete -> show
+                show.id.value in kept -> show.copy(genres = emptySet())
+                else -> null
+            }
+        }
+    }
+
+    /**
+     * [show], found by a remote search on [channelId], is being opened: its page reads art,
+     * synopsis and Chaîne from the listing, and so do pins. The next refresh drops it again
+     * unless the household pinned or watched it. Without Genres, like the other rows the Chaîne
+     * does not list now: opening a result must not put it at the front of its Home rail. No
+     * tick: nothing on screen changes yet.
+     */
+    suspend fun remember(channelId: String, show: Show) {
+        if (listing(channelId).any { it.id == show.id }) return
+        dao.addShow(channelId, show.copy(genres = emptySet()), clock())
+        forget(channelId)
     }
 
     /**
@@ -188,14 +384,16 @@ class CatalogStore(
      * Local search over the cached listings of the given Chaînes (SPEC
      * §Recherche: France TV has no discovered search route — its search is a
      * cache filter by normalized title). Cache-only: what was never listed
-     * cannot be found.
+     * cannot be found. On the Chaînes of [listedOnly], rows without a Genre are left out: the
+     * household's own, which the Chaîne no longer lists ([withHousehold]).
      */
-    suspend fun searchShows(channelIds: List<String>, query: String): List<Show> {
+    suspend fun searchShows(channelIds: List<String>, query: String, listedOnly: Set<String> = emptySet()): List<Show> {
         val wanted = Titles.normalize(query)
         if (wanted.isEmpty()) return emptyList()
         val matches = LinkedHashMap<String, Show>()
         for (channelId in channelIds) {
             for (show in listing(channelId)) {
+                if (channelId in listedOnly && show.genres.isEmpty()) continue
                 if (Titles.normalize(show.title).contains(wanted)) {
                     matches.putIfAbsent(show.id.value, show)
                 }
@@ -374,36 +572,58 @@ class CatalogStore(
      * Home opens: each one whose Saisons cache is older than [TTL_MS] (or absent) refetches
      * its Saisons and every Saison's Épisodes from the network side of [providerFor] (one
      * crawl per Programme, ProgrammeMemo), [parallelism] Programmes at a time, one store tick
-     * per Programme. A failure keeps the cache silently. Returns how many were refreshed.
+     * per Programme. The ones read longest ago go first, so that a Chaîne whose calls are capped
+     * gets round to all of them; those Chaînes come last, one Programme at a time (a read cut by
+     * the cap is lost, so no two are under way), and so do the pins no listing holds
+     * ([readMissingPins]): a slow Arte holds up nobody. A failure keeps the cache silently;
+     * without a network, a Chaîne that says so ([UnreachableException]) is left at its first Programme.
+     * Returns how many were refreshed.
      */
     suspend fun refreshPinned(
         channelIds: List<String>,
         providerFor: (ShowId) -> Provider,
         parallelism: Int = PINNED_PARALLELISM,
+    ): Int = withContext(BackgroundWork) {
+        val profile = profile()
+        followHousehold(providerFor)
+        val cutOff = CutOff()
+        val refreshed = refreshStale(favoriteChannelShows(profile, channelIds).map { it.show.id }, providerFor, parallelism, cutOff)
+        // Their page is in their Provider's memory by now.
+        refreshed + refreshStale(readMissingPins(profile, channelIds, providerFor, cutOff), providerFor, parallelism, cutOff)
+    }
+
+    private suspend fun refreshStale(
+        shows: Collection<ShowId>,
+        providerFor: (ShowId) -> Provider,
+        parallelism: Int,
+        cutOff: CutOff,
     ): Int {
-        val stale = favoriteChannelShows(channelIds).map { it.show.id }
-            .filter { id -> dao.programAt(id.value)?.let { clock() - it < TTL_MS } != true }
-        if (stale.isEmpty()) return 0
+        val stale = shows.map { it to dao.programAt(it.value) }
+            .filter { (_, at) -> at == null || clock() - at >= TTL_MS }
+            .sortedBy { (_, at) -> at ?: Long.MIN_VALUE }
+            .map { it.first }
+        val (capped, others) = stale.partition { providerFor(it).listingMaxAgeMs > 0 }
         val gate = Semaphore(parallelism)
-        return coroutineScope {
-            stale.map { id -> async { gate.withPermit { refreshProgramme(providerFor(id).network(), id) } } }
+        val refreshed = coroutineScope {
+            others.map { id -> async { gate.withPermit { refreshProgramme(providerFor(id), id, cutOff) } } }
                 .awaitAll()
                 .count { it }
         }
+        return refreshed + capped.count { refreshProgramme(providerFor(it), it, cutOff) }
     }
 
-    private suspend fun refreshProgramme(provider: Provider, showId: ShowId): Boolean = try {
+    private suspend fun refreshProgramme(provider: Provider, showId: ShowId, cutOff: CutOff): Boolean {
+        if (provider in cutOff) return false
+        return cutOff.tryRead(provider) { readProgramme(provider.network(), showId) } != null
+    }
+
+    private suspend fun readProgramme(provider: Provider, showId: ShowId) {
         val seasons = provider.seasons(showId)
         val episodes = seasons.map { it to provider.episodes(it.id) }
         val at = clock()
         dao.putSeasons(showId.value, seasons, at)
         for ((season, listed) in episodes) dao.putEpisodes(season.id.value, listed, at)
         tick()
-        true
-    } catch (error: kotlinx.coroutines.CancellationException) {
-        throw error
-    } catch (_: Exception) {
-        false
     }
 
     /**
@@ -449,7 +669,9 @@ class CatalogStore(
      * What the Programme page needs beyond the selected Saison (ROADMAP §M4): the hero target
      * (ProgrammeHeroPolicy) and the Saisons whose Épisodes are all watched. With a viewing
      * history every numbered Saison is read (cache-first; one crawl per Programme), without
-     * one only the first numbered Saison, or the first unnumbered one of a magazine.
+     * one only the first numbered Saison, or the first unnumbered one of a magazine. A Chaîne
+     * whose calls must stay few (Arte) is not asked again after a Saison that failed: the others
+     * come from the cache, whatever their age.
      */
     suspend fun programmeView(
         provider: Provider,
@@ -467,7 +689,15 @@ class CatalogStore(
             else -> numbered.take(1)
         }
         val episodesBySeason = LinkedHashMap<SeasonId, List<Episode>>()
-        for (season in toLoad) loadOrNull { episodes(provider, season.id) }?.let { episodesBySeason[season.id] = it }
+        var cacheOnly = false
+        for (season in toLoad) {
+            val listed = if (cacheOnly) {
+                dao.episodes(season.id.value).ifEmpty { null }
+            } else {
+                loadOrNull { loadEpisodes(provider, season.id) { cacheOnly = provider.listingMaxAgeMs > 0 } }
+            }
+            listed?.let { episodesBySeason[season.id] = it.asListed() }
+        }
         val watched = watchedAmong(profile, episodesBySeason.values.flatten())
         var target = ProgrammeHeroPolicy.target(resume, seasons, episodesBySeason, watched)
         if (target is HeroTarget.Resume && target.season == null) {
@@ -571,10 +801,10 @@ class CatalogStore(
     /**
      * Search with an empty query and an active filter: every Programme of [genre] (null: every
      * Genre) on [channelIds], cache only, in the « Tout voir » order (GenreGrid: recency, then
-     * title), the same title on two Chaînes kept once.
+     * title), the same title on two Chaînes kept once. [listedOnly] as in [searchShows].
      */
-    suspend fun browse(channelIds: List<String>, genre: Genre?): List<ChannelShow> {
-        val all = channelShows(channelIds)
+    suspend fun browse(channelIds: List<String>, genre: Genre?, listedOnly: Set<String> = emptySet()): List<ChannelShow> {
+        val all = channelShows(channelIds).filter { it.channelId !in listedOnly || it.show.genres.isNotEmpty() }
         return GenreGrid.arrange(all, genre, channelIds = null, now = clock())
     }
 
@@ -598,7 +828,7 @@ class CatalogStore(
     /**
      * What the covers depend on: the Chaînes asked for, each listing's date, and the Paris day
      * recency ranks by. A repeat visit of the Genres page (or Back from a grid) then costs one
-     * `listingAt` per Chaîne instead of 9 arrangements of the whole Index; every write through
+     * `listingAt` per Chaîne instead of 10 arrangements of the whole Index; every write through
      * this store drops the memo too ([forget]), so a refresh written within the same millisecond
      * still shows. A write behind this store's back with the same `listingAt` would not be seen;
      * none exists (every listing write goes through [CatalogStore]). A run still in flight when
@@ -781,6 +1011,9 @@ class CatalogStore(
 
         /** Progress rows scanned to fill the rail (several per Programme). */
         private const val RESUME_SCAN = 200
+
+        /** How long a watched Programme stays listed on a Chaîne that lists recent ones only. */
+        private const val HOUSEHOLD_KEEP_MS: Long = 30L * 24 * 60 * 60 * 1000
 
         /** Pinned Programmes refreshed at once when Home opens. */
         const val PINNED_PARALLELISM = 3

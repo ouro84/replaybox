@@ -27,4 +27,12 @@ class ProgrammeMemoTest {
     fun `an unknown key is absent`() = runBlocking {
         assertThat(memo.get("tracker")).isNull()
     }
+
+    @Test
+    fun `an entry over its lifetime goes even when its key is never read again`() = runBlocking {
+        memo.put("profilage", 1)
+        now += 100
+        memo.put("tracker", 2)
+        assertThat(memo.size).isEqualTo(1)
+    }
 }

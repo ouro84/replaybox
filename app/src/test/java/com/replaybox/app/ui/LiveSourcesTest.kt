@@ -137,7 +137,7 @@ class LiveSourcesTest {
 
         assertThat(tied).containsExactly(tf1Auth to Tf1Live.ACCOUNT_IDS, m6Auth to M6Live.ACCOUNT_IDS)
         assertThat(groups.associate { it.id to it.account })
-            .containsExactly("tf1", tf1Auth, "francetv", null, "m6", m6Auth)
+            .containsExactly("tf1", tf1Auth, "francetv", null, "m6", m6Auth, "arte", null)
     }
 
     @Test

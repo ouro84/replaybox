@@ -65,8 +65,8 @@ class GenresUiState(covers: Map<Genre, String> = emptyMap()) {
 }
 
 /**
- * The Genres page (nav rail « Genres »): the 9 canonical Genres in glossary order as a 3 × 3
- * grid of tiles, no count. A tile shows its Genre's cover once loaded (cache only) and opens
+ * The Genres page (nav rail « Genres »): the 10 canonical Genres in glossary order, four
+ * tiles a row, no count. A tile shows its Genre's cover once loaded (cache only) and opens
  * that Genre's « Tout voir » grid.
  */
 @Composable
@@ -113,6 +113,8 @@ fun GenresScreen(state: GenresUiState, onOpenGenre: (Genre) -> Unit) {
                             },
                         )
                     }
+                    // The last row is not full: its tiles keep the size of the others.
+                    repeat(TILES_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
@@ -121,11 +123,11 @@ fun GenresScreen(state: GenresUiState, onOpenGenre: (Genre) -> Unit) {
 
 private const val TAG = "GenresScreen"
 
-/** 3 × 3: three 256 dp tiles fill the 808 dp between the content start and the safe edge. */
-private const val TILES_PER_ROW = 3
+/** Four 187 dp tiles fill the 808 dp between the content start and the safe edge. */
+private const val TILES_PER_ROW = 4
 
-/** Three rows and their gaps end above the 27 dp bottom safe edge, ring included. */
-private val TILE_HEIGHT = 112.dp
+/** Three rows and their gaps end above the 27 dp bottom safe edge, lift and ring included. */
+private val TILE_HEIGHT = 120.dp
 
 /** Name inset inside the tile: 20 dp from the sides, 16 dp from the top and bottom. */
 private val NAME_INSET_H = 20.dp

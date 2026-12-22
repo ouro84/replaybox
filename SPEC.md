@@ -20,12 +20,20 @@ provider.api    interfaces Provider et LiveSource (les seams de test)
 provider.tf1    implémentation TF1+
 provider.francetv  implémentation France TV
 provider.m6     implémentation M6+ (listée seulement avec un compte M6+)
+provider.arte   implémentation Arte (anonyme)
 ```
 
 ```kotlin
 interface Provider {
     val channel: Channel
+    val listingMaxAgeMs: Long                                // 0 : relu à chaque lancement ; Arte : 12 h
+    val listsRecentOnly: Boolean                             // shows() ne donne que le récent (Arte)
+    val searchesRemotely: Boolean                            // search() interroge le serveur (Arte)
     suspend fun shows(genre: Genre?): List<Show>
+    suspend fun listing(): Listing                           // shows(null) + « complet ? » (Arte)
+    suspend fun refineListing(): Listing?                    // le même, mieux regroupé, plus tard (Arte)
+    suspend fun currentId(show: ShowId): ShowId              // l'id actuel d'un Programme (Arte)
+    suspend fun show(id: ShowId): Show?                      // un épinglé absent du listing (Arte)
     suspend fun seasons(show: ShowId): List<Season>
     suspend fun episodes(season: SeasonId?): List<Episode>   // null = tous
     suspend fun search(query: String): List<Show>
@@ -892,10 +900,84 @@ player seulement, absent du Flux. Fixtures : `arte_config_*.json`. Cas à traite
 - **expiré** : HTTP 200, `streams: []`, `error.code: ERROR_NO_RIGHTS` ;
 - **pas encore disponible** : HTTP 200 avec un **extrait jouable** sous le même id
   (`metadata.providerId` finit par `_CLIP`, sticker `CLIP`) : jamais lu comme l'Épisode ;
-- **16+** : `restriction.timeSlot` (22 h à 6 h) ; hors créneau, la réponse est non vérifiée ;
+- **16+** : `restriction.timeSlot` (22 h à 6 h) ; hors créneau (mesuré le 2026-12-22 à 14 h),
+  HTTP 200, `streams: []` et `error.code: ERROR_AGE_RESTRICTION_16` ;
 - **géobloqué** : `restriction.geoblocking.restrictedArea` ;
 - **plusieurs `streams[]`** (11 programmes sur 40), un par version : la première entrée était la
-  version française sur les titres vus.
+  version française sur les titres vus. L'app prend le français simple (`VOF`), sans audiodescription.
+
+### Implémentation (`provider.arte`)
+
+- **Ids** : `arte:<programId>` (Programme et Épisode), `arte:<id>:<n>` (Saison ; `n` vide sans numéro).
+- **Listing** : 30 pages par rafraîchissement (`ArteGenres.LISTING` : CIN 5, SER 5, ARS 5, DEC 4,
+  SCI 3, HIS 3, CPO 2, ACT 2, JUN 1), une fois par 12 h au plus, 4 requêtes à la fois au plus.
+  Jusqu'à 5 pages manquantes, le listing est accepté et les Programmes déjà connus restent listés.
+  Au-delà, la passe s'arrête, l'ancien listing reste, et la passe suivante (1 h plus tard) ne demande
+  que les pages manquantes. Un 404 compte comme une page vide. Un seul nouvel essai, pour une erreur
+  réseau ou 5xx, jamais pour un refus (403, 429), player compris. La passe tourne dans le scope de
+  l'app : quitter la Home ne la perd pas. Le listing est écrit d'abord, les questions suivent.
+- **Budget** (`ArteBudget`, fichier `replaybox_arte_budget`) : 150 requêtes de fond au plus par 12 h
+  glissantes, nouveaux essais compris, processus tués compris. Le fond : listing, questions,
+  épinglés. Après un échec de la passe ou d'un épinglé, 1 h d'attente ; après un 403 ou 429, 12 h
+  pour tout le fond. La page d'un épinglé est lue une fois par 12 h au plus, même si elle répond 404,
+  et chaque requête seulement s'il reste 60 requêtes pour le listing. Les épinglés lus il y a le plus
+  longtemps passent d'abord, les jamais lus avant eux, un à la fois : une lecture coupée par le
+  plafond est perdue. Ce que le téléspectateur demande (page, Flux,
+  recherche) n'est ni compté ni bloqué. Une page Programme laissée ouverte se relit à chaque écriture
+  du cache : ces relectures comptent comme du fond (`ProgrammeViewReads`), pas l'ouverture. À
+  l'ouverture, après une première Saison en échec, les autres viennent du cache, même périmé.
+- **Sous-titres** (« After the Party », 2026-12-22) : WebVTT, un seul fichier par langue, noms de
+  langue en minuscules dans la playlist. Les 491 répliques portent `line:83%` ou `line:91%` : Media3
+  y place le haut du texte, puis le ramène dans la vue, sans marge basse. À nos tailles il finit au
+  bord de l'écran. Pour Arte seulement, la zone des sous-titres s'arrête donc 5 % plus haut
+  (`captionInset`), le texte gardant sa taille.
+- **Sans réseau** : une requête qui n'a joint aucun serveur (hôte inconnu, pas de route, connexion
+  refusée ou expirée : `ArteUnreachableException`) n'est pas un échec d'Arte. Elle est retirée du
+  compte, sans nouvel essai, la passe s'arrête à la première (celle des épinglés aussi,
+  `UnreachableException`), et rien n'est daté : « Réessayer » redemande aussitôt. Une coupure ou un silence après la connexion reste un échec (1 h).
+- **Horloge** : avant le 2026-12-22 (`WRITTEN_AT_MS`), la box n'est pas à l'heure : rien ne part, le
+  compte n'est pas touché. Une date en avance sur l'horloge compte à partir du moment où on l'a vue,
+  puis de nouveau à sa vraie date si l'horloge revient : reculer l'horloge ne libère rien, et une
+  horloge partie dans le futur ne bloque pas plus de 12 h. Limite : avancer l'horloge libère la
+  fenêtre, comme si le temps avait passé.
+- **Laissés de côté** : les genres d'items exclus plus haut et `availability.hasVideoStreams: false`
+  (programme annoncé, 46 items sur 547 le 2026-12-22).
+- **Familles** (`ArteFamilies`) : un item ressemble à un Épisode s'il a un `episodeInfo`, un
+  « (2/3) » ou un numéro de production suivi d'autre chose que `000`. Sa collection est cherchée par
+  son titre ou son sous-titre parmi les collections connues, puis par son numéro de production
+  (`098037`), puis demandée à Arte : `programs/<id>`, `parentCollections[]`, `SERIES`, `MAGAZINE`,
+  `MINI_SERIES` puis `SEASON`. `TOPIC`, `EVENT` et `OTHER_COLLECTION` sont des thèmes, ignorés.
+  Au plus 30 questions par rafraîchissement, collections à décrire comprises. Une page en erreur est
+  laissée à la fois suivante ; un refus ou une coupure réseau arrête les questions. Les réponses
+  restent sur l'appareil (`replaybox_arte`) et sont redemandées après 14 jours, les inconnues d'abord.
+- **Famille sans réponse** : un seul Programme, ses Épisodes groupés, jamais masqué. L'ouvrir pose la
+  question et montre toute la collection. Sans collection, seules les parties d'un même titre
+  (« La tempête se lève (1/2) ») restent groupées. Un concert (ARS ou `genre.id` 5) reste seul : un
+  festival numérote ses concerts comme des Épisodes. Si l'Épisode qui nomme la famille n'est plus en
+  ligne, un autre membre répond ; si aucun ne l'est, la page dit que le Programme n'est plus en ligne.
+- **Id d'une famille** : celui d'un de ses Épisodes, stable d'un listing à l'autre, puis celui de sa
+  collection dès qu'Arte la nomme. Épinglages, Progressions et retraits d'« À suivre » de tous les
+  Profils suivent (`CatalogDao.moveShow`) : mêmes dates, une trace de suppression sous l'ancien id,
+  la ligne la plus récente gardée si les deux existent. Le titre de la collection, connu, remplace
+  celui de la famille. Un titre identique ne suffit pas si Arte a dit depuis moins de 14 jours que la
+  production n'a pas de collection. Rejoué après chaque Synchro et à l'ouverture
+  de la Home, pour les lignes d'un appareil qui ne connaît pas encore la collection. Le format de la
+  Synchro ne change pas. Limite : désépingler l'ancien id sur un tel appareil, après le déplacement
+  ailleurs, ne désépingle pas la collection.
+- **Épinglé absent du listing** (Synchro, réinstallation) : sa page est lue une fois, dans le budget,
+  et le Programme ajouté sans Genre. Sur la Home, après le rafraîchissement des autres épinglés, qui
+  n'attendent pas Arte. Une Synchro au même moment partage la lecture.
+- **1.1.2 et `arte:`** : la 1.1.2 publiée fusionne et renvoie les lignes `arte:` sans les perdre ;
+  sans Provider Arte, elle ne peut ni les lire ni les ouvrir.
+- **Saisons** : `episodeInfo.season`. Une mini-série sans numéro de Saison devient la Saison 1 si ses
+  Épisodes ont des numéros distincts, sinon l'Épisode suivant ne marcherait pas. Un magazine garde le
+  nom de ses Saisons (« Saison 17 ») sans numéro : il se lit du plus récent au plus ancien. 10 pages
+  au plus par collection (200 Épisodes d'un magazine).
+- **Images** : `500x750?type=TEXT` (affiche, titre dessiné par Arte), `1280x720`, `480x270`.
+- **Recherche** : dès 3 caractères, une page, aucune question (l'ouverture regroupe). `genre.id` 1 et 4 →
+  Documentaire, 2 → Films, 3 → Séries, 5 → Concerts & Spectacles ; absent → aucun Genre.
+- **Flux refusés** : `rights.begin` à venir est testé en premier. `ContentUnavailableException` (pas encore en ligne, expiré, géobloqué, 16+) : pas
+  de nouvel essai, une phrase en français dans le player, rien dans la Santé. Un 404 = expiré.
 
 Pistes — une seule master porte en général tout. Deux pistes `LANGUAGE="fr"` ne se distinguent que par
 `FORCED` et `CHARACTERISTICS` (fixtures `arte_master_documentary.m3u8`, `arte_master_film.m3u8`) :
@@ -933,9 +1015,23 @@ Genres et mise à jour de l'app : `genre_map` garde les Genres tels que chaque P
 mappés ; les règles communes (`Genres.canonical` : Jeunesse exclusive) s'appliquent à la lecture
 par `CatalogStore`, donc un Index déjà stocké les suit dès la première lecture après la mise à
 jour, même hors ligne. Le mapping propre à un Provider (mots-clés TF1, slugs) ne change qu'avec
-un nouvel Index : `refreshListings` recrawle toutes les Chaînes à chaque lancement, sans
+un nouvel Index : `refreshListings` recrawle les Chaînes à chaque lancement, sans
 regarder le TTL, et l'installation d'un APK redémarre le processus ; tant que ce crawl échoue,
-l'ancien Index reste servi (ADR 0002). Pas de version de mapping à incrémenter.
+l'ancien Index reste servi (ADR 0002). Pas de version de mapping à incrémenter. Seule exception :
+une Chaîne dont le listing est plus jeune que son `listingMaxAgeMs` (Arte, 12 h) est laissée telle
+quelle ; son mapping suit donc au plus 12 h après la mise à jour.
+
+Listing partiel (`listsRecentOnly`, Arte) : ce que le foyer a épinglé, ou regardé depuis moins de
+30 jours, reste listé depuis le cache quand il sort des pages récentes, sans Genre : il vit dans
+Favoris et « À suivre », plus dans les rangées, les grilles ni la Recherche. Un résultat de recherche
+distante est ajouté au listing, sans Genre lui aussi, quand on l'ouvre (`CatalogStore.remember`) : sa page y lit son image
+et sa Chaîne. Le rafraîchissement suivant le retire, sauf s'il est épinglé ou regardé.
+
+Un Épisode n'a qu'une ligne (`episodes.id`), sous la dernière Saison stockée. Une autre Saison qui le
+liste aussi garde une marque dans `programs` (clé `shared:<Saison>\n<Épisode>`, sa position et son
+numéro pour valeur) : elle le montre à sa place, sans être relue, et le garde si la première ne le liste plus. Le
+schéma ne change pas, et la 1.1.2 ne lit `programs` que par clé exacte : elle ignore ces lignes. Une
+Saison qui disparaît (famille passée à sa collection) perd ses marques.
 
 Schéma v5 (2026-11-07) : `episodes` porte `broadcastAt`, `publishedAt`, `availableUntil` (epoch
 ms, nullables, cf. chaque Provider) ; la migration 4 → 5 vide les marqueurs `programs` pour que
@@ -978,7 +1074,10 @@ Provider.search() par titre normalisé (casse/accents) ; les filtres Chaîne et 
 s'appliquent avant la fusion. La recherche TF1 est locale, sur l'Index stocké de chaque Chaîne du
 groupe ; tant que l'Index n'est pas stocké (premier lancement), la seule Chaîne `tf1` retombe sur
 searchPrograms distant (une fois, pas cinq), à partir de 3 caractères seulement. France TV : filtrage local du cache (pas de route de
-recherche découverte). Classement (`SearchRanking`) : titre qui commence par la requête, puis titre
+recherche découverte). Arte : recherche distante, en deux temps. Les réponses locales s'affichent
+d'abord, avec ce que le cache d'Arte contient ; le serveur d'Arte est interrogé après 1,2 s sans touche, 5 s
+au plus. Ce qu'il trouve s'affiche toujours, après les titres qui contiennent la requête. En échec ou trop lent, le cache d'Arte reste, sans message. Quand le focus est déjà dans les
+résultats, ceux d'Arte se placent après. Classement (`SearchRanking`) : titre qui commence par la requête, puis titre
 qui la contient ; égalités départagées par `recentEpisodeCount` décroissant, puis ordre d'arrivée.
 Les rails Genre de la Home sont plafonnés à 40 cartes.
 
@@ -1473,12 +1572,12 @@ pourraient perdre une clé. Au-delà des 15 s, le transfert est abandonné s'il 
 
 - **PR** : `./gradlew assembleDebug testDebugUnitTest` — **en local** pour l'instant (décision du
   06/11 : pas de workflow de PR sur GitHub ; les releases aussi se construisent en local, §Releases).
-- **Nightly health-check** : un épisode TF1, un épisode France TV et un épisode M6+ poussés
+- **Nightly health-check** : un épisode TF1, France TV, M6+ et Arte poussés
   **jusqu'à l'URL du manifest** ; échec → alerte. C'est le seul test d'intégration réel ; tout le reste est sur fixtures.
 
 Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
 - Cron `0 2 * * *` (03:00 Paris l'hiver) + `workflow_dispatch` avec `simulate_failure`
-  (`none`/`tf1`/`francetv`/`m6`/`live-lci`) pour exercer l'alerte. Runner `ubuntu-latest`, JDK 11.
+  (`none`/`tf1`/`francetv`/`m6`/`arte`/`live-lci`) pour exercer l'alerte. Runner `ubuntu-latest`, JDK 11.
 - Code : `app/src/healthCheck/` (sondes `ProviderProbe` listées dans `Probes.all` — ajouter un
   Provider = une entrée, plus `KNOWN_PROVIDERS` du script de statut), compilé et lancé **uniquement** avec `./gradlew testDebugUnitTest -PhealthCheck` ;
   sans ce flag la suite unitaire les exclut explicitement (zéro réseau en test). Chaque sonde
@@ -1503,6 +1602,10 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
   ses territoires (paramètre `countries`), la GET serait refusée depuis un runner US. Mesuré depuis
   la France le 07/11 (lancement local de la sonde) : chaîne entière OK, et la GET du MPD répond 302
   puis 200 (`*.cdn.bedrock.tech`, `<MPD`, 1 Period).
+- **Arte** (`arte`, « Arte (anonyme) ») : 11 requêtes au plus. `shows` (une seule page, SCI) puis, pour
+  les 3 premiers programmes seuls, `seasons` → `episodes` → `stream` jusqu'à l'URL du manifest. Un
+  programme disparu laisse la place au suivant. Si tous sont refusés et l'un d'eux géobloqué (le runner
+  est aux US), la nuit compte comme non vérifiée : ni OK ni KO, Arte absente du statut public.
 - **Direct** : `NightlyLiveCheck`, un résultat par Chaîne (`LiveProbes.all`, 18 Chaînes), à part des
   Providers. Étapes nommées comme les méthodes de `LiveSource` :
   - France TV (7 Chaînes) : `liveChannels` → `liveStream` → `signature`, arrêt à l'URL signée comme en
@@ -1562,7 +1665,7 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
     ]
   }
   ```
-  Dates ISO-8601 UTC à la seconde. `provider` = nom de la sonde (`tf1`, `francetv`, `m6`).
+  Dates ISO-8601 UTC à la seconde. `provider` = nom de la sonde (`tf1`, `francetv`, `m6`, `arte`).
   `step`/`error` valent `null` quand `ok`. `detail` n'est pas publié. Un Provider sans résultat (build
   cassé, sonde absente) ou non vérifié (`checked: false`) n'est **pas** publié : on ne sait rien de lui, et
   l'app, 1.1.2 comprise, affiche « État inconnu ». Jusqu'au 2026-12-22 il était publié KO à l'étape
@@ -1588,7 +1691,7 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
 
 Paramètres liste les Provider (`ProviderGroups.all`), une page chacun avec sa Santé puis son compte
 quand il en faut un. Un groupe = un diffuseur : `id` = nom de la sonde du health-check (`tf1`,
-`francetv`, `m6`), ses Chaînes, son `ProviderAccount` optionnel (TF1+ : `Tf1Auth`, M6+ : `M6Auth`).
+`francetv`, `m6`, `arte`), ses Chaînes, son `ProviderAccount` optionnel (TF1+ : `Tf1Auth`, M6+ : `M6Auth`).
   Les échecs de compte (`AccountException`, `AccountFailure`) s'affichent en français dans le
   formulaire ; le message anglais de l'exception reste aux logs et à la Santé.
 - **Comptes** : `CredentialStore(context, providerId)`, EncryptedSharedPreferences avec clé
@@ -1605,7 +1708,8 @@ quand il en faut un. Un groupe = un diffuseur : `id` = nom de la sonde du health
   `CachedProvider` (seuls les vrais appels réseau comptent) et enregistre dans `LocalHealthStore`
   (SharedPreferences `replaybox_health`, rien ne quitte la box) l'issue de `shows` (catalogue) et
   de `stream` (lecture) — date, erreur courte « Classe: message » coupée à 120 caractères ;
-  `seasons`/`episodes`/`search` ne sont pas suivis, une annulation n'est pas enregistrée. Le
+  `seasons`/`episodes`/`search` ne sont pas suivis, une annulation ou un Épisode indisponible
+  (`ContentUnavailableException`) n'est pas enregistré. Le
   catalogue est gardé **par Chaîne** et lu au niveau du groupe : KO tant qu'une de ses Chaînes a
   échoué à sa dernière passe (chaque passe réécrit toutes les Chaînes, donc « KO si une Chaîne a
   échoué à la dernière passe ») ; la lecture est gardée par groupe. Un succès remplace l'échec

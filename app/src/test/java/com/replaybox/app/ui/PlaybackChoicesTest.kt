@@ -9,6 +9,14 @@ class PlaybackChoicesTest {
     private fun audio(group: Int, language: String?, describesVideo: Boolean = false) =
         TrackRef(TrackKind.AUDIO, group, 0, language, label = null, describesVideo = describesVideo)
 
+    @Test
+    fun `a language named by the playlist starts with a capital, like the others`() {
+        val german = TrackRef(TrackKind.TEXT, 0, 0, "de", label = "allemand")
+        assertThat(otherName(german)).isEqualTo("Allemand")
+        assertThat(otherName(german.copy(label = null))).isEqualTo("Allemand")
+        assertThat(otherName(german.copy(label = "VO"))).isEqualTo("VO")
+    }
+
     private fun text(group: Int, language: String?) = TrackRef(TrackKind.TEXT, group, 0, language, label = null)
 
     private fun video(group: Int, index: Int, height: Int) = TrackRef(TrackKind.VIDEO, group, index, null, null, height = height)

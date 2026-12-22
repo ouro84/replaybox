@@ -1,0 +1,122 @@
+{
+ "code": "098037-001-A",
+ "type": "program",
+ "metadata": {
+  "title": "Les hautes herbes (1/3)",
+  "description": "Après l’accident de sa mère, un jeune garçon est hébergé à la campagne et découvre un monde où les tensions sourdent, entre colère sociale et drame passionnel... Mis en scène par Jérôme Bonnell, un thriller qui fait la part belle à l’intime et à l’enfance, avec Emmanuelle Devos."
+ },
+ "zones": [
+  {
+   "code": "program_playNext_098037-001-A",
+   "title": "À suivre :",
+   "content": {
+    "data": [
+     {
+      "programId": "098037-002-A",
+      "title": "Les hautes herbes (2/3)",
+      "subtitle": null,
+      "shortDescription": "Après l’accident de sa mère, un jeune garçon est hébergé à la campagne chez un jeune couple et découvre un monde où les tensions sourdent... Un thriller qui fait la part belle à l’intime et à l’enfance, avec Emmanuelle Devos. Deuxième épisode : Ève tente d’attirer l’attention de la gendarmerie sur la disparition de Mounir.",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 3303,
+      "availability": {
+       "end": "2027-03-10T04:00:00Z",
+       "label": null,
+       "start": "2026-12-03T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-10T23:44:10Z",
+       "hasVideoStreams": true,
+       "remainingDays": 79
+      },
+      "genre": {
+       "id": 3,
+       "label": "Séries et fictions"
+      },
+      "episodeInfo": null,
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/pzNoYLmtannC7qs7sucHaE/__SIZE__"
+      }
+     }
+    ],
+    "pagination": null
+   }
+  },
+  {
+   "code": "program_content_098037-001-A",
+   "title": "Les hautes herbes (1/3)",
+   "content": {
+    "data": [
+     {
+      "programId": "098037-001-A",
+      "title": "Les hautes herbes (1/3)",
+      "subtitle": null,
+      "shortDescription": "<p>Après l’accident de sa mère, un jeune garçon est hébergé à la campagne et découvre un monde où les tensions sourdent, entre colère sociale et drame passionnel... Mis en scène par Jérôme Bonnell, un thriller qui fait la part belle à l’intime et à l’enfance, avec Emmanuelle Devos.</p>",
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "duration": 2647,
+      "availability": {
+       "end": "2027-03-10T04:00:00Z",
+       "label": "Disponible du 03/12/2026 au 09/03/2027",
+       "start": "2026-12-03T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-03T04:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 79
+      },
+      "genre": {
+       "id": 3,
+       "label": "Séries et fictions"
+      },
+      "episodeInfo": null,
+      "stickers": [
+       {
+        "code": "FULL_VIDEO",
+        "label": "Voir le programme"
+       },
+       {
+        "code": "PLAYABLE",
+        "label": "PLAYABLE"
+       }
+      ],
+      "mainImage": {
+       "url": "https://api-cdn.arte.tv/img/v2/image/TBbMpkgMRmkWHG44S7cJfQ/__SIZE__"
+      },
+      "parentCollections": [
+       {
+        "catalogType": "SEASON",
+        "kind": "TV_SERIES",
+        "programId": "RC-021791",
+        "title": "Les hautes herbes",
+        "url": "https://www.arte.tv/fr/videos/RC-021791/les-hautes-herbes/"
+       },
+       {
+        "catalogType": "SERIES",
+        "kind": "TV_SERIES",
+        "programId": "RC-021790",
+        "title": "Les hautes herbes",
+        "url": "https://www.arte.tv/fr/videos/RC-021790/les-hautes-herbes/"
+       }
+      ]
+     }
+    ],
+    "pagination": null
+   }
+  }
+ ]
+}
