@@ -492,7 +492,7 @@ com.replaybox once the new package is installed: the only screen of the old app.
 
 ### Failure states
 A failure is never shown as an empty result, and every error screen has one focused way out. The complete list:
-- **Catalogue (Home).** With a cache, Home keeps its rails and shows the dated stale notice (« Catalogue du 05/11 · TF1 injoignable »). Empty after a refresh where every Chaîne failed (Arte, asked last, is not waited for): « Catalogue indisponible. Vérifie la connexion. » with a focused « Réessayer ».
+- **Catalogue (Home).** With a cache, Home keeps its rails and shows the dated stale notice (« Catalogue du 05/11 · TF1 injoignable »), and a refresh nobody asked for leaves the focus where it is. Empty after a refresh where every Chaîne failed (Arte, asked last, is not waited for): « Catalogue indisponible. Vérifie la connexion. » with a focused « Réessayer ».
 - **Search.** Every Provider failing: « Recherche indisponible. » with « Réessayer » (RIGHT from the keyboard reaches it). One Provider failing: the others' results as they are, no message.
 - **Programme page.** « Impossible de charger les Épisodes. » with a focused « Réessayer »; « Aucun Épisode disponible. » when the list is empty (« Ce Programme n'est plus en ligne. » for Arte), without « Réessayer ».
 - **Genres / Tout voir.** Read from the cache only, so no network error: an empty Genre or filter reads « Aucun Programme dans ce Genre. ». A cover that fails to load leaves the text tile, with no message.
