@@ -330,13 +330,16 @@ d'un Provider : voir `PRD.md`. Plan : `docs/superpowers/plans/2026-12-22-arte-di
 - [x] Sonde CI du Direct et masquage d'une Chaîne en panne
 - [x] Provider Arte (catalogue, recherche, Genre « Concerts & Spectacles »)
 - [x] Sous-titres et audio Arte, page Paramètres
-- [ ] Reprise automatique du Direct après une coupure réseau
+- [x] Reprise automatique du Direct après une coupure réseau
 - [x] Direct TF1 avec compte
 - [x] Direct M6 avec compte
 
 **Critère** : sur la box, on zappe France 2, Arte, LCI ; France 2 mise en pause 10 min reprend où elle
 s'était arrêtée ; un Épisode Arte se lit avec les sous-titres sourds et malentendants. Même chose sur le
 Chromecast avec Google TV des beaux-parents, sinon sur le Pixel.
+Vérifié le 2026-12-22 sur la box (Android TV 11) et le Pixel 7 : les 18 Chaînes sur le Pixel, le zapping
+et CH+/CH− à la télécommande sur la box, France 2 reprise après 10 min de pause sur la box, un
+documentaire Arte avec ses sous-titres malentendants et la reprise après une coupure réseau sur le Pixel.
 
 ## Lecteur mobile (1.3.0)
 
