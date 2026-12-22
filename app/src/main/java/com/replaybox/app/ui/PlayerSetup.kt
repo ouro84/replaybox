@@ -8,6 +8,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.dash.DashMediaSource
+import androidx.media3.exoplayer.source.MediaSource
 import com.replaybox.core.model.Stream
 import com.replaybox.core.model.StreamType
 
@@ -26,20 +27,7 @@ internal object PlayerSetup {
         liveClock: (() -> Long)? = null,
         configure: MediaItem.Builder.() -> Unit = {},
     ): ExoPlayer = ExoPlayer.Builder(context)
-        .apply {
-            // JSON-wrapped licence (M6+ drmtoday): own DRM session manager. Raw licences
-            // (TF1) keep the default path driven by the MediaItem DrmConfiguration.
-            if (stream.licenseUrl != null && stream.licenseResponseField != null) {
-                setMediaSourceFactory(
-                    jsonLicenseMediaSourceFactory(context, stream.licenseUrl, stream.licenseHeaders, stream.licenseResponseField),
-                )
-            } else if (liveClock != null && stream.type == StreamType.DASH) {
-                // M6+ stays above: its manifests carry an UTCTiming (SPEC « Direct M6+ »).
-                setMediaSourceFactory(
-                    DashMediaSource.Factory(DefaultDataSource.Factory(context)).setManifestParser(LiveDashManifestParser(liveClock)),
-                )
-            }
-        }
+        .apply { mediaSourceFactory(context, stream, liveClock)?.let(::setMediaSourceFactory) }
         .setSeekBackIncrementMs(SEEK_MS)
         .setSeekForwardIncrementMs(SEEK_MS)
         // Audio focus (a call, another player) pauses playback; unplugged headphones too,
@@ -54,6 +42,18 @@ internal object PlayerSetup {
             // choice applies (PlaybackPreferences.startParameters).
             trackSelectionParameters = preferences.startParameters(trackSelectionParameters)
         }
+
+    /** What reads [stream]; null is ExoPlayer's own factory. */
+    fun mediaSourceFactory(context: Context, stream: Stream, liveClock: (() -> Long)?): MediaSource.Factory? = when {
+        // JSON-wrapped licence (M6+ drmtoday): own DRM session manager. Raw licences
+        // (TF1) keep the default path driven by the MediaItem DrmConfiguration.
+        stream.licenseUrl != null && stream.licenseResponseField != null ->
+            jsonLicenseMediaSourceFactory(context, stream.licenseUrl, stream.licenseHeaders, stream.licenseResponseField)
+        // M6+ stays above: its manifests carry an UTCTiming (SPEC « Direct M6+ »).
+        liveClock != null && stream.type == StreamType.DASH ->
+            DashMediaSource.Factory(DefaultDataSource.Factory(context)).setManifestParser(LiveDashManifestParser(liveClock))
+        else -> null
+    }
 
     private fun mediaItem(stream: Stream): MediaItem.Builder {
         val builder = MediaItem.Builder().setUri(stream.manifestUrl).setMimeType(

@@ -204,4 +204,54 @@ class PlayerTracksTest {
         tracks.onTracks(listOf(audio(1, "fr")), playingAudio = audio(1, "fr"))
         assertThat(tracks.hasText).isFalse()
     }
+
+    private fun forced(group: Int, language: String) = text(group, language).copy(forced = true)
+
+    @Test
+    fun `a Flux with forced subtitles alone shows them and offers nothing`() {
+        for (on in listOf(true, false)) {
+            selector.calls.clear()
+            val store = FakeStore(PlaybackPreferences(subtitlesOn = on))
+            val tracks = PlayerTracks(selector, store)
+            tracks.onTracks(listOf(audio(1, "fr"), forced(2, "de"), forced(3, "fr")), playingAudio = audio(1, "fr"))
+            assertThat(selector.calls).containsExactly("select TEXT 3")
+            assertThat(tracks.hasText).isFalse()
+            assertThat(tracks.subtitlesOn).isEqualTo(on)
+            assertThat(store.saves).isEqualTo(0)
+        }
+    }
+
+    @Test
+    fun `turning subtitles off leaves the forced ones, or none in another language`() {
+        val tracks = PlayerTracks(selector, FakeStore())
+        val refs = listOf(audio(1, "fr"), audio(2, "en"), text(3, "fr"), forced(4, "fr"))
+        tracks.onTracks(refs, playingAudio = refs[0])
+        tracks.toggleSubtitles()
+        assertThat(selector.calls).containsExactly("select TEXT 3", "select TEXT 4").inOrder()
+        assertThat(tracks.subtitlesOn).isFalse()
+        selector.calls.clear()
+        tracks.chooseAudio(tracks.audios.last())
+        assertThat(selector.calls).containsExactly("select AUDIO 2", "subtitles off").inOrder()
+    }
+
+    @Test
+    fun `with subtitles on, another audio leaves them alone`() {
+        val tracks = PlayerTracks(selector, FakeStore())
+        val refs = listOf(audio(1, "fr"), audio(2, "en"), text(3, "fr"), forced(4, "en"))
+        tracks.onTracks(refs, playingAudio = refs[0])
+        selector.calls.clear()
+        tracks.chooseAudio(tracks.audios.last())
+        assertThat(selector.calls).containsExactly("select AUDIO 2")
+    }
+
+    @Test
+    fun `the toggle comes back to the very track it left`() {
+        val tracks = PlayerTracks(selector, FakeStore(), roles = true)
+        val refs = listOf(text(1, "fr"), text(2, "de"), text(3, "de").copy(hearingImpaired = true))
+        tracks.onTracks(refs, playingAudio = null)
+        tracks.chooseSubtitle(tracks.subtitles.last())
+        tracks.toggleSubtitles()
+        tracks.toggleSubtitles()
+        assertThat(selector.calls.last()).isEqualTo("select TEXT 3")
+    }
 }

@@ -87,12 +87,16 @@ internal class LiveOneOffs {
  *
  * [live]: in Direct a new period of the broadcast may bring other tracks, so the choices apply again
  * when the tracks change, and turning subtitles on never writes a kind the viewer did not choose.
+ *
+ * [roles]: the roles tell tracks of one language apart, in Direct and in Arte's replay
+ * ([PlaybackChoices]).
  */
 internal class PlayerTracks(
     private val selector: TrackSelector,
     private val store: PlaybackPreferenceStore,
     private val live: Boolean = false,
     private val oneOff: OneOffTracks = OneOffTracks(),
+    private val roles: Boolean = live,
 ) {
     var preferences by mutableStateOf(store.load())
         private set
@@ -114,10 +118,10 @@ internal class PlayerTracks(
         get() = hasText || audios.size >= 2 || PlaybackChoices.qualities(refs).isNotEmpty()
 
     /** The audio choices of this Flux. */
-    val audios: List<AudioChoice> get() = PlaybackChoices.audio(refs, live)
+    val audios: List<AudioChoice> get() = PlaybackChoices.audio(refs, roles)
 
     /** The subtitle choices of this Flux. */
-    val subtitles: List<SubtitleChoice> get() = PlaybackChoices.subtitles(refs, live)
+    val subtitles: List<SubtitleChoice> get() = PlaybackChoices.subtitles(refs, roles)
 
     /** The player's tracks changed; [playingAudio] is what plays, among all audio tracks. */
     fun onTracks(tracks: List<TrackRef>, playingAudio: TrackRef?) {
@@ -131,9 +135,9 @@ internal class PlayerTracks(
             val toApply = if (chosen != null) {
                 chosen.takeIf { playingAudio?.language != it.track.language }
             } else {
-                PlaybackChoices.audioToApply(audio, preferences.audio, playingAudio, live)
+                PlaybackChoices.audioToApply(audio, preferences.audio, playingAudio, roles)
             }
-            if (toApply != null) applyAudio(toApply) else audioKind = playingAudio?.let { PlaybackChoices.kindOf(it, live) }
+            if (toApply != null) applyAudio(toApply) else audioKind = playingAudio?.let { PlaybackChoices.kindOf(it, roles) }
         }
         val text = subtitles
         if ((!textDefaulted || changed) && text.isNotEmpty()) {
@@ -239,6 +243,10 @@ private fun otherName(track: TrackRef): String =
         ?: track.language?.let { java.util.Locale(it).getDisplayLanguage(java.util.Locale.FRENCH) }
             ?.takeIf { it.isNotBlank() }?.replaceFirstChar { it.uppercase() }
         ?: "?"
+
+/** Stub. */
+internal fun otherNames(tracks: List<TrackRef>, resources: android.content.res.Resources): Map<TrackRef, String> =
+    tracks.associateWith { otherName(it) }
 
 /** Rows of the Options panel; a row with nothing to choose is left out (Q6, Q10). [speed] null: no Vitesse (Direct). */
 @Composable

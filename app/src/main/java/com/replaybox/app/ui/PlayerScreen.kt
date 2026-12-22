@@ -252,7 +252,13 @@ private fun PlayerSurface(
     // tracks the player has. Audio, quality and subtitles (on/off and kind,
     // PRD story 2) follow the remembered preferences; subtitles start on,
     // French first (Q7), until the viewer chooses otherwise.
-    val tracks = remember(player) { PlayerTracks(ExoTrackSelector(player), ReplayboxApplication.playbackPreferences) }
+    val tracks = remember(player) { 
+        PlayerTracks(
+            ExoTrackSelector(player),
+            ReplayboxApplication.playbackPreferences,
+            roles = groupOfId(episodeId.value) == ProviderGroups.ARTE,
+        )
+    }
     val subtitleStyle by ReplayboxApplication.subtitleStyle.style.collectAsState()
     var speed by remember(manifestUrl) { mutableStateOf(1f) }
 
