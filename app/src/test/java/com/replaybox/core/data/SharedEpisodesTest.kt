@@ -14,8 +14,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * An Épisode is stored once, under one Saison: listing it under a second Programme takes it from
- * the first, whose cache must then stop counting as fresh. Same rules on Room and on the fake.
+ * An Épisode has one row, but every Saison listing it shows it, in its own order, and none has to
+ * be read again because another one was. Same rules on Room and on the fake.
  */
 @RunWith(AndroidJUnit4::class)
 class SharedEpisodesTest {
@@ -32,25 +32,43 @@ class SharedEpisodesTest {
     private fun season(show: String) = Season(SeasonId("$show:1"), ShowId(show), 1, "Saison 1")
 
     @Test
-    fun `a Saison that loses an Épisode to another is read again`() = blocking<Unit> {
+    fun `two Saisons share Épisodes, each in its own order, and neither is read again`() = blocking<Unit> {
         for (dao in daos) {
-            dao.putSeasons("lead", listOf(season("lead")), at = 100)
-            dao.putEpisodes("lead:1", listOf(episode("e1", "lead:1"), episode("e2", "lead:1")), at = 100)
-            dao.putSeasons("other", listOf(season("other")), at = 100)
-            dao.putEpisodes("other:1", listOf(episode("e9", "other:1")), at = 100)
-
-            dao.putSeasons("RC", listOf(season("RC")), at = 200)
-            dao.putEpisodes("RC:1", listOf(episode("e1", "RC:1")), at = 200)
-
-            assertThat(dao.programAt("lead:1")).isNull()
-            assertThat(dao.programAt("lead")).isNull()
-            assertThat(dao.programAt("RC:1")).isEqualTo(200)
-            assertThat(dao.programAt("other:1")).isEqualTo(100)
-            // Its own refresh takes nothing from anyone.
-            dao.putEpisodes("RC:1", listOf(episode("e1", "RC:1")), at = 300)
-            assertThat(dao.programAt("RC")).isEqualTo(200)
+            dao.put("lead", "e1", "e2", "e3")
+            dao.put("RC", "e3", "e0", "e2")
+            // Refreshed in turn, as two pinned Programmes are.
+            repeat(3) {
+                assertThat(dao.ids("lead")).containsExactly("e1", "e2", "e3").inOrder()
+                assertThat(dao.ids("RC")).containsExactly("e3", "e0", "e2").inOrder()
+                assertThat(dao.episodes("lead:1").map { it.seasonId?.value }.distinct()).containsExactly("lead:1")
+                assertThat(dao.programAt("lead:1")).isNotNull()
+                assertThat(dao.programAt("lead")).isNotNull()
+                assertThat(dao.programAt("RC:1")).isNotNull()
+                if (it % 2 == 0) dao.put("lead", "e1", "e2", "e3") else dao.put("RC", "e3", "e0", "e2")
+            }
         }
     }
+
+    @Test
+    fun `a Saison dropping a shared Épisode leaves it to the other`() = blocking<Unit> {
+        for (dao in daos) {
+            dao.put("lead", "e1", "e2")
+            dao.put("RC", "e2", "e3")
+            dao.put("RC", "e3")
+            assertThat(dao.ids("lead")).containsExactly("e1", "e2").inOrder()
+            assertThat(dao.ids("RC")).containsExactly("e3")
+            dao.put("lead", "e1")
+            assertThat(dao.ids("lead")).containsExactly("e1")
+            assertThat(dao.episodesById(listOf("e2"))).isEmpty()
+        }
+    }
+
+    private suspend fun CatalogDao.put(show: String, vararg ids: String) {
+        putSeasons(show, listOf(season(show)), at = 100)
+        putEpisodes("$show:1", ids.map { episode(it, "$show:1") }, at = 100)
+    }
+
+    private suspend fun CatalogDao.ids(show: String) = episodes("$show:1").map { it.id.value }
 
     @Test
     fun `going back to the first Programme shows its Épisodes`() = blocking<Unit> {

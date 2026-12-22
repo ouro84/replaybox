@@ -159,6 +159,28 @@ data class HomeData(
     val stale: StaleNotice?,
 )
 
+/**
+ * The refresh of the [pending] Chaînes in the order Home wants, [refresh] answering how many
+ * failed. The ones refreshed rarely (Arte) come last: with every other one down, an [empty] Home
+ * says so at once ([onUnavailable]) instead of waiting for a slow page.
+ */
+internal suspend fun refreshHome(
+    state: HomeUiState,
+    pending: List<Provider>,
+    full: Boolean,
+    empty: Boolean,
+    onUnavailable: () -> Unit,
+    refresh: suspend (List<Provider>) -> Int,
+): Int {
+    val (prompt, rare) = pending.partition { it.listingMaxAgeMs == 0L }
+    var failed = refresh(prompt)
+    if (full && rare.isNotEmpty() && failed == prompt.size) onUnavailable()
+    failed += refresh(rare)
+    state.refreshedChannels = state.refreshedChannels + pending.map { it.channel.id }
+    state.refreshed = true
+    return failed
+}
+
 data class StaleNotice(val asOf: Long, val sources: String, val sourceCount: Int)
 
 /** What the top detail panel shows: the billboard item, or the focused card. */

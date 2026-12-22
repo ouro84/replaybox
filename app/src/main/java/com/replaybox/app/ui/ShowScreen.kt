@@ -117,6 +117,14 @@ private fun HeroTarget.toPlayTarget(): PlayTarget = when (this) {
 }
 
 /**
+ * The reads of [ProgrammeView] for one list of Saisons. The first is the viewer's; the ones that
+ * follow a tick of the store are repeats nobody asked for, held to their Chaîne's budget.
+ */
+internal class ProgrammeViewReads {
+    suspend fun read(load: suspend () -> ProgrammeView): ProgrammeView = load()
+}
+
+/**
  * Programme page: a hero (key art, title, Chaîne · Genre, synopsis, one-press
  * play) over the Saisons and the Épisode list, each row carrying its
  * Progression. Everything but the Saisons/Épisodes calls comes from the cache.

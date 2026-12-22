@@ -57,6 +57,28 @@ class OkHttpArteTransportTest {
     }
 
     @Test
+    fun `without a connection nothing reached Arte`() {
+        val url = url()
+        server.shutdown()
+        assertThrows(ArteUnreachableException::class.java) { blocking { transport.get(url) } }
+        val noDns = client.newBuilder().dns { throw java.net.UnknownHostException("api.arte.tv") }.build()
+        assertThrows(ArteUnreachableException::class.java) {
+            blocking { OkHttpArteTransport(noDns).get("http://api.arte.tv/x") }
+        }
+    }
+
+    @Test
+    fun `once connected, a cut or a silence is a failure of Arte's`() {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        val cut = assertThrows(IOException::class.java) { blocking { transport.get(url()) } }
+        assertThat(cut).isNotInstanceOf(ArteUnreachableException::class.java)
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+        val hurried = client.newBuilder().readTimeout(100, TimeUnit.MILLISECONDS).build()
+        val silence = assertThrows(IOException::class.java) { blocking { OkHttpArteTransport(hurried).get(url()) } }
+        assertThat(silence).isNotInstanceOf(ArteUnreachableException::class.java)
+    }
+
+    @Test
     fun `cancelling the caller cancels the call`() = blocking<Unit> {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
         coroutineScope {

@@ -24,8 +24,9 @@ class FakeCatalogDao : CatalogDao {
     val programs = HashMap<String, Long>()
     val seasons = LinkedHashMap<String, MutableList<Season>>()
 
-    /** One row per Épisode id, as in Room: listed under a second Saison, it leaves the first. */
-    private val episodeRows = LinkedHashMap<String, Pair<String, Episode>>()
+    /** One row per Épisode id, as in Room, and what each Saison lists. */
+    private val episodeRows = LinkedHashMap<String, Episode>()
+    private val listedEpisodes = HashMap<String, List<String>>()
 
     /** Every row, deletion traces included, keyed by (profileId, episodeId) — as stored by Room. */
     val progressRows = HashMap<Pair<String, String>, ProgressEntity>()
@@ -111,29 +112,19 @@ class FakeCatalogDao : CatalogDao {
     override suspend fun seasons(showId: String): List<Season> = seasons[showId].orEmpty()
 
     override suspend fun putEpisodes(seasonId: String, episodes: List<Episode>, at: Long) {
-        val ids = episodes.mapTo(HashSet()) { it.id.value }
-        fun showOf(id: String) = seasons.entries.firstOrNull { (_, list) -> list.any { it.id.value == id } }?.key
-        val own = showOf(seasonId)
-        episodeRows.filterKeys { it in ids }.values.map { it.first }.distinct()
-            .filter { it != seasonId && (own == null || showOf(it) != own) }
-            .forEach { loser ->
-                programs.remove(loser)
-                showOf(loser)?.let(programs::remove)
-            }
-        episodeRows.values.removeAll { it.first == seasonId }
-        for (episode in episodes) {
-            episodeRows.remove(episode.id.value)
-            episodeRows[episode.id.value] = seasonId to episode
-        }
+        listedEpisodes[seasonId] = episodes.map { it.id.value }
+        for (episode in episodes) episodeRows[episode.id.value] = episode
+        episodeRows.keys.retainAll(listedEpisodes.values.flatten().toSet())
         programs[seasonId] = at
     }
 
     override suspend fun episodes(seasonId: String): List<Episode> =
-        episodeRows.values.filter { it.first == seasonId }.map { it.second }
+        listedEpisodes[seasonId].orEmpty().mapNotNull { episodeRows[it] }
+            .map { if (it.seasonId == null) it else it.copy(seasonId = SeasonId(seasonId)) }
 
     override suspend fun episodesById(episodeIds: List<String>): List<Episode> {
         val wanted = episodeIds.toSet()
-        return episodeRows.values.map { it.second }.filter { it.id.value in wanted }
+        return episodeRows.values.filter { it.id.value in wanted }
     }
 
     override suspend fun putProgress(progress: ProgressEntity) {
@@ -202,6 +193,8 @@ class FakeProvider(
     /** Old Programme id to the one it goes by now. */
     private val moved: Map<String, String> = emptyMap(),
     private val showResult: Show? = null,
+    /** [knownTitle] by Programme id. */
+    private val titles: Map<String, String> = emptyMap(),
 ) : Provider {
 
     var showCalls = 0
@@ -211,6 +204,8 @@ class FakeProvider(
     override suspend fun refineListing() = refined?.let { com.replaybox.provider.api.Listing(it, complete) }
 
     override suspend fun currentId(show: ShowId) = moved[show.value]?.let(::ShowId) ?: show
+
+    override suspend fun knownTitle(show: ShowId): String? = titles[show.value]
 
     override suspend fun show(id: ShowId): Show? {
         showCalls += 1

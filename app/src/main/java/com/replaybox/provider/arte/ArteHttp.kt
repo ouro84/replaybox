@@ -26,6 +26,12 @@ class ArteHttpException(val code: Int) : IOException("HTTP $code") {
     val isRefusal: Boolean get() = code == 403 || code == 429
 }
 
+/**
+ * No connection to Arte was made (unknown host, no route, refused, no network): nothing was asked,
+ * so it is no failure of Arte's. In French, as [ArteUnreadableException].
+ */
+class ArteUnreachableException(cause: Throwable? = null) : IOException("Connexion à Arte impossible.", cause)
+
 /** An answer that is not the expected JSON (a proxy page). In French: the player and Santé show it as it is. */
 class ArteUnreadableException(cause: Throwable) : IOException("Réponse illisible d'Arte.", cause)
 
