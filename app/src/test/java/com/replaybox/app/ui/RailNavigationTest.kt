@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.Genre
+import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.ShowId
 import org.junit.Test
 
@@ -53,6 +54,13 @@ class RailNavigationTest {
             listOf(Screen.Home, Screen.Settings, Screen.ProviderDetail("tf1")),
             listOf(Screen.Home, Screen.Settings, Screen.About),
         )) assertWithMessage("$stack").that(RailNavigation.destinationFor(stack)).isEqualTo(RailDestination.SETTINGS)
+    }
+
+    @Test
+    fun theDirectPlayerHasNoRail() {
+        val live = Screen.Live(LiveChannelId("france-2"))
+        assertThat(RailNavigation.destinationFor(listOf(Screen.Home, live))).isNull()
+        assertThat(RailNavigation.showsBack(listOf(Screen.Home, live))).isFalse()
     }
 
     @Test

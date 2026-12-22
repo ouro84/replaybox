@@ -113,6 +113,20 @@
     <!-- TalkBack label of the mobile video tap layer while playing; paused, it reads action_play. -->
     <string name="player_pause">Pause</string>
     <string name="options_title">Options</string>
+    <!-- Direct (live player) -->
+    <string name="live_on_air">En direct</string>
+    <string name="live_behind_seconds">En retard de %1$d s</string>
+    <string name="live_behind_minutes">En retard de %1$d min</string>
+    <string name="live_behind_hours">En retard de %1$d h %2$02d</string>
+    <string name="control_go_live">Revenir au direct</string>
+    <string name="live_error_resolve">Cette Chaîne ne répond pas pour l\u0027instant.</string>
+    <string name="live_error_tf1_account">TF1+ exige un compte connecté pour cette Chaîne. Ouvre « Paramètres » puis « TF1+ » pour te connecter.</string>
+    <string name="live_error_tf1_content">Cette Chaîne reste indisponible avec ce compte (droits TF1 ou zone).</string>
+    <string name="live_error_zap">Haut et Bas changent de Chaîne.</string>
+    <string name="live_error_zap_touch">Balaie vers le haut ou le bas pour changer de Chaîne.</string>
+    <!-- TalkBack actions of the mobile video layer: a vertical swipe does the same. -->
+    <string name="live_next_channel">Chaîne suivante</string>
+    <string name="live_previous_channel">Chaîne précédente</string>
     <string name="options_audio">Audio</string>
     <string name="options_subtitles">Sous-titres</string>
     <string name="options_quality">Qualité</string>

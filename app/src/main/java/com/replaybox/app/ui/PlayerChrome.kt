@@ -52,7 +52,11 @@ internal fun PlayerVideo(player: Player?, style: SubtitleStyle, keepScreenOn: Bo
         },
         // The box sleeps after screen_off_timeout without a key press (Bbox: 4 h).
         // Hold the screen on while the video plays; paused or ended, it may sleep.
-        update = { view -> view.keepScreenOn = keepScreenOn },
+        update = { view ->
+            // The Direct changes player under the same view; replay keeps its own.
+            view.player = player
+            view.keepScreenOn = keepScreenOn
+        },
     )
 }
 
