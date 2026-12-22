@@ -164,12 +164,15 @@ class SearchFusionTest {
 
     @Test
     fun `once the viewer is in the results, later answers go after them`() {
-        val (_, last) = twoSteps(remote("Guerre", "Guerre et Paix"), inResults = true)
+        val shown = FakeProvider(channel = Channel("tf1", "TF1+"), showsResult = listOf(show("t", "La guerre des mondes")))
+        fun arrive(inResults: Boolean) = remote("Guerre froide", "La guerre des mondes")
+            .let { twoSteps(it, inResults = inResults, providers = listOf(shown, it)).second }
 
-        // « Guerre » would rank first; « Guerre et Paix » is already there.
-        assertThat(last.titles()).containsExactly("Guerre et Paix", "Guerre").inOrder()
-        assertThat(last.filtered(setOf("arte"), null).map { it.channelId }.distinct()).containsExactly("arte")
-        assertThat(twoSteps(remote("Guerre", "Guerre et Paix")).second.titles().first()).isEqualTo("Guerre")
+        // « Guerre froide » ranks first; « La guerre des mondes » is one card either way.
+        assertThat(arrive(inResults = false).titles()).containsExactly("Guerre froide", "La guerre des mondes").inOrder()
+        val late = arrive(inResults = true)
+        assertThat(late.titles()).containsExactly("La guerre des mondes", "Guerre froide").inOrder()
+        assertThat(late.filtered(setOf("arte"), null).map { it.channelId }.distinct()).containsExactly("arte")
     }
 
     @Test

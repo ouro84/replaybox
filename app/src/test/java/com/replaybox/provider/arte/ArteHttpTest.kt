@@ -33,6 +33,12 @@ class ArteHttpTest {
     }
 
     @Test
+    fun `an answer that is not JSON is a failed request`() {
+        arte.on("/programs/", "<html>portal</html>")
+        assertThrows(IOException::class.java) { blocking { http.program("098037-001-A") } }
+    }
+
+    @Test
     fun `the Flux is asked once`() {
         arte.fail("/config/")
         assertThrows(IOException::class.java) { blocking { http.config("1-000-A") } }

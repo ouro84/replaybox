@@ -39,22 +39,29 @@ class ArteHttp(
 
     /** One page of the catalogue zone, newest first. */
     suspend fun listing(category: String, subcategory: String?, page: Int): ArteContent =
-        ArteParsers.content(get(listingUrl(category, subcategory, page)))
+        parsed(get(listingUrl(category, subcategory, page)), ArteParsers::content)
 
     suspend fun search(query: String, page: Int): ArteContent =
-        ArteParsers.content(get("$EMAC/zones/$SEARCH_ZONE/content?query=${encode(query)}&page=$page"))
+        parsed(get("$EMAC/zones/$SEARCH_ZONE/content?query=${encode(query)}&page=$page"), ArteParsers::content)
 
-    suspend fun collection(id: String): ArtePage = ArteParsers.page(get("$EMAC/collections/${checked(id)}/"))
+    suspend fun collection(id: String): ArtePage = parsed(get("$EMAC/collections/${checked(id)}/"), ArteParsers::page)
 
-    suspend fun program(id: String): ArtePage = ArteParsers.page(get("$EMAC/programs/${checked(id)}/"))
+    suspend fun program(id: String): ArtePage = parsed(get("$EMAC/programs/${checked(id)}/"), ArteParsers::page)
 
     /** The next page of a zone, from its own `pagination.links.next`; null when it leaves the API. */
     suspend fun next(link: String): ArteContent? =
-        if (isZoneLink(link)) ArteParsers.content(get(link)) else null
+        if (isZoneLink(link)) parsed(get(link), ArteParsers::content) else null
 
     /** Flux, live only: never cached, and never retried here (the player does). */
     suspend fun config(programId: String): String =
         gate.withPermit { transport.get("$PLAYER/config/fr/${checked(programId)}") }
+
+    /** An answer that is not the expected JSON (a proxy page) is a failed request like any other. */
+    private inline fun <T> parsed(body: String, parse: (String) -> T): T = try {
+        parse(body)
+    } catch (error: IllegalArgumentException) {
+        throw IOException("Unreadable answer from Arte", error)
+    }
 
     private suspend fun get(url: String): String = gate.withPermit {
         try {

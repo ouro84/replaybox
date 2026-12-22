@@ -717,7 +717,8 @@ une Chaîne dont le listing est plus jeune que son `listingMaxAgeMs` (Arte, 12 h
 quelle ; son mapping suit donc au plus 12 h après la mise à jour.
 
 Listing partiel (`listsRecentOnly`, Arte) : ce que le foyer a épinglé, ou regardé depuis moins de
-30 jours, reste listé depuis le cache quand il sort des pages récentes. Un résultat de recherche
+30 jours, reste listé depuis le cache quand il sort des pages récentes, sans Genre : il vit dans
+Favoris et « À suivre », plus dans les rangées ni les grilles. Un résultat de recherche
 distante est ajouté au listing quand on l'ouvre (`CatalogStore.remember`) : sa page y lit son image
 et sa Chaîne. Le rafraîchissement suivant le retire, sauf s'il est épinglé ou regardé.
 

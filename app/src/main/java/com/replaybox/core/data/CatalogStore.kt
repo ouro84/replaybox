@@ -186,13 +186,17 @@ class CatalogStore(
     /**
      * [fetched], plus the Programmes of a [Provider.listsRecentOnly] Chaîne that the household
      * pinned or watched lately and that left the recent pages: from the cache, no request.
-     * Without them a pin would vanish from Favoris and « À suivre » after a few weeks.
+     * Without them a pin would vanish from Favoris and « À suivre » after a few weeks. They keep
+     * no Genre: the rails and grids show what the Chaîne lists now, so an Arte family pinned
+     * before its collection was known never sits there beside that collection.
      */
     private suspend fun withHousehold(provider: Provider, fetched: List<Show>): List<Show> {
         if (!provider.listsRecentOnly) return fetched
         val kept = dao.householdShowIds(since = clock() - HOUSEHOLD_KEEP_MS)
         val listed = fetched.mapTo(HashSet()) { it.id }
-        return fetched + dao.shows(provider.channel.id).filter { it.id.value in kept && it.id !in listed }
+        return fetched + dao.shows(provider.channel.id)
+            .filter { it.id.value in kept && it.id !in listed }
+            .map { it.copy(genres = emptySet()) }
     }
 
     /**
