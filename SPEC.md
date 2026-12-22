@@ -505,8 +505,8 @@ Au démarrage à froid, toutes les images (toutes Chaînes) mettent 1 à 2,2 s, 
 
 Jalon 1.2.0 (#89, #90). Tout ce qui suit est mesuré en **anonyme** depuis la France le 2026-12-21, de
 22:35 à 22:52 UTC, sauf TF1, TMC, TFX, TF1 Séries Films, NOVO19 et L'Équipe, mesurés sur le Pixel le
-2026-12-22 avec un compte gratuit, et sauf mention « non vérifié ». Les numéros de la TNT ne viennent d'aucune API : ils
-sont dans le code.
+2026-12-22 avec un compte gratuit, et sauf mention « non vérifié ». Les numéros de la TNT ne viennent
+d'aucune API : ils sont dans le code.
 
 | Chaîne (TNT) | Diffuseur, id | Sans compte | Format | Fenêtre |
 |---|---|---|---|---|
@@ -621,7 +621,8 @@ Fixtures : `tf1_mediainfo_live_lci.json`, `tf1_mediainfo_live_permission_denied.
 un compte gratuit porte pourtant déjà la fenêtre de 4 h (mesuré sur le Pixel). Arnaud a choisi le
 2026-12-22 d'y proposer « Recommencer » comme ailleurs (voir Lecteur du Direct). Mesuré le même
 jour sur TF1 avec un compte gratuit : après un recul de 30 min, la lecture repart en 265 ms sur la box,
-de 3 h 30 en 544 ms sur le Pixel ; le retour au direct prend environ 1 s. Avec compte : voir le spike (à consigner ici).
+de 3 h 30 en 544 ms sur le Pixel ; le retour au direct prend environ 1 s. Avec compte : voir le
+spike (à consigner ici).
 
 ### Direct M6+
 
@@ -660,38 +661,38 @@ spike (à consigner ici).
   ExoPlayer à la fois.
 - **Chaîne réellement lue** : `onChannelPlaying(id)` est appelé à la première image de chaque Flux, jamais
   pour une Chaîne seulement traversée.
-- **Position** : heure du flux = début de fenêtre du manifest + position. L'horloge de l'appareil ne
-  sert ni au retard affiché ni à « Recommencer ». Si le point de direct de Media3 tombe à moins de 4 s
-  ou à plus de 60 s du bord (horloge fausse), le décalage visé (15 s en DASH, trois segments en HLS) avant le
+- **Position** : heure du flux = début de fenêtre du manifest + position. L'horloge de l'appareil ne sert
+  ni au retard affiché ni à « Recommencer ». Si le point de direct de Media3 tombe à moins de 4 s ou à
+  plus de 60 s du bord (horloge fausse), le décalage visé (15 s en DASH, trois segments en HLS) avant le
   bord le remplace.
 - **Heure du manifest DASH** : sans `UTCTiming` (France TV, LCI), Media3 interroge un serveur NTP avant
   de jouer, jusqu'à 10 s perdues par zap si UDP 123 est bloqué. `LiveDashManifestParser` y met l'heure de
   `LiveCatalog.now()` (`urn:mpeg:dash:utc:direct:2014`), sans requête. Un `UTCTiming` présent est gardé.
 - **Décalage** : 15 s visées en DASH ; en HLS, la règle de Media3 (trois segments), 15 s ne couvrant pas
-  deux segments d'Arte. Vitesse fixée à 1×, sans rattrapage. Mesuré sur la box,
-  derrière l'heure réelle : TF1 32 s, France 2 32 s, Arte 36 s, LCI 17 s, M6 14 s. « En direct » se juge donc
-  au point de direct du Flux, jamais à l'heure.
+  deux segments d'Arte. Vitesse fixée à 1×, sans rattrapage. Mesuré sur la box, derrière l'heure réelle :
+  TF1 32 s, France 2 32 s, Arte 36 s, LCI 17 s, M6 14 s. « En direct » se juge donc au point de direct du
+  Flux, jamais à l'heure.
 - **« Recommencer »** : une seule règle pour toutes les Chaînes. Le bouton est là quand le `startAt` du
-  programme affiché est connu, encore dans la fenêtre et derrière la position lue : il n'avance jamais. Fenêtre de 4 h (France TV, Arte, TF1, TMC, TFX,
-  TF1 Séries Films) : presque toujours. Fenêtre courte (2 min sur M6+, environ 60 s sur LCI, NOVO19 et
-  L'Équipe) : il disparaît dès que le début en est sorti.
+  programme affiché est connu, encore dans la fenêtre et derrière la position lue : il n'avance jamais.
+  Fenêtre de 4 h (France TV, Arte, TF1, TMC, TFX, TF1 Séries Films) : presque toujours. Fenêtre courte (2
+  min sur M6+, environ 60 s sur LCI, NOVO19 et L'Équipe) : il disparaît dès que le début en est sorti.
 - **Pause** : la position est gardée. Au-delà de la fenêtre, reprise au plus vieux point (10 s après son
   début, un quart d'une fenêtre courte), sans message, `BehindLiveWindowException` comprise. L'heure du
   flux est notée à la pause : quand une Period sort de la fenêtre, Media3 ramène un lecteur en pause au
-  direct, et sa position ne prouve plus rien.
-  Media3 ne saute pas seul : repris trop tard, il lit son tampon (environ 50 s) puis s'arrête sur cette
-  erreur. La reprise vise donc le plus vieux point d'emblée, et un nouveau Flux y démarre si l'erreur est
-  déjà là.
+  direct, et sa position ne prouve plus rien. Media3 ne saute pas seul : repris trop tard, il lit son
+  tampon (environ 50 s) puis s'arrête sur cette erreur. La reprise vise donc le plus vieux point
+  d'emblée, et un nouveau Flux y démarre si l'erreur est déjà là.
 - **Application pas au premier plan** (boîte de dialogue système) : un Flux résolu à ce moment démarre
   en pause.
 - **Erreurs** : une résolution ratée est retentée une fois ; une erreur de lecture signe un nouveau Flux
   à la même heure, une deuxième affiche « Flux indisponible ». Seules 30 s de lecture sans coupure
   remettent ce compte à zéro. Toute erreur suit cette règle, même inattendue : le HLS de TF1 a fini une
-  fois sur le Pixel en `IndexOutOfBoundsException` dans Media3, lecteur en IDLE. La fin inattendue du Flux et la sortie de la fenêtre comptent comme des
-  erreurs. Si le nouveau Flux échoue avant son manifest, « Réessayer » reprend l'heure demandée. Une URL
-  n'est jamais préparée deux fois : chaque relance résout à nouveau et crée un nouveau lecteur (M6 a
-  refusé, en 403, une licence redemandée avec l'ancien jeton upfront). Pendant une pause, rien ne bouge avant la reprise, qui part de là où
-  l'on s'est déplacé entre-temps (±10 s, « Recommencer », « Revenir au direct »).
+  fois sur le Pixel en `IndexOutOfBoundsException` dans Media3, lecteur en IDLE. La fin inattendue du
+  Flux et la sortie de la fenêtre comptent comme des erreurs. Si le nouveau Flux échoue avant son
+  manifest, « Réessayer » reprend l'heure demandée. Une URL n'est jamais préparée deux fois : chaque
+  relance résout à nouveau et crée un nouveau lecteur (M6 a refusé, en 403, une licence redemandée avec
+  l'ancien jeton upfront). Pendant une pause, rien ne bouge avant la reprise, qui part de là où l'on
+  s'est déplacé entre-temps (±10 s, « Recommencer », « Revenir au direct »).
 - **Accueil ou veille** : le lecteur est libéré ; au retour, la même Chaîne reprend au direct.
 - **MediaSession** : lecture, pause et ±10 s ; précédent, suivant, vitesse et déplacement libre sont sans
   effet.
