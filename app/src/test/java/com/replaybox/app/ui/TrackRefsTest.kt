@@ -71,4 +71,20 @@ class TrackRefsTest {
         val id3 = Format.Builder().setSampleMimeType("application/id3").build()
         assertThat(Tracks(listOf(group(intArrayOf(C.FORMAT_HANDLED), id3))).toTrackRefs()).isEmpty()
     }
+
+    @Test
+    fun `the forced flag and the clearer-speech role are read, the latter on audio only`() {
+        val refs = Tracks(
+            listOf(
+                Format.Builder().setSampleMimeType("text/vtt").setSelectionFlags(C.SELECTION_FLAG_FORCED or C.SELECTION_FLAG_AUTOSELECT),
+                Format.Builder().setSampleMimeType("text/vtt").setSelectionFlags(C.SELECTION_FLAG_AUTOSELECT),
+                Format.Builder().setSampleMimeType("audio/mp4a-latm").setRoleFlags(C.ROLE_FLAG_ENHANCED_DIALOG_INTELLIGIBILITY),
+                Format.Builder().setSampleMimeType("audio/mp4a-latm"),
+                // LCI marks its captions with it.
+                Format.Builder().setSampleMimeType("text/vtt").setRoleFlags(C.ROLE_FLAG_ENHANCED_DIALOG_INTELLIGIBILITY),
+            ).map { group(intArrayOf(C.FORMAT_HANDLED), it.build()) },
+        ).toTrackRefs()
+        assertThat(refs.map { it.forced }).containsExactly(true, false, false, false, false).inOrder()
+        assertThat(refs.map { it.speechBoost }).containsExactly(false, false, true, false, false).inOrder()
+    }
 }

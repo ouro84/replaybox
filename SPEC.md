@@ -678,7 +678,8 @@ Flux : k7 avec l'id de la Chaîne, puis hdfauth, comme en replay (`video.is_live
 DASH : `timeShiftBufferDepth` PT4H, `minimumUpdatePeriod` PT2S, une Period, segments de 2,56 s, **ni
 `suggestedPresentationDelay` ni `UTCTiming`**. Le plus vieux segment annoncé répond 206. Audio `fr`,
 `qaa`, `qad`. Sous-titres : une piste `fr` de rôle `caption` (stpp, sourds et malentendants) ;
-franceinfo `qsa` et `qsm` ; Arte `de` (défaut), `fr`, `qgs`, `qsm`.
+franceinfo `qsa` et `qsm` ; Arte `de` (défaut), `fr`, `qgs` (allemand pour sourds et malentendants,
+nommé « ALL SME »), `qsm`. Son audio allemand s'appelle « German ».
 
 « Recommencer » : aucun paramètre dédié (`timeshiftable` nul). Sur la grille du 21/12, les 273
 programmes de France 2 à 5 et franceinfo durent moins de 4 h : leur début est dans la fenêtre pendant
@@ -842,7 +843,7 @@ Coupure pub ou changement de Period pendant la lecture, TF1+ comme M6+ : non vé
 - **Accueil ou veille** : le lecteur est libéré ; au retour, la même Chaîne reprend au direct.
 - **MediaSession** : lecture, pause et ±10 s ; précédent, suivant, vitesse et déplacement libre sont sans
   effet.
-- **Sous-titres** : le rôle compte en plus de la langue, en Direct seulement. `fr` de rôle `caption` ou
+- **Sous-titres** : le rôle compte en plus de la langue, comme dans le replay d'Arte. `fr` de rôle `caption` ou
   « musique et sons », `qsm` et `qfr` : sourds et malentendants. Quand les pistes changent en cours de
   Flux, les choix du Profil et ceux faits dans Options s'appliquent à nouveau, jamais un repli. Une
   langue sans préférence (allemand sur Arte) survit à une relance du Flux, pas à un changement de Chaîne.
@@ -985,7 +986,32 @@ Pistes — une seule master porte en général tout. Deux pistes `LANGUAGE="fr"`
 - sourds et malentendants : `public.accessibility.describes-music-and-sound` (`…version.vf-mal`) ;
 - français complet : `FORCED=NO` sans cette caractéristique (`…version.vo-fra`) ;
 - audiodescription : `public.accessibility.describes-video` (`…version.vfaud-fra`) ;
-- « confort audio » : `public.accessibility.enhances-speech-intelligibility`, non proposée.
+- « confort audio » : `public.accessibility.enhances-speech-intelligibility`, non proposée. Media3 1.1.1
+  ignore cette caractéristique en HLS (il ne lit que celles de l'audiodescription, des dialogues, de la
+  musique et des sons, et la lecture facile) : `SpeechBoostHlsParsers` rend à ces pistes le rôle
+  `ENHANCED_DIALOG_INTELLIGIBILITY`, sur le HLS du replay seulement ;
+- `NAME="VO (Forced)"`, `LANGUAGE="en"`, `tv.arte.subtitle.mandatory` : des sous-titres français
+  (`…version.vo-fra`) rangés sous la langue de l'audio qu'ils accompagnent.
+
+Choix (`PlaybackChoices`, `PlayerTracks`). Sous-titres activés : le français complet, sinon celui pour
+sourds et malentendants. Désactivés : la piste forcée de la langue de l'audio s'affiche seule, et suit un
+changement d'audio ; sans elle, rien. Un Flux qui n'a que des pistes forcées n'a pas de bouton
+« Sous-titres ». Les pistes forcées et « confort audio » sont écartées chez tous les Providers (« confort
+audio » reste si aucune piste simple n'a la même langue et le même type) ; les listes
+enregistrées ou mesurées de TF1+, France TV et M6+ n'en contiennent pas (`RecordedTracksTest`). TF1+ et
+M6+ n'ont de liste mesurée qu'en Direct. Le rôle ne sépare deux pistes d'une même langue que dans le
+replay d'Arte et en Direct ; le replay des autres garde la langue seule.
+
+Aucune piste française : une langue étrangère connue n'est jamais choisie d'office, chez aucun Provider.
+La piste forcée s'affiche si elle existe, le bouton « Sous-titres » est éteint et « Désactivés » porte la
+coche ; la préférence du Profil n'est pas touchée. Un appui sur le bouton affiche la première piste
+étrangère, un second l'éteint, et ni l'un ni l'autre n'est mémorisé ; un choix dans Options vaut comme
+avant. En Direct, des sous-titres étrangers allumés par le bouton tiennent après une relance du Flux, et
+cèdent la place au français dès qu'il arrive. Une piste de langue inconnue garde la règle Q7.
+
+Mémoire, là où le rôle compte (replay d'Arte, Direct) : le bouton « Sous-titres » ne mémorise que
+« activés » ou « désactivés », jamais le type affiché, qui peut être un repli ; choisir « Anglais (VO) »
+laisse en place une « Version originale » mémorisée. Le replay des autres Providers ne change pas.
 
 Sous-titres en WebVTT, un fichier pour toute la durée.
 
@@ -1054,7 +1080,8 @@ Sous-titres (mesuré, lot 5/6 M1) : France TV → WebVTT side-loadé (`Stream.su
 TF1 → pistes dans le manifest MPD (mesuré M0, flag default non vérifié contenu par contenu).
 Garantie « activé par défaut » : à `onTracksChanged`, si une piste texte existe et n'est pas
 sélectionnée → override Media3 sur la piste par défaut : `fr` d'abord, sinon `qsm`, sinon la
-première (décision Q7). Toggle un appui : bouton « Sous-titres » des contrôles et touche CC
+première dont la langue est inconnue (décision Q7, restreinte le 2026-12-22 : jamais une langue
+étrangère connue). Toggle un appui : bouton « Sous-titres » des contrôles et touche CC
 (visible seulement si une piste texte existe — pas de bouton = pas de promesse),
 `setTrackTypeDisabled(TRACK_TYPE_TEXT, …)` + ré-sélection. Pas de piste pour un contenu → pas de
 bouton, pas d'échec.
@@ -1062,7 +1089,9 @@ bouton, pas d'échec.
 Options (décisions Q2–Q10, `PlaybackChoices`) : un panneau ouvert depuis les contrôles ou la touche
 MENU. Chaque rangée vient des pistes réellement exposées par le lecteur, rien n'est inventé ; une
 rangée sans choix est masquée. Audio : Français / Version originale / Audiodescription (codes
-ci-dessus). Sous-titres : Désactivés + pistes. Qualité : Auto + hauteurs ≥ 576 présentes, appliquées
+ci-dessus). Sous-titres : Désactivés + pistes. Une autre langue porte son nom français, quel que soit
+celui de la playlist, plus ce qui la distingue (« Allemand (malentendants) ») ; le nom de la playlist ne
+sert que si la langue est inconnue (`qfr`, `mul`…), voir DESIGN.md « Options panel ». Qualité : Auto + hauteurs ≥ 576 présentes, appliquées
 en plafond (`setMaxVideoSize`). Vitesse : 0,75× à 1,5×, remise à 1× à chaque Épisode. Le type
 d'audio et le plafond de qualité sont mémorisés sur l'appareil (SharedPreferences `playback`).
 TF1 : pistes à valider une fois connecté (Q10).
