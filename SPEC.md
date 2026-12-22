@@ -545,9 +545,10 @@ réponse sans `items`, ou sans aucune des Chaînes connues de France TV, est un 
   première fin de programme, et chaque minute tant qu'un programme manque ou qu'une source échoue.
 - **`stream(id)`** : résout un nouveau Flux à chaque appel, rien n'est gardé. Une Chaîne sortie de la
   liste depuis le lancement reste demandée à sa source.
-- **`next(id, step)`** : zapping en boucle ; depuis une Chaîne sortie de la liste, la première en
-  montant, la dernière en descendant.
-- **`hidden`** : Chaînes retirées de `channels`, donc du zapping (vide par défaut).
+- **`next(id, step)`** : zapping en boucle ; depuis une Chaîne masquée ou sortie de la liste, ses voisines
+  par numéro de la TNT ; depuis une Chaîne jamais vue, la première en montant, la dernière en descendant.
+- **`hidden`** : Chaînes retirées de `channels`, donc du zapping (en panne, voir « Santé du Direct » plus
+  bas ; vide par défaut).
 - **`forget(ids)`** : retire des Chaînes de la liste et de l'appareil, sans réseau (déconnexion).
 - **`now()`** : l'heure à comparer aux programmes.
 
@@ -562,7 +563,25 @@ Santé du Direct : `HealthTrackingLiveSource` enregistre l'issue de chaque `live
 (`LocalHealthStore`, `Kind.LIVE`) ; `readLive(id)` donne la dernière issue et la date du dernier succès,
 que les échecs suivants n'effacent pas. Rien n'est enregistré une fois l'appel annulé (zapping). Le badge
 du Provider n'en tient pas compte. La liste n'est pas suivie : une Chaîne listée n'est pas forcément
-lisible.
+lisible. Un succès veut dire **Flux résolu** (URL obtenue), pas image affichée. Les dates viennent de
+`ServerClock`, pour se comparer à celles de la CI.
+
+Chaîne en panne : à chaque `onStart` de l'app, `ReplayboxApplication.refreshLiveVisibility()` lit en
+arrière-plan le tableau `live` de `healthcheck.json` (§CI) et remplit `LiveCatalog.hidden`
+(`LiveOutages`). L'Accueil ne l'attend pas. Le dernier statut reçu est gardé sur l'appareil et appliqué
+avant la première liste affichée : une Chaîne masquée ne clignote pas au démarrage à froid. Sans réponse,
+ce dernier statut vaut jusqu'à ses 48 h ; sans statut du tout, rien n'est masqué. `LiveVisibility.hidden(ci, lastLocalSuccess, now)` : la
+Chaîne est masquée si son dernier résultat CI est KO, date de moins de 48 h et est plus récent que le
+dernier Flux résolu sur l'appareil. Un résultat sans date, ou daté du futur (horloge de l'appareil
+fausse), ne masque rien. Un KO à l'étape `liveChannels` non plus : l'app lit la même liste et en retire
+elle-même une Chaîne absente, et un runner US n'y voit peut-être pas les Chaînes `geolock`. Une Chaîne
+masquée dont un Flux se résout (lecteur déjà ouvert dessus) revient aussitôt dans la liste.
+
+Si **toutes** les Chaînes sondées d'une source (`group`) sont KO la même nuit, aucune n'est masquée. Elles
+partagent la même API : la cause probable est la sonde elle-même (runner refusé, réponse différente hors
+de France). Les masquer viderait la rangée, et une Chaîne masquée ne peut plus être lue pour prouver
+qu'elle marche. Si la panne est réelle, le lecteur affiche « Flux indisponible ». L'alerte part dans les
+deux cas.
 
 ### Direct France TV
 
@@ -1273,13 +1292,13 @@ pourraient perdre une clé. Au-delà des 15 s, le transfert est abandonné s'il 
 
 Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
 - Cron `0 2 * * *` (03:00 Paris l'hiver) + `workflow_dispatch` avec `simulate_failure`
-  (`none`/`tf1`/`francetv`/`m6`) pour exercer l'alerte. Runner `ubuntu-latest`, JDK 11.
+  (`none`/`tf1`/`francetv`/`m6`/`live-lci`) pour exercer l'alerte. Runner `ubuntu-latest`, JDK 11.
 - Code : `app/src/healthCheck/` (sondes `ProviderProbe` listées dans `Probes.all` — ajouter un
   Provider = une entrée, plus `KNOWN_PROVIDERS` du script de statut), compilé et lancé **uniquement** avec `./gradlew testDebugUnitTest -PhealthCheck` ;
   sans ce flag la suite unitaire les exclut explicitement (zéro réseau en test). Chaque sonde
   appelle les vrais `Provider` étape par étape — étapes nommées comme les méthodes `Provider` —
-  et écrit `app/build/healthcheck/<provider>.json` {provider, label, ok, step, error, detail,
-  checkedAt}.
+  et écrit `app/build/healthcheck/<provider>.json` {provider, label, ok, checked, step, error,
+  detail, checkedAt}.
 - **TF1+** : anonyme sur « Le 20h » — `programSlug` **`jt-20h`** (mesuré le 06/11 via
   searchPrograms `e78b188` ; `le-20h` et `journal-20h` n'existent pas). Étapes `shows` → `seasons`
   → `episodes` (dernier replay, choisi dynamiquement) → `stream` → `manifest` (GET 200 + `<MPD`).
@@ -1298,11 +1317,45 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
   ses territoires (paramètre `countries`), la GET serait refusée depuis un runner US. Mesuré depuis
   la France le 07/11 (lancement local de la sonde) : chaîne entière OK, et la GET du MPD répond 302
   puis 200 (`*.cdn.bedrock.tech`, `<MPD`, 1 Period).
-- Alerte : au moindre KO, l'issue ouverte au titre « health-check KO » (label `alerte`) est
+- **Direct** : `NightlyLiveCheck`, un résultat par Chaîne (`LiveProbes.all`, 18 Chaînes), à part des
+  Providers. Étapes nommées comme les méthodes de `LiveSource` :
+  - France TV (7 Chaînes) : `liveChannels` → `liveStream` → `signature`, arrêt à l'URL signée comme en
+    replay, où k7 et hdfauth répondent à un runner US et le CDN non.
+  - LCI : `liveChannels` → `liveStream` → `manifest` (GET 200 + `<MPD`). Un refus géographique n'est ni OK
+    ni KO : `GEOBLOCKED` dans mediainfo, ou 403/451 du CDN sur le manifest, donnent « non vérifié »
+    (`checked: false`). Un `delivery.code` 403 `PERMISSION_DENIED` est un KO. Angle mort accepté : une
+    signature LCI refusée par le CDN (403) passe pour un refus géographique. Si les premiers runs réels
+    lisent le manifest de LCI depuis les États-Unis, un 403 devient un KO.
+  - Chaînes à compte : seulement encore listées par l'API anonyme. TF1, TMC, TFX, TF1 Séries Films,
+    NOVO19 et L'Équipe avec le droit `BASIC` ; M6, W9, 6ter et Gulli avec un asset `delta_dashcenc_h264`
+    qui a une URL. Aucun compte dans la CI.
+
+  **Non vérifié : le Direct depuis un runner US**, pour France TV (k7 et hdfauth ne sont mesurés de là-bas
+  qu'en replay), pour LCI (sans `geolock`, mais la GET du manifest n'a pas été mesurée) et pour les listes
+  de TF1+ et M6+. Les premiers runs réels sont à relire avant la release.
+
+  Une requête par seconde au plus, une seule liste par source, et un second essai 5 s après un échec :
+  une erreur réseau passagère ne doit pas masquer une Chaîne une journée. Fichier
+  `live-<channel>.json` : `channel` et `group` au lieu de `provider`. Pour toutes les sondes, Providers
+  compris, l'erreur publiée tient sur une ligne ; les URL y sont réduites à leur hôte, les paramètres et
+  les jetons retirés (`publicError`). Simuler un KO : `live-lci` dans `simulate_failure`, ou en local
+  `HEALTHCHECK_SIMULATE_FAILURE=live-<channel>`. Mesuré depuis la France le 2026-12-22 (lancement
+  local de la sonde) : les 18 Chaînes sont OK. Les règles de la sonde sont testées sans réseau par
+  `LiveProbesTest`, compilé lui aussi avec `-PhealthCheck` seulement.
+- Alerte : au moindre KO, d'un Provider ou d'une Chaîne en Direct (« Direct — France 3 »), l'issue
+  ouverte au titre « health-check KO » (label `alerte`) est
   **commentée** (date, provider, étape, erreur, lien du run) ; s'il n'y en a pas, elle est créée
-  avec les labels `ci` + `alerte` (créés au besoin). Au premier run entièrement OK, l'issue reçoit
-  un commentaire « rétabli » et se ferme. Pas de résultat du tout (build cassé) → KO à l'étape
-  `build`.
+  avec les labels `ci` + `alerte` (créés au besoin). Au premier run sans KO, l'issue reçoit un
+  commentaire et se ferme : « rétabli », ou « aucun KO, mais non vérifié : … » si une sonde n'a rien pu
+  vérifier. Ces sondes sont aussi un avertissement du run, chaque nuit. Un Provider connu
+  (`KNOWN_PROVIDERS`) sans résultat est un KO à l'étape `build` ; un run Gradle en échec sans aucun KO de
+  sonde aussi (« Gradle », seul quand il n'y a aucun résultat), donc un run cassé ne ferme jamais
+  l'issue. Les textes venus d'un diffuseur
+  sont neutralisés (`markdown` : mention, lien, balise, tableau).
+- Run : étape Gradle limitée à 20 min, relancée une fois après 60 s si aucune sonde n'a écrit de
+  résultat. Les caches Gradle sont sauvés même après un KO, dès que les sondes ont tourné, et repris d'un
+  run plus ancien si un fichier de build a changé : le 2026-12-22, un 429 de Maven Central a cassé le
+  build avant les sondes.
 - **Statut public** (décision du 07/11, M3 Q20) : à chaque run (cron et `workflow_dispatch`), même
   KO ou build cassé (`if: always()`), le workflow publie `healthcheck.json` sur la branche orpheline
   **`status`**, force-pushée en un seul commit (auteur `github-actions[bot]`) :
@@ -1323,11 +1376,24 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
   }
   ```
   Dates ISO-8601 UTC à la seconde. `provider` = nom de la sonde (`tf1`, `francetv`, `m6`).
-  `step`/`error` valent `null` quand `ok`. `detail` n'est pas publié. Tout Provider connu
-  (`KNOWN_PROVIDERS` du script, à garder aligné sur `Probes.all`) sans résultat — build cassé ou
-  sonde absente — est publié `ok: false`, `step: "build"`, `checkedAt` = `generatedAt` ; une sonde
-  inconnue du script est publiée quand même. L'app affiche « inconnue » si `generatedAt` a plus
+  `step`/`error` valent `null` quand `ok`. `detail` n'est pas publié. Un Provider sans résultat (build
+  cassé, sonde absente) ou non vérifié (`checked: false`) n'est **pas** publié : on ne sait rien de lui, et
+  l'app, 1.1.2 comprise, affiche « État inconnu ». Jusqu'au 2026-12-22 il était publié KO à l'étape
+  `build`, et l'app disait « En panne » à tort. Une sonde inconnue du script (`KNOWN_PROVIDERS`, à garder
+  aligné sur `Probes.all`) est publiée quand même. L'app affiche « inconnue » si `generatedAt` a plus
   de 48 h.
+  Depuis la 1.2.0, un tableau `live` s'ajoute à côté de `providers` :
+  ```json
+  "live": [
+    { "channel": "france-3", "group": "francetv", "label": "Direct — France 3", "ok": false,
+      "step": "liveStream", "error": "FtvHttpException: HTTP 500 for https://k7.ftven.fr/…",
+      "checkedAt": "2026-12-23T02:13:30Z" }
+  ]
+  ```
+  `channel` = `LiveChannelId`, `group` = la source. Un KO du Direct ne met jamais un Provider KO. Une
+  Chaîne sans résultat ou non vérifiée est absente, comme un Provider. La 1.1.2 lit le même fichier et ignore `live` : `CiLiveHealthTest` le vérifie sur
+  une copie figée de son parser (`CiHealthParserV112`). `.github/scripts/healthcheck-live.test.js` teste
+  le tableau et exécute le script d'alerte lu dans le workflow.
 - GitHub désactive les workflows `schedule` après 60 jours sans activité sur le repo : le commit
   nocturne de `status` entretient cette activité ; sinon, le réactiver depuis l'onglet Actions.
 
@@ -1342,8 +1408,10 @@ quand il en faut un. Un groupe = un diffuseur : `id` = nom de la sonde du health
   maîtresse Keystore, fichier `replaybox_<providerId>_credentials` (clés `email`, `password`). TF1+
   garde ainsi `replaybox_tf1_credentials` : les connexions existantes survivent. Jamais en log.
 - **Santé CI** : `CiHealthSource` lit `healthcheck.json` de la branche `status` (§CI, Health-check)
-  sur `Dispatchers.IO`, timeout d'appel 5 s, cache mémoire du process rafraîchi à l'ouverture de
-  Paramètres s'il a plus de 10 min ; un échec garde le corps précédent. `CiHealthParser` : fichier
+  sur `Dispatchers.IO`, timeout d'appel 5 s, une requête à la fois. Cache mémoire du process, rafraîchi à
+  chaque retour dans l'app (pour le Direct) et à l'ouverture de Paramètres s'il a plus de 10 min. Le
+  dernier corps est aussi sur l'appareil (SharedPreferences `replaybox_ci_health`) ; un échec garde le
+  corps précédent. `CiHealthParser` : fichier
   illisible, sans `generatedAt` ou `providers`, ou `generatedAt` de plus de **48 h** → état
   `UNKNOWN` pour tous (jamais un OK périmé) ; entrée sans `provider` ou sans `ok` ignorée.
 - **Santé sur la box** : `HealthTrackingProvider` enveloppe chaque Provider réseau sous

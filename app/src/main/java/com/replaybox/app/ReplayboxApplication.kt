@@ -52,10 +52,12 @@ import com.replaybox.core.google.GoogleAccount
 import com.replaybox.core.google.PlayServicesAccountPicker
 import com.replaybox.core.data.CatalogDao
 import com.replaybox.core.health.CiHealthSource
+import com.replaybox.core.health.SharedPrefsCiHealthStore
 import com.replaybox.core.health.LocalHealthStore
 import com.replaybox.core.health.SharedPrefsLocalHealthStore
 import com.replaybox.core.data.CatalogStore
 import com.replaybox.core.data.LiveCatalog
+import com.replaybox.core.data.LiveOutages
 import com.replaybox.core.data.ProgressRecorder
 import com.replaybox.core.data.ReplayboxDatabase
 import com.replaybox.core.data.RoomCatalogDao
@@ -454,7 +456,7 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         val localHealth: LocalHealthStore by lazy { SharedPrefsLocalHealthStore(instance) }
 
         /** Last night's CI check, from the public `status` branch (SPEC §Health-check). */
-        val ciHealth: CiHealthSource by lazy { CiHealthSource() }
+        val ciHealth: CiHealthSource by lazy { CiHealthSource(store = SharedPrefsCiHealthStore(instance)) }
 
         /** Room-backed catalog cache (ADR 0002): catalogue cache-first, Flux live; Progress, pins and dismissals of the current Profile. */
         val catalog: CatalogStore by lazy {
@@ -473,7 +475,19 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
                 appScope,
                 clock = Providers.liveClock::now,
                 elapsed = SystemClock::elapsedRealtime,
+                hiddenAtStart = liveOutages::stored,
             )
+        }
+
+        /** On the clock that also dates the live successes in [Providers.liveSources]. */
+        private val liveOutages: LiveOutages by lazy { LiveOutages(ciHealth, localHealth, Providers.liveClock::now) }
+
+        /**
+         * Leaves the Chaînes that are down out of [liveCatalog] (SPEC « Direct »): in the background,
+         * at each start of the app, and nothing waits for it.
+         */
+        fun refreshLiveVisibility() {
+            appScope.launch { liveOutages.refresh(liveCatalog) }
         }
 
         private val profileDao: ProfileDao by lazy { RoomProfileDao(database, database.rawDao()) }

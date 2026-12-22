@@ -13,7 +13,7 @@ import java.time.temporal.ChronoUnit
 
 /**
  * One JUnit case per [ProviderProbe]. Each writes
- * `build/healthcheck/<probe>.json` {provider, label, ok, step, error, detail,
+ * `build/healthcheck/<probe>.json` {provider, label, ok, checked, step, error, detail,
  * checkedAt} that the workflow turns into the « health-check KO » issue and the
  * public status file (.github/scripts/healthcheck-status.js).
  *
@@ -31,6 +31,9 @@ class NightlyHealthCheck(private val probe: ProviderProbe) {
                 val detail = probe.run(Steps(probe.name, simulate))
                 println("[${probe.name}] OK — $detail")
                 Result(ok = true, step = null, error = null, detail = detail)
+            } catch (skipped: NotChecked) {
+                println("[${probe.name}] not checked — ${skipped.message}")
+                Result(ok = true, step = null, error = null, detail = skipped.message, checked = false)
             } catch (failure: StepFailed) {
                 println("[${probe.name}] KO at ${failure.step} — ${failure.message}")
                 Result(ok = false, step = failure.step, error = failure.message, detail = null)
@@ -40,7 +43,14 @@ class NightlyHealthCheck(private val probe: ProviderProbe) {
         if (!result.ok) fail("${probe.label}: KO at step `${result.step}` — ${result.error}")
     }
 
-    private data class Result(val ok: Boolean, val step: String?, val error: String?, val detail: String?)
+    /** [checked] false: no breakdown seen, but nothing proved either; the public status leaves the Provider out. */
+    private data class Result(
+        val ok: Boolean,
+        val step: String?,
+        val error: String?,
+        val detail: String?,
+        val checked: Boolean = true,
+    )
 
     private fun write(result: Result) {
         val dir = File(System.getProperty("healthcheck.out") ?: "build/healthcheck").apply { mkdirs() }
@@ -48,6 +58,7 @@ class NightlyHealthCheck(private val probe: ProviderProbe) {
             put("provider", probe.name)
             put("label", probe.label)
             put("ok", result.ok)
+            put("checked", result.checked)
             put("step", result.step)
             put("error", result.error)
             put("detail", result.detail)
