@@ -575,15 +575,15 @@ réponse sans `items`, ou sans aucune des Chaînes connues de France TV, est un 
 - **`forget(ids)`** : retire des Chaînes de la liste et de l'appareil, sans réseau (déconnexion).
 - **`now()`** : l'heure à comparer aux programmes.
 
-Comptes : une Chaîne qui exige un compte n'est listée que tant qu'il est enregistré ; la source relit
-sa présence à chaque appel, après la réponse du serveur. La liste gardée sur l'appareil est filtrée au
-démarrage (`LiveSource.offers`) : le processus a pu s'arrêter juste après une déconnexion. Paramètres passe par `LiveAccount`, qui enveloppe le compte du Provider :
-connexion réussie → `refresh(force = true)`, déconnexion → compte effacé, puis `forget(ids)` et
-`refresh(force = true)`, sans redémarrage et même hors réseau. Les listes sont anonymes : un compte
-expiré ou refusé laisse les Chaînes en place. Il se voit à la lecture (`AccountException`), avec un
-message par cause (`LiveErrors`) : aucun compte, e-mail ou mot de passe refusé, compte bloqué,
-connexion refusée, Chaîne hors des droits du compte, service en panne. Le lecteur ne retente pas un
-compte refusé (`accountRefused`).
+Comptes : une Chaîne qui exige un compte n'est listée que tant qu'il est enregistré ; la source relit sa
+présence à chaque appel, après la réponse du serveur. La liste gardée sur l'appareil est filtrée au
+démarrage (`LiveSource.offers`) : le processus a pu s'arrêter juste après une déconnexion. Paramètres
+passe par `LiveAccount`, qui enveloppe le compte du Provider : connexion réussie → `refresh(force =
+true)`, déconnexion → compte effacé, puis `forget(ids)` et `refresh(force = true)`, sans redémarrage et
+même hors réseau. Les listes sont anonymes : un compte expiré ou refusé laisse les Chaînes en place. Il
+se voit à la lecture (`AccountException`), avec un message par cause (`LiveErrors`) : aucun compte,
+e-mail ou mot de passe refusé, compte bloqué, connexion refusée, Chaîne hors des droits du compte,
+service en panne. Le lecteur ne retente pas un compte refusé (`accountRefused`).
 
 Horloge (`ServerClock`) : l'horloge d'une box peut se tromper de plusieurs minutes. L'en-tête `Date` des
 listes de France TV et de TF1+ (plus `Age` s'il est présent) donne l'heure du serveur ; la plus tardive entendue est gardée,
