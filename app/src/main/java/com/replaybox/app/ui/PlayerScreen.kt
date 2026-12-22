@@ -1142,7 +1142,7 @@ private const val CAPTIONS_ABOVE_CONTROLS = 0.34f
 private const val CAPTIONS_ABOVE_OPTIONS = 0.62f
 
 /** Media3 tracks to Media3-free [TrackRef]s; unsupported tracks are never offered (Q10). */
-private fun androidx.media3.common.Tracks.toTrackRefs(): List<TrackRef> =
+internal fun androidx.media3.common.Tracks.toTrackRefs(): List<TrackRef> =
     groups.flatMapIndexed { groupIndex, group ->
         val kind = when (group.type) {
             C.TRACK_TYPE_AUDIO -> TrackKind.AUDIO
