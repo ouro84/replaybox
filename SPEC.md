@@ -669,9 +669,9 @@ spike (à consigner ici).
   de jouer, jusqu'à 10 s perdues par zap si UDP 123 est bloqué. `LiveDashManifestParser` y met l'heure de
   `LiveCatalog.now()` (`urn:mpeg:dash:utc:direct:2014`), sans requête. Un `UTCTiming` présent est gardé.
 - **Décalage** : 15 s visées en DASH ; en HLS, la règle de Media3 (trois segments), 15 s ne couvrant pas
-  deux segments d'Arte. Vitesse fixée à 1×, sans rattrapage. Mesuré sur la box, derrière l'heure réelle :
-  TF1 32 s, France 2 32 s, Arte 36 s, LCI 17 s, M6 14 s. « En direct » se juge donc au point de direct du
-  Flux, jamais à l'heure.
+  deux segments d'Arte. Vitesse fixée à 1×, sans rattrapage. Le spike a mesuré sur la box, avec les
+  réglages par défaut de Media3 et derrière l'heure réelle : TF1 32 s, France 2 32 s, Arte 36 s, LCI
+  17 s, M6 14 s. « En direct » se juge donc au point de direct du Flux, jamais à l'heure.
 - **« Recommencer »** : une seule règle pour toutes les Chaînes. Le bouton est là quand le `startAt` du
   programme affiché est connu, encore dans la fenêtre et derrière la position lue : il n'avance jamais.
   Fenêtre de 4 h (France TV, Arte, TF1, TMC, TFX, TF1 Séries Films) : presque toujours. Fenêtre courte (2
