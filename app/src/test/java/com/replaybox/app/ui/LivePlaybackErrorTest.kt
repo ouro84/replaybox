@@ -59,13 +59,17 @@ class LivePlaybackErrorTest {
             first,
             mobile = false,
             NoPreferences,
+            OneOffTracks(),
+            startPaused = false,
+            clock = { 0L },
             object : LivePlayback.Events {
-                override fun onPlaying(request: Int) = model.onPlaying(request)
+                override fun onPlaying(request: Int, playing: Boolean) = model.onPlaying(request, playing)
                 override fun onFirstFrame(channel: LiveChannelId) = Unit
-                override fun onError(request: Int, behindWindow: Boolean, wallClockMs: Long?, paused: Boolean) {
+                override fun onError(request: Int, behindWindow: Boolean, at: LiveStart, paused: Boolean) {
                     errors += behindWindow
-                    model.onError(request, behindWindow, wallClockMs, paused)
+                    model.onError(request, behindWindow, at, paused)
                 }
+                override fun onMoved(to: LiveStart) = Unit
                 override fun onPaused() = Unit
                 override fun onResume() = false
             },
