@@ -120,11 +120,14 @@ class CatalogStore(
      * Without a Saison the list spans several, so it is left as the Provider gave it.
      */
     suspend fun episodes(provider: Provider, season: SeasonId?): List<Episode> {
-        val episodes = loadEpisodes(provider, season).withoutExpired()
-        return if (season == null) episodes else episodes.sortedWith(compareBy(nullsLast()) { it.number })
+        val episodes = loadEpisodes(provider, season)
+        return if (season == null) episodes.withoutExpired() else episodes.asListed()
     }
 
-    private suspend fun loadEpisodes(provider: Provider, season: SeasonId?): List<Episode> {
+    private fun List<Episode>.asListed() = withoutExpired().sortedWith(compareBy(nullsLast()) { it.number })
+
+    /** [onFailure]: the network did not answer, whether the cache then does or not. */
+    private suspend fun loadEpisodes(provider: Provider, season: SeasonId?, onFailure: () -> Unit = {}): List<Episode> {
         if (season == null) return provider.network().episodes(null)
         val fresh = dao.programAt(season.value)?.let { clock() - it < TTL_MS } == true
         if (fresh) return dao.episodes(season.value)
@@ -134,6 +137,7 @@ class CatalogStore(
             tick()
             fetched
         } catch (error: Exception) {
+            onFailure()
             val cached = dao.episodes(season.value)
             if (cached.isEmpty()) throw error
             cached
@@ -569,7 +573,8 @@ class CatalogStore(
      * its Saisons and every Saison's Épisodes from the network side of [providerFor] (one
      * crawl per Programme, ProgrammeMemo), [parallelism] Programmes at a time, one store tick
      * per Programme. The ones read longest ago go first, so that a Chaîne whose calls are capped
-     * gets round to all of them; those Chaînes come last, and so do the pins no listing holds
+     * gets round to all of them; those Chaînes come last, one Programme at a time (a read cut by
+     * the cap is lost, so no two are under way), and so do the pins no listing holds
      * ([readMissingPins]): a slow Arte holds up nobody. A failure keeps the cache silently;
      * without a network, a Chaîne that says so ([UnreachableException]) is left at its first Programme.
      * Returns how many were refreshed.
@@ -595,15 +600,16 @@ class CatalogStore(
     ): Int {
         val stale = shows.map { it to dao.programAt(it.value) }
             .filter { (_, at) -> at == null || clock() - at >= TTL_MS }
-            .sortedWith(compareBy({ (id, _) -> providerFor(id).listingMaxAgeMs > 0 }, { (_, at) -> at ?: Long.MIN_VALUE }))
+            .sortedBy { (_, at) -> at ?: Long.MIN_VALUE }
             .map { it.first }
-        if (stale.isEmpty()) return 0
+        val (capped, others) = stale.partition { providerFor(it).listingMaxAgeMs > 0 }
         val gate = Semaphore(parallelism)
-        return coroutineScope {
-            stale.map { id -> async { gate.withPermit { refreshProgramme(providerFor(id), id, cutOff) } } }
+        val refreshed = coroutineScope {
+            others.map { id -> async { gate.withPermit { refreshProgramme(providerFor(id), id, cutOff) } } }
                 .awaitAll()
                 .count { it }
         }
+        return refreshed + capped.count { refreshProgramme(providerFor(it), it, cutOff) }
     }
 
     private suspend fun refreshProgramme(provider: Provider, showId: ShowId, cutOff: CutOff): Boolean {
@@ -663,7 +669,9 @@ class CatalogStore(
      * What the Programme page needs beyond the selected Saison (ROADMAP §M4): the hero target
      * (ProgrammeHeroPolicy) and the Saisons whose Épisodes are all watched. With a viewing
      * history every numbered Saison is read (cache-first; one crawl per Programme), without
-     * one only the first numbered Saison, or the first unnumbered one of a magazine.
+     * one only the first numbered Saison, or the first unnumbered one of a magazine. A Chaîne
+     * whose calls must stay few (Arte) is not asked again after a Saison that failed: the others
+     * come from the cache, whatever their age.
      */
     suspend fun programmeView(
         provider: Provider,
@@ -681,7 +689,15 @@ class CatalogStore(
             else -> numbered.take(1)
         }
         val episodesBySeason = LinkedHashMap<SeasonId, List<Episode>>()
-        for (season in toLoad) loadOrNull { episodes(provider, season.id) }?.let { episodesBySeason[season.id] = it }
+        var cacheOnly = false
+        for (season in toLoad) {
+            val listed = if (cacheOnly) {
+                dao.episodes(season.id.value).ifEmpty { null }
+            } else {
+                loadOrNull { loadEpisodes(provider, season.id) { cacheOnly = provider.listingMaxAgeMs > 0 } }
+            }
+            listed?.let { episodesBySeason[season.id] = it.asListed() }
+        }
         val watched = watchedAmong(profile, episodesBySeason.values.flatten())
         var target = ProgrammeHeroPolicy.target(resume, seasons, episodesBySeason, watched)
         if (target is HeroTarget.Resume && target.season == null) {

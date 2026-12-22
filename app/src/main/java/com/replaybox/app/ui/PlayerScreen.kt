@@ -736,7 +736,8 @@ private fun PlayerSurface(
     // first. Never while Épisode suivant shows: there Back cancels the countdown.
     BackHandler(enabled = optionsOpen && !nextUp) { closeOptions() }
     // Legibility setting (Paramètres > Sous-titres or Options), applied live.
-    LaunchedEffect(subtitleStyle) { playerViewRef.value?.subtitleView?.applyStyle(subtitleStyle) }
+    val captionInset = captionInset(provider.channel.id)
+    LaunchedEffect(subtitleStyle) { playerViewRef.value?.subtitleView?.applyStyle(subtitleStyle, captionInset) }
     // Captions climb above the controls panel while it is shown, never under it.
     // France TV WebVTT cues carry explicit line positions, which ignore the
     // SubtitleView bottom padding: the whole caption layer is lifted instead.
@@ -797,7 +798,8 @@ private fun PlayerSurface(
                     this.player = player
                     // Compose draws the controls; the view only renders video and captions.
                     useController = false
-                    subtitleView?.applyStyle(subtitleStyle)
+                    subtitleView?.applyStyle(subtitleStyle, captionInset)
+                    subtitleView?.keepAbove(captionInset)
                     isFocusable = false
                     descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
                     playerViewRef.value = this
@@ -1182,9 +1184,11 @@ private fun androidx.media3.common.Tracks.toTrackRefs(): List<TrackRef> =
 
 /** Fallback name for a language outside the France TV codes: label, else its French name. */
 internal fun otherName(track: TrackRef): String =
-    track.label?.takeIf { it.isNotBlank() }
-        ?: track.language?.let { java.util.Locale(it).getDisplayLanguage(java.util.Locale.FRENCH) }
-            ?.takeIf { it.isNotBlank() }?.replaceFirstChar { it.uppercase() }
+    (
+        track.label?.takeIf { it.isNotBlank() }
+            ?: track.language?.let { java.util.Locale(it).getDisplayLanguage(java.util.Locale.FRENCH) }
+                ?.takeIf { it.isNotBlank() }
+        )?.replaceFirstChar { it.uppercase() }
         ?: "?"
 
 /** Rows of the Options panel; a row with nothing to choose is left out (Q6, Q10). */

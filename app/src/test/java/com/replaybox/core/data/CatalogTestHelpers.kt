@@ -26,7 +26,7 @@ class FakeCatalogDao : CatalogDao {
 
     /** One row per Épisode id, as in Room, and what each Saison lists. */
     private val episodeRows = LinkedHashMap<String, Episode>()
-    private val listedEpisodes = HashMap<String, List<String>>()
+    private val listedEpisodes = HashMap<String, List<Pair<String, Int?>>>()
 
     /** Every row, deletion traces included, keyed by (profileId, episodeId) — as stored by Room. */
     val progressRows = HashMap<Pair<String, String>, ProgressEntity>()
@@ -87,6 +87,8 @@ class FakeCatalogDao : CatalogDao {
             progressRows[key] = row.copy(showId = to, showTitle = title ?: row.showTitle)
             moved = true
         }
+        seasons.remove(from)?.forEach { programs.remove(it.id.value) }
+        programs.remove(from)
         return moved
     }
 
@@ -105,6 +107,7 @@ class FakeCatalogDao : CatalogDao {
     override suspend fun programAt(key: String): Long? = programs[key]
 
     override suspend fun putSeasons(showId: String, seasons: List<Season>, at: Long) {
+        this.seasons[showId].orEmpty().filter { it !in seasons }.forEach { programs.remove(it.id.value) }
         this.seasons[showId] = seasons.toMutableList()
         programs[showId] = at
     }
@@ -112,14 +115,14 @@ class FakeCatalogDao : CatalogDao {
     override suspend fun seasons(showId: String): List<Season> = seasons[showId].orEmpty()
 
     override suspend fun putEpisodes(seasonId: String, episodes: List<Episode>, at: Long) {
-        listedEpisodes[seasonId] = episodes.map { it.id.value }
+        listedEpisodes[seasonId] = episodes.map { it.id.value to it.number }
         for (episode in episodes) episodeRows[episode.id.value] = episode
-        episodeRows.keys.retainAll(listedEpisodes.values.flatten().toSet())
+        episodeRows.keys.retainAll(listedEpisodes.values.flatten().mapTo(HashSet()) { it.first })
         programs[seasonId] = at
     }
 
     override suspend fun episodes(seasonId: String): List<Episode> =
-        listedEpisodes[seasonId].orEmpty().mapNotNull { episodeRows[it] }
+        listedEpisodes[seasonId].orEmpty().mapNotNull { (id, number) -> episodeRows[id]?.copy(number = number) }
             .map { if (it.seasonId == null) it else it.copy(seasonId = SeasonId(seasonId)) }
 
     override suspend fun episodesById(episodeIds: List<String>): List<Episode> {

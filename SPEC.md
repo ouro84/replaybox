@@ -736,13 +736,20 @@ player seulement, absent du Flux. Fixtures : `arte_config_*.json`. Cas à traite
   épinglés. Après un échec de la passe ou d'un épinglé, 1 h d'attente ; après un 403 ou 429, 12 h
   pour tout le fond. La page d'un épinglé est lue une fois par 12 h au plus, même si elle répond 404,
   et chaque requête seulement s'il reste 60 requêtes pour le listing. Les épinglés lus il y a le plus
-  longtemps passent d'abord, les jamais lus avant eux. Ce que le téléspectateur demande (page, Flux,
+  longtemps passent d'abord, les jamais lus avant eux, un à la fois : une lecture coupée par le
+  plafond est perdue. Ce que le téléspectateur demande (page, Flux,
   recherche) n'est ni compté ni bloqué. Une page Programme laissée ouverte se relit à chaque écriture
-  du cache : ces relectures comptent comme du fond (`ProgrammeViewReads`), pas l'ouverture.
+  du cache : ces relectures comptent comme du fond (`ProgrammeViewReads`), pas l'ouverture. À
+  l'ouverture, après une première Saison en échec, les autres viennent du cache, même périmé.
+- **Sous-titres** (« After the Party », 2026-12-22) : WebVTT, un seul fichier par langue, noms de
+  langue en minuscules dans la playlist. Les 491 répliques portent `line:83%` ou `line:91%` : Media3
+  y place le haut du texte, puis le ramène dans la vue, sans marge basse. À nos tailles il finit au
+  bord de l'écran. Pour Arte seulement, la zone des sous-titres s'arrête donc 5 % plus haut
+  (`captionInset`), le texte gardant sa taille.
 - **Sans réseau** : une requête qui n'a joint aucun serveur (hôte inconnu, pas de route, connexion
   refusée ou expirée : `ArteUnreachableException`) n'est pas un échec d'Arte. Elle est retirée du
-  compte, sans nouvel essai, la passe s'arrête à la première (celle des épinglés aussi, `UnreachableException`), et rien n'est daté : « Réessayer »
-  redemande aussitôt. Une coupure ou un silence après la connexion reste un échec (1 h).
+  compte, sans nouvel essai, la passe s'arrête à la première (celle des épinglés aussi,
+  `UnreachableException`), et rien n'est daté : « Réessayer » redemande aussitôt. Une coupure ou un silence après la connexion reste un échec (1 h).
 - **Horloge** : avant le 2026-12-22 (`WRITTEN_AT_MS`), la box n'est pas à l'heure : rien ne part, le
   compte n'est pas touché. Une date en avance sur l'horloge compte à partir du moment où on l'a vue,
   puis de nouveau à sa vraie date si l'horloge revient : reculer l'horloge ne libère rien, et une
@@ -835,9 +842,10 @@ distante est ajouté au listing, sans Genre lui aussi, quand on l'ouvre (`Catalo
 et sa Chaîne. Le rafraîchissement suivant le retire, sauf s'il est épinglé ou regardé.
 
 Un Épisode n'a qu'une ligne (`episodes.id`), sous la dernière Saison stockée. Une autre Saison qui le
-liste aussi garde une marque dans `programs` (clé `shared:<Saison>\n<Épisode>`, sa position pour
-valeur) : elle le montre à sa place, sans être relue, et le garde si la première ne le liste plus. Le
-schéma ne change pas.
+liste aussi garde une marque dans `programs` (clé `shared:<Saison>\n<Épisode>`, sa position et son
+numéro pour valeur) : elle le montre à sa place, sans être relue, et le garde si la première ne le liste plus. Le
+schéma ne change pas, et la 1.1.2 ne lit `programs` que par clé exacte : elle ignore ces lignes. Une
+Saison qui disparaît (famille passée à sa collection) perd ses marques.
 
 Schéma v5 (2026-11-07) : `episodes` porte `broadcastAt`, `publishedAt`, `availableUntil` (epoch
 ms, nullables, cf. chaque Provider) ; la migration 4 → 5 vide les marqueurs `programs` pour que

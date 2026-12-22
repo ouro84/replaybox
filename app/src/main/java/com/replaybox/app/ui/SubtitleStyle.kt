@@ -4,7 +4,9 @@ import android.graphics.Color
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.SubtitleView
 import com.replaybox.app.profile.ProfileSettingsStore
+import com.replaybox.provider.arte.ArteProvider
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.math.roundToInt
 
 /**
  * Caption text size, as a fraction of the video height (Media3 SubtitleView).
@@ -64,9 +66,10 @@ class ProfileSubtitleStyleStore(private val settings: ProfileSettingsStore) : Su
 
 /**
  * Applies [style] to a Media3 SubtitleView. Embedded colours and font sizes
- * are ignored so every Provider renders the same; cue positions are kept.
+ * are ignored so every Provider renders the same; cue positions are kept. With
+ * [keepAbove], the same [inset] keeps the text at its size.
  */
-internal fun SubtitleView.applyStyle(style: SubtitleStyle) {
+internal fun SubtitleView.applyStyle(style: SubtitleStyle, inset: Float = 0f) {
     setApplyEmbeddedStyles(false)
     setApplyEmbeddedFontSizes(false)
     setStyle(
@@ -79,14 +82,25 @@ internal fun SubtitleView.applyStyle(style: SubtitleStyle) {
             null,
         ),
     )
-    setFractionalTextSize(style.size.fraction)
+    setFractionalTextSize(style.size.fraction / (1 - inset))
 }
 
-/** Share of the picture kept clear under the captions of a Chaîne. */
-internal fun captionInset(channelId: String): Float = 0f
+/**
+ * Share of the picture kept clear under the captions of a Chaîne. Arte's cues say where their top
+ * goes (`line:83%`, `line:91%`): at our text sizes they end on the very edge, and Media3 applies
+ * its bottom margin only to cues without a position. The safe edge (27 dp of 540) for those.
+ */
+internal fun captionInset(channelId: String): Float = if (channelId == ArteProvider.CHANNEL_ID) 0.05f else 0f
 
-/** Keeps the captions above the bottom [inset] of the view. */
-internal fun SubtitleView.keepAbove(inset: Float) = Unit
+/** Draws the captions, their positions included, above the bottom [inset] of the view. */
+internal fun SubtitleView.keepAbove(inset: Float) {
+    if (inset == 0f) return
+    addOnLayoutChangeListener { view, _, top, _, bottom, _, _, _, _ ->
+        val margin = ((bottom - top) * inset).roundToInt()
+        // Posted: a padding set during a layout would not be laid out.
+        if (view.paddingBottom != margin) view.post { view.setPadding(0, 0, 0, margin) }
+    }
+}
 
 /** Paper White text, ground-coloured outline. */
 private const val CAPTION_TEXT = 0xFFF3F4F6.toInt()

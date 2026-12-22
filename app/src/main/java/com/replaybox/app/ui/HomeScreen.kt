@@ -166,7 +166,9 @@ internal val HomeData.isBlank: Boolean get() = genres.isEmpty() && upNext.isEmpt
  * The refresh of the [pending] Chaînes in the order Home wants, [refresh] answering how many
  * failed. The ones refreshed rarely (Arte) come last: with every other one down, an [empty] Home
  * says so at once ([onUnavailable]) instead of waiting for a slow page. [state] takes note of each
- * part as it ends: leaving Home meanwhile does not have the others refreshed again.
+ * part as it ends: leaving Home meanwhile does not have the others refreshed again. Where « Réessayer »
+ * had the focus ([retried], or « Catalogue indisponible » on screen), [onLoaded] says once, with the
+ * first part that loads something, that Home can take it back.
  */
 internal suspend fun refreshHome(
     state: HomeUiState,
@@ -182,12 +184,17 @@ internal suspend fun refreshHome(
     var failed = refresh(prompt)
     state.refreshedChannels = state.refreshedChannels + prompt.map { it.channel.id }
     state.refreshed = true
-    if (full && empty && rare.isNotEmpty() && failed == prompt.size) {
+    var focusLost = retried || (empty && state.unavailable)
+    if (focusLost && failed < prompt.size) {
+        focusLost = false
+        onLoaded()
+    } else if (full && empty && rare.isNotEmpty() && failed == prompt.size) {
         state.unavailable = true
+        focusLost = true
         onUnavailable()
     }
     failed += refresh(rare)
-    if ((retried || (empty && state.unavailable)) && failed < pending.size) onLoaded()
+    if (focusLost && failed < pending.size) onLoaded()
     state.refreshedChannels = state.refreshedChannels + rare.map { it.channel.id }
     return failed
 }
@@ -267,6 +274,7 @@ fun HomeScreen(
     var unavailable by remember { mutableStateOf(state.unavailable) }
     var refreshRun by remember { mutableStateOf(0) }
     var refocus by remember { mutableStateOf(0) }
+    var focusDue by remember { mutableStateOf(false) }
     val retryFocus = remember { FocusRequester() }
     var focused by remember { mutableStateOf<Featured?>(null) }
     var removing by remember { mutableStateOf<UpNextItem?>(null) }
@@ -307,15 +315,18 @@ fun HomeScreen(
                 unavailable = true
                 refreshing = false
             },
-            onLoaded = {},
+            onLoaded = { focusDue = true },
         ) { part -> withContext(Dispatchers.IO) { catalog.refreshListings(part) } }
-        // « Catalogue indisponible » was all there was on screen, the focus on Réessayer.
-        val said = empty && unavailable
         if (full) unavailable = providers.isNotEmpty() && failed == providers.size else if (failed < pending.size) unavailable = false
         state.unavailable = unavailable
         refreshing = false
-        // Réessayer left composition with the skeleton: focus the loaded Home.
-        if ((refreshRun > 0 || said) && !unavailable) refocus++
+    }
+    // Réessayer left composition with the skeleton: focus the loaded Home, once its rails are read.
+    val somethingShown = data?.isBlank == false
+    LaunchedEffect(focusDue, somethingShown) {
+        if (!focusDue || !somethingShown) return@LaunchedEffect
+        focusDue = false
+        refocus++
     }
     // Issue #79: the startup refresh runs once per process, and the box keeps the process for
     // days. Each time Home starts again (back from the background or from a Programme), the
@@ -365,7 +376,7 @@ fun HomeScreen(
         if (unavailable && recovered) {
             unavailable = false
             state.unavailable = false
-            if (empty) refocus++
+            if (empty) focusDue = true
         }
     }
     LaunchedEffect(updates) {
