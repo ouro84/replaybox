@@ -50,7 +50,9 @@ class LivePlaybackErrorTest {
                 Stream(playlist, StreamType.HLS)
             },
             next = { id, _ -> LiveChannel(id, "TF1", 1, null, null) },
+            elapsed = { 0L },
         )
+        model.onNetwork("wifi")
         model.start()
         val first = model.state.value.flux as LiveFlux.Ready
         val errors = mutableListOf<Boolean>()
@@ -64,10 +66,10 @@ class LivePlaybackErrorTest {
             clock = { 0L },
             object : LivePlayback.Events {
                 override fun onPlaying(request: Int, playing: Boolean) = model.onPlaying(request, playing)
-                override fun onFirstFrame(channel: LiveChannelId) = Unit
-                override fun onError(request: Int, behindWindow: Boolean, at: LiveStart, paused: Boolean) {
+                override fun onFirstFrame(request: Int, channel: LiveChannelId) = Unit
+                override fun onError(request: Int, behindWindow: Boolean, at: LiveStart, paused: Boolean, cause: Exception?) {
                     errors += behindWindow
-                    model.onError(request, behindWindow, at, paused)
+                    model.onError(request, behindWindow, at, paused, cause)
                 }
                 override fun onMoved(to: LiveStart) = Unit
                 override fun onPaused() = Unit

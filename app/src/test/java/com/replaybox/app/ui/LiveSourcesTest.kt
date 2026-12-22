@@ -145,7 +145,7 @@ class LiveSourcesTest {
         ready.complete(Unit)
         m6Store.pair = someone
         val catalog = catalog()
-        val model = LivePlayerModel(LiveChannelId("m6"), scope, catalog::stream, { id, _ -> LiveChannel(id, "", 6, null, null) })
+        val model = LivePlayerModel(LiveChannelId("m6"), scope, catalog::stream, { id, _ -> LiveChannel(id, "", 6, null, null) }) { 0L }
         suspend fun ready(after: Int) = withTimeout(10_000) {
             model.state.first { (it.flux as? LiveFlux.Ready)?.let { flux -> flux.request > after } == true }.flux as LiveFlux.Ready
         }
@@ -154,7 +154,7 @@ class LiveSourcesTest {
         model.start()
         val first = ready(after = -1)
         // Playback failed: the licence refused, or out of the window after a pause.
-        model.onError(first.request, behindWindow = true, at = LiveStart.Live, paused = false)
+        model.onError(first.request, behindWindow = true, at = LiveStart.Live, paused = false, cause = null)
         val second = ready(after = first.request)
 
         assertThat(listOf(first, second).map { it.stream.licenseHeaders.values.single() }).containsExactly("upfront-1", "upfront-2").inOrder()

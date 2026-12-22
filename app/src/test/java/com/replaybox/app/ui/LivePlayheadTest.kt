@@ -42,6 +42,36 @@ class LivePlayheadTest {
     }
 
     @Test
+    fun `a stall that ends in a failure makes nobody late`() {
+        val playhead = playing()
+        playhead.onStall(hours4, live, nowMs = 0)
+        assertThat(playhead.startAgain(hours4, live, nowMs = 25_000)).isEqualTo(LiveStart.Live)
+        // One that ended well has cost its time.
+        playhead.onPlaying()
+        assertThat(playhead.startAgain(hours4, live, nowMs = 25_000)).isEqualTo(LiveStart.At(at + live))
+    }
+
+    @Test
+    fun `late before the stall, the next Flux starts at the same time`() {
+        val playhead = playing()
+        playhead.onStall(hours4, HOUR, nowMs = 0)
+        assertThat(playhead.startAgain(hours4, HOUR, nowMs = 25_000)).isEqualTo(LiveStart.At(at + HOUR))
+    }
+
+    @Test
+    fun `a move or a pause during the stall is the viewer's own delay`() {
+        val moved = playing()
+        moved.onStall(hours4, live, nowMs = 0)
+        val back = moved.back(hours4, live)
+        assertThat(moved.startAgain(hours4, back, nowMs = 1_000)).isEqualTo(LiveStart.At(at + back))
+        val paused = playing()
+        paused.onStall(hours4, live, nowMs = 0)
+        paused.onPause(hours4, live)
+        paused.onPlay(hours4, live)
+        assertThat(paused.startAgain(hours4, live, nowMs = 60_000)).isEqualTo(LiveStart.At(at + live))
+    }
+
+    @Test
     fun `out of the window the next Flux starts at the oldest point, unless the viewer was going live`() {
         val playhead = playing(minute)
         assertThat(playhead.startAgain(minute, -5_000, 0, outOfWindow = true)).isEqualTo(LiveStart.Oldest)

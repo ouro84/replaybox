@@ -35,6 +35,12 @@ internal class LivePlayhead(private val start: LiveStart) {
      */
     private var heldAt: Long? = null
 
+    /**
+     * Whether the viewer was late when playback stalled, null when it did not. A dead connection
+     * freezes the image for up to 30 s before Media3 gives up: that makes nobody late.
+     */
+    private var lateAtStall: Boolean? = null
+
     /** The manifest was read again. Returns where to seek: once, when the Flux gives its first window. */
     fun onWindow(window: LiveWindow, nowMs: Long): Long? {
         lag.onWindow(window, nowMs)
@@ -53,10 +59,22 @@ internal class LivePlayhead(private val start: LiveStart) {
         if (paused) hold(window, positionMs)
     }
 
+    /** Playback stopped by itself: nothing left to play. */
+    fun onStall(window: LiveWindow, positionMs: Long, nowMs: Long) {
+        if (!placed || goingLive || paused || lateAtStall != null) return
+        lateAtStall = at(window, positionMs, nowMs).behind
+    }
+
+    /** Playback goes on: what the stall cost now counts. */
+    fun onPlaying() {
+        lateAtStall = null
+    }
+
     /** [window] is null while the manifest is not read. */
     fun onPause(window: LiveWindow?, positionMs: Long) {
         if (paused) return
         paused = true
+        lateAtStall = null
         if (window != null && placed) hold(window, positionMs)
     }
 
@@ -105,7 +123,8 @@ internal class LivePlayhead(private val start: LiveStart) {
 
     /**
      * Where the next Flux starts if this one fails now: live stays live; late or paused, the time on
-     * screen, or the oldest one once it fell [outOfWindow]. Before its first window, this Flux had
+     * screen, or the oldest one once it fell [outOfWindow]. Late is judged before the stall that led
+     * to the failure. Before its first window, this Flux had
      * shown nothing: what it was asked for.
      */
     fun startAgain(window: LiveWindow?, positionMs: Long, nowMs: Long, outOfWindow: Boolean = false): LiveStart {
@@ -114,7 +133,7 @@ internal class LivePlayhead(private val start: LiveStart) {
         if (goingLive) return LiveStart.Live
         if (outOfWindow) return LiveStart.Oldest
         val now = at(window, positionMs, nowMs)
-        val wallClock = now.wallClockMs?.takeIf { now.behind || paused } ?: return LiveStart.Live
+        val wallClock = now.wallClockMs?.takeIf { paused || (lateAtStall ?: now.behind) } ?: return LiveStart.Live
         return LiveStart.At(wallClock)
     }
 
@@ -124,6 +143,7 @@ internal class LivePlayhead(private val start: LiveStart) {
 
     private fun moveTo(window: LiveWindow, positionMs: Long): Long {
         goingLive = false
+        lateAtStall = null
         if (paused) hold(window, positionMs)
         return positionMs
     }
