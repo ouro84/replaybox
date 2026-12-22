@@ -443,7 +443,10 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         // The new package was installed or uninstalled while this activity was away.
         if (ReplayboxApplication.movedToNewPackage() != moved) recreate()
-        if (!moved) followHandoff()
+        if (!moved) {
+            followHandoff()
+            ReplayboxApplication.refreshLiveVisibility()
+        }
         // The cold start and every return to the foreground read the Synchro's file (ROADMAP 1.1.1).
         ReplayboxApplication.syncOrchestrator.request(SyncTrigger.FOREGROUND)
     }

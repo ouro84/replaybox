@@ -120,7 +120,7 @@ object Providers {
         tf1Auth = { ReplayboxApplication.tf1Auth },
         m6Auth = { ReplayboxApplication.m6Auth },
         accountsReady = { ReplayboxApplication.awaitHandoff() },
-    ).map { HealthTrackingLiveSource(it, ReplayboxApplication.localHealth) }
+    ).map { HealthTrackingLiveSource(it, ReplayboxApplication.localHealth, liveClock::now) }
 
     private val alwaysOn: List<Provider> = tf1Group + ftv
 

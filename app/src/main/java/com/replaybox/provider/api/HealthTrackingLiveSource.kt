@@ -23,7 +23,8 @@ import kotlin.coroutines.coroutineContext
 class HealthTrackingLiveSource(
     private val inner: LiveSource,
     private val store: LocalHealthStore,
-    private val clock: () -> Long = System::currentTimeMillis,
+    /** The app's `liveClock`, no default: these dates are compared with the CI's (LiveVisibility). */
+    private val clock: () -> Long,
 ) : LiveSource by inner {
 
     override suspend fun liveStream(channel: LiveChannelId): Stream {

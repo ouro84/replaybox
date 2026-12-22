@@ -98,6 +98,10 @@ class M6LiveSourceTest {
             .replace(Regex("delta_dashcenc_h264(?=[^}]*6play-w9)"), "noyo_dashcenc_h264")
 
         assertThat(channels(body).map { it.id.value }).containsExactly("m6", "gulli", "6ter")
+
+        val noPath = fixture("m6_live_logos.json")
+            .replace(Regex("(?<=\"full_physical_path\": \")[^\"]*6play-w9[^\"]*"), "")
+        assertThat(channels(noPath).map { it.id.value }).containsExactly("m6", "gulli", "6ter")
     }
 
     @Test
