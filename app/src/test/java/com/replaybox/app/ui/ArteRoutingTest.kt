@@ -26,4 +26,10 @@ class ArteRoutingTest {
         assertThat(texts[Reason.GEOBLOCKED]).isEqualTo(R.string.player_error_geoblocked)
         assertThat(texts[Reason.AGE_SLOT]).isEqualTo(R.string.player_error_age_slot)
     }
+
+    @Test
+    fun `the roles count in Arte's replay alone`() {
+        assertThat(rolesCount("arte:098037-001-A")).isTrue()
+        for (id in listOf("ftv::1", "m6:1", "13847129")) assertThat(rolesCount(id)).isFalse()
+    }
 }

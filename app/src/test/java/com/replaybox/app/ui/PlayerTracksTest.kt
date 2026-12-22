@@ -204,4 +204,195 @@ class PlayerTracksTest {
         tracks.onTracks(listOf(audio(1, "fr")), playingAudio = audio(1, "fr"))
         assertThat(tracks.hasText).isFalse()
     }
+
+    private fun forced(group: Int, language: String) = text(group, language).copy(forced = true)
+
+    @Test
+    fun `a Flux with forced subtitles alone shows them and offers nothing`() {
+        for (on in listOf(true, false)) {
+            selector.calls.clear()
+            val store = FakeStore(PlaybackPreferences(subtitlesOn = on))
+            val tracks = PlayerTracks(selector, store)
+            tracks.onTracks(listOf(audio(1, "fr"), forced(2, "de"), forced(3, "fr")), playingAudio = audio(1, "fr"))
+            assertThat(selector.calls).containsExactly("select TEXT 3")
+            assertThat(tracks.hasText).isFalse()
+            assertThat(tracks.subtitlesOn).isEqualTo(on)
+            assertThat(store.saves).isEqualTo(0)
+        }
+    }
+
+    @Test
+    fun `turning subtitles off leaves the forced ones, or none in another language`() {
+        val tracks = PlayerTracks(selector, FakeStore())
+        val refs = listOf(audio(1, "fr"), audio(2, "en"), text(3, "fr"), forced(4, "fr"))
+        tracks.onTracks(refs, playingAudio = refs[0])
+        tracks.toggleSubtitles()
+        assertThat(selector.calls).containsExactly("select TEXT 3", "select TEXT 4").inOrder()
+        assertThat(tracks.subtitlesOn).isFalse()
+        selector.calls.clear()
+        tracks.chooseAudio(tracks.audios.last())
+        assertThat(selector.calls).containsExactly("select AUDIO 2", "subtitles off").inOrder()
+    }
+
+    @Test
+    fun `with subtitles on, another audio leaves them alone`() {
+        val tracks = PlayerTracks(selector, FakeStore())
+        val refs = listOf(audio(1, "fr"), audio(2, "en"), text(3, "fr"), forced(4, "en"))
+        tracks.onTracks(refs, playingAudio = refs[0])
+        selector.calls.clear()
+        tracks.chooseAudio(tracks.audios.last())
+        assertThat(selector.calls).containsExactly("select AUDIO 2")
+    }
+
+    @Test
+    fun `the toggle comes back to the very track it left`() {
+        val tracks = PlayerTracks(selector, FakeStore(), roles = true)
+        val refs = listOf(text(1, "fr"), text(2, "de"), text(3, "de").copy(hearingImpaired = true))
+        tracks.onTracks(refs, playingAudio = null)
+        tracks.chooseSubtitle(tracks.subtitles.last())
+        tracks.toggleSubtitles()
+        tracks.toggleSubtitles()
+        assertThat(selector.calls.last()).isEqualTo("select TEXT 3")
+    }
+
+    @Test
+    fun `with foreign subtitles only, the button starts off and one press shows them`() {
+        for (live in listOf(false, true)) {
+            selector.calls.clear()
+            val store = FakeStore()
+            val tracks = PlayerTracks(selector, store, live = live)
+            val refs = listOf(audio(1, "fr"), text(2, "de"), text(3, "en"), forced(4, "fr"))
+            tracks.onTracks(refs, playingAudio = refs[0])
+            assertThat(selector.calls).containsExactly("select TEXT 4")
+            assertThat(tracks.hasText).isTrue()
+            assertThat(tracks.subtitlesOn).isFalse()
+            // The Profile still wants subtitles: the next Épisode in French has them.
+            assertThat(store.saves).isEqualTo(0)
+            tracks.toggleSubtitles()
+            assertThat(selector.calls.last()).isEqualTo("select TEXT 2")
+            assertThat(tracks.subtitlesOn).isTrue()
+            tracks.toggleSubtitles()
+            assertThat(selector.calls.last()).isEqualTo("select TEXT 4")
+            assertThat(tracks.subtitlesOn).isFalse()
+            // Showing and hiding them says nothing of French ones.
+            assertThat(store.saves).isEqualTo(0)
+        }
+    }
+
+    @Test
+    fun `in Direct foreign subtitles turned on last through a recovery, until French ones come`() {
+        val oneOffs = LiveOneOffs()
+        val store = FakeStore()
+        fun flux(vararg refs: TrackRef) = PlayerTracks(selector, store, live = true, oneOff = oneOffs.of(LiveChannelId("arte")))
+            .apply { onTracks(refs.toList(), playingAudio = null) }
+        flux(text(1, "de")).toggleSubtitles()
+        selector.calls.clear()
+        val recovered = flux(text(1, "de"))
+        assertThat(selector.calls).containsExactly("select TEXT 1")
+        selector.calls.clear()
+        recovered.onTracks(listOf(text(1, "de"), text(2, "fr")), playingAudio = null)
+        assertThat(selector.calls).containsExactly("select TEXT 2")
+    }
+
+    @Test
+    fun `in Direct a one-off audio description comes back after a recovery, not the plain track of its language`() {
+        val oneOffs = LiveOneOffs()
+        val refs = listOf(audio(1, "fr"), audio(2, "de"), audio(3, "de").copy(describesVideo = true))
+        fun flux(playing: TrackRef) = PlayerTracks(selector, FakeStore(), live = true, oneOff = oneOffs.of(LiveChannelId("arte")))
+            .apply { onTracks(refs, playingAudio = playing) }
+        val first = flux(refs[0])
+        first.chooseAudio(first.audios.single { it.track.describesVideo })
+        selector.calls.clear()
+        flux(refs[1])
+        assertThat(selector.calls).containsExactly("select AUDIO 3")
+        // Already playing: nothing to force.
+        selector.calls.clear()
+        flux(refs[2])
+        assertThat(selector.calls).isEmpty()
+    }
+
+    @Test
+    fun `in Arte's replay the toggle never remembers a kind the viewer did not choose`() {
+        val store = FakeStore()
+        val tracks = PlayerTracks(selector, store, roles = true)
+        // A documentary: its one French track is for the hard of hearing.
+        tracks.onTracks(listOf(caption(3)), playingAudio = null)
+        tracks.toggleSubtitles()
+        assertThat(store.stored).isEqualTo(PlaybackPreferences(subtitlesOn = false))
+        tracks.toggleSubtitles()
+        assertThat(tracks.subtitleKind).isEqualTo(SubtitleKind.HEARING_IMPAIRED)
+        assertThat(store.stored).isEqualTo(PlaybackPreferences())
+        // Chosen in Options, it is remembered.
+        tracks.chooseSubtitle(tracks.subtitles.single())
+        assertThat(store.stored.subtitleKind).isEqualTo(SubtitleKind.HEARING_IMPAIRED)
+    }
+
+    @Test
+    fun `foreign subtitles shown by the button leave subtitles off for a Profile that wants none`() {
+        val oneOffs = LiveOneOffs()
+        val store = FakeStore(PlaybackPreferences(subtitlesOn = false))
+        fun flux() = PlayerTracks(selector, store, live = true, oneOff = oneOffs.of(LiveChannelId("arte")))
+            .apply { onTracks(listOf(text(1, "de")), playingAudio = null) }
+        flux().toggleSubtitles()
+        selector.calls.clear()
+        // A silent recovery keeps them.
+        val recovered = flux()
+        assertThat(selector.calls).containsExactly("select TEXT 1")
+        recovered.toggleSubtitles()
+        assertThat(recovered.subtitlesOn).isFalse()
+        assertThat(store.saves).isEqualTo(0)
+    }
+
+    @Test
+    fun `a foreign language chosen in Options, then hidden, is remembered as off`() {
+        val store = FakeStore()
+        val tracks = PlayerTracks(selector, store, roles = true)
+        tracks.onTracks(listOf(text(1, "de")), playingAudio = null)
+        tracks.chooseSubtitle(tracks.subtitles.single())
+        tracks.toggleSubtitles()
+        assertThat(store.stored.subtitlesOn).isFalse()
+    }
+
+    @Test
+    fun `another language chosen where the roles count keeps the remembered original version`() {
+        val refs = listOf(audio(1, "fr"), audio(2, "en"))
+        fun remembered(roles: Boolean): AudioKind? {
+            val store = FakeStore(PlaybackPreferences(audio = AudioKind.ORIGINAL))
+            val tracks = PlayerTracks(selector, store, roles = roles)
+            tracks.onTracks(refs, playingAudio = refs[0])
+            tracks.chooseAudio(tracks.audios.last())
+            return store.stored.audio
+        }
+        assertThat(remembered(roles = true)).isEqualTo(AudioKind.ORIGINAL)
+        // The other replays are unchanged.
+        assertThat(remembered(roles = false)).isNull()
+    }
+
+    @Test
+    fun `a clearer-speech track that is the only French audio plays, and is not forced twice`() {
+        val refs = listOf(audio(1, "de"), audio(2, "fr").copy(speechBoost = true))
+        val tracks = PlayerTracks(selector, FakeStore(), roles = true)
+        tracks.onTracks(refs, playingAudio = refs[0])
+        assertThat(selector.calls).containsExactly("select AUDIO 2")
+        selector.calls.clear()
+        PlayerTracks(selector, FakeStore(), roles = true).onTracks(refs, playingAudio = refs[1])
+        assertThat(selector.calls).isEmpty()
+    }
+
+    @Test
+    fun `in Direct French subtitles turned on after a recovery outlast the German ones chosen before`() {
+        val oneOffs = LiveOneOffs()
+        val store = FakeStore()
+        val refs = listOf(text(1, "fr"), text(2, "de"))
+        fun flux() = PlayerTracks(selector, store, live = true, oneOff = oneOffs.of(LiveChannelId("arte")))
+            .apply { onTracks(refs, playingAudio = null) }
+        val first = flux()
+        first.chooseSubtitle(first.subtitles.last())
+        first.toggleSubtitles()
+        val recovered = flux()
+        recovered.toggleSubtitles()
+        assertThat(selector.calls.last()).isEqualTo("select TEXT 1")
+        recovered.onTracks(refs + text(3, "en"), playingAudio = null)
+        assertThat(selector.calls.last()).isEqualTo("select TEXT 1")
+    }
 }

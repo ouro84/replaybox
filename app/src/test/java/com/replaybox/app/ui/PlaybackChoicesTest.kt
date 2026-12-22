@@ -14,7 +14,9 @@ class PlaybackChoicesTest {
         val german = TrackRef(TrackKind.TEXT, 0, 0, "de", label = "allemand")
         assertThat(otherName(german)).isEqualTo("Allemand")
         assertThat(otherName(german.copy(label = null))).isEqualTo("Allemand")
-        assertThat(otherName(german.copy(label = "VO"))).isEqualTo("VO")
+        // The language is known: its name comes first, the label only when it is not.
+        assertThat(otherName(german.copy(label = "VO"))).isEqualTo("Allemand")
+        assertThat(otherName(german.copy(language = null))).isEqualTo("allemand")
     }
 
     private fun text(group: Int, language: String?) = TrackRef(TrackKind.TEXT, group, 0, language, label = null)
@@ -106,8 +108,15 @@ class PlaybackChoicesTest {
     fun `stored kind missing falls back without losing it`() {
         assertThat(PlaybackChoices.subtitleToApply(subtitles("fr"), on = true, SubtitleKind.HEARING_IMPAIRED)?.kind)
             .isEqualTo(SubtitleKind.FRENCH)
-        val de = subtitles("de")
-        assertThat(PlaybackChoices.subtitleToApply(de, on = true, SubtitleKind.FRENCH)).isEqualTo(PlaybackChoices.defaultSubtitle(de))
+    }
+
+    @Test
+    fun `a known foreign language is never picked by itself, an unknown one still is`() {
+        for (language in listOf("de", "qgs", "en-gb")) {
+            assertThat(PlaybackChoices.subtitleToApply(subtitles(language), on = true, SubtitleKind.FRENCH)).isNull()
+        }
+        assertThat(PlaybackChoices.subtitleToApply(subtitles("de", "qfr"), on = true, SubtitleKind.FRENCH)?.track?.language).isEqualTo("qfr")
+        assertThat(PlaybackChoices.subtitleToApply(subtitles("und"), on = true, SubtitleKind.FRENCH)?.track?.language).isEqualTo("und")
     }
 
     @Test
@@ -140,15 +149,15 @@ class PlaybackChoicesTest {
     private fun liveText(group: Int, language: String, hearingImpaired: Boolean = false) =
         TrackRef(TrackKind.TEXT, group, 0, language, null, hearingImpaired = hearingImpaired)
 
-    private fun kinds(live: Boolean, vararg tracks: TrackRef) =
-        PlaybackChoices.subtitles(tracks.toList(), live).map { it.kind to it.track.group }
+    private fun kinds(roles: Boolean, vararg tracks: TrackRef) =
+        PlaybackChoices.subtitles(tracks.toList(), roles).map { it.kind to it.track.group }
 
     @Test
     fun `in Direct TF1's mul and qfr are the original version and the audio description`() {
         val tracks = listOf(audio(1, "qfr"), audio(2, "mul"), audio(3, "fr"))
-        assertThat(PlaybackChoices.audio(tracks, live = true).map { it.kind to it.track.group })
+        assertThat(PlaybackChoices.audio(tracks, roles = true).map { it.kind to it.track.group })
             .containsExactly(AudioKind.FRENCH to 3, AudioKind.ORIGINAL to 2, AudioKind.DESCRIPTION to 1).inOrder()
-        assertThat(PlaybackChoices.kindOf(tracks[1], live = true)).isEqualTo(AudioKind.ORIGINAL)
+        assertThat(PlaybackChoices.kindOf(tracks[1], roles = true)).isEqualTo(AudioKind.ORIGINAL)
         // Replay is unchanged.
         assertThat(PlaybackChoices.audio(tracks).map { it.kind })
             .containsExactly(AudioKind.FRENCH, AudioKind.OTHER, AudioKind.OTHER).inOrder()
@@ -158,21 +167,63 @@ class PlaybackChoicesTest {
     @Test
     fun `in Direct the role tells the two French tracks of M6 apart`() {
         val tracks = arrayOf(liveText(3, "fr", hearingImpaired = true), liveText(4, "fr"))
-        assertThat(kinds(live = true, *tracks))
+        assertThat(kinds(roles = true, *tracks))
             .containsExactly(SubtitleKind.FRENCH to 4, SubtitleKind.HEARING_IMPAIRED to 3).inOrder()
         // Replay is unchanged: the first French track, whatever its role.
-        assertThat(kinds(live = false, *tracks)).containsExactly(SubtitleKind.FRENCH to 3)
+        assertThat(kinds(roles = false, *tracks)).containsExactly(SubtitleKind.FRENCH to 3)
     }
 
     @Test
     fun `in Direct qsm and qfr are for the hard of hearing, other languages stay others`() {
-        assertThat(kinds(live = true, liveText(1, "qsm"))).containsExactly(SubtitleKind.HEARING_IMPAIRED to 1)
-        assertThat(kinds(live = true, liveText(1, "qfr"))).containsExactly(SubtitleKind.HEARING_IMPAIRED to 1)
-        assertThat(kinds(live = false, liveText(1, "qfr"))).containsExactly(SubtitleKind.OTHER to 1)
+        assertThat(kinds(roles = true, liveText(1, "qsm"))).containsExactly(SubtitleKind.HEARING_IMPAIRED to 1)
+        assertThat(kinds(roles = true, liveText(1, "qfr"))).containsExactly(SubtitleKind.HEARING_IMPAIRED to 1)
+        assertThat(kinds(roles = false, liveText(1, "qfr"))).containsExactly(SubtitleKind.OTHER to 1)
         // Arte: de, fr, qgs, qsm.
-        assertThat(kinds(live = true, liveText(1, "de"), liveText(2, "fr"), liveText(3, "qgs", hearingImpaired = true), liveText(4, "qsm")))
+        assertThat(kinds(roles = true, liveText(1, "de"), liveText(2, "fr"), liveText(3, "qgs", hearingImpaired = true), liveText(4, "qsm")))
             .containsExactly(
                 SubtitleKind.FRENCH to 2, SubtitleKind.HEARING_IMPAIRED to 4, SubtitleKind.OTHER to 1, SubtitleKind.OTHER to 3,
             ).inOrder()
+    }
+
+    @Test
+    fun `forced subtitles and clearer speech are never offered, whoever broadcasts them`() {
+        val tracks = listOf(audio(1, "fr").copy(speechBoost = true), audio(2, "fr"), text(3, "fr").copy(forced = true), text(4, "de"))
+        for (roles in listOf(false, true)) {
+            assertThat(PlaybackChoices.audio(tracks, roles).map { it.track.group }).containsExactly(2)
+            assertThat(PlaybackChoices.subtitles(tracks, roles).map { it.track.group }).containsExactly(4)
+        }
+    }
+
+    @Test
+    fun `the forced track is the one of the audio's language`() {
+        val tracks = listOf(text(1, "de").copy(forced = true), text(2, "fr"), text(3, "fr").copy(forced = true))
+        assertThat(PlaybackChoices.forcedSubtitle(tracks, "fra")?.group).isEqualTo(3)
+        assertThat(PlaybackChoices.forcedSubtitle(tracks, "de")?.group).isEqualTo(1)
+        assertThat(PlaybackChoices.forcedSubtitle(tracks, "qaa")).isNull()
+        assertThat(PlaybackChoices.forcedSubtitle(tracks, null)).isNull()
+        assertThat(PlaybackChoices.forcedSubtitle(listOf(text(1, null).copy(forced = true)), null)).isNull()
+    }
+
+    @Test
+    fun `where the roles count, a German audio description is not the French one`() {
+        val tracks = listOf(audio(1, "de", describesVideo = true), audio(2, "fr"), audio(3, "de"))
+        assertThat(PlaybackChoices.audio(tracks, roles = true).map { it.kind to it.track.group })
+            .containsExactly(AudioKind.FRENCH to 2, AudioKind.OTHER to 1, AudioKind.OTHER to 3).inOrder()
+        // Elsewhere the role alone decides, as before.
+        assertThat(PlaybackChoices.audio(tracks).map { it.kind })
+            .containsExactly(AudioKind.FRENCH, AudioKind.DESCRIPTION, AudioKind.OTHER).inOrder()
+    }
+
+    @Test
+    fun `clearer speech is dropped only next to the plain track of its language and kind`() {
+        val german = audio(1, "de")
+        val boosted = audio(2, "fr").copy(speechBoost = true)
+        val description = audio(3, "fr", describesVideo = true)
+        for (roles in listOf(false, true)) {
+            assertThat(PlaybackChoices.audio(listOf(german, boosted, description), roles).map { it.kind to it.track.group })
+                .containsExactly(AudioKind.FRENCH to 2, AudioKind.DESCRIPTION to 3, AudioKind.OTHER to 1).inOrder()
+            assertThat(PlaybackChoices.audio(listOf(german, boosted, description, audio(4, "fra")), roles).map { it.track.group })
+                .containsExactly(4, 3, 1).inOrder()
+        }
     }
 }
