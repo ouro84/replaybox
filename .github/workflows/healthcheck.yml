@@ -1,6 +1,8 @@
 # Nightly health-check (SPEC §CI, ADR 0002): one Épisode per Provider pushed
 # through the real Provider chain up to its Flux. The only real-network test of
 # the project. On failure, opens (or updates) the « health-check KO » issue.
+# The Chaînes in Direct are probed one by one too: a KO names the Chaîne, in the
+# issue and in the `live` array of healthcheck.json, never its Provider.
 # Every run also force-pushes healthcheck.json to the orphan `status` branch,
 # read by the app (SPEC §CI).
 name: health-check
@@ -11,10 +13,10 @@ on:
   workflow_dispatch:
     inputs:
       simulate_failure:
-        description: "Force a KO on one Provider to exercise the alert"
+        description: "Force a KO on one Provider or Chaîne in Direct to exercise the alert"
         type: choice
         default: none
-        options: [none, tf1, francetv, m6, arte]
+        options: [none, tf1, francetv, m6, arte, live-lci]
 
 permissions:
   contents: write # push the `status` branch
@@ -35,16 +37,52 @@ jobs:
         with:
           distribution: temurin
           java-version: "11"
-          cache: gradle
 
+      # Not setup-java's cache: it saves only when the whole job is green, and
+      # falls back to no older one when a build file changed. Downloading all
+      # again met a 429 of Maven Central (2026-12-22).
+      - name: Restore the Gradle caches
+        id: gradle-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: healthcheck-gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: healthcheck-gradle-${{ runner.os }}-
+
+      # Without any result file the build broke before the probes: one more try.
       - name: Run Provider chains
         id: run
         continue-on-error: true
+        timeout-minutes: 20
         env:
           HEALTHCHECK_SIMULATE_FAILURE: ${{ inputs.simulate_failure }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon testDebugUnitTest -PhealthCheck
+          probe() { ./gradlew --no-daemon testDebugUnitTest -PhealthCheck; }
+          probe && exit 0
+          if compgen -G 'app/build/healthcheck/*.json' > /dev/null; then exit 1; fi
+          echo "No probe ran: trying again in 60 s"
+          sleep 60
+          probe
+
+      # Cut by its time limit, Gradle may still write in the caches saved below.
+      - name: Stop a Gradle left running
+        if: always() && steps.run.outcome != 'success'
+        run: |
+          pkill -f org.gradle && sleep 5 || true
+
+      # Even on a KO, but only when the build went as far as the probes: what it
+      # downloaded is then complete.
+      - name: Save the Gradle caches
+        if: always() && steps.gradle-cache.outputs.cache-hit != 'true' && hashFiles('app/build/healthcheck/*.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
       - name: Open, update or close the alert issue
         if: always()
@@ -53,24 +91,21 @@ jobs:
           RUN_OUTCOME: ${{ steps.run.outcome }}
         with:
           script: |
-            const fs = require('fs');
+            const { alertRows, markdown, readLive, readResults } =
+              require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/healthcheck-status.js`);
             const dir = 'app/build/healthcheck';
-            let results = fs.existsSync(dir)
-              ? fs.readdirSync(dir).filter(f => f.endsWith('.json'))
-                  .map(f => JSON.parse(fs.readFileSync(`${dir}/${f}`, 'utf8')))
-              : [];
-            if (results.length === 0) {
-              results = [{ provider: 'build', label: 'Gradle', ok: false, step: 'build',
-                error: `aucun résultat produit (outcome ${process.env.RUN_OUTCOME}) — compilation ou setup en échec, voir le run`,
-                detail: null }];
-            }
+            const results = alertRows([...readResults(dir), ...readLive(dir)], process.env.RUN_OUTCOME);
             const failures = results.filter(r => !r.ok);
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const day = new Date().toISOString().slice(0, 10);
-            const cell = s => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
-            const table = '| Provider | Statut | Étape | Détail |\n|---|---|---|---|\n' + results
-              .map(r => `| ${cell(r.label)} | ${r.checked === false ? 'not checked' : r.ok ? 'OK' : '**KO**'} | ${r.ok ? '' : '`' + cell(r.step) + '`'} | ${cell(r.ok ? r.detail : r.error)} |`)
+            const cell = markdown;
+            const table = '| Sonde | Statut | Étape | Détail |\n|---|---|---|---|\n' + results
+              .map(r => `| ${cell(r.label)} | ${r.checked === false ? 'non vérifié' : r.ok ? 'OK' : '**KO**'} | ${r.ok ? '' : '`' + cell(r.step) + '`'} | ${cell(r.ok ? r.detail : r.error)} |`)
               .join('\n');
+
+            // No issue for these, but said on each run: a Chaîne refused every night would go unnoticed.
+            const unchecked = results.filter(r => r.checked === false).map(r => r.label).join(', ');
+            if (unchecked) core.warning(`Non vérifié : ${unchecked}`);
 
             const TITLE = 'health-check KO';
             const open = await github.paginate(github.rest.issues.listForRepo,
@@ -85,27 +120,30 @@ jobs:
                 try { await github.rest.issues.createLabel({ ...context.repo, name, color, description }); }
                 catch (e) { if (e.status !== 422) throw e; } // 422 = already exists
               }
-              const report = `### ${day} — KO : ${failures.map(f => `${f.label} à l'étape \`${f.step}\``).join(', ')}\n\n${table}\n\nRun : ${runUrl}`;
+              const report = `### ${day} — KO : ${failures.map(f => `${cell(f.label)} à l'étape \`${cell(f.step)}\``).join(', ')}\n\n${table}\n\nRun : ${runUrl}`;
               if (existing) {
                 await github.rest.issues.createComment({ ...context.repo, issue_number: existing.number, body: report });
                 core.notice(`Updated issue #${existing.number}`);
               } else {
                 const created = await github.rest.issues.create({ ...context.repo, title: TITLE, labels: ['ci', 'alerte'],
-                  body: `Le health-check nocturne (chaîne Provider complète jusqu'au Flux) a échoué. ` +
+                  body: `Le health-check nocturne (chaîne Provider complète jusqu'au Flux, et Chaînes en Direct) a échoué. ` +
                         `Cette issue est commentée à chaque nuit KO et se ferme seule au premier run OK.\n\n${report}` });
                 core.notice(`Opened issue #${created.data.number}`);
               }
             } else if (existing) {
+              // Never « rétabli » for what could not be checked: it may be what was down.
+              const state = unchecked ? `aucun KO, mais non vérifié : ${cell(unchecked)}`
+                : 'rétabli, tous les Providers et le Direct sont OK';
               await github.rest.issues.createComment({ ...context.repo, issue_number: existing.number,
-                body: `### ${day} — rétabli, tous les Providers sont OK\n\n${table}\n\nRun : ${runUrl}` });
+                body: `### ${day} — ${state}\n\n${table}\n\nRun : ${runUrl}` });
               await github.rest.issues.update({ ...context.repo, issue_number: existing.number,
                 state: 'closed', state_reason: 'completed' });
               core.notice(`Closed issue #${existing.number}`);
             }
 
       # Single-commit orphan branch, force-pushed each run: the file is always
-      # at raw.githubusercontent.com/<repo>/status/healthcheck.json. No result
-      # at all (build broken) still publishes every known Provider KO at `build`.
+      # at raw.githubusercontent.com/<repo>/status/healthcheck.json. A Provider
+      # without a result (build broken) is left out: the app shows it as unknown.
       - name: Publish healthcheck.json to the status branch
         if: always()
         env:

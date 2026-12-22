@@ -37,6 +37,8 @@ class LiveCatalog(
     /** Milliseconds that never jump, for the pace of the refreshes. */
     private val elapsed: () -> Long,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    /** The Chaînes known to be down before any network, read on [io] with the stored list. */
+    private val hiddenAtStart: () -> Set<LiveChannelId> = { emptySet() },
 ) {
     // Everything mutable below is guarded by `this`.
 
@@ -45,6 +47,9 @@ class LiveCatalog(
 
     /** Who carried each Chaîne, for the life of the process: one that left the listing may still play. */
     private val carriers = HashMap<LiveChannelId, LiveSource>()
+
+    /** The TNT number of each Chaîne, for the life of the process: to zap from one that is no longer listed. */
+    private val numbers = HashMap<LiveChannelId, Int>()
 
     /** Groups whose source failed in the last refresh. */
     private var failed: Set<String> = emptySet()
@@ -60,18 +65,34 @@ class LiveCatalog(
     private val published = MutableStateFlow<List<LiveChannel>>(emptyList())
     val channels: StateFlow<List<LiveChannel>> = published.asStateFlow()
 
-    /** Chaînes kept out of [channels], thus of [next] (a known outage). [stream] still serves them. */
-    var hidden: Set<LiveChannelId> = emptySet()
-        @Synchronized get
+    /** Null until [hidden] is given or [hiddenAtStart] read. */
+    private var outages: Set<LiveChannelId>? = null
+
+    /**
+     * Chaînes kept out of [channels], thus of zapping (a known outage). [stream] still serves them,
+     * and one that plays leaves this set.
+     */
+    var hidden: Set<LiveChannelId>
+        @Synchronized get() = outages.orEmpty()
         @Synchronized set(value) {
-            field = value
+            outages = value
             publish()
         }
 
+    /** Sets [hidden]; a Flux resolved while [compute] runs still brings its Chaîne back afterwards. */
+    @Synchronized
+    fun hide(compute: () -> Set<LiveChannelId>) {
+        hidden = compute()
+    }
+
     private val restored: Job = scope.launch(io) {
         stored = store.read()
-        sources.forEach { source -> stored[source.groupId]?.let { keep(source, it) } }
-        publish()
+        val down = hiddenAtStart()
+        synchronized(this@LiveCatalog) {
+            if (outages == null) outages = down
+            sources.forEach { source -> stored[source.groupId]?.let { keep(source, it) } }
+            publish()
+        }
     }
 
     /** The time to compare with a programme's: the device clock, corrected when it is wrong. */
@@ -138,20 +159,25 @@ class LiveCatalog(
             sources.firstOrNull { source -> known[source.groupId].orEmpty().any { it.id == id } } ?: carriers[id]
         }
             ?: throw IllegalArgumentException("Unknown live Chaîne: ${id.value}")
-        return source.liveStream(id)
+        val stream = source.liveStream(id)
+        synchronized(this) { if (id in hidden) hidden = hidden - id }
+        return stream
     }
 
     /**
-     * The Chaîne [step] places after [id] in TNT order, looping both ways. From a Chaîne no longer
-     * listed: the first one going up, the last one going down. Throws [NoSuchElementException] when
-     * no Chaîne is known.
+     * The Chaîne [step] places after [id] in TNT order, looping both ways. From a hidden Chaîne, or
+     * one that left the listing: its neighbours by TNT number; never seen, the first one going up and
+     * the last one going down. Throws [NoSuchElementException] when no Chaîne is known.
      */
     fun next(id: LiveChannelId, step: Int): LiveChannel {
         val all = channels.value
         if (all.isEmpty()) throw NoSuchElementException("No live Chaîne")
         val index = all.indexOfFirst { it.id == id }
-        if (index < 0) return if (step < 0) all.last() else all.first()
-        return all[Math.floorMod(index + step, all.size)]
+        if (index >= 0) return all[Math.floorMod(index + step, all.size)]
+        // Its place in the list, between two Chaînes: one step up is the Chaîne that now holds it.
+        val number = synchronized(this) { numbers[id] } ?: 0
+        val place = all.count { it.number < number }
+        return all[Math.floorMod(if (step > 0) place + step - 1 else place + step, all.size)]
     }
 
     /**
@@ -205,7 +231,10 @@ class LiveCatalog(
     @Synchronized
     private fun keep(source: LiveSource, channels: List<LiveChannel>) {
         known[source.groupId] = channels
-        channels.forEach { carriers[it.id] = source }
+        channels.forEach {
+            carriers[it.id] = source
+            numbers[it.id] = it.number
+        }
     }
 
     @Synchronized

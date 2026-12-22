@@ -47,29 +47,21 @@ test('known Providers mirror Probes.all: tf1, francetv, m6, arte', () => {
   assert.deepEqual(KNOWN_PROVIDERS.map(k => k.provider), ['tf1', 'francetv', 'm6', 'arte']);
 });
 
-test('build failure (no result at all): every known Provider is KO at step build', () => {
-  const status = buildStatus({ results: [], generatedAt: NOW, runUrl: RUN });
-  assert.deepEqual(status.providers.map(p => [p.provider, p.ok, p.step, p.checkedAt]),
-    KNOWN_PROVIDERS.map(k => [k.provider, false, 'build', NOW]));
-  assert.ok(status.providers.every(p => p.error && p.label));
+test('a Provider without a result (broken build, partial run) is left out, never KO', () => {
+  assert.deepEqual(buildStatus({ results: [], generatedAt: NOW, runUrl: RUN }).providers, []);
+  const status = buildStatus({ results: [tf1Ok], generatedAt: NOW, runUrl: RUN });
+  assert.deepEqual(status.providers.map(p => [p.provider, p.ok]), [['tf1', true]]);
 });
 
-test('a known Provider missing from a partial run is KO at step build', () => {
-  const status = buildStatus({ results: [tf1Ok], generatedAt: NOW, runUrl: RUN });
-  assert.equal(status.providers[0].ok, true);
-  assert.deepEqual([status.providers[1].provider, status.providers[1].ok, status.providers[1].step],
-    ['francetv', false, 'build']);
+test('a Provider its probe could not check is left out, neither OK nor KO', () => {
+  const status = buildStatus({ results: [tf1Ok, ftvKo, { ...m6Ok, checked: false }], generatedAt: NOW, runUrl: RUN });
+  assert.deepEqual(status.providers.map(p => p.provider), ['tf1', 'francetv']);
 });
 
 test('an unknown probe (added before KNOWN_PROVIDERS is updated) is kept', () => {
   const next = { provider: 'next', label: 'Next', ok: true, step: null, error: null, checkedAt: NOW };
   const status = buildStatus({ results: [tf1Ok, ftvKo, m6Ok, arteOk, next], generatedAt: NOW, runUrl: RUN });
   assert.deepEqual(status.providers.map(p => p.provider), ['tf1', 'francetv', 'm6', 'arte', 'next']);
-});
-
-test('a Provider its probe could not check is left out, neither OK nor KO', () => {
-  const status = buildStatus({ results: [tf1Ok, ftvKo, m6Ok, { ...arteOk, checked: false }], generatedAt: NOW, runUrl: RUN });
-  assert.deepEqual(status.providers.map(p => p.provider), ['tf1', 'francetv', 'm6']);
 });
 
 test('a probe file without checkedAt falls back to generatedAt', () => {

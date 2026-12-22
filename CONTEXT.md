@@ -31,7 +31,8 @@ Direct est retenue, par Profil et sur l'appareil.
 _Éviter_: live (en UI), antenne, TV en direct
 
 **Flux** (code: `Stream`):
-L'URL du manifest (DASH/HLS) jouable d'un épisode à un instant t — signée, à durée de vie limitée.
+L'URL du manifest (DASH/HLS) jouable d'un Épisode ou d'une Chaîne en Direct à un instant t — signée,
+à durée de vie limitée.
 _Éviter_: lien, URL vidéo
 
 ## Usage
@@ -78,5 +79,7 @@ catalogue, les Genres et la recherche.
 _Éviter_: base, crawl
 
 **Santé** (code: `Health`):
-État d'un Provider : vérification CI de la nuit combinée à ce qui a été observé sur le boîtier.
+État d'un Provider, ou d'une Chaîne en Direct : vérification CI de la nuit combinée à ce qui a été
+observé sur l'appareil. Sans l'un ni l'autre, l'état est inconnu, jamais en panne. Une Chaîne vue en
+panne la nuit est retirée du Direct, sauf exceptions (SPEC « Santé du Direct »).
 _Éviter_: statut, monitoring

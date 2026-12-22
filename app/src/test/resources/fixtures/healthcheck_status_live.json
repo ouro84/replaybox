@@ -1,0 +1,85 @@
+{
+  "generatedAt": "2026-12-23T02:14:03Z",
+  "runUrl": "https://github.com/ouro84/replaybox/actions/runs/1",
+  "providers": [
+    {
+      "provider": "tf1",
+      "label": "TF1+ — Le 20h (anonyme)",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-23T02:13:00Z"
+    },
+    {
+      "provider": "francetv",
+      "label": "France TV — france-2 (anonyme)",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-23T02:13:00Z"
+    },
+    {
+      "provider": "m6",
+      "label": "M6+ (anonyme)",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-23T02:13:00Z"
+    },
+    {
+      "provider": "arte",
+      "label": "Arte (anonyme)",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-23T02:13:00Z"
+    }
+  ],
+  "live": [
+    {
+      "channel": "france-2",
+      "group": "francetv",
+      "label": "Direct — France 2",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-23T02:13:30Z"
+    },
+    {
+      "channel": "france-3",
+      "group": "francetv",
+      "label": "Direct — France 3",
+      "ok": false,
+      "step": "liveStream",
+      "error": "FtvHttpException: HTTP 500 for https://k7.ftven.fr/…",
+      "checkedAt": "2026-12-23T02:13:30Z"
+    },
+    {
+      "channel": "lci",
+      "group": "tf1",
+      "label": "Direct — LCI",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-23T02:13:30Z"
+    },
+    {
+      "channel": "m6",
+      "group": "m6",
+      "label": "Direct — M6",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-23T02:13:30Z"
+    },
+    {
+      "channel": "tf1",
+      "group": "tf1",
+      "label": "Direct — TF1",
+      "ok": false,
+      "step": "liveChannels",
+      "error": "IllegalStateException: no longer listed",
+      "checkedAt": "2026-12-23T02:13:30Z"
+    }
+  ]
+}

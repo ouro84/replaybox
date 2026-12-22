@@ -41,6 +41,8 @@ class NotChecked(message: String) : Exception(message)
  * Runs named steps (Provider method names: shows, seasons, episodes, stream…).
  * With [simulateFailure], the first step fails on purpose so the alerting path
  * (issue creation/update) can be exercised from workflow_dispatch.
+ *
+ * The message of a [StepFailed] is public (log, issue, status file): see [publicError].
  */
 class Steps(private val probe: String, private val simulateFailure: Boolean) {
 
@@ -53,7 +55,7 @@ class Steps(private val probe: String, private val simulateFailure: Boolean) {
         } catch (failure: StepFailed) {
             throw failure
         } catch (error: Throwable) {
-            throw StepFailed(name, "${error::class.java.simpleName}: ${error.message}", error)
+            throw StepFailed(name, publicError("${error::class.java.simpleName}: ${error.message}"), error)
         }
     }
 }
