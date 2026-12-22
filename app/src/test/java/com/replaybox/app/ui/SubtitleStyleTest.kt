@@ -1,8 +1,15 @@
 package com.replaybox.app.ui
 
 import com.google.common.truth.Truth.assertThat
+import android.view.View.MeasureSpec
+import androidx.media3.ui.SubtitleView
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 
+@RunWith(AndroidJUnit4::class)
 class SubtitleStyleTest {
 
     @Test
@@ -36,6 +43,29 @@ class SubtitleStyleTest {
             val style = SubtitleStyle(size, background)
             assertThat(SubtitleStyle.decode(style.size.name, style.background.name)).isEqualTo(style)
         }
+    }
+
+    /** The height the captions are drawn in, on a 1080p picture. */
+    private fun canvasHeight(channelId: String): Int {
+        val view = SubtitleView(ApplicationProvider.getApplicationContext())
+        view.keepAbove(captionInset(channelId))
+        repeat(2) {
+            view.measure(MeasureSpec.makeMeasureSpec(1920, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(1080, MeasureSpec.EXACTLY))
+            view.layout(0, 0, 1920, 1080)
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+        }
+        assertThat(view.height).isEqualTo(1080)
+        return view.getChildAt(0).height
+    }
+
+    @Test
+    fun `Arte's cues, placed at 91 percent of the height, stay above the safe edge`() {
+        assertThat(canvasHeight("arte")).isEqualTo(1080 - 54)
+    }
+
+    @Test
+    fun `the captions of the other Chaînes do not move`() {
+        for (channel in listOf("tf1", "france-tv", "m6")) assertThat(canvasHeight(channel)).isEqualTo(1080)
     }
 
     @Test

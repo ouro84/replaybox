@@ -24,7 +24,7 @@ class HomeRefreshTest {
         coroutineScope {
             val slow = CompletableDeferred<Unit>()
             val home = launch(start = CoroutineStart.UNDISPATCHED) {
-                refreshHome(state, listOf(tf1, arte), full = true, empty = false, onUnavailable = {}) {
+                refreshHome(state, listOf(tf1, arte), full = true, empty = false, retried = false, onUnavailable = {}, onLoaded = {}) {
                     if (arte in it) slow.await()
                     0
                 }
@@ -37,7 +37,9 @@ class HomeRefreshTest {
 
     private suspend fun offline(empty: Boolean): Int {
         var said = 0
-        refreshHome(state, listOf(tf1, arte), full = true, empty = empty, onUnavailable = { said += 1 }) { it.size }
+        refreshHome(
+            state, listOf(tf1, arte), full = true, empty = empty, retried = false, onUnavailable = { said += 1 }, onLoaded = {},
+        ) { it.size }
         return said
     }
 
@@ -50,5 +52,38 @@ class HomeRefreshTest {
     @Test
     fun `a Home with something to show keeps its focus`() = blocking<Unit> {
         assertThat(offline(empty = false)).isEqualTo(0)
+    }
+
+    /** What happened, in order: each part asked, and each time Home takes the focus. */
+    private suspend fun steps(retried: Boolean, down: Set<String>, empty: Boolean = true): List<String> {
+        val steps = ArrayList<String>()
+        refreshHome(
+            state, listOf(tf1, arte), full = true, empty = empty, retried = retried,
+            onUnavailable = {}, onLoaded = { steps += "focus" },
+        ) { part ->
+            steps += part.map { it.channel.id }
+            part.count { it.channel.id in down }
+        }
+        return steps
+    }
+
+    @Test
+    fun `after « Réessayer » the focus comes once, before Arte is asked`() = blocking<Unit> {
+        assertThat(steps(retried = true, down = emptySet())).containsExactly("tf1", "focus", "arte").inOrder()
+        assertThat(steps(retried = true, down = setOf("arte"))).containsExactly("tf1", "focus", "arte").inOrder()
+    }
+
+    @Test
+    fun `with every other Chaîne down the focus comes with Arte`() = blocking<Unit> {
+        assertThat(steps(retried = true, down = setOf("tf1"))).containsExactly("tf1", "arte", "focus").inOrder()
+        assertThat(steps(retried = true, down = setOf("tf1", "arte"))).containsExactly("tf1", "arte").inOrder()
+    }
+
+    @Test
+    fun `a refresh nobody asked for takes the focus only from « Catalogue indisponible »`() = blocking<Unit> {
+        assertThat(steps(retried = false, down = emptySet())).containsExactly("tf1", "arte").inOrder()
+        assertThat(steps(retried = false, down = setOf("tf1"))).containsExactly("tf1", "arte", "focus").inOrder()
+        state.unavailable = false
+        assertThat(steps(retried = false, down = setOf("tf1"), empty = false)).containsExactly("tf1", "arte").inOrder()
     }
 }

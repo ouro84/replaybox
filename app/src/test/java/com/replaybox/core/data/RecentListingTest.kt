@@ -298,6 +298,30 @@ class RecentListingTest {
     }
 
     @Test
+    fun `the pins of a Chaîne whose calls are capped are read one at a time`() = blocking<Unit> {
+        val ids = listOf("a", "b", "c", "d")
+        dao.putListing("arte", ids.map { show(it, it) }, now)
+        dao.putListing("tf1", ids.map { show("t$it", it) }, now)
+        for (id in ids.flatMap { listOf(it, "t$it") }) dao.putFavorite(com.replaybox.core.profile.Profiles.FOYER_ID, id, now)
+        class Counting(origin: com.replaybox.provider.api.Provider) : com.replaybox.provider.api.Provider by origin {
+            var running = 0
+            var most = 0
+            override suspend fun seasons(show: ShowId): List<com.replaybox.core.model.Season> {
+                running += 1
+                most = maxOf(most, running)
+                repeat(3) { kotlinx.coroutines.yield() }
+                running -= 1
+                return emptyList()
+            }
+        }
+        val capped = Counting(provider())
+        val tf1 = Counting(FakeProvider(channel = Channel("tf1", "TF1")))
+        assertThat(catalog.refreshPinned(listOf("tf1", "arte"), { if (it.value.startsWith("t")) tf1 else capped })).isEqualTo(8)
+        assertThat(capped.most).isEqualTo(1)
+        assertThat(tf1.most).isEqualTo(3)
+    }
+
+    @Test
     fun `without a network the pins of a Chaîne stop at the first one, the others go on`() = blocking<Unit> {
         val foyer = com.replaybox.core.profile.Profiles.FOYER_ID
         dao.putListing("arte", listOf(show("a", "A"), show("b", "B"), show("c", "C")), now)

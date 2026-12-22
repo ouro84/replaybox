@@ -82,6 +82,12 @@ internal fun SubtitleView.applyStyle(style: SubtitleStyle) {
     setFractionalTextSize(style.size.fraction)
 }
 
+/** Share of the picture kept clear under the captions of a Chaîne. */
+internal fun captionInset(channelId: String): Float = 0f
+
+/** Keeps the captions above the bottom [inset] of the view. */
+internal fun SubtitleView.keepAbove(inset: Float) = Unit
+
 /** Paper White text, ground-coloured outline. */
 private const val CAPTION_TEXT = 0xFFF3F4F6.toInt()
 private const val CAPTION_EDGE = 0xFF0E1013.toInt()

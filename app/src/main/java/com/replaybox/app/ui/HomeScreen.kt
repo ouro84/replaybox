@@ -173,7 +173,9 @@ internal suspend fun refreshHome(
     pending: List<Provider>,
     full: Boolean,
     empty: Boolean,
+    retried: Boolean,
     onUnavailable: () -> Unit,
+    onLoaded: () -> Unit,
     refresh: suspend (List<Provider>) -> Int,
 ): Int {
     val (prompt, rare) = pending.partition { it.listingMaxAgeMs == 0L }
@@ -185,6 +187,7 @@ internal suspend fun refreshHome(
         onUnavailable()
     }
     failed += refresh(rare)
+    if ((retried || (empty && state.unavailable)) && failed < pending.size) onLoaded()
     state.refreshedChannels = state.refreshedChannels + rare.map { it.channel.id }
     return failed
 }
@@ -299,10 +302,12 @@ fun HomeScreen(
         val empty = data?.isBlank == true
         val failed = refreshHome(
             state, pending, full, empty,
+            retried = refreshRun > 0,
             onUnavailable = {
                 unavailable = true
                 refreshing = false
             },
+            onLoaded = {},
         ) { part -> withContext(Dispatchers.IO) { catalog.refreshListings(part) } }
         // « Catalogue indisponible » was all there was on screen, the focus on Réessayer.
         val said = empty && unavailable

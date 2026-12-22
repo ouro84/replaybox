@@ -1181,7 +1181,7 @@ private fun androidx.media3.common.Tracks.toTrackRefs(): List<TrackRef> =
     }
 
 /** Fallback name for a language outside the France TV codes: label, else its French name. */
-private fun otherName(track: TrackRef): String =
+internal fun otherName(track: TrackRef): String =
     track.label?.takeIf { it.isNotBlank() }
         ?: track.language?.let { java.util.Locale(it).getDisplayLanguage(java.util.Locale.FRENCH) }
             ?.takeIf { it.isNotBlank() }?.replaceFirstChar { it.uppercase() }
