@@ -3,17 +3,23 @@ package com.replaybox.provider.francetv
 import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.data.blocking
 import com.replaybox.core.google.FakeHttp
+import com.replaybox.core.google.fixture
+import com.replaybox.core.model.Channel
+import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
 import com.replaybox.core.model.StreamType
+import com.replaybox.provider.api.ServerClock
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.time.Instant
 
 /** Fixtures recorded on 2026-12-21: `generic/directs` (with and without the Chaîne images), k7. */
 class FtvLiveSourceTest {
 
     private val http = FakeHttp()
-    private val source = FtvLiveSource("francetv", FtvHttp(http.client))
+    private val clock = ServerClock({ 0 }, { 0 })
+    private val source = FtvLiveSource("francetv", FtvHttp(http.client), clock)
 
     private fun channels(fixture: String = "ftv_directs.json") = blocking {
         http.enqueue(200, fixture)
@@ -121,11 +127,41 @@ class FtvLiveSourceTest {
     }
 
     @Test
-    fun `a Flux without a signature is a failure`() {
-        http.enqueue(200, "ftv_k7_live_france-2.json")
-        http.enqueueBody(200, "{}")
+    fun `none of the known Chaines among the items is a failure too`() {
+        http.enqueueBody(200, """{"items":[{"title":"Multisports","channel":{"label":"Sport","si_id":"33a20612"}}]}""")
 
-        assertThrows(FtvHttpException::class.java) { blocking { source.liveStream(LiveChannelId("france-2")) } }
+        assertThrows(FtvHttpException::class.java) { blocking { source.liveChannels() } }
+    }
+
+    @Test
+    fun `the listing gives its Date to the clock`() {
+        http.enqueueBody(200, fixture("ftv_directs.json"), mapOf("Date" to "Tue, 22 Dec 2026 12:57:01 GMT"))
+
+        blocking { source.liveChannels() }
+
+        assertThat(clock.now()).isEqualTo(Instant.parse("2026-12-22T12:57:01Z").toEpochMilli())
+    }
+
+    @Test
+    fun `a Flux without a signature is a failure in Direct`() {
+        for (answer in listOf("{}", """{"url":null}""", """{"url":" "}""")) {
+            http.enqueue(200, "ftv_k7_live_france-2.json")
+            http.enqueueBody(200, answer)
+
+            assertThrows(FtvHttpException::class.java) { blocking { source.liveStream(LiveChannelId("france-2")) } }
+        }
+    }
+
+    @Test
+    fun `replay plays the unsigned manifest instead`() = blocking<Unit> {
+        val replay = FtvProvider("france-2", Channel("france-2", "France 2"), FtvHttp(http.client))
+        for (answer in listOf("{}", """{"url":null}""", """{"url":" "}""")) {
+            http.enqueue(200, "ftv_k7_live_france-2.json")
+            http.enqueueBody(200, answer)
+
+            assertThat(replay.stream(EpisodeId("ftv::episode")).manifestUrl)
+                .isEqualTo("https://simulcast-b.ftven.fr/simulcast/France_2/dash_fr2/France_2.mpd")
+        }
     }
 
     @Test

@@ -7,11 +7,12 @@ import com.replaybox.core.model.LiveProgramme
 import com.replaybox.core.model.Stream
 import com.replaybox.core.model.StreamType
 import com.replaybox.provider.api.LiveSource
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -20,6 +21,8 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.IOException
@@ -30,12 +33,13 @@ class LiveCatalogTest {
     private class FakeSource(override val groupId: String, var answer: List<LiveChannel>) : LiveSource {
         var error: Exception? = null
         var gate: CompletableDeferred<Unit>? = null
+        var blocking = false
         var listings = 0
         var streams = 0
 
         override suspend fun liveChannels(): List<LiveChannel> {
             listings++
-            gate?.await()
+            if (blocking) withContext(NonCancellable) { gate?.await() } else gate?.await()
             error?.let { throw it }
             return answer
         }
@@ -65,13 +69,23 @@ class LiveCatalogTest {
     private val tf1 = FakeSource("tf1", listOf(channel("lci", 15, HOUR)))
     private val store = FakeStore()
     private var clockShift = 0L
+    private var elapsedShift = 0L
 
     /** Runs [body] with a catalogue on virtual time, whose background scope ends with the test. */
     private fun live(body: suspend TestScope.(LiveCatalog) -> Unit) = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val background = CoroutineScope(dispatcher + Job())
         try {
-            body(LiveCatalog(listOf(ftv, tf1), store, background, { currentTime + clockShift }, dispatcher))
+            body(
+                LiveCatalog(
+                    listOf(ftv, tf1),
+                    store,
+                    background,
+                    clock = { currentTime + clockShift },
+                    elapsed = { currentTime + elapsedShift },
+                    io = dispatcher,
+                ),
+            )
         } finally {
             background.cancel()
         }
@@ -183,33 +197,46 @@ class LiveCatalogTest {
     }
 
     @Test
-    fun `an ended programme leaves on refresh even within the minute, after a sleep`() = live { catalog ->
-        catalog.refresh()
-        clockShift = HOUR
-        // The timer slept with the device; the network is held.
-        ftv.gate = CompletableDeferred()
-        tf1.gate = CompletableDeferred()
-        val refresh = launch { catalog.refresh() }
-        runCurrent()
+    fun `after a sleep, an ended programme leaves on refresh, even within the minute`() {
+        ftv.answer = listOf(channel("france-2", 2, 20_000), channel("france-3", 3, HOUR))
+        live { catalog ->
+            catalog.refresh()
+            // Asleep: both clocks went on, the timers did not.
+            clockShift = 30_000
+            elapsedShift = 30_000
 
-        assertThat(catalog.onAir()).isEmpty()
-        refresh.cancel()
+            catalog.refresh()
+
+            assertThat(catalog.onAir()).containsExactly("france-3", "lci")
+            assertThat(ftv.listings).isEqualTo(1)
+        }
     }
 
     @Test
-    fun `at most one refresh a minute, a clock set back excepted`() = live { catalog ->
+    fun `a clock that jumps cannot keep an ended programme for long`() = live { catalog ->
+        catalog.refresh()
+        clockShift = HOUR
+        advanceTimeBy(5 * MINUTE)
+        runCurrent()
+
+        assertThat(catalog.onAir()).isEmpty()
+        assertThat(catalog.now()).isEqualTo(HOUR + 5 * MINUTE)
+    }
+
+    @Test
+    fun `at most one refresh a minute, whatever the wall clock does`() = live { catalog ->
         catalog.refresh()
         advanceTimeBy(MINUTE - 1)
-        catalog.refresh()
+        for (jump in listOf(-HOUR, HOUR, 0)) {
+            clockShift = jump
+            catalog.refresh()
+        }
         assertThat(ftv.listings).isEqualTo(1)
 
+        clockShift = -HOUR
         advanceTimeBy(1)
         catalog.refresh()
         assertThat(ftv.listings).isEqualTo(2)
-
-        clockShift = -HOUR
-        catalog.refresh()
-        assertThat(ftv.listings).isEqualTo(3)
     }
 
     @Test
@@ -235,31 +262,55 @@ class LiveCatalogTest {
     }
 
     @Test
-    fun `a caller waiting on a cancelled refresh does its own`() = live { catalog ->
+    fun `a screen that leaves neither waits for the refresh nor stops it, the next one joins it`() = live { catalog ->
+        // As OkHttp's execute(): cancelling does not end the call.
         ftv.gate = CompletableDeferred()
+        ftv.blocking = true
         val left = launch { catalog.refresh() }
-        runCurrent()
-        val waiting = launch { catalog.refresh() }
         runCurrent()
         left.cancel()
         runCurrent()
-        ftv.gate!!.complete(Unit)
-        waiting.join()
+        assertThat(left.isCompleted).isTrue()
 
-        assertThat(ftv.listings).isEqualTo(2)
-        assertThat(catalog.onAir()).contains("france-2")
+        val next = launch { catalog.refresh() }
+        runCurrent()
+        ftv.gate!!.complete(Unit)
+        next.join()
+
+        assertThat(ftv.listings).isEqualTo(1)
+        assertThat(catalog.onAir()).containsExactly("france-2", "lci", "franceinfo")
     }
 
     @Test
-    fun `a cancellation comes out and is not a failure`() = live { catalog ->
+    fun `a forced refresh ignores the minute and comes after the one under way`() = live { catalog ->
+        catalog.refresh()
+        catalog.refresh(force = true)
+        assertThat(ftv.listings).isEqualTo(2)
+
+        // Signed in while a refresh without the account is under way.
+        advanceTimeBy(MINUTE)
+        tf1.gate = CompletableDeferred()
+        val before = launch { catalog.refresh() }
+        runCurrent()
+        val after = launch { catalog.refresh(force = true) }
+        runCurrent()
+        assertThat(tf1.listings).isEqualTo(3)
+        tf1.gate!!.complete(Unit)
+        before.join()
+        after.join()
+        assertThat(tf1.listings).isEqualTo(4)
+    }
+
+    @Test
+    fun `a timeout inside a source is a failure of that source alone`() = live { catalog ->
         catalog.refresh()
         advanceTimeBy(MINUTE)
-        ftv.error = CancellationException("stop")
+        ftv.error = runCatching { withTimeout(1) { awaitCancellation() } }.exceptionOrNull() as Exception
 
-        val thrown = runCatching { catalog.refresh() }.exceptionOrNull()
+        catalog.refresh()
 
-        assertThat(thrown).isInstanceOf(CancellationException::class.java)
-        assertThat(catalog.onAir()).contains("france-2")
+        assertThat(catalog.ids()).containsExactly("france-2", "lci", "franceinfo").inOrder()
+        assertThat(catalog.onAir()).containsExactly("lci")
     }
 
     @Test
@@ -301,6 +352,81 @@ class LiveCatalogTest {
             assertThat(ftv.listings).isEqualTo(3)
             screen.cancel()
         }
+    }
+
+    @Test
+    fun `keepFresh retries a failing source every minute, though nothing of it is known`() {
+        ftv.error = IOException("HTTP 503")
+        live { catalog ->
+            val screen = launch { catalog.keepFresh() }
+            runCurrent()
+            assertThat(catalog.ids()).containsExactly("lci")
+            screen.cancel()
+
+            // Another screen within the minute: no request, but the failure is not forgotten.
+            advanceTimeBy(MINUTE / 2)
+            val back = launch { catalog.keepFresh() }
+            runCurrent()
+            assertThat(ftv.listings).isEqualTo(1)
+
+            ftv.error = null
+            advanceTimeBy(MINUTE / 2)
+            runCurrent()
+            assertThat(ftv.listings).isEqualTo(2)
+            assertThat(catalog.onAir()).containsExactly("france-2", "lci", "franceinfo")
+            back.cancel()
+        }
+    }
+
+    @Test
+    fun `a hidden Chaine is neither listed nor zapped to, and comes back`() = live { catalog ->
+        catalog.hidden = setOf(LiveChannelId("lci"))
+        catalog.refresh()
+
+        assertThat(catalog.ids()).containsExactly("france-2", "franceinfo").inOrder()
+        assertThat(catalog.next(LiveChannelId("france-2"), 1).id.value).isEqualTo("franceinfo")
+        assertThat(store.saved.getValue("tf1")).hasSize(1)
+
+        catalog.hidden = emptySet()
+        assertThat(catalog.ids()).containsExactly("france-2", "lci", "franceinfo").inOrder()
+    }
+
+    @Test
+    fun `a Chaine that just left the listing still plays`() = live { catalog ->
+        catalog.refresh()
+        advanceTimeBy(MINUTE)
+        tf1.answer = emptyList()
+        catalog.refresh()
+
+        assertThat(catalog.ids()).doesNotContain("lci")
+        assertThat(catalog.stream(LiveChannelId("lci")).manifestUrl).startsWith("https://cdn.example/tf1/lci")
+    }
+
+    @Test
+    fun `forgotten Chaines leave the list and the device without network`() = live { catalog ->
+        catalog.refresh()
+
+        catalog.forget(setOf(LiveChannelId("lci")))
+
+        assertThat(catalog.ids()).containsExactly("france-2", "franceinfo").inOrder()
+        assertThat(store.saved.getValue("tf1")).isEmpty()
+        assertThat(tf1.listings).isEqualTo(1)
+        assertThat(runCatching { catalog.stream(LiveChannelId("lci")) }.isFailure).isTrue()
+    }
+
+    @Test
+    fun `a refresh begun before the sign-out does not bring its Chaines back`() = live { catalog ->
+        tf1.gate = CompletableDeferred()
+        val before = launch { catalog.refresh() }
+        runCurrent()
+        val signOut = launch { catalog.forget(setOf(LiveChannelId("lci"))) }
+        runCurrent()
+        tf1.gate!!.complete(Unit)
+        before.join()
+        signOut.join()
+
+        assertThat(catalog.ids()).containsExactly("france-2", "franceinfo").inOrder()
+        assertThat(store.saved.getValue("tf1")).isEmpty()
     }
 
     private companion object {

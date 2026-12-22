@@ -13,7 +13,8 @@ Un seul module Gradle, packages sous `com.replaybox.*`.
 
 ```
 app.ui          Compose for TV (home en rangées, catalogue, player, recherche)
-core.model      types du glossaire: Channel, Show, Season, Episode, Stream, Progress, Genre
+core.model      types du glossaire: Channel, Show, Season, Episode, Stream, Progress, Genre,
+                LiveChannel, LiveChannelId, LiveProgramme
 core.data       Room: cache catalogue (TTL 12 h) + Progress + Favorites ; LiveCatalog (Direct)
 provider.api    interfaces Provider et LiveSource (les seams de test)
 provider.tf1    implémentation TF1+
@@ -529,25 +530,39 @@ Arte publie son propre Direct (720p, 30 min, voir Provider Arte) : le Flux de Fr
 des Chaînes est relue à chaque appel, pour celles qui dépendront du compte) donnent leurs Chaînes et le
 programme en cours. Id, nom et numéro de la TNT sont dans le code ; logo, programme et image viennent
 de l'API. `LiveProgramme.title` est le Programme, `subtitle` l'Épisode quand il dit autre chose. Une
-réponse sans `items` est un échec, pas un Direct vide.
+réponse sans `items`, ou sans aucune des Chaînes connues de France TV, est un échec, pas un Direct vide.
 
 `LiveCatalog` (`ReplayboxApplication.liveCatalog`) les fusionne par numéro :
 - **Liste** : gardée sur l'appareil (SharedPreferences `replaybox_live` : id, nom, numéro, logo, par
   source), affichée avant tout réseau. Jamais le programme : il n'est lu qu'en direct.
-- **Programme** : il quitte `channels` à son `endAt`, avec ou sans rafraîchissement.
-- **`refresh()`** : au plus un par minute, échecs compris ; les appels simultanés n'en font qu'un ; un
-  appel annulé ne compte pas. Chaque source s'affiche dès qu'elle répond. Une source en échec garde ses
-  dernières Chaînes, sans programme.
+- **Programme** : il quitte `channels` à son `endAt`, avec ou sans rafraîchissement. Les attentes sont
+  coupées à 5 min : une horloge qui saute ne retient pas un programme fini.
+- **`refresh()`** : au plus un par minute, échecs compris. Les appels simultanés partagent le même
+  rafraîchissement, qui continue quand un écran part. Chaque source s'affiche dès qu'elle répond. Une
+  source en échec (son propre timeout compris) garde ses dernières Chaînes, sans programme.
+  `refresh(force = true)` ignore la minute et passe après celui en cours (connexion, déconnexion).
 - **`keepFresh()`** : à lancer tant qu'un écran montre le Direct. Rafraîchit tout de suite, puis à la
-  première fin de programme, et chaque minute tant qu'un programme manque.
-- **`stream(id)`** : résout un nouveau Flux à chaque appel, rien n'est gardé.
+  première fin de programme, et chaque minute tant qu'un programme manque ou qu'une source échoue.
+- **`stream(id)`** : résout un nouveau Flux à chaque appel, rien n'est gardé. Une Chaîne sortie de la
+  liste depuis le lancement reste demandée à sa source.
 - **`next(id, step)`** : zapping en boucle ; depuis une Chaîne sortie de la liste, la première en
   montant, la dernière en descendant.
+- **`hidden`** : Chaînes retirées de `channels`, donc du zapping (vide par défaut).
+- **`forget(ids)`** : retire des Chaînes de la liste et de l'appareil, sans réseau (déconnexion).
+- **`now()`** : l'heure à comparer aux programmes.
+
+Horloge (`ServerClock`) : l'horloge d'une box peut se tromper de plusieurs minutes. L'en-tête `Date` des
+deux listes (plus `Age` s'il est présent) donne l'heure du serveur ; la plus tardive entendue est gardée,
+car un cache ne peut que la retarder. Elle remplace l'horloge de l'appareil si celle-ci retarde de plus
+de 30 s, ou avance de plus de 5 min (un `Date` resté 300 s en cache ressemble à un appareil en avance).
+Mesuré le 2026-12-22 : les deux CDN récrivent `Date` à chaque réponse et n'envoient pas d'`Age`. Sans
+`Date`, l'horloge de l'appareil sert.
 
 Santé du Direct : `HealthTrackingLiveSource` enregistre l'issue de chaque `liveStream` par Chaîne
 (`LocalHealthStore`, `Kind.LIVE`) ; `readLive(id)` donne la dernière issue et la date du dernier succès,
-que les échecs suivants n'effacent pas. Le badge du Provider n'en tient pas compte. La liste n'est pas
-suivie : une Chaîne listée n'est pas forcément lisible.
+que les échecs suivants n'effacent pas. Rien n'est enregistré une fois l'appel annulé (zapping). Le badge
+du Provider n'en tient pas compte. La liste n'est pas suivie : une Chaîne listée n'est pas forcément
+lisible.
 
 ### Direct France TV
 

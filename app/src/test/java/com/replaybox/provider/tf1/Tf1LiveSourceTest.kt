@@ -3,10 +3,12 @@ package com.replaybox.provider.tf1
 import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.data.blocking
 import com.replaybox.core.google.FakeHttp
+import com.replaybox.core.google.fixture
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
 import com.replaybox.core.model.StreamType
+import com.replaybox.provider.api.ServerClock
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.time.Instant
@@ -19,9 +21,11 @@ class Tf1LiveSourceTest {
 
     private fun millis(iso: String) = Instant.parse(iso).toEpochMilli()
 
-    private fun source(vararg channels: Tf1LiveChannel) =
-        if (channels.isEmpty()) Tf1LiveSource("tf1", Tf1Http(http.client), clock = { now })
-        else Tf1LiveSource("tf1", Tf1Http(http.client), { channels.toList() }, { now })
+    private fun source(vararg channels: Tf1LiveChannel): Tf1LiveSource {
+        val clock = ServerClock({ now }, { now })
+        return if (channels.isEmpty()) Tf1LiveSource("tf1", Tf1Http(http.client), clock)
+        else Tf1LiveSource("tf1", Tf1Http(http.client), clock) { channels.toList() }
+    }
 
     private fun channels(source: Tf1LiveSource = source()): List<LiveChannel> = blocking {
         http.enqueue(200, "tf1_lives.json")
@@ -77,6 +81,16 @@ class Tf1LiveSourceTest {
 
         now = millis("2026-12-21T23:15:09Z")
         assertThat(channels().single().now?.startAt).isEqualTo(millis("2026-12-21T23:15:00Z"))
+    }
+
+    @Test
+    fun `the listing gives its Date to the clock, used at once to choose the programme`() {
+        now = millis("2026-12-21T22:46:00Z")
+        http.enqueueBody(200, fixture("tf1_lives.json"), mapOf("Date" to "Mon, 21 Dec 2026 23:16:00 GMT"))
+
+        val lci = blocking { source().liveChannels() }.single()
+
+        assertThat(lci.now?.startAt).isEqualTo(millis("2026-12-21T23:15:00Z"))
     }
 
     @Test
