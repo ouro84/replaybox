@@ -159,15 +159,12 @@ class ArteProvider(
         val asked = HashSet<String>()
         while (left > 0) {
             val arranged = arrange(listed.items)
-            val questions: List<Pair<String, suspend () -> Unit>> =
-                (arranged.toAsk.map<String, Pair<String, suspend () -> Unit>> { id -> id to { ask(id) } } +
-                    arranged.toRead.map { id -> id to { describe(id, orNullIfMissing { http.collection(id) }) } })
-                    .filter { it.first !in asked }
-                    .take(minOf(left, ArteHttp.MAX_PARALLEL))
+            // Programmes to ask about first, then collections (RC-…) to describe.
+            val questions = (arranged.toAsk + arranged.toRead).filter { it !in asked }.take(minOf(left, ArteHttp.MAX_PARALLEL))
             if (questions.isEmpty()) break
             left -= questions.size
-            asked += questions.map { it.first }
-            val goOn = coroutineScope { questions.map { (_, question) -> async { mayGoOn(question) } }.awaitAll() }
+            asked += questions
+            val goOn = coroutineScope { questions.map { id -> async { mayGoOn(id) } }.awaitAll() }
             if (false in goOn) break
         }
         if (asked.isEmpty()) return@withContext null
@@ -182,8 +179,8 @@ class ArteProvider(
         return arranged
     }
 
-    private suspend fun mayGoOn(question: suspend () -> Unit): Boolean = try {
-        question()
+    private suspend fun mayGoOn(id: String): Boolean = try {
+        if (id.startsWith("RC-")) describe(id, orNullIfMissing { http.collection(id) }) else ask(id)
         true
     } catch (error: ArteHttpException) {
         !error.isRefusal
