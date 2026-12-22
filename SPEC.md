@@ -238,14 +238,29 @@ Chaîne authentifiée (mesurée, validée en lecture réelle le 05/11) :
   l'abandonne.
 - **Une seule connexion à la fois** : tous les appelants attendent la même, qui continue quand l'un d'eux
   part (zapping). Son résultat est jeté si le compte a changé entre-temps.
-- **Refus retenu** : un mot de passe refusé (403042) n'est plus renvoyé avant une connexion ou une
-  déconnexion dans Paramètres ; un compte bloqué (403120) est laissé tranquille 15 min. La même erreur
-  revient sans réseau. Se connecter dans Paramètres interroge toujours le serveur. La mémoire dure
-  autant que le processus.
+- **Refus retenu** : un mot de passe refusé n'est plus renvoyé avant une connexion ou une déconnexion
+  dans Paramètres ; un compte bloqué est laissé tranquille 15 min ; tout autre refus de la connexion
+  (`REJECTED`), 5 min. La même erreur revient sans réseau, et ne compte qu'une fois dans la Santé. Se
+  connecter dans Paramètres interroge toujours le serveur. La mémoire dure autant que le processus.
+- **Codes Gigya** (`Tf1Parsers.gigyaFailure`, pour TF1+ et M6+). Seul 403042 est mesuré, sur TF1+. Les
+  autres viennent de sources tierces, **non mesurés** ; ne jamais les provoquer sur un vrai compte, il
+  finirait bloqué.
+
+  | Code | Sens | Refus |
+  |---|---|---|
+  | 403042 | e-mail ou mot de passe incorrect | `INVALID_CREDENTIALS` |
+  | 401030 (non mesuré) | ancien mot de passe du compte | `INVALID_CREDENTIALS` |
+  | 403047 (non mesuré) | identifiant inconnu | `INVALID_CREDENTIALS` |
+  | 403120 (non mesuré) | compte bloqué un moment | `ACCOUNT_LOCKED` |
+  | 401020, 401021 (non mesurés) | captcha après trop d'échecs | `ACCOUNT_LOCKED` |
+  | autre | inconnu | `REJECTED` |
+
 - **Renouvellement** : l'appelant donne le jeton refusé. Si un autre l'a déjà remplacé, il reçoit le
-  nouveau ; un jeton de moins d'une minute n'est pas renouvelé.
+  nouveau ; un jeton de moins d'une minute n'est pas renouvelé. Limite acceptée : un jeton vraiment
+  révoqué dans sa première minute donne `NOT_ALLOWED` ou `REJECTED` jusqu'à la fin de cette minute.
 - **Durée** : `exp - iat` comptés depuis la réception sur une horloge monotone, moins une minute. Sans
-  `iat` : `exp` contre l'heure de l'appareil ; jeton illisible : 15 min.
+  `iat` : `exp` contre l'heure de l'appareil. Jeton illisible, ou heure de l'appareil qui ne lui laisse
+  pas plus d'une minute : 15 min.
 
 ## Provider France TV
 
@@ -474,8 +489,7 @@ level 1 ») malgré le profil `drm_software` des assets ; décodeur `OMX.Berlin.
    `referer: https://www.6play.fr/connexion` → réponse JSONP dont on retire l'enveloppe : `UID`,
    `UIDSignature`, `signatureTimestamp` au premier niveau (repli sur `userInfo`). La source ne fait
    **ni webSdkBootstrap ni cookies** (contrairement à TF1+), et le spike confirme qu'il n'en faut
-   pas. `errorCode` 403042 → « E-mail ou mot de passe incorrect », 403120 →
-   compte bloqué, autre → refus avec son code.
+   pas. `errorCode` : voir « Comptes ».
 2. `GET https://front-auth.6cloud.fr/v2/platforms/m6group_web/getJwt` avec `x-auth-gigya-uid`,
    `x-auth-gigya-signature`, `x-auth-gigya-signature-timestamp`, `x-auth-device-id`,
    `x-customer-name: m6web`, `x-client-release` → `{token}` (JWT), gardé en mémoire pour
@@ -595,13 +609,14 @@ Accueil et « Direct » ne montrent le Direct qu'après, pour que le focus ne pa
 
 Comptes : une Chaîne qui exige un compte n'est listée que tant qu'il est enregistré ; la source relit sa
 présence à chaque appel, après la réponse du serveur. La liste gardée sur l'appareil est filtrée au
-démarrage (`LiveSource.offers`) : le processus a pu s'arrêter juste après une déconnexion. Paramètres
-passe par `LiveAccount`, qui enveloppe le compte du Provider : connexion réussie → `refresh(force =
-true)`, déconnexion → compte effacé, puis `forget(ids)` et `refresh(force = true)`, sans redémarrage et
-même hors réseau. Les listes sont anonymes : un compte expiré ou refusé laisse les Chaînes en place. Il
-se voit à la lecture (`AccountException`), avec un message par cause (`LiveErrors`) : aucun compte,
-e-mail ou mot de passe refusé, compte bloqué, connexion refusée, Chaîne hors des droits du compte,
-service en panne. Le lecteur ne retente pas un compte refusé (`accountRefused`).
+démarrage (`LiveSource.offers`, une lecture du compte en erreur vaut « pas de compte ») : le processus a
+pu s'arrêter juste après une déconnexion. Paramètres passe par `LiveAccount`, qui enveloppe le compte du
+Provider : connexion réussie → `refresh(force = true)`, déconnexion → compte effacé, puis `forget(ids)`
+et `refresh(force = true)`, sans redémarrage et même hors réseau. Les listes sont anonymes : un compte
+expiré ou refusé laisse les Chaînes en place. Il se voit à la lecture (`AccountException`), avec un
+message par cause (`LiveErrors`) : aucun compte, e-mail ou mot de passe refusé, compte bloqué, connexion
+refusée, Chaîne hors des droits du compte, service en panne. Le lecteur ne retente pas un compte refusé
+(`accountRefused`).
 
 Horloge (`ServerClock`) : l'horloge d'une box peut se tromper de plusieurs minutes. L'en-tête `Date` des
 listes de France TV et de TF1+ (plus `Age` s'il est présent) donne l'heure du serveur ; la plus tardive entendue est gardée,
@@ -615,9 +630,10 @@ Santé du Direct : `HealthTrackingLiveSource` enregistre l'issue de chaque `live
 que les échecs suivants n'effacent pas. Rien n'est enregistré une fois l'appel annulé (zapping), ni quand
 le compte est absent, bloqué, sans droit sur la Chaîne, ou son mot de passe refusé : la Chaîne n'y est
 pour rien. Une panne du service de connexion et un code inconnu (`SERVICE`, `REJECTED`) comptent, eux,
-comme un échec. Le badge du Provider n'en tient pas compte. La liste n'est pas suivie : une Chaîne listée
-n'est pas forcément lisible. Un succès veut dire **Flux résolu** (URL obtenue), pas image affichée. Les
-dates viennent de `ServerClock`, pour se comparer à celles de la CI.
+comme un échec, une fois par tentative réelle : un refus rendu de mémoire (« Comptes ») n'ajoute rien, ni
+ici ni pour le replay. Le badge du Provider n'en tient pas compte. La liste n'est pas suivie : une Chaîne
+listée n'est pas forcément lisible. Un succès veut dire **Flux résolu** (URL obtenue), pas image
+affichée. Les dates viennent de `ServerClock`, pour se comparer à celles de la CI.
 
 Chaîne en panne : à chaque `onStart` de l'app, `ReplayboxApplication.refreshLiveVisibility()` lit en
 arrière-plan le tableau `live` de `healthcheck.json` (§CI) et remplit `LiveCatalog.hidden`

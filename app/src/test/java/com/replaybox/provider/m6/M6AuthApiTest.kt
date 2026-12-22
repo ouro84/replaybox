@@ -59,6 +59,22 @@ class M6AuthApiTest {
     }
 
     @Test
+    fun anOldPasswordAnUnknownLoginAndACaptchaAreRefusalsOfTheAccount() {
+        // Never seen on a real account: codes of Gigya, not measured on TF1+ nor M6+.
+        val expected = mapOf(
+            401030 to AccountFailure.INVALID_CREDENTIALS,
+            403047 to AccountFailure.INVALID_CREDENTIALS,
+            401020 to AccountFailure.ACCOUNT_LOCKED,
+            401021 to AccountFailure.ACCOUNT_LOCKED,
+            403120 to AccountFailure.ACCOUNT_LOCKED,
+        )
+        for ((code, failure) in expected) {
+            val error = assertThrows(AccountException::class.java) { M6AuthApi.parseLogin("""{"errorCode":$code}""") }
+            assertThat(error.failure).isEqualTo(failure)
+        }
+    }
+
+    @Test
     fun otherGigyaErrorsAreRejectedWithTheirCode() {
         val error = assertThrows(AccountException::class.java) {
             M6AuthApi.parseLogin("""{"errorCode":400006,"errorMessage":"Invalid parameter value"}""")

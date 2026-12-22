@@ -1,5 +1,7 @@
 package com.replaybox.core.account
 
+import java.util.concurrent.atomic.AtomicBoolean
+
 /** Why a Provider account step failed, as Paramètres and the player explain it (in French, by the UI). */
 enum class AccountFailure {
     /** The broadcaster rejected the e-mail / password pair. */
@@ -31,6 +33,14 @@ open class AccountException(
     /** Broadcaster error code or HTTP status, when there is one. */
     val code: String? = null,
 ) : Exception(message) {
+
+    private val counted = AtomicBoolean()
+
+    /**
+     * True for the first caller only. Santé counts each attempt once: [AccountSession] gives the same
+     * error to everyone who waited for a sign-in, and again for as long as it remembers it.
+     */
+    fun firstCount(): Boolean = counted.compareAndSet(false, true)
 
     /**
      * The account itself is refused, or missing: asking again changes nothing and the broadcaster's

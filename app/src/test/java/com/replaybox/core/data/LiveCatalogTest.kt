@@ -52,7 +52,12 @@ class LiveCatalogTest {
         private val own = answer.map { it.id }
         var signedOut: Set<LiveChannelId> = emptySet()
 
-        override suspend fun offers(channel: LiveChannelId) = channel !in signedOut
+        var offersError: Exception? = null
+
+        override suspend fun offers(channel: LiveChannelId): Boolean {
+            offersError?.let { throw it }
+            return channel !in signedOut
+        }
 
         override suspend fun liveStream(channel: LiveChannelId): Stream {
             if (channel in signedOut) throw AccountException(AccountFailure.NOT_SIGNED_IN, "signed out")
@@ -374,6 +379,32 @@ class LiveCatalogTest {
             catalog.refresh()
             assertThat(catalog.ids()).doesNotContain("tf1")
             assertThat(store.saved.getValue("tf1").map { it.id.value }).containsExactly("lci")
+        }
+    }
+
+    @Test
+    fun `an account that cannot be read leaves its stored Chaines out, not the others`() {
+        store.saved = mapOf("tf1" to listOf(channel("lci", 15)), "francetv" to listOf(channel("france-2", 2)))
+        // The encrypted store, whose key was lost.
+        tf1.offersError = IllegalStateException("keystore")
+        live { catalog ->
+            runCurrent()
+            assertThat(catalog.ids()).containsExactly("france-2")
+
+            catalog.refresh()
+            assertThat(catalog.ids()).containsExactly("france-2", "lci", "franceinfo").inOrder()
+        }
+    }
+
+    @Test
+    fun `zapping from a stored Chaine whose account is gone goes to its neighbours`() {
+        store.saved = mapOf("tf1" to listOf(channel("lci", 15)), "francetv" to listOf(channel("france-2", 2), channel("franceinfo", 16)))
+        tf1.signedOut = setOf(LiveChannelId("lci"))
+        live { catalog ->
+            runCurrent()
+
+            assertThat(catalog.next(LiveChannelId("lci"), 1).id.value).isEqualTo("franceinfo")
+            assertThat(catalog.next(LiveChannelId("lci"), -1).id.value).isEqualTo("france-2")
         }
     }
 

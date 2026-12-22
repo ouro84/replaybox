@@ -91,6 +91,25 @@ class HealthTrackingLiveSourceTest {
     }
 
     @Test
+    fun `a sign-in refused once counts once, however often it is told again`() {
+        val france2 = LiveChannelId("france-2")
+        error = AccountException(AccountFailure.REJECTED, "refused (400006)")
+        now = 50
+        assertThrows(AccountException::class.java) { blocking { tracked.liveStream(arte) } }
+        now = 60
+        for (channel in listOf(arte, france2)) {
+            assertThrows(AccountException::class.java) { blocking { tracked.liveStream(channel) } }
+        }
+        assertThat(store.readLive(arte).latest?.at).isEqualTo(50)
+        assertThat(store.readLive(france2).latest).isNull()
+
+        // Another attempt.
+        error = AccountException(AccountFailure.REJECTED, "refused (400006)")
+        assertThrows(AccountException::class.java) { blocking { tracked.liveStream(arte) } }
+        assertThat(store.readLive(arte).latest?.at).isEqualTo(60)
+    }
+
+    @Test
     fun `a Flux zapped away from is not recorded, even when its late error comes`() = runTest {
         // OkHttp blocks: the error arrives after the cancellation.
         gate = CompletableDeferred()

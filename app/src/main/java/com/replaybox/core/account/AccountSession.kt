@@ -13,7 +13,8 @@ import kotlin.coroutines.coroutineContext
  * A renewal runs in [scope]: a caller that leaves (a zap) neither stops it nor loses its result. A
  * refused password is not sent again by itself, since repeated refusals lock the account.
  *
- * The [authenticate] errors reach the callers as they are; nothing here logs.
+ * The [authenticate] errors reach the callers as they are, the same instance each time one is told
+ * again from memory ([AccountException.firstCount]); nothing here logs.
  */
 class AccountSession<S : Any>(
     private val store: StoredCredentials,
@@ -111,6 +112,8 @@ class AccountSession<S : Any>(
         when (error.failure) {
             AccountFailure.INVALID_CREDENTIALS -> refusal = Refusal(credentials, error, until = null)
             AccountFailure.ACCOUNT_LOCKED -> refusal = Refusal(credentials, error, until = elapsed() + LOCKED_MS)
+            // An unknown code may be one more way to refuse the password.
+            AccountFailure.REJECTED -> refusal = Refusal(credentials, error, until = elapsed() + REJECTED_MS)
             else -> Unit
         }
     }
@@ -130,9 +133,15 @@ class AccountSession<S : Any>(
         /** How long a locked account is left alone. */
         const val LOCKED_MS = 15 * 60_000L
 
-        /** [token]'s lifetime: from its own dates, else against the device's, else a cautious guess. */
+        /** How long a sign-in refused for an unknown reason is not tried again. */
+        const val REJECTED_MS = 5 * 60_000L
+
+        /**
+         * [token]'s lifetime: from its own dates, else against the device's, else a cautious guess.
+         * A device ahead of the token would leave it no use, and make every request sign in again.
+         */
         fun lifetimeOf(token: String, wallClock: () -> Long): Long =
-            Jwt.lifetime(token) ?: Jwt.expiry(token)?.let { it - wallClock() } ?: DEFAULT_LIFETIME_MS
+            Jwt.lifetime(token) ?: Jwt.expiry(token)?.let { it - wallClock() }?.takeIf { it > MARGIN_MS } ?: DEFAULT_LIFETIME_MS
 
         private const val DEFAULT_LIFETIME_MS = 15 * 60_000L
     }

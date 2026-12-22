@@ -89,13 +89,23 @@ class LiveCatalog(
     private val restored: Job = scope.launch(io) {
         stored = store.read()
         // Its account may be gone since: a sign-out just before the process ended is not all written.
-        val offered = sources.associateWith { source -> stored[source.groupId]?.filter { source.offers(it.id) } }
+        val offered = sources.associateWith { source -> stored[source.groupId]?.filter { offers(source, it.id) } }
         val down = hiddenAtStart()
         synchronized(this@LiveCatalog) {
             if (outages == null) outages = down
+            // Of all of them: the player may open on one whose account is gone, and zap from it.
+            sources.forEach { source -> stored[source.groupId]?.forEach { numbers[it.id] = it.number } }
             offered.forEach { (source, channels) -> channels?.let { keep(source, it) } }
             publish()
         }
+    }
+
+    /** An account that cannot be read (the encrypted store) offers nothing. */
+    private suspend fun offers(source: LiveSource, id: LiveChannelId): Boolean = try {
+        source.offers(id)
+    } catch (_: Exception) {
+        coroutineContext.ensureActive()
+        false
     }
 
     /** The time to compare with a programme's: the device clock, corrected when it is wrong. */

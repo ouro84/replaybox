@@ -10,8 +10,10 @@ import com.replaybox.core.data.LiveCatalog
 import com.replaybox.core.data.LiveChannelStore
 import com.replaybox.core.google.FakeHttp
 import com.replaybox.core.google.fixture
+import com.replaybox.core.health.InMemoryLocalHealthStore
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
+import com.replaybox.provider.api.HealthTrackingLiveSource
 import com.replaybox.provider.api.ServerClock
 import com.replaybox.provider.francetv.FtvHttp
 import com.replaybox.provider.m6.M6Auth
@@ -46,6 +48,9 @@ class LiveSourcesTest {
 
     /** Refuses every password when true. */
     private var refused = false
+
+    /** Refuses every sign-in with this Gigya code. */
+    private var refusedCode: Int? = null
     private var m6Logins = 0
     private var m6Tokens = 0
 
@@ -54,7 +59,7 @@ class LiveSourcesTest {
         when {
             path.endsWith("/accounts.login") -> {
                 m6Logins++
-                M6AuthResponse(200, fixture(if (refused) "m6_auth_login_error_shape.json" else "m6_auth_login_shape.json"))
+                M6AuthResponse(200, refusedCode?.let { """{"errorCode":$it}""" } ?: fixture(if (refused) "m6_auth_login_error_shape.json" else "m6_auth_login_shape.json"))
             }
             path.endsWith("/getJwt") -> M6AuthResponse(200, """{"token":"${fakeJwt("m6", 1_800_000_000, 1_800_001_800)}"}""")
             else -> M6AuthResponse(200, """{"token":"upfront-${++m6Tokens}"}""")
@@ -169,6 +174,26 @@ class LiveSourcesTest {
         }
         assertThat(m6Logins).isEqualTo(1)
         assertThat(listed("m6")).hasSize(4)
+    }
+
+    @Test
+    fun `an M6 sign-in refused for an unknown reason is sent once and counts for one Chaine`() {
+        ready.complete(Unit)
+        m6Store.pair = someone
+        refusedCode = 400006
+        val health = InMemoryLocalHealthStore()
+        val tracked = HealthTrackingLiveSource(sources.single { it.groupId == "m6" }, health) { 1 }
+
+        repeat(2) {
+            for (id in M6Live.ACCOUNT_IDS) {
+                m6.enqueue(200, "m6_live_logos.json")
+                val error = assertThrows(AccountException::class.java) { runBlocking { tracked.liveStream(id) } }
+                assertThat(error.failure).isEqualTo(AccountFailure.REJECTED)
+            }
+        }
+
+        assertThat(m6Logins).isEqualTo(1)
+        assertThat(M6Live.ACCOUNT_IDS.filter { health.readLive(it).latest?.ok == false }).hasSize(1)
     }
 
     @Test
