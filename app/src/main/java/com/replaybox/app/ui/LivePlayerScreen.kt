@@ -61,7 +61,12 @@ import kotlinx.coroutines.withTimeoutOrNull
  * « À suivre », no Synchro.
  */
 @Composable
-fun LivePlayerScreen(channelId: LiveChannelId, onBack: () -> Unit) {
+fun LivePlayerScreen(
+    channelId: LiveChannelId,
+    onBack: () -> Unit,
+    /** This Chaîne really plays (its first image is on screen), never one only zapped through. */
+    onChannelPlaying: (LiveChannelId) -> Unit = {},
+) {
     val context = LocalContext.current
     val mobile = LocalMobile.current
     val catalog = ReplayboxApplication.liveCatalog
@@ -85,6 +90,7 @@ fun LivePlayerScreen(channelId: LiveChannelId, onBack: () -> Unit) {
             next = catalog::next,
         )
     }
+    val channelPlaying by rememberUpdatedState(onChannelPlaying)
     val state by model.state.collectAsState()
     val flux = state.flux
     val unavailable = state.unavailable
@@ -138,6 +144,7 @@ fun LivePlayerScreen(channelId: LiveChannelId, onBack: () -> Unit) {
                 ReplayboxApplication.playbackPreferences,
                 object : LivePlayback.Events {
                     override fun onPlaying(request: Int) = model.onPlaying(request)
+                    override fun onFirstFrame(channel: LiveChannelId) = channelPlaying(channel)
                     override fun onError(request: Int, behindWindow: Boolean, wallClockMs: Long?, paused: Boolean) =
                         model.onError(request, behindWindow, wallClockMs, paused)
                     override fun onPaused() {
@@ -280,8 +287,11 @@ fun LivePlayerScreen(channelId: LiveChannelId, onBack: () -> Unit) {
         runCatching { rootFocus.requestFocus() }
     }
     // « Revenir au direct » leaves the row once pressed: no button has focus, OK pauses again.
+    // The removed button may already have reported its loss, so « no button focused » counts too.
     LaunchedEffect(controls) {
-        if (controlsVisible && LiveRow.focusLost(focused, controls)) {
+        if (!controlsVisible) return@LaunchedEffect
+        withFrameNanos { }
+        if (focused == null || LiveRow.focusLost(focused, controls)) {
             focused = null
             runCatching { rootFocus.requestFocus() }
         }

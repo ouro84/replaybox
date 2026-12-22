@@ -15,6 +15,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
+import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.StreamType
 
 /** Where the viewer is in the Direct, at one instant. */
@@ -41,6 +42,9 @@ internal class LivePlayback(
 ) {
     interface Events {
         fun onPlaying(request: Int)
+
+        /** The first image of this Flux is on screen: its Chaîne really plays. Once per Flux. */
+        fun onFirstFrame(channel: LiveChannelId)
         fun onError(request: Int, behindWindow: Boolean, wallClockMs: Long?, paused: Boolean)
 
         /** Playback paused or was silenced by a call: the controls show (PauseReveal). */
@@ -76,6 +80,7 @@ internal class LivePlayback(
     /** Playback is on its way to the live point: its first frame there is the reference of [lag]. */
     private var goingLive = flux.start == LiveStart.Live
     private var released = false
+    private var firstFrameSeen = false
 
     init {
         tracks = PlayerTracks(ExoTrackSelector(exo), preferences, live = true)
@@ -165,6 +170,13 @@ internal class LivePlayback(
             if (placed) return
             placed = true
             window.startPosition(flux.start)?.let(exo::seekTo)
+        }
+
+        override fun onRenderedFirstFrame() {
+            // Again after each seek and each new surface.
+            if (firstFrameSeen) return
+            firstFrameSeen = true
+            events.onFirstFrame(flux.channel)
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
