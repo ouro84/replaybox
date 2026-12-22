@@ -254,4 +254,59 @@ class PlayerTracksTest {
         tracks.toggleSubtitles()
         assertThat(selector.calls.last()).isEqualTo("select TEXT 3")
     }
+
+    @Test
+    fun `with foreign subtitles only, the button starts off and one press shows them`() {
+        for (live in listOf(false, true)) {
+            selector.calls.clear()
+            val store = FakeStore()
+            val tracks = PlayerTracks(selector, store, live = live)
+            val refs = listOf(audio(1, "fr"), text(2, "de"), text(3, "en"), forced(4, "fr"))
+            tracks.onTracks(refs, playingAudio = refs[0])
+            assertThat(selector.calls).containsExactly("select TEXT 4")
+            assertThat(tracks.hasText).isTrue()
+            assertThat(tracks.subtitlesOn).isFalse()
+            // The Profile still wants subtitles: the next Épisode in French has them.
+            assertThat(store.saves).isEqualTo(0)
+            tracks.toggleSubtitles()
+            assertThat(selector.calls.last()).isEqualTo("select TEXT 2")
+            assertThat(tracks.subtitlesOn).isTrue()
+            assertThat(store.stored).isEqualTo(PlaybackPreferences())
+            tracks.toggleSubtitles()
+            assertThat(selector.calls.last()).isEqualTo("select TEXT 4")
+            assertThat(tracks.subtitlesOn).isFalse()
+        }
+    }
+
+    @Test
+    fun `in Direct foreign subtitles turned on last through a recovery, until French ones come`() {
+        val oneOffs = LiveOneOffs()
+        val store = FakeStore()
+        fun flux(vararg refs: TrackRef) = PlayerTracks(selector, store, live = true, oneOff = oneOffs.of(LiveChannelId("arte")))
+            .apply { onTracks(refs.toList(), playingAudio = null) }
+        flux(text(1, "de")).toggleSubtitles()
+        selector.calls.clear()
+        val recovered = flux(text(1, "de"))
+        assertThat(selector.calls).containsExactly("select TEXT 1")
+        selector.calls.clear()
+        recovered.onTracks(listOf(text(1, "de"), text(2, "fr")), playingAudio = null)
+        assertThat(selector.calls).containsExactly("select TEXT 2")
+    }
+
+    @Test
+    fun `in Direct a one-off audio description comes back after a recovery, not the plain track of its language`() {
+        val oneOffs = LiveOneOffs()
+        val refs = listOf(audio(1, "fr"), audio(2, "de"), audio(3, "de").copy(describesVideo = true))
+        fun flux(playing: TrackRef) = PlayerTracks(selector, FakeStore(), live = true, oneOff = oneOffs.of(LiveChannelId("arte")))
+            .apply { onTracks(refs, playingAudio = playing) }
+        val first = flux(refs[0])
+        first.chooseAudio(first.audios.single { it.track.describesVideo })
+        selector.calls.clear()
+        flux(refs[1])
+        assertThat(selector.calls).containsExactly("select AUDIO 3")
+        // Already playing: nothing to force.
+        selector.calls.clear()
+        flux(refs[2])
+        assertThat(selector.calls).isEmpty()
+    }
 }

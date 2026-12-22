@@ -137,10 +137,22 @@ object PlaybackChoices {
     /**
      * The choice to select when a Flux starts: nothing when the viewer left
      * subtitles off, else the remembered kind when this Flux has it, else
-     * [defaultSubtitle] (the remembered kind itself is kept).
+     * [defaultSubtitle] (the remembered kind itself is kept). A known foreign language comes last,
+     * and only when the viewer asked for subtitles there ([foreign]).
      */
-    fun subtitleToApply(choices: List<SubtitleChoice>, on: Boolean, preferred: SubtitleKind): SubtitleChoice? =
-        if (!on) null else choices.firstOrNull { it.kind == preferred } ?: defaultSubtitle(choices)
+    fun subtitleToApply(
+        choices: List<SubtitleChoice>,
+        on: Boolean,
+        preferred: SubtitleKind,
+        foreign: Boolean = false,
+    ): SubtitleChoice? =
+        if (!on) null
+        else choices.firstOrNull { it.kind == preferred }
+            ?: defaultSubtitle(choices.filterNot(::isForeign))
+            ?: if (foreign) defaultSubtitle(choices) else null
+
+    private fun isForeign(choice: SubtitleChoice) =
+        choice.kind == SubtitleKind.OTHER && frenchLanguageName(choice.track.language) != null
 
     /** Manual caps: distinct heights from [MIN_HEIGHT] up, highest first. */
     fun qualities(tracks: List<TrackRef>): List<Int> =

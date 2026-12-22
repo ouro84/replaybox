@@ -994,6 +994,13 @@ enregistrées ou mesurées de TF1+, France TV et M6+ n'en contiennent pas (`Reco
 M6+ n'ont de liste mesurée qu'en Direct. Le rôle ne sépare deux pistes d'une même langue que dans le
 replay d'Arte et en Direct ; le replay des autres garde la langue seule.
 
+Aucune piste française : une langue étrangère connue n'est jamais choisie d'office, chez aucun Provider.
+La piste forcée s'affiche si elle existe, le bouton « Sous-titres » est éteint et « Désactivés » porte la
+coche ; la préférence du Profil n'est pas touchée. Un appui sur le bouton affiche la première piste
+étrangère, un second l'éteint ; un choix dans Options vaut comme avant. En Direct, des sous-titres
+étrangers allumés par le bouton tiennent après une relance du Flux, et cèdent la place au français dès
+qu'il arrive. Une piste de langue inconnue garde la règle Q7.
+
 Sous-titres en WebVTT, un fichier pour toute la durée.
 
 Direct d'Arte (non retenu, voir Direct) — `P/config/fr/LIVE` : HLS 720p, fenêtre de 30 min, aucune
@@ -1060,7 +1067,8 @@ Sous-titres (mesuré, lot 5/6 M1) : France TV → WebVTT side-loadé (`Stream.su
 TF1 → pistes dans le manifest MPD (mesuré M0, flag default non vérifié contenu par contenu).
 Garantie « activé par défaut » : à `onTracksChanged`, si une piste texte existe et n'est pas
 sélectionnée → override Media3 sur la piste par défaut : `fr` d'abord, sinon `qsm`, sinon la
-première (décision Q7). Toggle un appui : bouton « Sous-titres » des contrôles et touche CC
+première dont la langue est inconnue (décision Q7, restreinte le 2026-12-22 : jamais une langue
+étrangère connue). Toggle un appui : bouton « Sous-titres » des contrôles et touche CC
 (visible seulement si une piste texte existe — pas de bouton = pas de promesse),
 `setTrackTypeDisabled(TRACK_TYPE_TEXT, …)` + ré-sélection. Pas de piste pour un contenu → pas de
 bouton, pas d'échec.

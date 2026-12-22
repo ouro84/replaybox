@@ -172,4 +172,36 @@ class RecordedTracksTest {
         start(refs, roles = true, playing = boosted)
         assertThat(selector.calls.first()).isEqualTo(refs.first { it.type == TrackKind.AUDIO })
     }
+
+    /** The checked chip of the Audio and Sous-titres rows. */
+    private fun checked(tracks: PlayerTracks): List<List<String>> {
+        var rows = emptyList<OptionRow>()
+        robot.show { rows = optionRows(tracks, speed = null, style = SubtitleStyle(), onStyle = {}, onSpeed = {}) }
+        return rows.filter { it.title == "Audio" || it.title == "Sous-titres" }.map { row -> row.chips.filter { it.selected }.map { it.label } }
+    }
+
+    private fun PlayerTracks.chooseGerman(): PlayerTracks = apply {
+        chooseAudio(audios.single { it.track.language == "de" })
+        chooseSubtitle(subtitles.last())
+    }
+
+    @Test
+    fun `in replay the chosen German tracks carry the check, and only they`() {
+        assertThat(checked(start(RecordedTracks.arteFilm, roles = true).chooseGerman()))
+            .containsExactly(listOf("Allemand"), listOf("Allemand (malentendants)")).inOrder()
+    }
+
+    @Test
+    fun `in Direct the chosen German tracks carry the check, and only they`() {
+        val tracks = start(RecordedTracks.arteDirect, live = true)
+        tracks.chooseAudio(tracks.audios.single { it.track.language == "de" })
+        tracks.chooseSubtitle(tracks.subtitles.single { it.track.language == "qgs" })
+        assertThat(checked(tracks)).containsExactly(listOf("Allemand"), listOf("Allemand (malentendants)")).inOrder()
+    }
+
+    @Test
+    fun `with German subtitles only, Desactives carries the check`() {
+        val german = RecordedTracks.arteFilm.filter { it.type != TrackKind.TEXT || it.language == "de" }
+        assertThat(checked(start(german, roles = true))).containsExactly(listOf("Français"), listOf("Désactivés")).inOrder()
+    }
 }

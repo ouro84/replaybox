@@ -98,8 +98,15 @@ class PlaybackChoicesTest {
     fun `stored kind missing falls back without losing it`() {
         assertThat(PlaybackChoices.subtitleToApply(subtitles("fr"), on = true, SubtitleKind.HEARING_IMPAIRED)?.kind)
             .isEqualTo(SubtitleKind.FRENCH)
-        val de = subtitles("de")
-        assertThat(PlaybackChoices.subtitleToApply(de, on = true, SubtitleKind.FRENCH)).isEqualTo(PlaybackChoices.defaultSubtitle(de))
+    }
+
+    @Test
+    fun `a known foreign language is never picked by itself, an unknown one still is`() {
+        for (language in listOf("de", "qgs", "en-gb")) {
+            assertThat(PlaybackChoices.subtitleToApply(subtitles(language), on = true, SubtitleKind.FRENCH)).isNull()
+        }
+        assertThat(PlaybackChoices.subtitleToApply(subtitles("de", "qfr"), on = true, SubtitleKind.FRENCH)?.track?.language).isEqualTo("qfr")
+        assertThat(PlaybackChoices.subtitleToApply(subtitles("und"), on = true, SubtitleKind.FRENCH)?.track?.language).isEqualTo("und")
     }
 
     @Test

@@ -61,6 +61,9 @@ internal class ExoTrackSelector(private val player: Player) : TrackSelector {
 internal class OneOffTracks {
     var audio: AudioChoice? = null
     var subtitle: SubtitleChoice? = null
+
+    /** Subtitles turned on in Direct where only foreign ones exist: French ones still win when they come. */
+    var foreignSubtitles = false
 }
 
 /**
@@ -103,15 +106,16 @@ internal class PlayerTracks(
         private set
     var refs by mutableStateOf(emptyList<TrackRef>())
         private set
-    var audioKind by mutableStateOf<AudioKind?>(null)
-        private set
-    var subtitleKind by mutableStateOf<SubtitleKind?>(null)
-        private set
+    private var audio by mutableStateOf<AudioChoice?>(null)
+
+    /** The last subtitle shown, kept while they are off. */
+    private var subtitle by mutableStateOf<SubtitleChoice?>(null)
+    val audioKind: AudioKind? get() = audio?.kind
+    val subtitleKind: SubtitleKind? get() = subtitle?.kind
     var subtitlesOn by mutableStateOf(preferences.subtitlesOn)
         private set
     private var audioDefaulted = false
     private var textDefaulted = false
-    private var audioLanguage: String? = null
 
     /** The forced track on screen, when no subtitle is chosen. */
     private var forced: TrackRef? = null
@@ -133,18 +137,18 @@ internal class PlayerTracks(
     fun onTracks(tracks: List<TrackRef>, playingAudio: TrackRef?) {
         val changed = live && tracks != refs
         refs = tracks
-        val audio = audios
-        if (!audioDefaulted || changed) audioLanguage = playingAudio?.language
-        if ((!audioDefaulted || changed) && audio.isNotEmpty()) {
+        val offered = audios
+        if (!audioDefaulted || changed) audio = playingAudio?.let { AudioChoice(PlaybackChoices.kindOf(it, roles), it) }
+        if ((!audioDefaulted || changed) && offered.isNotEmpty()) {
             audioDefaulted = true
             // What the viewer or the Profile chose, never the fallback of the tracks before.
-            val chosen = oneOff.audio?.let { choice -> audio.firstOrNull { it.kind == choice.kind && it.track.sameAs(choice.track) } }
+            val chosen = oneOff.audio?.let { choice -> offered.firstOrNull { it.sameAs(choice) } }
             val toApply = if (chosen != null) {
                 chosen.takeIf { playingAudio == null || playingAudio.speechBoost || !it.track.sameAs(playingAudio) }
             } else {
-                PlaybackChoices.audioToApply(audio, preferences.audio, playingAudio, roles)
+                PlaybackChoices.audioToApply(offered, preferences.audio, playingAudio, roles)
             }
-            if (toApply != null) applyAudio(toApply) else audioKind = playingAudio?.let { PlaybackChoices.kindOf(it, roles) }
+            if (toApply != null) applyAudio(toApply)
         }
         val text = subtitles
         if ((!textDefaulted || changed) && tracks.any { it.type == TrackKind.TEXT }) {
@@ -155,7 +159,7 @@ internal class PlayerTracks(
             } else {
                 applySubtitle(
                     oneOffSubtitle().takeIf { preferences.subtitlesOn }
-                        ?: PlaybackChoices.subtitleToApply(text, preferences.subtitlesOn, preferences.subtitleKind),
+                        ?: PlaybackChoices.subtitleToApply(text, preferences.subtitlesOn, preferences.subtitleKind, oneOff.foreignSubtitles),
                 )
             }
         }
@@ -178,10 +182,10 @@ internal class PlayerTracks(
     fun toggleSubtitles() {
         val choices = subtitles
         val choice = if (subtitlesOn) null
-        else oneOffSubtitle()?.takeIf { subtitleKind == SubtitleKind.OTHER }
-            ?: choices.firstOrNull { it.kind == subtitleKind }
-            ?: PlaybackChoices.subtitleToApply(choices, true, preferences.subtitleKind)
+        else choices.firstOrNull { isLast(it) }
+            ?: PlaybackChoices.subtitleToApply(choices, true, preferences.subtitleKind, foreign = true)
         if (live) {
+            oneOff.foreignSubtitles = choice?.kind == SubtitleKind.OTHER
             if (hasText) save(preferences.copy(subtitlesOn = choice != null))
             applySubtitle(choice)
         } else {
@@ -202,21 +206,24 @@ internal class PlayerTracks(
         }
     }
 
+    /** Whether [choice] is what plays: the check in Options. */
+    fun isOn(choice: AudioChoice): Boolean = audio?.let { choice.sameAs(it) } == true
+
+    /** Whether [choice] is on screen: the check in Options. */
+    fun isOn(choice: SubtitleChoice): Boolean = subtitlesOn && isLast(choice)
+
+    private fun isLast(choice: SubtitleChoice) = subtitle?.let { choice.sameAs(it) } == true
+
     private fun applyAudio(choice: AudioChoice) {
         selector.select(choice.track)
-        audioKind = choice.kind
-        audioLanguage = choice.track.language
+        audio = choice
     }
 
     /** The other language chosen in Options, among the subtitles of this Flux. */
     private fun oneOffSubtitle(): SubtitleChoice? =
-        oneOff.subtitle?.let { choice -> subtitles.firstOrNull { it.kind == choice.kind && it.track.sameAs(choice.track) } }
+        oneOff.subtitle?.let { choice -> subtitles.firstOrNull { it.sameAs(choice) } }
 
-    /** The same track in another Flux, or in another period. */
-    private fun TrackRef.sameAs(other: TrackRef) =
-        language == other.language && hearingImpaired == other.hearingImpaired && describesVideo == other.describesVideo
-
-    private fun forcedTrack(): TrackRef? = PlaybackChoices.forcedSubtitle(refs, audioLanguage)
+    private fun forcedTrack(): TrackRef? = PlaybackChoices.forcedSubtitle(refs, audio?.track?.language)
 
     /** No subtitle chosen: the forced track of the audio's language, if any. */
     private fun applyForced() {
@@ -232,7 +239,7 @@ internal class PlayerTracks(
         } else {
             subtitlesOn = true
             forced = null
-            subtitleKind = choice.kind
+            subtitle = choice
             selector.select(choice.track)
         }
     }
@@ -242,6 +249,17 @@ internal class PlayerTracks(
         store.save(changed)
     }
 }
+
+/** The same track in another Flux, or in another period: its place there may differ. */
+private fun TrackRef.sameAs(other: TrackRef) =
+    language == other.language && hearingImpaired == other.hearingImpaired && describesVideo == other.describesVideo
+
+/** One kind is one choice; other languages are told apart by their track. */
+private fun AudioChoice.sameAs(other: AudioChoice) =
+    kind == other.kind && (kind != AudioKind.OTHER || track.sameAs(other.track))
+
+private fun SubtitleChoice.sameAs(other: SubtitleChoice) =
+    kind == other.kind && (kind != SubtitleKind.OTHER || track.sameAs(other.track))
 
 private const val HEARING_ROLES = C.ROLE_FLAG_CAPTION or C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND
 
@@ -295,7 +313,7 @@ internal fun optionRows(
                     AudioKind.DESCRIPTION -> stringResource(R.string.audio_description)
                     AudioKind.OTHER -> audioNames.getValue(choice.track)
                 }
-                OptionChip(label, selected = choice.kind == tracks.audioKind && choice.kind != AudioKind.OTHER) { tracks.chooseAudio(choice) }
+                OptionChip(label, selected = tracks.isOn(choice)) { tracks.chooseAudio(choice) }
             },
         )
     }
@@ -312,7 +330,7 @@ internal fun optionRows(
                         SubtitleKind.HEARING_IMPAIRED -> stringResource(R.string.subtitles_hearing)
                         SubtitleKind.OTHER -> subtitleNames.getValue(choice.track)
                     }
-                    OptionChip(label, selected = choice.kind == subtitleKind && choice.kind != SubtitleKind.OTHER) { tracks.chooseSubtitle(choice) }
+                    OptionChip(label, selected = tracks.isOn(choice)) { tracks.chooseSubtitle(choice) }
                 },
         )
         rows += OptionRow(
