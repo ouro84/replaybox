@@ -10,6 +10,7 @@ class HomeRailsTest {
     @Test
     fun `focus keys map to their rail, the billboard buttons to none`() {
         assertThat(railOf("upnext:tf1-show")).isEqualTo("rail:upnext")
+        assertThat(railOf("live:france-2")).isEqualTo("rail:live")
         assertThat(railOf("fav:abc")).isEqualTo("rail:favorites")
         assertThat(railOf("genre:SERIES:abc")).isEqualTo("rail:SERIES")
         assertThat(railOf("more:SERIES")).isEqualTo("rail:SERIES")
@@ -65,5 +66,57 @@ class HomeRailsTest {
         // DOWN at once: the viewer moved, the list stays theirs.
         assertThat(stillRestored("genre:SERIES:abc", "genre:DOCS:xyz")).isFalse()
         assertThat(stillRestored(null, "fav:abc")).isFalse()
+    }
+
+    // ---- « En direct » (feat/live-home) ----
+
+    private val upNextFirst = listOf("rail:upnext", "rail:favorites", "rail:SERIES")
+    private val favoritesFirst = listOf("rail:favorites", "rail:SERIES")
+
+    @Test
+    fun `« En direct » sits right under « À suivre », else first`() {
+        assertThat(withLiveRail(upNextFirst)).containsExactly("rail:upnext", "rail:live", "rail:favorites", "rail:SERIES").inOrder()
+        assertThat(withLiveRail(favoritesFirst)).containsExactly("rail:live", "rail:favorites", "rail:SERIES").inOrder()
+        assertThat(withLiveRail(emptyList())).containsExactly("rail:live")
+    }
+
+    @Test
+    fun `« En direct » enters while the viewer is at the top`() {
+        // Billboard (or no focus yet, or a phone), list at rest.
+        assertThat(liveRailMayEnter(upNextFirst, "rail:upnext", atRest = true, focusKey = "cta:primary")).isTrue()
+        assertThat(liveRailMayEnter(upNextFirst, "rail:upnext", atRest = true, focusKey = null)).isTrue()
+        // In « À suivre », above it.
+        assertThat(liveRailMayEnter(upNextFirst, "rail:upnext", atRest = true, focusKey = "upnext:koh")).isTrue()
+        // Nothing laid out yet.
+        assertThat(liveRailMayEnter(upNextFirst, null, atRest = true, focusKey = null)).isTrue()
+    }
+
+    @Test
+    fun `« En direct » enters above the viewport, where the list keeps its place`() {
+        assertThat(liveRailMayEnter(upNextFirst, "rail:favorites", atRest = true, focusKey = "fav:abc")).isTrue()
+        assertThat(liveRailMayEnter(upNextFirst, "rail:SERIES", atRest = false, focusKey = "genre:SERIES:abc")).isTrue()
+        assertThat(liveRailMayEnter(favoritesFirst, "rail:favorites", atRest = true, focusKey = "fav:abc")).isTrue()
+    }
+
+    @Test
+    fun `« En direct » waits when it would push down what the viewer is on`() {
+        // Focus in Favoris with « À suivre » still on screen (a short Home, scrolled to its end).
+        assertThat(liveRailMayEnter(upNextFirst, "rail:upnext", atRest = false, focusKey = "fav:abc")).isFalse()
+        assertThat(liveRailMayEnter(upNextFirst, "rail:upnext", atRest = true, focusKey = "fav:abc")).isFalse()
+        // A phone dragged halfway through « À suivre ».
+        assertThat(liveRailMayEnter(upNextFirst, "rail:upnext", atRest = false, focusKey = null)).isFalse()
+    }
+
+    @Test
+    fun `« En direct » inserted first shows for a viewer on the billboard, and never moves a focused card`() {
+        val rails = withLiveRail(favoritesFirst)
+        assertThat(returnToTopOnInsert("rail:favorites", rails, "rail:favorites", "cta:primary")).isTrue()
+        assertThat(returnToTopOnInsert("rail:favorites", rails, "rail:favorites", null)).isTrue()
+        // Back to the top would push the focused card down, half out of the screen.
+        assertThat(returnToTopOnInsert("rail:favorites", rails, "rail:favorites", "fav:abc")).isFalse()
+        // A phone dragged halfway through the first rail.
+        assertThat(returnToTopOnInsert("rail:favorites", rails, "rail:favorites", null, atRest = false)).isFalse()
+        // « À suivre » arriving above « En direct » keeps the rule of 1.1.1.
+        assertThat(returnToTopOnInsert("rail:live", withLiveRail(upNextFirst), "rail:live", "cta:primary")).isTrue()
     }
 }

@@ -42,10 +42,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -90,9 +92,12 @@ import com.replaybox.app.update.UpdateInstaller
 import com.replaybox.app.update.UpdateState
 import com.replaybox.core.data.CatalogStore
 import com.replaybox.core.data.GenreRail
+import com.replaybox.core.data.LiveCatalog
 import com.replaybox.core.model.ChannelShow
 import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.Genre
+import com.replaybox.core.model.LiveChannel
+import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.ProgressContext
 import com.replaybox.core.data.FreshnessPolicy
 import com.replaybox.core.model.ResumeItem
@@ -117,8 +122,13 @@ class HomeUiState {
     val rails = TvLazyListState()
     private val rows = HashMap<String, TvLazyListState>()
     private val requesters = HashMap<String, FocusRequester>()
-    var focusedKey: String? = null
+    /** Observable: « En direct » waits for the focus to be where it can enter ([liveRailMayEnter]). */
+    var focusedKey: String? by mutableStateOf<String?>(null)
     var data: HomeData? = null
+
+    /** The Direct, once built off the main thread; null keeps its row away. */
+    var live: LiveCatalog? by mutableStateOf<LiveCatalog?>(null)
+    val liveFocus = LiveFocus()
     var refreshed = false
 
     /** Chaînes whose listing this process refreshed: an M6+ sign-in adds new ones to refresh. */
@@ -147,6 +157,7 @@ class HomeUiState {
         it.refreshedChannels = refreshedChannels
         it.unavailable = unavailable
         it.recheckedAt = recheckedAt
+        it.live = live
     }
 }
 
@@ -213,6 +224,7 @@ fun HomeScreen(
     onPlay: (EpisodeId, String, ProgressContext) -> Unit,
     onNavigate: (RailDestination) -> Unit,
     onOpenGenre: (Genre) -> Unit,
+    onOpenLive: (LiveChannelId) -> Unit,
     /** Back from the top of Home: MainActivity asks « Quitter Replaybox ? ». */
     onExitRequest: () -> Unit,
     /** The current Profil for the rail avatar (2 Profils or more), else null. */
@@ -244,6 +256,9 @@ fun HomeScreen(
     // After the local handoff: the M6+ account remembers whether it has credentials at its first read.
     LaunchedEffect(Unit) {
         providers = withContext(Dispatchers.IO) { Providers.afterHandoff() }
+        // After the handoff and the Providers it reads its sources from. Its Chaînes come from the
+        // device, then from the network: no rail of Home ever waits for them.
+        if (state.live == null) state.live = withContext(Dispatchers.IO) { ReplayboxApplication.liveCatalog }
     }
     val channelNames = remember(providers) { providers?.associate { it.channel.id to it.channel.name }.orEmpty() }
     // Network work waits for the cached Home to be on screen (ADR 0002, Home first): on the
@@ -362,6 +377,15 @@ fun HomeScreen(
         }
     }
 
+    // « En direct »: a visible Home keeps it fresh, once its own rails are on screen.
+    val live = state.live
+    if (live != null && homeShown) KeepLiveFresh(live)
+    val liveListed = live != null && live.lists { it.isNotEmpty() }
+    // Its last known Chaînes come from the device: usually there before the first frame of the rails.
+    var liveIn by remember { mutableStateOf(liveListed) }
+
+    var homeHasFocus by remember { mutableStateOf(false) }
+
     val current = data
     val billboard: Billboard? = current?.let {
         it.upNext.firstOrNull()?.let(Billboard::UpNext)
@@ -369,17 +393,63 @@ fun HomeScreen(
     }
     val billboardFeatured = billboard?.let { featuredOf(it, channelNames) }
     val mobile = LocalMobile.current
-    val shown = panelFeatured(mobile, focused, billboardFeatured)
+    // The panel follows a focused Chaîne: its next programme shows without moving the focus.
+    val focusedLive = liveChannelOf(state.focusedKey).takeIf { focused != null }
+    val onAir = stringResource(R.string.live_on_air)
+    val liveNow = if (live != null && focusedLive != null) live.featured(focusedLive, onAir) else null
+    val shown = panelFeatured(mobile, liveNow ?: focused, billboardFeatured)
 
     // Initial / restored focus once data is on screen: the remembered card,
     // else the billboard's primary action, else the first card. A key whose
     // card is gone (removed, delisted) falls through to the next candidate.
-    val firstCardKey = current?.let { firstCardKey(it) }
-    val railKeys = current?.let(::railKeys).orEmpty()
+    val catalogRails = current?.let(::railKeys).orEmpty()
+    val railKeys = if (liveIn && current != null) withLiveRail(catalogRails) else catalogRails
+    val latestRails by rememberUpdatedState(catalogRails)
+
+    /** The live card the focus goes to (LiveFocus); null without the row. */
+    fun liveTargetKey(): String? {
+        if (live == null || !liveIn) return null
+        val last = ReplayboxApplication.lastLiveChannels
+        return state.liveFocus.target(
+            listed = live.channels.value.map { it.id },
+            last = last.byProfile.value[ReplayboxApplication.profiles.currentProfile.value.id],
+            plays = last.plays,
+        )?.let(::liveKey)
+    }
+    fun firstCardKey(): String? = current?.let { firstCardKey(it, liveTargetKey()) }
+
+    // « En direct » takes its place as soon as that moves nothing the viewer is on.
+    LaunchedEffect(liveListed) {
+        if (liveListed && !liveIn) {
+            snapshotFlow {
+                val list = state.rails
+                liveRailMayEnter(
+                    rails = latestRails,
+                    firstVisibleKey = list.layoutInfo.visibleItemsInfo.firstOrNull()?.key,
+                    atRest = list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0,
+                    focusKey = state.focusedKey,
+                )
+            }.first { it }
+        }
+        liveIn = liveListed
+    }
+    // The focused Chaîne left the list, or the whole row did, and took the focus with it.
+    val focusedLiveGone = live != null && focusedLive != null && live.lists { all -> all.none { it.id == focusedLive } }
+    LaunchedEffect(focusedLiveGone) {
+        if (!focusedLiveGone) return@LaunchedEffect
+        withFrameNanos { }
+        if (homeHasFocus) return@LaunchedEffect
+        focused = null
+        refocus++
+    }
     LaunchedEffect(current != null, billboard != null, refocus, focusLocked) {
         if (current == null || focusLocked) return@LaunchedEffect
         withFrameNanos { }
-        val candidates = listOfNotNull(state.focusedKey, KEY_PRIMARY.takeIf { billboard != null }, firstCardKey)
+        // Back from the live player: on the Chaîne it played last, not the card that opened it.
+        val remembered = state.focusedKey.let { key -> if (liveChannelOf(key) != null) liveTargetKey() else key }
+        val candidates = listOfNotNull(remembered, KEY_PRIMARY.takeIf { billboard != null }, firstCardKey())
+        // One more frame for its row to bring that Chaîne into view (LiveRail).
+        if (liveChannelOf(candidates.firstOrNull()) != null) withFrameNanos { }
         val restored = candidates.firstOrNull { key -> runCatching { state.requester(key).requestFocus() }.isSuccess }
         // A card restored half under the bottom edge (back from Paramètres) shows no ring: bring
         // its whole rail into view, title at the top.
@@ -414,21 +484,23 @@ fun HomeScreen(
         firstRailSeen[0] = firstRail
         withFrameNanos { }
         val firstVisible = state.rails.layoutInfo.visibleItemsInfo.firstOrNull()?.key
-        if (returnToTopOnInsert(before, railKeys, firstVisible, state.focusedKey)) state.rails.scrollToItem(0)
+        val atRest = state.rails.firstVisibleItemScrollOffset == 0
+        if (returnToTopOnInsert(before, railKeys, firstVisible, state.focusedKey, atRest)) state.rails.scrollToItem(0)
     }
 
     // Back: from anywhere but the top of Home, return to the top; from the top, ask
     // « Quitter Replaybox ? ». Home is composed only when the stack is [Home], so the root
     // BackHandler (stack size > 1) is off here and this one, always on, owns Back.
-    val atTop = state.focusedKey == null ||
+    fun atTop() = state.focusedKey == null ||
         state.focusedKey == KEY_PRIMARY ||
         state.focusedKey == KEY_SECONDARY ||
-        (billboard == null && state.focusedKey == firstCardKey && state.rails.firstVisibleItemIndex == 0)
+        (billboard == null && state.focusedKey == firstCardKey() && state.rails.firstVisibleItemIndex == 0)
     BackHandler {
-        when (ExitConfirm.onHomeBack(atTop)) {
+        when (ExitConfirm.onHomeBack(atTop())) {
             HomeBack.SCROLL_TO_TOP -> scope.launch {
                 state.rails.scrollToItem(0)
                 state.resetRows()
+                state.liveFocus.reset()
                 focused = null
                 state.focusedKey = null
                 refocus++
@@ -444,7 +516,6 @@ fun HomeScreen(
 
     // A chip that goes while it has focus takes the focus with it: back from the installer,
     // com.replaybox's update makes its chip go. Home then focuses again what it remembers.
-    var homeHasFocus by remember { mutableStateOf(false) }
     val notices = homeNotices(
         stale = current?.stale,
         handoff = handoffNotice,
@@ -542,6 +613,23 @@ fun HomeScreen(
                             }
                         }
                     }
+                    if (liveIn && live != null) {
+                        item(key = RAIL_LIVE) {
+                            LiveRail(
+                                live = live,
+                                rowState = state.row("live"),
+                                focus = state.liveFocus,
+                                last = lastLiveChannel(),
+                                plays = { ReplayboxApplication.lastLiveChannels.plays },
+                                requester = { id -> state.requester(liveKey(id)) },
+                                onFocused = { channel ->
+                                    state.liveFocus.onFocused(channel.id, ReplayboxApplication.lastLiveChannels.plays)
+                                    track(liveKey(channel.id), liveFeatured(channel, onAir))
+                                },
+                                onOpen = onOpenLive,
+                            )
+                        }
+                    }
                     if (current.favorites.isNotEmpty()) {
                         item(key = RAIL_FAVORITES) {
                             Rail(title = stringResource(R.string.favorites_row), rowState = state.row("favorites")) {
@@ -627,6 +715,23 @@ fun HomeScreen(
     }
 }
 
+/** Whether the listed Chaînes satisfy [test]; composes its caller again only when the answer changes. */
+@Composable
+private fun LiveCatalog.lists(test: (List<LiveChannel>) -> Boolean): Boolean {
+    val channels = channels.collectAsState()
+    val latest by rememberUpdatedState(test)
+    return remember(this) { derivedStateOf { latest(channels.value) } }.value
+}
+
+/** The panel of the focused Chaîne [id], followed live; null once it is no longer listed. */
+@Composable
+private fun LiveCatalog.featured(id: LiveChannelId, onAir: String): Featured? {
+    val channels = channels.collectAsState()
+    return remember(this, id) {
+        derivedStateOf { channels.value.firstOrNull { it.id == id }?.let { liveFeatured(it, onAir) } }
+    }.value
+}
+
 /** Home without its Genre rails, plus the Chaînes it was read for. */
 private data class HomeTop(
     val channelIds: List<String>,
@@ -689,24 +794,27 @@ internal fun staleNotice(listingAts: Map<String, Long?>, unreachable: Set<String
     }
 }
 
-private fun firstCardKey(data: HomeData): String? =
+/** [live] is the live card the focus would go to, when Home shows « En direct ». */
+private fun firstCardKey(data: HomeData, live: String?): String? =
     data.upNext.firstOrNull()?.let(::upNextKey)
+        ?: live
         ?: data.favorites.firstOrNull()?.let { "fav:${it.show.id.value}" }
         ?: data.genres.firstOrNull()?.let { rail -> "genre:${rail.genre.name}:${rail.shows.first().show.id.value}" }
 
-/** The LazyColumn item keys of Home's rails, in order. */
+/** The LazyColumn item keys of Home's catalogue rails, in order ([withLiveRail] adds « En direct »). */
 private fun railKeys(data: HomeData): List<String> = listOfNotNull(
     RAIL_UP_NEXT.takeIf { data.upNext.isNotEmpty() },
     RAIL_FAVORITES.takeIf { data.favorites.isNotEmpty() },
 ) + data.genres.map { "rail:${it.genre.name}" }
 
-private const val RAIL_UP_NEXT = "rail:upnext"
+internal const val RAIL_UP_NEXT = "rail:upnext"
 private const val RAIL_FAVORITES = "rail:favorites"
 
 /** The rail (its LazyColumn item key) a Home focus key belongs to; null for the billboard buttons. */
 internal fun railOf(focusKey: String?): String? = when {
     focusKey == null -> null
     focusKey.startsWith("upnext:") -> RAIL_UP_NEXT
+    liveChannelOf(focusKey) != null -> RAIL_LIVE
     focusKey.startsWith("fav:") -> RAIL_FAVORITES
     focusKey.startsWith("genre:") -> "rail:" + focusKey.removePrefix("genre:").substringBefore(':')
     focusKey.startsWith("more:") -> "rail:" + focusKey.removePrefix("more:")
@@ -718,11 +826,22 @@ internal fun railOf(focusKey: String?): String? = when {
  * was inserted above it ([rails] now holds it lower), the list still starts on it
  * ([firstVisibleKey], the anchor it kept: the viewer did not scroll down), and the focus is on the
  * billboard or in that rail ([focusKey]), not deeper.
+ *
+ * « En direct » inserted first is stricter, since the Direct can answer at any time: only with no
+ * focus in the rails and the list [atRest] (not scrolled within its first rail). A focused card would
+ * otherwise move down, half out of the screen; the new rail waits one UP above it instead.
  */
-internal fun returnToTopOnInsert(previousFirst: String?, rails: List<String>, firstVisibleKey: Any?, focusKey: String?): Boolean {
+internal fun returnToTopOnInsert(
+    previousFirst: String?,
+    rails: List<String>,
+    firstVisibleKey: Any?,
+    focusKey: String?,
+    atRest: Boolean = true,
+): Boolean {
     if (previousFirst == null || rails.indexOf(previousFirst) <= 0) return false
     if (firstVisibleKey != previousFirst) return false
     val focusRail = railOf(focusKey)
+    if (rails.first() == RAIL_LIVE) return focusRail == null && atRest
     return focusRail == null || focusRail == previousFirst
 }
 
@@ -1024,9 +1143,10 @@ private fun ActionChip(label: String, modifier: Modifier, onClick: () -> Unit) {
 // ---- Rails and cards ----
 
 @Composable
-private fun Rail(
+internal fun Rail(
     title: String,
     rowState: TvLazyListState,
+    rowModifier: Modifier = Modifier,
     content: androidx.tv.foundation.lazy.list.TvLazyListScope.() -> Unit,
 ) {
     Column {
@@ -1038,7 +1158,7 @@ private fun Rail(
         )
         TvLazyRow(
             state = rowState,
-            modifier = Modifier.touchScroll(rowState, Orientation.Horizontal),
+            modifier = rowModifier.touchScroll(rowState, Orientation.Horizontal),
             // The pivot places the *scaled* card (1.1, ~6 dp wider each side): 0.015 of
             // the ~876 dp row puts it at ~13 dp, so the card at rest sits at ~19 dp and
             // the previous card (gap 20 dp) ends under the clip edge, no sliver.
