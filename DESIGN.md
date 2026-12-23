@@ -262,7 +262,7 @@ They never colour anything but an avatar plate.
 The Material3 mapping covers screens that still read `MaterialTheme.typography`: headlineLarge = Display, headlineMedium = 32/38 sp Bold, headlineSmall = 24/30 sp Medium, titleLarge = Rail Title, titleMedium and labelLarge = Body Strong, bodyLarge = Body, bodyMedium and labelMedium = Meta, bodySmall and labelSmall = Label.
 
 ### Named Rules
-**The 14 sp Floor Rule.** Nothing renders below 14 sp. Running text is at least 18 sp, and secondary metadata is at least 16 sp.
+**The 14 sp Floor Rule.** Nothing renders below 14 sp. Running text is at least 18 sp, and secondary metadata is at least 16 sp. In portrait, held in the hand, running text is at least 16 sp and metadata sits on the floor (see Portrait).
 
 **The Wrap, Don't Truncate Rule.** A long display title steps down to Display Compact on two lines before anything is cut.
 
@@ -284,7 +284,7 @@ The Material3 mapping covers screens that still read `MaterialTheme.typography`:
 - Column pivot: 0.16 of the column height. The focused rail lands about 45 dp below the top, so its rail title stays visible.
 - Row pivot: 0.015 of the ~876 dp row. tv-foundation positions the *scaled* (1.1) card. At 0.015, the card at rest sits about 19 dp inside the row, and the previous card ends under the column clip at 84 dp. A value of 0.021 left an 8 px sliver of the previous card. Do not raise it.
 
-**Responsive.** A single fixed TV canvas. No breakpoints.
+**Responsive.** A single fixed TV canvas, without breakpoints, on the box and in landscape. A mobile window under 600 dp wide has its own layout: see Portrait.
 
 ### Named Rules
 **The Clean Edge Rule.** The gutter equals the card gap (20 dp), and the row pivot is 0.015. No sliver of a previous card shows at the left edge.
@@ -658,6 +658,35 @@ The nav rail's « Direct » destination: every Chaîne that can be played, no pr
 - **Layout:** title « Direct » in Display Compact at 104 dp, then 28 dp below, the live cards (see Cards) in TNT order, 20 dp apart, 28 dp between rows, from 104 dp to the 48 dp safe edge. Four 187 dp cards per row on the box: the eight Chaînes read without an account hold on one screen. Columns are at least 176 dp wide, so a phone shows more of them.
 - **States:** no Chaîne known yet: eight skeleton cards. Nothing after the first answer: « Direct indisponible. Vérifie la connexion. » in Body Mist with a focused « Réessayer » 20 dp below. One Provider down: its Chaînes stay, reading « En direct ».
 - **Focus line:** initial focus is the last Chaîne watched by this Profil on this device, else the first. While the first answers come in, the focus follows that target until the viewer presses a key. Back goes to Home. On return from the live player, the Chaîne it played last, wherever zapping led; if none played, the card that opened it. A refresh never moves the focus, unless the focused Chaîne leaves the list; on a phone it never scrolls the grid.
+
+### Portrait (mobile)
+Phone and tablet follow the system rotation and its lock; the box never leaves landscape. Not built yet: these rules come from the mockups validated on 2026-12-23 (issue #119), drawn on a 412 x 915 dp window. A window under 600 dp wide takes this layout. A wider one, a tablet held upright included, keeps the nav rail. What this section does not change follows the rest of this file.
+
+**Canvas.** Real dp, no canvas scale: the 960 x 540 dp TV canvas does not apply. Margins are 16 dp. The status bar stays visible, its height left free at the top of every screen, except over a full-screen video. Key art bleeds under it.
+
+**Type.** One step below the TV sizes, since the screen is in the hand: screen and Programme titles 28/34 sp Bold (two lines, then ellipsis), Rail Title 20/26 sp Medium, Body 16/23 sp, Body Strong 16/22 sp Medium, Meta and Card Title 14/20 sp. The 14 sp floor and the 7:1 contrast floor hold.
+
+**Touch.** Every target is at least 48 x 48 dp, the 40 dp chips included: their touch area is taller than their fill. Touch shows no focus at rest. A keyboard or a D-pad keeps the focus states of the box.
+
+**Buttons.** 48 dp tall, 8 dp corners, 8 to 12 dp apart, sharing the width equally. The primary (« Reprendre », « Lecture ») rests filled in white with its ink label and play icon, on the billboard and the Programme hero only: with no focus to point at it, the fill does. One white button per screen at most; every other button rests in raised slate. Never amber (One Amber Rule).
+
+**Bottom bar.** Replaces the nav rail: Accueil, Direct, Genres, Recherche, on the slate surface, 72 dp plus the gesture inset. Each item is a 24 dp icon in a 64 x 32 dp pill over its label in Card Title. Selected: raised-slate pill, amber icon, Paper White label. Others: Mist, no pill. A Programme page keeps selected the destination it was opened from. The bar has room for a fifth item, « Téléchargements » (1.4.0). The player has no bottom bar.
+
+**Paramètres and Profil.** Top right on the four destinations, in 48 dp targets: the gear, then the 36 dp avatar (2 Profils or more, as in the nav rail). Over key art the gear sits on a ground 60 % circle. The Programme page and the player have the back arrow alone, top left, on the same circle.
+
+**Accueil.** Key art full width, 300 dp tall, under a vertical scrim that ends on the ground. The title, the metadata line, the progress bar with the remaining time, then « Reprendre » and « Épisodes » sit on its lower edge. The billboard keeps the first « À suivre » item: nothing takes the focus, so no card replaces it. Below, the rails: « À suivre » and « En direct » cards 160 dp wide, posters 116 dp, 12 dp apart, 22 dp between rails. The next card peeks at the right edge.
+
+**Programme page.** Key art 270 dp tall under the same scrim, then title, « Chaîne · Genre », synopsis (3 lines), « Reprendre » and « Épinglé », and the line that names what the primary plays. Then the Saison pills in one row that scrolls sideways, with the Saison's ⋮ button fixed at its right end. Each Épisode is a 144 x 81 dp thumbnail beside its title and date, with its own ⋮ button, over a synopsis of 2 lines. A watched one says « Vu » with a check, never by its bar alone.
+
+**⋮ button.** Mist icon in a 48 dp target, named for TalkBack (« Options de Compagnon », « Options de la Saison 4 »). On an Épisode it opens the options dialog that MENU or a long press opens; on the Saison, « Marquer la Saison comme vue » or « non vue », with a confirmation (issue #114). One per Épisode row and one for the selected Saison, never on a card.
+
+**Lecteur.** The video at the top, 16:9 at full width, below the status bar, with the back arrow at its top left and « Plein écran » at its bottom right, both on a ground 60 % circle. Below it, always visible: the Programme title in Rail Title, « S4 E16 · Compagnon » in Meta Mist, the timeline between its clocks, then −10 s, +10 s and Recommencer on one row, Sous-titres and Options on the next. No pause button: a tap on the video pauses, as in landscape, and the centre glyph says so. Then the Épisodes of the Saison, the one playing on a raised-slate plate with « En lecture ». The list scrolls under the controls, and the video never leaves the screen.
+
+**Plein écran.** Turns the player to landscape even when the system rotation is locked, without interrupting playback. The landscape player rules then apply, and Back returns to portrait first.
+
+**Lecteur du Direct.** Same frame. The TNT number (28 sp, tabular), the logo and « En direct » or the delay on one line, then the programme, « Chaîne · Épisode », and the programme bar between its hours: Paper White, never amber. The controls follow the rules of the Direct player, two per row. Below, « Chaînes » lists the others in TNT order, the one playing on a raised-slate plate; a tap zaps. The vertical swipe on the video still zaps.
+
+**Recherche.** The title, then a 56 dp raised-slate field that opens the system keyboard, as mobile already does in landscape. Then the two chip rows, the best result (176 dp key art beside its title and « Épisodes »), and the grid, three posters per row, 12 dp apart.
 
 ### Logo and launcher banner
 Chosen 2026-11-07 (piste A « Reprise »), verified in the Bbox launcher (« Mes services » row).
