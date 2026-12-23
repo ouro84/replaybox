@@ -118,7 +118,9 @@ de services Google Play.
     comme vu, quand Replaybox le reconnaît à coup sûr dans le replay.
 20. En tant que spectateur du Direct, je veux taper le numéro d'une Chaîne pour y aller, si la
     télécommande le permet.
-21. En tant que parent, je veux un Profil enfant limité au Genre Jeunesse et protégé par un code, pour le
+21. En tant que spectateur sur téléphone ou tablette, je veux utiliser Replaybox en portrait comme en
+    paysage, pour choisir, regarder et zapper d'une main. Le paysage n'est plus imposé.
+22. En tant que parent, je veux un Profil enfant limité au Genre Jeunesse et protégé par un code, pour le
     laisser choisir seul.
 
 ## Definition of Done (V1)

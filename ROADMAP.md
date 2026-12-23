@@ -341,24 +341,33 @@ documentaire Arte avec ses sous-titres malentendants et la reprise après une co
 
 ## Lecteur mobile (1.3.0)
 
-Issues #59 et #60, grilling du 2026-11-13 ; #114 et #115, grilling du 2026-12-23. Le PiP et le son
-écran éteint ne concernent que le téléphone et la tablette ; #114 et #115 touchent aussi la box.
+Issues #59 et #60, grilling du 2026-11-13 ; #114, #115 et #119, grilling du 2026-12-23. Le portrait, le
+PiP et le son écran éteint ne concernent que le téléphone et la tablette ; #114 et #115 touchent aussi la
+box. Ordre : SDK, portrait, PiP, son écran éteint ; #114 en parallèle.
 
 - **SDK d'abord** (#115) : `compileSdk` et Media3 montent dans une PR à part, avant le reste. `minSdk`
   reste à 26 (Android 8) et `targetSdk` à 34 : les vieilles TV et tablettes restent acceptées, et une
   bibliothèque qui exige plus est refusée.
+- **Portrait** (#119) : toute l'app suit la rotation et le verrouillage du système, sur téléphone et
+  tablette. Revient sur le paysage forcé de la 1.0.0 ; l'écran « Tourne l'appareil » disparaît. Sous
+  600 dp de large, une barre en bas (Accueil, Direct, Genres, Recherche) remplace le menu de gauche, et
+  Paramètres et Profil passent en haut à droite. Lecteur : vidéo en haut, titre et contrôles dessous, puis
+  les Épisodes de la Saison ou les autres Chaînes ; un bouton plein écran passe en paysage, même rotation
+  verrouillée. Maquettes impeccable de l'Accueil, du Programme, du lecteur et de la Recherche validées par
+  Arnaud avant le code.
 - **Marquer comme vu** (#114) : « Marquer la Saison comme vue » et « non vue », avec confirmation, et un
   accès visible pour marquer un Épisode sans connaître la touche MENU ni l'appui long.
 - **PiP** : entrée automatique en quittant l'app pendant la lecture (`setAutoEnterEnabled` sur Android
   12+, `onUserLeaveHint` sur Android 8 à 11) et bouton PiP dans les contrôles. Actions lecture/pause et
-  ±10 s. Progression sauvegardée sur `ON_STOP` et à la fermeture du PiP. Écran « Tourne l'appareil »
-  inactif en PiP. Pas de réglage dans l'app.
+  ±10 s. Progression sauvegardée sur `ON_STOP` et à la fermeture du PiP. Pas de réglage dans l'app.
 - **Son écran éteint** : le player passe dans un `MediaSessionService` (service foreground) avec une
   notification média système, seule exception mobile à la règle « jamais de notification système ».
   Actif par défaut. Fermer le PiP arrête la lecture.
 - Un Provider qui refuse l'audio sans surface vidéo est exclu du son écran éteint, sans message.
 
 - [ ] SDK de compilation et Media3 à jour, sans changer les Android acceptés
+- [ ] Maquettes du portrait validées
+- [ ] Mode portrait : navigation, écrans et lecteur
 - [ ] Spike DRM consigné au `SPEC.md` : audio sans surface (TF1+, M6+), licence persistante (TF1+,
   M6+), champ `downloadable` de France TV
 - [ ] Picture-in-picture et bouton PiP
@@ -368,8 +377,9 @@ Issues #59 et #60, grilling du 2026-11-13 ; #114 et #115, grilling du 2026-12-23
 Au même passage sur la box : vérifier la dernière case ouverte de M4, « Épisode suivant annoncé avant la
 fin ».
 
-**Critère** : sur le Pixel, un Épisode passe en PiP au bouton Home, puis continue au son écran éteint ;
-une Saison marquée vue sur le Pixel l'est aussi sur la box après la Synchro ; l'app démarre et lit un
+**Critère** : sur le Pixel tenu en portrait, on va de l'Accueil à la lecture d'un Épisode, puis au zapping
+du Direct, sans tourner le téléphone, et le plein écran ne coupe pas la lecture ; un Épisode passe en PiP
+au bouton Home, puis continue au son écran éteint ; une Saison marquée vue sur le Pixel l'est aussi sur la box après la Synchro ; l'app démarre et lit un
 Épisode sur Android 8 ; sur la box, la lecture est inchangée.
 
 ## Hors-ligne (1.4.0)
