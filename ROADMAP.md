@@ -318,10 +318,8 @@ d'un Provider : voir `PRD.md`. Plan : `docs/superpowers/plans/2026-12-22-arte-di
   regroupements éditoriaux et festivals exclus. Une page Arte dans Paramètres.
 - **Sous-titres** : activés, français complet, sinon sourds et malentendants ; désactivés, les
   sous-titres forcés s'affichent seuls. Les forcés n'apparaissent pas dans les Options.
-- **Plus de Chaînes, ensuite** : touches numériques ; France 3 régions, La 1ère, TV5MONDE, France 24 ;
-  RMC BFM Play ; CNews, CStar, T18. Puis les Chaînes de bouquets payants qui publient un flux gratuit
-  officiel (Canal J, MTV…) ; Pluto TV et les Chaînes FAST se tranchent à ce moment-là. Chaque Provider
-  commence par une mesure au `SPEC.md`.
+- **Plus de Chaînes, ensuite** : voir 1.5.0 (touches numériques), 1.6.0 (Chaînes gratuites) et « Après
+  la 2.0 » (bouquets payants, Pluto TV et Chaînes FAST).
 
 - [x] Spike Direct TF1 et M6 avec compte, consigné au `SPEC.md`
 - [x] `LiveSource`, Direct France TV et LCI
@@ -343,8 +341,14 @@ documentaire Arte avec ses sous-titres malentendants et la reprise après une co
 
 ## Lecteur mobile (1.3.0)
 
-Issues #59 et #60, grilling du 2026-11-13. Téléphone et tablette seulement ; la box ne change pas.
+Issues #59 et #60, grilling du 2026-11-13 ; #114 et #115, grilling du 2026-12-23. Le PiP et le son
+écran éteint ne concernent que le téléphone et la tablette ; #114 et #115 touchent aussi la box.
 
+- **SDK d'abord** (#115) : `compileSdk` et Media3 montent dans une PR à part, avant le reste. `minSdk`
+  reste à 26 (Android 8) et `targetSdk` à 34 : les vieilles TV et tablettes restent acceptées, et une
+  bibliothèque qui exige plus est refusée.
+- **Marquer comme vu** (#114) : « Marquer la Saison comme vue » et « non vue », avec confirmation, et un
+  accès visible pour marquer un Épisode sans connaître la touche MENU ni l'appui long.
 - **PiP** : entrée automatique en quittant l'app pendant la lecture (`setAutoEnterEnabled` sur Android
   12+, `onUserLeaveHint` sur Android 8 à 11) et bouton PiP dans les contrôles. Actions lecture/pause et
   ±10 s. Progression sauvegardée sur `ON_STOP` et à la fermeture du PiP. Écran « Tourne l'appareil »
@@ -354,13 +358,19 @@ Issues #59 et #60, grilling du 2026-11-13. Téléphone et tablette seulement ; l
   Actif par défaut. Fermer le PiP arrête la lecture.
 - Un Provider qui refuse l'audio sans surface vidéo est exclu du son écran éteint, sans message.
 
+- [ ] SDK de compilation et Media3 à jour, sans changer les Android acceptés
 - [ ] Spike DRM consigné au `SPEC.md` : audio sans surface (TF1+, M6+), licence persistante (TF1+,
   M6+), champ `downloadable` de France TV
 - [ ] Picture-in-picture et bouton PiP
 - [ ] Player dans un `MediaSessionService`, notification média et son écran éteint
+- [ ] Marquer une Saison comme vue ou non vue, et accès visible pour un Épisode
+
+Au même passage sur la box : vérifier la dernière case ouverte de M4, « Épisode suivant annoncé avant la
+fin ».
 
 **Critère** : sur le Pixel, un Épisode passe en PiP au bouton Home, puis continue au son écran éteint ;
-la box est inchangée.
+une Saison marquée vue sur le Pixel l'est aussi sur la box après la Synchro ; l'app démarre et lit un
+Épisode sur Android 8 ; sur la box, la lecture est inchangée.
 
 ## Hors-ligne (1.4.0)
 
@@ -384,6 +394,59 @@ Issue #62, grilling du 2026-11-13. Téléphone et tablette seulement.
 **Critère** : un Épisode France TV lu en mode avion sur le Pixel ; un Épisode TF1+ ou M6+ lu selon son
 niveau ; un Épisode vu disparaît des Téléchargements.
 
-## V2 (décisions prises, exécution repoussée)
+## Direct, suite (1.5.0)
 
-- Profils enfants, Fire TV
+Issues #102 et #110, grilling du 2026-12-23.
+
+- **Touches numériques** (#102) : taper le numéro TNT d'une Chaîne pendant un Direct l'ouvre. À mesurer
+  d'abord : la télécommande de la box transmet-elle 0 à 9 à l'app ? Sinon, l'issue est fermée et sa
+  partie du critère disparaît.
+- **Favoris et « vu » depuis le Direct** (#110) : ajouter aux Favoris le Programme en cours et marquer
+  l'Épisode comme vu, seulement quand le rapprochement avec le replay est sûr. Le marquage automatique
+  est proposé dans les Paramètres si ce rapprochement est fiable. C'est une exception à la règle 1.2.0
+  « le Direct n'écrit rien dans le Profil ». Grilling dédié avant de commencer. À mesurer : France TV et
+  M6+ donnent des identifiants dont le lien avec le replay reste à établir ; TF1+ ne donne que des titres.
+
+- [ ] Mesure des touches 0 à 9 sur la box, puis zapping par numéro
+- [ ] Rapprochement du Direct avec le replay, consigné au `SPEC.md` par diffuseur
+- [ ] Favoris et « vu » depuis le lecteur du Direct
+
+**Critère** : sur la box, taper 1 puis 5 ouvre LCI ; une série en cours de Direct sur France TV s'ajoute
+aux Favoris et se retrouve sur sa fiche Programme.
+
+## Plus de Chaînes (1.6.0)
+
+Issue #116, grilling du 2026-12-23. D'abord la TNT manquante (RMC BFM Play, CNews, CStar, T18), puis
+France 3 régions, La 1ère, TV5MONDE et France 24. Chaque diffuseur commence par une mesure au `SPEC.md`
+et se juge séparément : celui qui ne remplit pas les critères du `PRD.md` sort du jalon sans le retarder.
+
+- [ ] Mesures au `SPEC.md`, un diffuseur à la fois
+- [ ] TNT manquante
+- [ ] France 3 régions, La 1ère, TV5MONDE, France 24
+
+**Critère** : au moins deux nouveaux diffuseurs tiennent 30 min de lecture sur la box, avec leur sonde CI
+de nuit.
+
+## Tout le foyer (2.0.0)
+
+Issue #117, grilling du 2026-12-23.
+
+- **Profils enfants** : un Profil enfant ne voit que le Genre Jeunesse ; un code protège la sortie du
+  Profil et l'accès aux Paramètres. Un filtre par âge ne suffirait pas : les réponses enregistrées de M6+
+  n'en portent pas. Grilling dédié avant de commencer (Direct, recherche, code oublié, Synchro).
+- **Fin du transfert local** : le code qui reprend les données de `com.replaybox` est retiré. Aucun
+  appareil du foyer n'utilise plus l'ancienne app (confirmé par Arnaud le 2026-12-23).
+
+- [ ] Profils enfants
+- [ ] Retrait du transfert local depuis `com.replaybox`
+
+**Critère** : sur la box, un enfant ne peut ni ouvrir un Programme hors Jeunesse, ni changer de Profil
+sans le code.
+
+## Après la 2.0
+
+- Chaînes de bouquets payants qui publient un flux gratuit officiel (Canal J, MTV…), Pluto TV et Chaînes
+  FAST : à trancher.
+
+Non retenu : Fire TV (décision du 2026-12-23). La Synchro passe par les services Google Play, absents de
+ces appareils, et Google refuse la connexion par code pour `drive.appdata`.
