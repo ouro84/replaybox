@@ -62,7 +62,8 @@ absente pour ses Épisodes.
     train, et qu'il disparaisse une fois vu.
 
 Releases visées : 1.1.0 (Profils), 1.1.1 (Synchro), 1.2.0 (Arte et Direct), 1.3.0 (lecteur mobile),
-1.4.0 (hors-ligne). Le détail est dans `ROADMAP.md`.
+1.4.0 (hors-ligne), 1.5.0 (Direct, suite), 1.6.0 (plus de Chaînes), 2.0.0 (tout le foyer). Le détail est
+dans `ROADMAP.md`.
 
 ## Après la 1.1 — Arte, le direct et plus de Chaînes
 
@@ -100,6 +101,27 @@ Décision d'Arnaud du 2026-12-22 (grilling) : le replay Arte entre dans Replaybo
 conditions d'Arte, qui demandent l'usage de son propre player et ferment ses API aux robots
 (`SPEC.md`, « Provider Arte »). Risque accepté : un blocage ou une demande de retrait. Les appels se
 limitent aux écrans ouverts, sans parcours du catalogue complet.
+
+## Vers la 2.0 — tout le foyer
+
+Décision d'Arnaud du 2026-12-23 (grilling). La 2.0 marque « Replaybox pour tout le foyer », avec les
+profils enfants comme fonction phare. Le mobile, le hors-ligne, la suite du Direct et les nouvelles
+Chaînes gratuites restent en 1.x.
+
+Replaybox reste installable à partir d'Android 8, TV et tablettes anciennes comprises : une mise à jour
+technique ne retire pas un appareil accepté. Fire TV n'est pas retenu : la Synchro y est impossible, faute
+de services Google Play.
+
+18. En tant que spectateur, je veux marquer une Saison entière comme vue, pour ne pas le faire Épisode par
+    Épisode.
+19. En tant que spectateur du Direct, je veux ajouter aux Favoris la série en cours et marquer l'Épisode
+    comme vu, quand Replaybox le reconnaît à coup sûr dans le replay.
+20. En tant que spectateur du Direct, je veux taper le numéro d'une Chaîne pour y aller, si la
+    télécommande le permet.
+21. En tant que spectateur sur téléphone ou tablette, je veux utiliser Replaybox en portrait comme en
+    paysage, pour choisir, regarder et zapper d'une main. Le paysage n'est plus imposé.
+22. En tant que parent, je veux un Profil enfant limité au Genre Jeunesse et protégé par un code, pour le
+    laisser choisir seul.
 
 ## Definition of Done (V1)
 
