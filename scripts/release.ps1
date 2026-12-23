@@ -5,7 +5,7 @@
 .DESCRIPTION
   1. Reads the version from gradle.properties (replaybox.version=X.Y.Z).
   2. Checks: on main, clean tree, in sync with origin/main, tag vX.Y.Z absent.
-  3. Runs testDebugUnitTest assembleDebug assembleRelease (JDK 11) with
+  3. Runs testDebugUnitTest assembleDebug assembleRelease (JDK 17) with
      -Preplaybox.signing.required: the build fails if the signing kit is not
      configured, a public release is never signed with the debug key.
   4. Copies the APKs to build/release/replaybox-X.Y.Z-{debug,release}.apk.
@@ -60,7 +60,11 @@ if ($NotesFile) {
 Set-Location $root
 
 if (-not $env:JAVA_HOME) {
-    $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jre'
+    # The JDK 17 the build needs (AGP 8), unpacked in %USERPROFILE%\.jdks.
+    $jdk = Get-ChildItem "$env:USERPROFILE\.jdks" -Directory -Filter 'jdk-17*' -ErrorAction SilentlyContinue |
+        Sort-Object Name | Select-Object -Last 1
+    if (-not $jdk) { Fail 'JDK 17 not found: set JAVA_HOME or unpack one in %USERPROFILE%\.jdks' }
+    $env:JAVA_HOME = $jdk.FullName
 }
 
 $line = Get-Content (Join-Path $root 'gradle.properties') | Where-Object { $_ -match '^replaybox\.version=' }
