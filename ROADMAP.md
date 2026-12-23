@@ -379,8 +379,9 @@ fin ».
 
 **Critère** : sur le Pixel tenu en portrait, on va de l'Accueil à la lecture d'un Épisode, puis au zapping
 du Direct, sans tourner le téléphone, et le plein écran ne coupe pas la lecture ; un Épisode passe en PiP
-au bouton Home, puis continue au son écran éteint ; une Saison marquée vue sur le Pixel l'est aussi sur la box après la Synchro ; l'app démarre et lit un
-Épisode sur Android 8 ; sur la box, la lecture est inchangée.
+au bouton Home, puis continue au son écran éteint ; une Saison marquée vue sur le Pixel l'est aussi sur
+la box après la Synchro ; l'app démarre et lit un Épisode sur Android 8 ; sur la box, la lecture est
+inchangée.
 
 ## Hors-ligne (1.4.0)
 
