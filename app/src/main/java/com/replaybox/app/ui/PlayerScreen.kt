@@ -192,7 +192,7 @@ fun PlayerScreen(
                             FrameTimeline({ 0L }, { 0L }, enabled = false, onSeekTo = {}, onScrubbing = {})
                             EpisodeFrameControls(null, enabled = false, {}, {}, {}, {}, {})
                         },
-                        list = { season?.let { seasonItems(it, { null }, { null }, onPlayNext) } },
+                        list = { season?.let { seasonItems(it, started = false, { null }, { null }, onPlayNext) } },
                     )
                 },
             )
@@ -228,7 +228,7 @@ fun PlayerScreen(
                     }
                 },
                 below = {
-                    PlayerBelow(listState, top = { panel() }, list = { season?.let { seasonItems(it, { null }, { null }, onPlayNext) } })
+                    PlayerBelow(listState, top = { panel() }, list = { season?.let { seasonItems(it, started = false, { null }, { null }, onPlayNext) } })
                 },
             )
         }
@@ -859,6 +859,7 @@ private fun PlayerSurface(
                         season?.let { list ->
                             seasonItems(
                                 list,
+                                started = !showResumeChoice,
                                 remaining = { if (durationMs > 0) (durationMs - positionMs).coerceAtLeast(0) / 1000 else null },
                                 ratio = { if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else null },
                                 // Another choice, not the end of this one: its Progression stays as it is.

@@ -164,6 +164,8 @@ internal fun FrameControlRows(first: List<FrameControl>, second: List<FrameContr
                         requester = remember { FocusRequester() },
                         modifier = Modifier.weight(1f),
                         cell = true,
+                        // « Recommencer » in a third of a 360 dp phone.
+                        inset = 4.dp,
                         onClick = { if (enabled) control.onClick() },
                     )
                 }
@@ -325,20 +327,25 @@ internal fun rememberSeasonList(
     return season?.let { shown -> SeasonList(shown, progress, episodeId) }
 }
 
-/** The Épisodes of the Saison; [remaining] and [ratio] follow the playhead of the one playing. */
+/**
+ * The Épisodes of the Saison. [remaining] and [ratio] follow the playhead once [started]; before (the
+ * Flux on its way or failed, « Reprendre / Débuter » asked) the row chosen says its saved Progression.
+ */
 internal fun LazyListScope.seasonItems(
     list: SeasonList,
+    started: Boolean,
     remaining: () -> Long?,
     ratio: () -> Float?,
     onPlay: (Episode) -> Unit,
 ) {
     item(key = "season") { ListTitle(list.season.season.title) }
     items(list.season.episodes, key = { it.id.value }) { episode ->
-        val playing = episode.id == list.playingId
+        val chosen = episode.id == list.playingId
+        val playing = chosen && started
         val progress = list.progress[episode.id]
         PlayerListRow(
-            selected = playing,
-            onClick = { if (!playing) onPlay(episode) },
+            selected = chosen,
+            onClick = { if (!chosen) onPlay(episode) },
             art = {
                 if (playing) {
                     Artwork(episode.thumbnailUrl, episode.title)

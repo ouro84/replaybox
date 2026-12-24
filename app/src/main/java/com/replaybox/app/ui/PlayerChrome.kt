@@ -199,7 +199,8 @@ internal class PressTrack {
 @Composable
 internal fun SeekFlash(seek: PlayerTouch.Seek, modifier: Modifier) {
     if (seek == PlayerTouch.Seek.NONE) return
-    Box(modifier.padding(horizontal = RailMetrics.Tv.contentStart)) {
+    // The framed video of an upright window is narrow: clear of the centre glyph.
+    Box(modifier.padding(horizontal = if (LocalUpright.current) 24.dp else RailMetrics.Tv.contentStart)) {
         Text(
             text = stringResource(if (seek == PlayerTouch.Seek.BACK) R.string.control_back10 else R.string.control_fwd10),
             style = RbType.displayCompact,

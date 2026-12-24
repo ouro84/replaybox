@@ -169,6 +169,7 @@ internal fun PanelButton(
     primary: Boolean = false,
     /** As wide as its cell, or a chip of a touch panel: 48 dp tall, label centred. Always in portrait. */
     cell: Boolean = isPortraitLayout,
+    inset: Dp = if (cell) 12.dp else 20.dp,
     onClick: () -> Unit,
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -185,7 +186,7 @@ internal fun PanelButton(
             .tvClickable(onClick)
             .background(if (white) Rb.focus else Rb.surfaceRaised, Rb.buttonShape)
             .height(if (cell) 48.dp else 44.dp)
-            .padding(horizontal = if (cell) 12.dp else 20.dp),
+            .padding(horizontal = inset),
         horizontalArrangement = if (cell) Arrangement.Center else Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically,
     ) {
