@@ -378,7 +378,8 @@ fun LivePlayerScreen(
     BackHandler(enabled = back == LiveKeys.Back.HIDE_CONTROLS && !framed) { controlsVisible = false }
     BackHandler(enabled = back == LiveKeys.Back.CLOSE_OPTIONS) { closeOptions() }
 
-    LaunchedEffect(subtitleStyle, framed) { viewRef.value?.subtitleView?.applyStyle(subtitleStyle, framed = framed) }
+    val smallVideo = framed && isPortraitLayout
+    LaunchedEffect(subtitleStyle, smallVideo) { viewRef.value?.subtitleView?.applyStyle(subtitleStyle, smallVideo = smallVideo) }
     LaunchedEffect(controlsVisible, optionsOpen, bannerVisible, framed) {
         viewRef.value?.liftCaptions(
             when {
