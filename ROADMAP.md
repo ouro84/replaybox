@@ -367,7 +367,7 @@ box. Ordre : SDK, portrait, PiP, son écran éteint ; #114 en parallèle.
 
 - [ ] SDK de compilation et Media3 à jour, sans changer les Android acceptés
 - [x] Maquettes du portrait validées
-- [ ] Mode portrait : navigation, écrans et lecteur
+- [x] Mode portrait : navigation, écrans et lecteur
 - [ ] Spike DRM consigné au `SPEC.md` : audio sans surface (TF1+, M6+), licence persistante (TF1+,
   M6+), champ `downloadable` de France TV
 - [ ] Picture-in-picture et bouton PiP

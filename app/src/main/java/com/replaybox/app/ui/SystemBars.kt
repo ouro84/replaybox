@@ -1,6 +1,7 @@
 package com.replaybox.app.ui
 
 import android.graphics.Color
+import android.os.Build
 import android.view.View
 import android.view.Window
 import androidx.core.view.ViewCompat
@@ -31,6 +32,8 @@ internal fun View.onKeyboardClosed(action: () -> Unit) {
 internal fun Window.applySystemBars(upright: Boolean) {
     statusBarColor = if (upright) Color.TRANSPARENT else Color.BLACK
     navigationBarColor = if (upright) Color.TRANSPARENT else Color.BLACK
+    // Else Android lays its own tint behind its three buttons, over our slate or ground.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) isNavigationBarContrastEnforced = false
     WindowInsetsControllerCompat(this, decorView).apply {
         isAppearanceLightStatusBars = false
         isAppearanceLightNavigationBars = false
