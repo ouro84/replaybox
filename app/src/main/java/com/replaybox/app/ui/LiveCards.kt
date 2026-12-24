@@ -1,5 +1,6 @@
 package com.replaybox.app.ui
 
+import com.replaybox.core.model.LiveProgramme
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -173,21 +174,7 @@ internal fun LiveCard(
                 .background(Rb.surfaceRaised),
         ) {
             LiveLogo(channel.logoUrl, channel.name)
-            if (programme != null) {
-                // Never amber: how far the broadcast is, not the viewer's Progression. Paper White, as
-                // the programme bar of the live player.
-                Box(
-                    Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .background(Rb.track)
-                        .drawBehind {
-                            val elapsed = size.width * LiveProgrammes.ratio(programme, clock.value)
-                            drawRect(Rb.text, size = Size(elapsed, size.height))
-                        },
-                )
-            }
+            if (programme != null) LiveBar(programme, clock)
         }
         Text(
             text = liveCardTitle(channel),
@@ -214,9 +201,52 @@ internal fun LiveCard(
     }
 }
 
+/** A Chaîne in the list under the framed player (DESIGN.md « Portrait (mobile) »): the live card, lying down. */
+@Composable
+internal fun LiveChannelRow(channel: LiveChannel, clock: State<Long>, selected: Boolean, onClick: () -> Unit) {
+    val programme = channel.now
+    PlayerListRow(
+        selected = selected,
+        onClick = onClick,
+        art = {
+            LiveLogo(channel.logoUrl, channel.name, Modifier.size(80.dp, 36.dp))
+            if (programme != null) LiveBar(programme, clock)
+        },
+    ) {
+        Text(liveCardTitle(channel), style = RbType.cardTitle, color = Rb.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            programme?.title ?: stringResource(R.string.live_on_air),
+            style = RbType.meta,
+            color = Rb.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        programme?.let { Text(hours(it), style = RbType.meta, color = Rb.textSecondary, maxLines = 1) }
+    }
+}
+
+/**
+ * Never amber: how far the broadcast is, not the viewer's Progression. Paper White, as the
+ * programme bar of the live player.
+ */
+@Composable
+private fun BoxScope.LiveBar(programme: LiveProgramme, clock: State<Long>) {
+    Box(
+        Modifier
+            .align(Alignment.BottomStart)
+            .fillMaxWidth()
+            .height(4.dp)
+            .background(Rb.track)
+            .drawBehind {
+                val elapsed = size.width * LiveProgrammes.ratio(programme, clock.value)
+                drawRect(Rb.text, size = Size(elapsed, size.height))
+            },
+    )
+}
+
 /** The logo centred on the plate; without one, or when it fails, the Chaîne's name as on missing art. */
 @Composable
-private fun BoxScope.LiveLogo(url: String?, name: String) {
+private fun BoxScope.LiveLogo(url: String?, name: String, box: Modifier = Modifier.size(LOGO_WIDTH, LOGO_HEIGHT)) {
     var failed by remember(url) { mutableStateOf(url == null) }
     if (url != null && !failed) {
         val context = LocalContext.current
@@ -228,7 +258,7 @@ private fun BoxScope.LiveLogo(url: String?, name: String) {
             contentDescription = null,
             contentScale = ContentScale.Fit,
             onError = { failed = true },
-            modifier = Modifier.align(Alignment.Center).size(LOGO_WIDTH, LOGO_HEIGHT),
+            modifier = Modifier.align(Alignment.Center).then(box),
         )
     }
     if (failed) {

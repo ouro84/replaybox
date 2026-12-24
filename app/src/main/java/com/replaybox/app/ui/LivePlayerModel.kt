@@ -438,6 +438,13 @@ class LivePlayerModel(
         } catch (_: NoSuchElementException) {
             return false
         }
+        return zapTo(to)
+    }
+
+    /** To the Chaîne [to], chosen in the list: the same pause before its Flux as a [zap]. False when it is on already. */
+    fun zapTo(to: LiveChannelId): Boolean {
+        val from = state.value
+        if (!started || to == from.channel) return false
         settling?.cancel()
         clearLoss()
         // A Flux still on its way is of no use any more, even when the viewer comes back to it.

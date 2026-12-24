@@ -1,5 +1,7 @@
 package com.replaybox.app.ui
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.items
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -69,6 +71,8 @@ fun LivePlayerScreen(
     onBack: () -> Unit,
     /** This Chaîne really plays (its first image is on screen), never one only zapped through. */
     onChannelPlaying: (LiveChannelId) -> Unit = {},
+    /** « Plein écran », as in replay. */
+    fullScreen: FullScreen = remember { FullScreen() },
 ) {
     val context = LocalContext.current
     val mobile = LocalMobile.current
@@ -102,6 +106,13 @@ fun LivePlayerScreen(
     val known = remember { HashMap<LiveChannelId, LiveChannel>() }
     channels.forEach { known[it.id] = it }
     val channel = known[state.channel] ?: LiveChannels.unlisted(state.channel)
+
+    // As in replay: Back or the arrow leaves « Plein écran » first, an open overlay before that.
+    val leave: () -> Unit = { if (fullScreen.asked) fullScreen.leave(autoRotate(context)) else onBack() }
+    BackHandler(enabled = fullScreen.asked) { leave() }
+    // A window held upright: the video at the top, the controls and the Chaînes under it.
+    val framed = LocalUpright.current && !fullScreen.asked
+    val listState = rememberLazyListState()
 
     // Overlays: at most one of the controls, Options and the banner; the error panel covers all.
     var controlsVisible by remember { mutableStateOf(false) }
@@ -237,9 +248,9 @@ fun LivePlayerScreen(
     SideEffect { syncHold.set(holdsSync) }
     DisposableEffect(Unit) { onDispose { syncHold.set(false) } }
 
-    LaunchedEffect(playback, controlsVisible, bannerVisible) {
+    LaunchedEffect(playback, controlsVisible, bannerVisible, framed) {
         refreshPosition()
-        while (controlsVisible || bannerVisible) {
+        while (controlsVisible || bannerVisible || framed) {
             delay(500)
             refreshPosition()
         }
@@ -340,7 +351,7 @@ fun LivePlayerScreen(
             controlsVisible = false
         }
     }
-    LaunchedEffect(controlsVisible) { if (!controlsVisible) focused = null }
+    LaunchedEffect(controlsVisible, framed) { if (!controlsVisible && !framed) focused = null }
 
     val rootFocus = remember { FocusRequester() }
     val rowFocus = remember { FocusRequester() }
@@ -360,16 +371,20 @@ fun LivePlayerScreen(
             runCatching { rootFocus.requestFocus() }
         }
     }
-    fun keyFocus() = LiveKeys.focus(controlsVisible, optionsOpen, focused != null, unavailable = failure != null)
+    fun keyFocus() = LiveKeys.focus(controlsVisible || framed, optionsOpen, focused != null, unavailable = failure != null)
     // Neither is on: Back leaves the player.
     val back = LiveKeys.back(keyFocus())
-    BackHandler(enabled = back == LiveKeys.Back.HIDE_CONTROLS) { controlsVisible = false }
+    // Framed, the controls are part of the page: Back has nothing to hide.
+    BackHandler(enabled = back == LiveKeys.Back.HIDE_CONTROLS && !framed) { controlsVisible = false }
     BackHandler(enabled = back == LiveKeys.Back.CLOSE_OPTIONS) { closeOptions() }
 
-    LaunchedEffect(subtitleStyle) { viewRef.value?.subtitleView?.applyStyle(subtitleStyle) }
-    LaunchedEffect(controlsVisible, optionsOpen, bannerVisible) {
+    val smallVideo = framed && isPortraitLayout
+    LaunchedEffect(subtitleStyle, smallVideo) { viewRef.value?.subtitleView?.applyStyle(subtitleStyle, smallVideo = smallVideo) }
+    LaunchedEffect(controlsVisible, optionsOpen, bannerVisible, framed) {
         viewRef.value?.liftCaptions(
             when {
+                // Nothing over the framed video.
+                framed -> 0f
                 optionsOpen -> CAPTIONS_ABOVE_OPTIONS
                 controlsVisible -> CAPTIONS_ABOVE_CONTROLS
                 bannerVisible -> CAPTIONS_ABOVE_BANNER
@@ -416,6 +431,43 @@ fun LivePlayerScreen(
     ) {
         // Idle focus holder, a sibling of the overlays and never their parent (see PlayerScreen).
         Box(Modifier.fillMaxSize().focusRequester(rootFocus).focusable())
+        val onControl: (LiveControl) -> Unit = { control ->
+            interaction++
+            when (control) {
+                LiveControl.BACK10 -> seekBack()
+                LiveControl.FORWARD10 -> seekForward()
+                LiveControl.RESTART -> restartAt()?.let { playback?.restart(it) }
+                LiveControl.GO_LIVE -> playback?.goLive()
+                LiveControl.SUBTITLES -> tracks?.toggleSubtitles()
+                LiveControl.OPTIONS -> openOptions()
+            }
+            refreshPosition()
+        }
+        val errorPanel: @Composable () -> Unit = {
+            val otherChannel = stringResource(if (mobile) R.string.live_error_zap_touch else R.string.live_error_zap)
+            PlayerErrorPanel(
+                title = channel.name,
+                headline = stringResource(if (state.lost) R.string.live_lost_title else R.string.player_error_title),
+                message = listOfNotNull(
+                    when (state.loss) {
+                        LiveLoss.OFFLINE, LiveLoss.RETRYING -> stringResource(R.string.live_lost_message)
+                        LiveLoss.STOPPED -> stringResource(R.string.live_lost_stopped)
+                        null -> unavailable?.let { error ->
+                            LiveErrors.text(context, error.channel, error.cause) { ProviderGroups.byId(it)?.account?.hasCredentials() == true }
+                        }
+                    },
+                    // Without a network no other Chaîne plays either.
+                    otherChannel.takeIf { state.loss != LiveLoss.OFFLINE },
+                ).joinToString(" "),
+                focusKey = failure,
+                framed = framed,
+                onRetry = {
+                    model.retry()
+                    showBanner()
+                },
+            )
+        }
+        PlayerFrame(framed, video = {
         PlayerVideo(playback?.player, subtitleStyle, keepScreenOn = playback?.isPlaying == true) {
             // Between two Chaînes the view covers the last frame: with the ground, never black.
             it.setShutterBackgroundColor(Rb.ground.toArgb())
@@ -436,29 +488,8 @@ fun LivePlayerScreen(
         }
         PlayerCentre(glyph, playFlash, Modifier.align(Alignment.Center))
         when {
-            failure != null -> {
-                val otherChannel = stringResource(if (mobile) R.string.live_error_zap_touch else R.string.live_error_zap)
-                PlayerErrorPanel(
-                    title = channel.name,
-                    headline = stringResource(if (state.lost) R.string.live_lost_title else R.string.player_error_title),
-                    message = listOfNotNull(
-                        when (state.loss) {
-                            LiveLoss.OFFLINE, LiveLoss.RETRYING -> stringResource(R.string.live_lost_message)
-                            LiveLoss.STOPPED -> stringResource(R.string.live_lost_stopped)
-                            null -> unavailable?.let { error ->
-                                LiveErrors.text(context, error.channel, error.cause) { ProviderGroups.byId(it)?.account?.hasCredentials() == true }
-                            }
-                        },
-                        // Without a network no other Chaîne plays either.
-                        otherChannel.takeIf { state.loss != LiveLoss.OFFLINE },
-                    ).joinToString(" "),
-                    focusKey = failure,
-                    onRetry = {
-                        model.retry()
-                        showBanner()
-                    },
-                )
-            }
+            framed -> FrameButtons(leave, onFullScreen = { fullScreen.enter() })
+            failure != null -> errorPanel()
             optionsOpen && rows.isNotEmpty() -> OptionsPanel(
                 rows = rows,
                 modifier = Modifier.align(Alignment.BottomStart),
@@ -474,26 +505,41 @@ fun LivePlayerScreen(
                         focused = it
                         interaction++
                     },
-                    onControl = { control ->
-                        interaction++
-                        when (control) {
-                            LiveControl.BACK10 -> seekBack()
-                            LiveControl.FORWARD10 -> seekForward()
-                            LiveControl.RESTART -> restartAt()?.let { playback?.restart(it) }
-                            LiveControl.GO_LIVE -> playback?.goLive()
-                            LiveControl.SUBTITLES -> tracks?.toggleSubtitles()
-                            LiveControl.OPTIONS -> openOptions()
-                        }
-                        refreshPosition()
-                    },
+                    onControl = onControl,
                 )
             }
             bannerVisible -> LiveOverlay({ onScreen() }, Modifier.align(Alignment.BottomStart))
         }
         // Mobile: a way out while nothing plays and with the controls, as in replay.
-        if (mobile && !optionsOpen && (controlsVisible || playback == null || failure != null)) {
-            PlayerBackArrow(onBack, Modifier.align(Alignment.TopStart))
+        if (mobile && !framed && !optionsOpen && (controlsVisible || playback == null || failure != null)) {
+            PlayerBackArrow(leave, Modifier.align(Alignment.TopStart))
         }
+        }, below = {
+            if (optionsOpen && rows.isNotEmpty() && failure == null) {
+                FrameOptions(rows, onClose = { closeOptions() })
+            } else {
+                val clock = liveClock(catalog)
+                PlayerBelow(
+                    listState,
+                    top = {
+                        if (failure != null) {
+                            errorPanel()
+                        } else {
+                            LiveFrameHeader { onScreen() }
+                            LiveFrameControls(controls, subtitlesOn = tracks?.subtitlesOn == true, onControl = onControl)
+                        }
+                    },
+                    list = {
+                        item(key = "channels") { ListTitle(stringResource(R.string.live_channels)) }
+                        items(channels, key = { it.id.value }) { listed ->
+                            LiveChannelRow(listed, clock, selected = listed.id == state.channel) {
+                                if (model.zapTo(listed.id)) showBanner()
+                            }
+                        }
+                    },
+                )
+            }
+        })
     }
 }
 

@@ -91,10 +91,10 @@ class FullScreen {
 internal object ScreenRotation {
     /**
      * The box never leaves landscape. A phone or tablet follows the system's rotation and its lock,
-     * but in « Plein écran » ([hold]) and in the Direct, which has no portrait layout yet.
+     * but in « Plein écran » ([hold]).
      */
-    fun of(mobile: Boolean, inDirect: Boolean, hold: FullScreen.Hold): Int = when {
-        !mobile || inDirect || hold == FullScreen.Hold.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    fun of(mobile: Boolean, hold: FullScreen.Hold): Int = when {
+        !mobile || hold == FullScreen.Hold.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         hold == FullScreen.Hold.UPRIGHT -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
         else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }

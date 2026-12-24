@@ -151,7 +151,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        requestedOrientation = ScreenRotation.of(mobile, inDirect = false, FullScreen.Hold.NONE)
+        requestedOrientation = ScreenRotation.of(mobile, FullScreen.Hold.NONE)
         moved = ReplayboxApplication.movedToNewPackage()
         if (moved) {
             setContent { MovedContent() }
@@ -269,8 +269,7 @@ class MainActivity : ComponentActivity() {
                 SideEffect { homeOnTop = current is Screen.Home }
                 val inPlayer = current is Screen.Player || current is Screen.Live
                 LaunchedEffect(inPlayer) { if (!inPlayer) fullScreen.reset() }
-                val inDirect = current is Screen.Live
-                LaunchedEffect(inDirect, fullScreen.hold) { requestedOrientation = ScreenRotation.of(mobile, inDirect, fullScreen.hold) }
+                LaunchedEffect(fullScreen.hold) { requestedOrientation = ScreenRotation.of(mobile, fullScreen.hold) }
                 if (mobile) FollowPosture(fullScreen, ::naturalUpright)
                 val pickerVisible = picker != null && !pickerHidden(current)
                 val portrait = isPortraitLayout
@@ -359,6 +358,7 @@ class MainActivity : ComponentActivity() {
                                 onBack = { if (backStack.size > 1 && backStack.last() == current) backStack.removeAt(backStack.lastIndex) },
                                 // The focus comes back to it, on Home's row and on « Direct ».
                                 onChannelPlaying = ReplayboxApplication.lastLiveChannels::played,
+                                fullScreen = fullScreen,
                             )
                         }
                         Screen.Settings -> SettingsScreen(

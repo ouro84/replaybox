@@ -132,6 +132,7 @@
     <string name="live_behind_seconds">En retard de %1$d s</string>
     <string name="live_behind_minutes">En retard de %1$d min</string>
     <string name="live_behind_hours">En retard de %1$d h %2$02d</string>
+    <string name="live_channels">Chaînes</string>
     <string name="control_go_live">Revenir au direct</string>
     <string name="live_error_resolve">Cette Chaîne ne répond pas pour l\u0027instant.</string>
     <string name="live_error_account_needed">%1$s exige un compte connecté pour cette Chaîne. Ouvre « Paramètres » puis « %1$s » pour te connecter.</string>

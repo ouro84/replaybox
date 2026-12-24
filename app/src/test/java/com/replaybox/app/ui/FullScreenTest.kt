@@ -83,12 +83,11 @@ class FullScreenTest {
     }
 
     @Test
-    fun `the box and the Direct stay in landscape, the rest of mobile follows the system`() {
+    fun `the box stays in landscape, the rest of mobile follows the system`() {
         val landscape = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        for (hold in Hold.values()) assertThat(ScreenRotation.of(mobile = false, inDirect = false, hold = hold)).isEqualTo(landscape)
-        assertThat(ScreenRotation.of(mobile = true, inDirect = true, hold = Hold.NONE)).isEqualTo(landscape)
-        assertThat(ScreenRotation.of(mobile = true, inDirect = false, hold = Hold.LANDSCAPE)).isEqualTo(landscape)
-        assertThat(ScreenRotation.of(mobile = true, inDirect = false, hold = Hold.UPRIGHT)).isEqualTo(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT)
-        assertThat(ScreenRotation.of(mobile = true, inDirect = false, hold = Hold.NONE)).isEqualTo(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
+        for (hold in Hold.values()) assertThat(ScreenRotation.of(mobile = false, hold = hold)).isEqualTo(landscape)
+        assertThat(ScreenRotation.of(mobile = true, hold = Hold.LANDSCAPE)).isEqualTo(landscape)
+        assertThat(ScreenRotation.of(mobile = true, hold = Hold.UPRIGHT)).isEqualTo(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT)
+        assertThat(ScreenRotation.of(mobile = true, hold = Hold.NONE)).isEqualTo(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
     }
 }
