@@ -39,10 +39,18 @@ jobs:
             ci-gradle-${{ runner.os }}-
             healthcheck-gradle-${{ runner.os }}-
 
+      # Maven Central answers 429 at times (healthcheck.yml): without any test
+      # result the build broke before the tests, so one more try. A failed test
+      # is never run again.
       - name: Unit tests and build
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon --continue testDebugUnitTest assembleDebug
+          build() { ./gradlew --no-daemon --continue testDebugUnitTest assembleDebug; }
+          build && exit 0
+          if compgen -G 'app/build/test-results/testDebugUnitTest/*.xml' > /dev/null; then exit 1; fi
+          echo "No test ran: trying again in 60 s"
+          sleep 60
+          build
 
       - name: Keep the test reports of a failure
         if: failure()
@@ -52,9 +60,9 @@ jobs:
           path: app/build/reports/tests
           retention-days: 7
 
-      # From main only: a pull request reads main's caches, never the other way round.
+      # GitHub keeps a pull request's cache to itself; main's serves them all.
       - name: Save the Gradle caches
-        if: github.event_name == 'push' && steps.gradle-cache.outputs.cache-hit != 'true'
+        if: steps.gradle-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: |
