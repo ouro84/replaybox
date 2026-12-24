@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
+import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -27,7 +28,9 @@ class OkHttpArteTransportTest {
     // The server listens on one address. On Linux localhost has two: after a cut on the first, OkHttp
     // would try the second, and its refusal would hide the cut.
     private val client = OkHttpClient.Builder()
-        .dns { listOf(InetAddress.getByName("127.0.0.1")) }
+        .dns(object : Dns {
+            override fun lookup(hostname: String): List<InetAddress> = listOf(InetAddress.getByName("127.0.0.1"))
+        })
         .readTimeout(5, TimeUnit.SECONDS)
         .build()
     private val transport = OkHttpArteTransport(client, maxBytes = 100)
