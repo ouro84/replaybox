@@ -53,19 +53,20 @@ fun MovedScreen(onOpen: () -> Unit, onUninstall: () -> Boolean, onBack: () -> Un
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 14.dp).widthIn(max = 720.dp),
             )
-            Row(Modifier.padding(top = 28.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            val portrait = isPortraitLayout
+            ButtonRow(Modifier.padding(top = 28.dp)) { cell ->
                 PanelButton(
                     label = stringResource(R.string.moved_open),
                     icon = null,
                     requester = open,
-                    modifier = Modifier.dpad(left = stay, up = stay, down = stay),
+                    modifier = cell.dpad(left = stay, up = stay, down = if (portrait) null else stay),
                     onClick = onOpen,
                 )
                 PanelButton(
                     label = stringResource(R.string.moved_uninstall),
                     icon = null,
                     requester = uninstall,
-                    modifier = Modifier.dpad(right = stay, up = stay, down = stay),
+                    modifier = cell.dpad(right = stay, up = if (portrait) null else stay, down = stay),
                     onClick = { uninstallRefused = !onUninstall() },
                 )
             }

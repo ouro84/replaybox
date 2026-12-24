@@ -177,4 +177,11 @@ class NameKeyboardTest {
             letter('â'), letter('-'), KeyboardKey.Delete,
         ).inOrder()
     }
+
+    @Test
+    fun `the picker holds on two rows of three in portrait, on one elsewhere`() {
+        assertThat(ProfileUi.pickerTilesPerRow(portrait = true, tiles = 6)).isEqualTo(3)
+        assertThat(ProfileUi.pickerTilesPerRow(portrait = false, tiles = 6)).isEqualTo(6)
+        assertThat(ProfileUi.pickerTilesPerRow(portrait = false, tiles = 0)).isEqualTo(1)
+    }
 }

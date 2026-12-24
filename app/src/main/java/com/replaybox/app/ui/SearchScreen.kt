@@ -184,6 +184,7 @@ internal val KEY_GAP = 8.dp
 /** Left edge of the results column: the keyboard, then 36 dp of air. */
 private val RESULTS_START = 104.dp + KEYBOARD_WIDTH + 36.dp
 private val BEST_ART_WIDTH = 208.dp
+private val PORTRAIT_BEST_ART_WIDTH = 176.dp
 /** Below the top inset (TV overscan on the box: 35 dp as before; less on mobile). */
 private val TOP: Dp
     @Composable @ReadOnlyComposable get() = Rb.safeTop + 8.dp
@@ -375,6 +376,12 @@ fun SearchScreen(
             onRight = { enterRight() },
         )
         Column(Modifier.fillMaxSize()) {
+        val portrait = isPortraitLayout
+        if (portrait) {
+            Box(Modifier.padding(start = Rb.safeHorizontal, top = TOP, end = Rb.safeHorizontal)) {
+                ScreenTitle(stringResource(R.string.nav_search), root = true)
+            }
+        }
         if (mobile) {
             SearchField(
                 query = state.query,
@@ -385,7 +392,7 @@ fun SearchScreen(
                         scope.launch { grid.scrollToItem(0) }
                     }
                 },
-                modifier = Modifier.padding(start = Rb.contentStart, top = TOP, end = Rb.safeHorizontal),
+                modifier = Modifier.padding(start = Rb.contentStart, top = if (portrait) 8.dp else TOP, end = Rb.safeHorizontal),
             )
         }
         TvLazyVerticalGrid(
@@ -403,20 +410,23 @@ fun SearchScreen(
                 bottom = Rb.safeBottom,
             ),
             horizontalArrangement = Arrangement.spacedBy(Rb.cardGap),
-            verticalArrangement = Arrangement.spacedBy(28.dp),
+            verticalArrangement = Arrangement.spacedBy(GRID_ROW_GAP),
         ) {
             item(key = "header", span = { TvGridItemSpan(maxLineSpan) }) {
-                // Mobile: while the keyboard is open the chips step aside, so results show above it.
-                if (!mobile || !imeVisible) Column {
+                // Landscape mobile: while the keyboard is open the chips step aside, so results show above it.
+                if (!mobile || portrait || !imeVisible) Column {
                     if (!mobile) QueryLine(state.query)
+                    // Portrait: both rows run to the edges of the screen, from its margin.
+                    val portraitChips = Modifier.bleed(Rb.safeHorizontal).horizontalScroll(rememberScrollState()).padding(horizontal = Rb.safeHorizontal)
+                    val portraitGenreChips = Modifier.bleed(Rb.safeHorizontal).horizontalScroll(rememberScrollState()).padding(horizontal = Rb.safeHorizontal)
                     Row(
                         // Room above and below for the 1.06 lift of a focused chip. Five groups are
                         // wider than the column: the row scrolls, clipped like the Genre row below.
-                        modifier = Modifier
+                        modifier = if (portrait) portraitChips else Modifier
                             .offset(x = (-4).dp)
                             .horizontalScroll(rememberScrollState())
                             .padding(start = 4.dp, end = 4.dp, top = 16.dp, bottom = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (portrait) 4.dp else 12.dp),
                     ) {
                         groups.forEachIndexed { index, chip ->
                             val key = SearchFocus.groupChip(chip.groupId)
@@ -432,11 +442,11 @@ fun SearchScreen(
                     }
                     Row(
                         // Pulled 4 dp left with 4 dp of inner padding: the scroll clip never cuts a lifted chip.
-                        modifier = Modifier
+                        modifier = if (portrait) portraitGenreChips else Modifier
                             .offset(x = (-4).dp)
                             .horizontalScroll(rememberScrollState())
                             .padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (portrait) 4.dp else 12.dp),
                     ) {
                         (listOf<Genre?>(null) + Genre.values()).forEachIndexed { index, genre ->
                             val key = SearchFocus.genreChip(genre)
@@ -638,6 +648,27 @@ private fun BestResultCard(
     onEpisodes: () -> Unit,
 ) {
     val show = entry.show
+    val portrait = isPortraitLayout
+    val buttons: @Composable (Modifier) -> Unit = { cell ->
+        if (resume != null) {
+            PanelButton(
+                label = stringResource(R.string.action_resume),
+                icon = Icons.Filled.PlayArrow,
+                requester = state.requester(SearchFocus.BEST_RESUME),
+                onFocused = { state.focus(SearchFocus.BEST_RESUME) },
+                modifier = cell.dpad(left = toKeyboard, down = down),
+                onClick = { onResume(resume) },
+            )
+        }
+        PanelButton(
+            label = stringResource(R.string.action_episodes),
+            icon = null,
+            requester = state.requester(SearchFocus.BEST_EPISODES),
+            onFocused = { state.focus(SearchFocus.BEST_EPISODES) },
+            modifier = cell.dpad(left = if (resume == null) toKeyboard else null, down = down),
+            onClick = onEpisodes,
+        )
+    }
     Column {
         // Mobile: the art and title open the Programme, like « Épisodes ». Not on the box,
         // where it would add a focus stop before the buttons.
@@ -654,14 +685,14 @@ private fun BestResultCard(
         ) {
             Box(
                 Modifier
-                    .width(BEST_ART_WIDTH)
+                    .width(if (portrait) PORTRAIT_BEST_ART_WIDTH else BEST_ART_WIDTH)
                     .aspectRatio(16f / 9f)
                     .clip(Rb.cardShape)
                     .background(Rb.surface),
             ) {
                 Artwork(url = show.backdropUrl ?: show.posterUrl, fallback = show.title)
             }
-            Column(Modifier.padding(start = 20.dp)) {
+            Column(Modifier.padding(start = if (portrait) 14.dp else 20.dp)) {
                 Text(show.title, style = RbType.railTitle, color = Rb.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val meta = listOfNotNull(channel, show.genres.firstOrNull()?.genreLabel()).joinToString(" · ")
                 if (meta.isNotEmpty()) {
@@ -689,27 +720,14 @@ private fun BestResultCard(
                         )
                     }
                 }
+                if (portrait && resume == null) Box(Modifier.padding(top = 8.dp)) { buttons(Modifier.fillMaxWidth()) }
             }
         }
-        Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (resume != null) {
-                PanelButton(
-                    label = stringResource(R.string.action_resume),
-                    icon = Icons.Filled.PlayArrow,
-                    requester = state.requester(SearchFocus.BEST_RESUME),
-                    onFocused = { state.focus(SearchFocus.BEST_RESUME) },
-                    modifier = Modifier.dpad(left = toKeyboard, down = down),
-                    onClick = { onResume(resume) },
-                )
+        // Portrait, « Épisodes » alone: beside the art, under the title. Two buttons share the line below.
+        if (!portrait || resume != null) {
+            Row(Modifier.padding(top = if (portrait) 12.dp else 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                buttons(if (portrait) Modifier.weight(1f) else Modifier)
             }
-            PanelButton(
-                label = stringResource(R.string.action_episodes),
-                icon = null,
-                requester = state.requester(SearchFocus.BEST_EPISODES),
-                onFocused = { state.focus(SearchFocus.BEST_EPISODES) },
-                modifier = Modifier.dpad(left = if (resume == null) toKeyboard else null, down = down),
-                onClick = onEpisodes,
-            )
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.replaybox.app.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -102,14 +103,12 @@ fun AccountForm(account: ProviderAccount, providerName: String, onDone: () -> Un
         )
         status?.let { Text(it, style = RbType.body, color = Rb.error) }
         if (busy) Text(stringResource(R.string.loading), style = RbType.body, color = Rb.textSecondary)
-        Row(
-            modifier = Modifier.padding(top = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        ButtonRow(Modifier.padding(top = 4.dp)) { cell ->
             PanelButton(
                 label = stringResource(R.string.login_submit),
                 icon = null,
                 requester = submitFocus,
+                modifier = cell,
                 onClick = submit@{
                     if (busy || email.isBlank() || password.isBlank()) return@submit
                     busy = true
@@ -132,6 +131,7 @@ fun AccountForm(account: ProviderAccount, providerName: String, onDone: () -> Un
                     label = stringResource(R.string.login_signout),
                     icon = null,
                     requester = signOutFocus,
+                    modifier = cell,
                     onClick = {
                         account.signOut()
                         onDone()
@@ -198,7 +198,7 @@ private fun AccountField(
             .onFocusChanged { focused = it.isFocused }
             .focusRing(focused, FIELD_RADIUS)
             .background(Rb.surfaceRaised, Rb.buttonShape)
-            .width(FIELD_WIDTH)
+            .then(if (isPortraitLayout) Modifier.fillMaxWidth() else Modifier.width(FIELD_WIDTH))
             .height(52.dp),
         decorationBox = { inner ->
             Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {

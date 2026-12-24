@@ -126,7 +126,7 @@ internal fun LiveChannelsGrid(
             bottom = Rb.safeBottom,
         ),
         horizontalArrangement = Arrangement.spacedBy(Rb.cardGap),
-        verticalArrangement = Arrangement.spacedBy(28.dp),
+        verticalArrangement = Arrangement.spacedBy(GRID_ROW_GAP),
     ) {
         item(key = "header", span = { TvGridItemSpan(maxLineSpan) }) {
             ScreenTitle(stringResource(R.string.live_title), root = true)

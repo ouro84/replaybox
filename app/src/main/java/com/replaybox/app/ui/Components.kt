@@ -68,6 +68,10 @@ internal val GUTTER: Dp
 internal val LANDSCAPE_CARD_WIDTH: Dp
     @Composable @ReadOnlyComposable get() = if (isPortraitLayout) 160.dp else 176.dp
 
+/** Between two rows of a poster or live card grid. */
+internal val GRID_ROW_GAP: Dp
+    @Composable @ReadOnlyComposable get() = if (isPortraitLayout) 20.dp else 28.dp
+
 /** From a card's art to its caption, and from a rail's title to its cards. */
 internal val CAPTION_TOP: Dp
     @Composable @ReadOnlyComposable get() = if (isPortraitLayout) 10.dp else 14.dp

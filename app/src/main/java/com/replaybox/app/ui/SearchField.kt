@@ -1,5 +1,7 @@
 package com.replaybox.app.ui
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.background
 import android.content.Context
 import android.graphics.Typeface
 import android.text.InputFilter
@@ -44,7 +46,10 @@ fun SearchField(
     modifier: Modifier = Modifier,
 ) {
     val hint = stringResource(R.string.search_hint)
-    val textPx = with(LocalDensity.current) { RbType.displayCompact.fontSize.toPx() }
+    // Portrait: a slate field under the screen's title. Landscape: the query is the title.
+    val portrait = isPortraitLayout
+    val textPx = with(LocalDensity.current) { (if (portrait) RbType.railTitle else RbType.displayCompact).fontSize.toPx() }
+    val face = if (portrait) Typeface.DEFAULT else Typeface.DEFAULT_BOLD
     // The EditText is built once; its watcher calls the latest callback.
     val currentOnQuery by rememberUpdatedState(onQuery)
     val holder = remember { arrayOfNulls<EditText>(1) }
@@ -52,10 +57,14 @@ fun SearchField(
     DisposableEffect(Unit) {
         onDispose { holder[0]?.let { hideKeyboard(it.context, it) } }
     }
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    val plate = if (portrait) Modifier.background(Rb.surfaceRaised, Rb.buttonShape).height(56.dp).padding(start = 16.dp, end = 4.dp) else Modifier
+    Row(modifier.then(plate), verticalAlignment = Alignment.CenterVertically) {
         AndroidView(
             modifier = Modifier.weight(1f),
-            update = { it.setTextSize(TypedValue.COMPLEX_UNIT_PX, textPx) },
+            update = {
+                it.setTextSize(TypedValue.COMPLEX_UNIT_PX, textPx)
+                it.typeface = face
+            },
             factory = { context ->
                 EditText(context).apply {
                     holder[0] = this
@@ -73,7 +82,7 @@ fun SearchField(
                     this.hint = hint
                     // From the Compose density: on the compact canvas it is not the system's.
                     setTextSize(TypedValue.COMPLEX_UNIT_PX, textPx)
-                    typeface = Typeface.DEFAULT_BOLD
+                    typeface = face
                     setText(query)
                     setSelection(text.length)
                     doAfterTextChanged { currentOnQuery(it?.toString().orEmpty()) }
