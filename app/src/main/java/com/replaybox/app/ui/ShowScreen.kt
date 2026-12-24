@@ -1,6 +1,13 @@
 package com.replaybox.app.ui
 
-import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.BoxScope
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -299,12 +306,16 @@ fun ShowScreen(
     }
 
     val show = listed?.show
-    val scrolled = state.list.firstVisibleItemIndex > 0 || state.list.firstVisibleItemScrollOffset > 0
+    val portrait = isPortraitLayout
+    // Portrait: the art is part of the hero and leaves with it, so the fade waits for the title to
+    // near the back arrow, on two lines at most.
+    val fadeFrom = if (portrait) with(LocalDensity.current) { HERO_TEXT.roundToPx() } else 0
+    val scrolled = state.list.firstVisibleItemIndex > 0 || state.list.firstVisibleItemScrollOffset > fadeFrom
     val fade by animateFloatAsState(if (scrolled) 1f else 0f, tween(Rb.BACKDROP_MS), label = "scrolled")
     Box(Modifier.fillMaxSize()) {
-        Backdrop(url = show?.backdropUrl ?: show?.posterUrl)
+        if (!portrait) Backdrop(url = show?.backdropUrl ?: show?.posterUrl)
         // Rows scroll over the art: sink it under 92 % ground (Contrast Floor Rule).
-        Box(
+        if (!portrait) Box(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer { alpha = fade }
@@ -315,12 +326,14 @@ fun ShowScreen(
             modifier = Modifier.fillMaxSize().touchScroll(state.list, Orientation.Vertical),
             // The play action sits ~220-245 dp down: aligning focus at 0.45 keeps
             // the whole hero on screen while it is focused (scroll clamps at 0).
-            pivotOffsets = PivotOffsets(parentFraction = 0.45f),
+            pivotOffsets = PivotOffsets(parentFraction = if (portrait) 0.6f else 0.45f),
             contentPadding = PaddingValues(bottom = Rb.safeBottom),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item(key = "hero") {
-                Hero(
+                val hero: @Composable (HeroContent) -> Unit = { if (portrait) PortraitHero(it) else Hero(it) }
+                hero(HeroContent(
+                    artUrl = show?.backdropUrl ?: show?.posterUrl,
                     title = title,
                     meta = listOfNotNull(
                         listed?.channelId?.let { channelNames[it] },
@@ -332,7 +345,7 @@ fun ShowScreen(
                     state = state,
                     onPlay = { target -> play(target) },
                     onPin = { scope.launch { pinned = catalog.toggleFavorite(programmeId) } },
-                )
+                ))
             }
             item(key = "seasons") {
                 val seasonList = seasons.orEmpty()
@@ -369,7 +382,7 @@ fun ShowScreen(
                     )
                 }
                 else -> items(list, key = { episodeKey(it) }) { episode ->
-                    EpisodeRow(
+                    val row = EpisodeRowContent(
                         episode = episode,
                         progress = progress[episode.id],
                         requester = state.requester(episodeKey(episode)),
@@ -377,6 +390,7 @@ fun ShowScreen(
                         onClick = { open(episode) },
                         onOptions = { marking = episode },
                     )
+                    if (portrait) PortraitEpisodeRow(row) else EpisodeRow(row)
                 }
             }
         }
@@ -387,9 +401,10 @@ fun ShowScreen(
                 .fillMaxWidth()
                 .height(TOP_FADE + LocalInsets.current.statusBar)
                 .graphicsLayer { alpha = fade }
-                .background(Brush.verticalGradient(0f to Rb.ground, 0.62f to Rb.ground, 1f to Rb.ground.copy(alpha = 0f))),
+                // Portrait: solid down to the foot of the back arrow.
+                .background(Brush.verticalGradient(0f to Rb.ground, (if (portrait) 0.8f else 0.62f) to Rb.ground, 1f to Rb.ground.copy(alpha = 0f))),
         )
-        if (isPortraitLayout) ArtBackArrow(Modifier.padding(start = 12.dp, top = Rb.safeTop))
+        if (portrait) ArtBackArrow(Modifier.padding(start = 12.dp, top = Rb.safeTop))
     }
 
     // Options key on an Épisode row: « Marquer comme vu » / « Marquer comme non vu ».
@@ -445,75 +460,143 @@ internal fun showFocusCandidates(focusedKey: String?, failed: Boolean): List<Str
         listOfNotNull(focusedKey, KEY_PLAY, KEY_PIN).distinct()
     }
 
+/** What the hero shows, whatever its layout. */
+private class HeroContent(
+    /** Portrait draws it in the hero; elsewhere it is the page's backdrop. */
+    val artUrl: String?,
+    val title: String,
+    val meta: String?,
+    val synopsis: String?,
+    val playTarget: PlayTarget?,
+    val pinned: Boolean,
+    val state: ShowUiState,
+    val onPlay: (PlayTarget) -> Unit,
+    val onPin: () -> Unit,
+)
+
+/** Height of the portrait hero's key art, status bar included. */
+private val HERO_ART = 270.dp
+
+/** Scrolled by this much, the hero's title comes to the back arrow. */
+private val HERO_TEXT = 90.dp
+
+/** The hero on a phone held upright (DESIGN.md « Portrait (mobile) »): title on the key art, the rest below. */
 @Composable
-private fun Hero(
-    title: String,
-    meta: String?,
-    synopsis: String?,
-    playTarget: PlayTarget?,
-    pinned: Boolean,
-    state: ShowUiState,
-    onPlay: (PlayTarget) -> Unit,
-    onPin: () -> Unit,
-) {
-    Column(
-        Modifier
-            // Portrait: under the back arrow, on the key art.
-            .padding(start = Rb.contentStart, top = Rb.safeTop + if (isPortraitLayout) 56.dp else 8.dp, end = Rb.safeHorizontal)
-            .textWidth(540.dp),
-    ) {
-        var compact by remember(title) { mutableStateOf(false) }
-        Text(
-            text = title,
-            style = if (compact) RbType.displayCompact else RbType.display,
-            color = Rb.text,
-            maxLines = if (compact) 2 else 1,
-            overflow = TextOverflow.Ellipsis,
-            onTextLayout = { if (!compact && it.hasVisualOverflow) compact = true },
-        )
-        meta?.let {
-            Text(
-                it,
-                style = RbType.bodyStrong,
-                color = Rb.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 4.dp),
-            )
+private fun PortraitHero(content: HeroContent) {
+    with(content) {
+        Column(Modifier.fillMaxWidth()) {
+            KeyArtHeader(artUrl, HERO_ART) {
+                Text(title, style = RbType.display, color = Rb.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                meta?.let {
+                    Text(
+                        it,
+                        style = RbType.bodyStrong,
+                        color = Rb.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
+            Column(Modifier.padding(horizontal = Rb.safeHorizontal)) {
+                synopsis?.takeIf { it.isNotBlank() }?.let {
+                    Text(
+                        it,
+                        style = RbType.body,
+                        color = Rb.textSecondary,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+                Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (playTarget != null) {
+                        PanelButton(
+                            label = stringResource(if (playTarget is PlayTarget.Resume) R.string.action_resume else R.string.action_play),
+                            icon = Icons.Filled.PlayArrow,
+                            requester = state.requester(KEY_PLAY),
+                            onFocused = { state.focusedKey = KEY_PLAY },
+                            modifier = Modifier.weight(1f),
+                            primary = true,
+                            onClick = { onPlay(playTarget) },
+                        )
+                    }
+                    PanelButton(
+                        label = stringResource(if (pinned) R.string.pin_remove else R.string.pin_add),
+                        icon = null,
+                        requester = state.requester(KEY_PIN),
+                        onFocused = { state.focusedKey = KEY_PIN },
+                        modifier = Modifier.weight(1f),
+                        onClick = onPin,
+                    )
+                }
+                PlayTargetLine(playTarget)
+            }
         }
-        synopsis?.takeIf { it.isNotBlank() }?.let {
-            Text(
-                it,
-                style = RbType.body,
-                color = Rb.textSecondary,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 6.dp),
-            )
-        }
-        Row(
-            modifier = Modifier.padding(top = 16.dp).mobileHorizontalScroll(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    }
+}
+
+@Composable
+private fun Hero(content: HeroContent) {
+    with(content) {
+        Column(
+            Modifier
+                .padding(start = Rb.contentStart, top = Rb.safeTop + 8.dp, end = Rb.safeHorizontal)
+                .textWidth(540.dp),
         ) {
-            if (playTarget != null) {
-                PanelButton(
-                    label = stringResource(if (playTarget is PlayTarget.Resume) R.string.action_resume else R.string.action_play),
-                    icon = Icons.Filled.PlayArrow,
-                    requester = state.requester(KEY_PLAY),
-                    onFocused = { state.focusedKey = KEY_PLAY },
-                    onClick = { onPlay(playTarget) },
+            var compact by remember(title) { mutableStateOf(false) }
+            Text(
+                text = title,
+                style = if (compact) RbType.displayCompact else RbType.display,
+                color = Rb.text,
+                maxLines = if (compact) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (!compact && it.hasVisualOverflow) compact = true },
+            )
+            meta?.let {
+                Text(
+                    it,
+                    style = RbType.bodyStrong,
+                    color = Rb.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
-            PanelButton(
-                label = stringResource(if (pinned) R.string.pin_remove else R.string.pin_add),
-                icon = null,
-                requester = state.requester(KEY_PIN),
-                onFocused = { state.focusedKey = KEY_PIN },
-                onClick = onPin,
-            )
+            synopsis?.takeIf { it.isNotBlank() }?.let {
+                Text(
+                    it,
+                    style = RbType.body,
+                    color = Rb.textSecondary,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+            Row(
+                modifier = Modifier.padding(top = 16.dp).mobileHorizontalScroll(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (playTarget != null) {
+                    PanelButton(
+                        label = stringResource(if (playTarget is PlayTarget.Resume) R.string.action_resume else R.string.action_play),
+                        icon = Icons.Filled.PlayArrow,
+                        requester = state.requester(KEY_PLAY),
+                        onFocused = { state.focusedKey = KEY_PLAY },
+                        onClick = { onPlay(playTarget) },
+                    )
+                }
+                PanelButton(
+                    label = stringResource(if (pinned) R.string.pin_remove else R.string.pin_add),
+                    icon = null,
+                    requester = state.requester(KEY_PIN),
+                    onFocused = { state.focusedKey = KEY_PIN },
+                    onClick = onPin,
+                )
+            }
+            PlayTargetLine(playTarget)
         }
-        PlayTargetLine(playTarget)
     }
 }
 
@@ -525,13 +608,14 @@ private fun PlayTargetLine(target: PlayTarget?) {
         is PlayTarget.Resume -> {
             val item = target.item
             Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                item.watchedRatio?.let { ProgressBar(it, width = 120.dp, modifier = Modifier.padding(end = 12.dp)) }
+                item.watchedRatio?.let { ProgressBar(it, width = if (isPortraitLayout) 96.dp else 120.dp, modifier = Modifier.padding(end = 12.dp)) }
                 Text(
                     text = listOfNotNull(item.episodeTitle.ifBlank { null }, remainingText(item.remainingSeconds))
                         .joinToString(" · "),
                     style = RbType.meta,
                     color = Rb.text,
-                    maxLines = 1,
+                    // The time left is at the end of the line: a phone's width would cut it.
+                    maxLines = if (isPortraitLayout) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -559,7 +643,7 @@ private fun SeasonPills(
         state = pills,
         modifier = Modifier.touchScroll(pills, Orientation.Horizontal),
         contentPadding = PaddingValues(start = Rb.contentStart, end = Rb.safeHorizontal, top = 8.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (isPortraitLayout) 0.dp else 12.dp),
     ) {
         items(seasons, key = { it.id.value }) { season ->
             SeasonPill(season.title, season.id == selected, season.id in watched) { onSelect(season.id) }
@@ -587,8 +671,10 @@ private fun SeasonPill(label: String, selected: Boolean, watched: Boolean, onCli
             .scale(scale)
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick)
+            // Portrait: 48 dp to the finger around the 40 dp pill.
+            .then(if (isPortraitLayout) Modifier.height(48.dp).padding(vertical = 4.dp) else Modifier)
             .then(if (background != null) Modifier.background(background, Rb.pillShape) else Modifier)
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = if (isPortraitLayout) 14.dp else 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (watched) {
@@ -616,82 +702,168 @@ private val ROW_INSET = 32.dp
 /** Ring radius (14.5 dp) plus its distance to the plate, so corners stay concentric. */
 private val ROW_SHAPE = RoundedCornerShape(26.dp)
 
+/** What an Épisode row shows and does, whatever its layout. */
+private class EpisodeRowContent(
+    val episode: Episode,
+    val progress: EpisodeProgress?,
+    val requester: FocusRequester,
+    val onFocused: () -> Unit,
+    val onClick: () -> Unit,
+    val onOptions: () -> Unit,
+)
+
+/** Row thumbnail in portrait, beside the title and the date. */
+private val PORTRAIT_THUMB_WIDTH = 144.dp
+
+/**
+ * An Épisode on a phone held upright (DESIGN.md « Portrait (mobile) »): the thumbnail beside its
+ * title and date, the ⋮ button that opens what MENU or a long press opens, the synopsis below.
+ */
 @Composable
-private fun EpisodeRow(
-    episode: Episode,
-    progress: EpisodeProgress?,
-    requester: FocusRequester,
-    onFocused: () -> Unit,
-    onClick: () -> Unit,
-    onOptions: () -> Unit,
-) {
-    var focused by remember { mutableStateOf(false) }
-    val scale = focusScale(focused)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = (Rb.contentStart - ROW_INSET).coerceAtLeast(0.dp), end = Rb.safeHorizontal)
-            .focusRequester(requester)
-            .onFocusChanged {
-                focused = it.isFocused
-                if (it.isFocused) onFocused()
-            }
-            // The remote's Options key, as on a Reprendre card (HomeScreen).
-            .onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.keyCode == NativeKeyEvent.KEYCODE_MENU) {
-                    onOptions()
-                    true
-                } else {
-                    false
-                }
-            }
-            .tvClickable(onLongClick = onOptions.takeIf { LocalMobile.current }, onClick = onClick)
-            .then(if (focused) Modifier.background(Rb.surfaceRaised, ROW_SHAPE) else Modifier)
-            .padding(horizontal = ROW_INSET, vertical = 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(ROW_INSET),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
+private fun PortraitEpisodeRow(row: EpisodeRowContent) {
+    with(row) {
+        var focused by remember { mutableStateOf(false) }
+        Column(
             Modifier
-                .width(THUMB_WIDTH)
-                .scale(scale)
-                .aspectRatio(16f / 9f)
-                .cardFocus(focused)
-                .background(Rb.surface),
+                .fillMaxWidth()
+                .focusRequester(requester)
+                .onFocusChanged {
+                    focused = it.isFocused
+                    if (it.isFocused) onFocused()
+                }
+                .tvClickable(onLongClick = onOptions, onClick = onClick)
+                .then(if (focused) Modifier.background(Rb.surfaceRaised) else Modifier)
+                .padding(horizontal = Rb.safeHorizontal, vertical = 6.dp),
         ) {
-            Artwork(url = episode.thumbnailUrl, fallback = episode.title)
-            val ratio = when {
-                progress == null -> null
-                progress.watched -> 1f
-                else -> progress.watchedRatio
-            }
-            ratio?.let {
-                ProgressBar(
-                    ratio = it,
-                    width = THUMB_WIDTH,
-                    modifier = Modifier.align(Alignment.BottomStart),
-                    fill = if (progress?.watched == true) Rb.textSecondary else Rb.accent,
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.width(PORTRAIT_THUMB_WIDTH).aspectRatio(16f / 9f).cardFocus(focused).background(Rb.surface)) {
+                    EpisodeThumbnail(episode, progress, PORTRAIT_THUMB_WIDTH)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(episode.title, style = RbType.bodyStrong, color = Rb.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    PortraitEpisodeMeta(episode, progress, rowFocused = focused)
+                }
+                CircleButton(
+                    Icons.Filled.MoreVert,
+                    stringResource(R.string.episode_options, episode.title),
+                    onOptions,
+                    // Its glyph near the margin, on the title's first line.
+                    Modifier.offset(x = 12.dp, y = (-12).dp),
+                    plate = Color.Transparent,
+                    tint = Rb.textSecondary,
                 )
             }
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                episode.title,
-                style = RbType.bodyStrong,
-                color = Rb.text,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            EpisodeMeta(episode, progress, rowFocused = focused)
             episode.synopsis?.takeIf { it.isNotBlank() }?.let {
                 Text(
                     it,
-                    style = RbType.body,
+                    style = RbType.meta,
                     color = Rb.textSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 6.dp),
+                    modifier = Modifier.padding(top = 8.dp),
                 )
+            }
+        }
+    }
+}
+
+/** [EpisodeMeta] on as many lines as the narrow column needs. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PortraitEpisodeMeta(episode: Episode, progress: EpisodeProgress?, rowFocused: Boolean) {
+    val line = episodeMetaLine(episode, progress)
+    val watched = progress?.watched == true
+    val badge = rowBadge(episode, progress, Instant.now())
+    FlowRow(Modifier.padding(top = 2.dp)) {
+        if (line.isNotEmpty()) Text(if (watched) "$line · " else line, style = RbType.meta, color = Rb.textSecondary)
+        if (watched) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Check, contentDescription = null, tint = Rb.textSecondary, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.episode_watched), style = RbType.meta, color = Rb.textSecondary)
+            }
+        }
+    }
+    badge?.let { FreshnessPill(it, modifier = Modifier.padding(top = 4.dp), onRaised = rowFocused) }
+}
+
+/** The art of an Épisode row and its Progression: amber, or a full Mist bar once watched. */
+@Composable
+private fun BoxScope.EpisodeThumbnail(episode: Episode, progress: EpisodeProgress?, width: Dp) {
+    Artwork(url = episode.thumbnailUrl, fallback = episode.title)
+    val ratio = when {
+        progress == null -> null
+        progress.watched -> 1f
+        else -> progress.watchedRatio
+    }
+    ratio?.let {
+        ProgressBar(
+            ratio = it,
+            width = width,
+            modifier = Modifier.align(Alignment.BottomStart),
+            fill = if (progress?.watched == true) Rb.textSecondary else Rb.accent,
+        )
+    }
+}
+
+@Composable
+private fun EpisodeRow(row: EpisodeRowContent) {
+    with(row) {
+        var focused by remember { mutableStateOf(false) }
+        val scale = focusScale(focused)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = Rb.contentStart - ROW_INSET, end = Rb.safeHorizontal)
+                .focusRequester(requester)
+                .onFocusChanged {
+                    focused = it.isFocused
+                    if (it.isFocused) onFocused()
+                }
+                // The remote's Options key, as on a Reprendre card (HomeScreen).
+                .onPreviewKeyEvent { event ->
+                    if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.keyCode == NativeKeyEvent.KEYCODE_MENU) {
+                        onOptions()
+                        true
+                    } else {
+                        false
+                    }
+                }
+                .tvClickable(onLongClick = onOptions.takeIf { LocalMobile.current }, onClick = onClick)
+                .then(if (focused) Modifier.background(Rb.surfaceRaised, ROW_SHAPE) else Modifier)
+                .padding(horizontal = ROW_INSET, vertical = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(ROW_INSET),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier
+                    .width(THUMB_WIDTH)
+                    .scale(scale)
+                    .aspectRatio(16f / 9f)
+                    .cardFocus(focused)
+                    .background(Rb.surface),
+            ) {
+                EpisodeThumbnail(episode, progress, THUMB_WIDTH)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    episode.title,
+                    style = RbType.bodyStrong,
+                    color = Rb.text,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                EpisodeMeta(episode, progress, rowFocused = focused)
+                episode.synopsis?.takeIf { it.isNotBlank() }?.let {
+                    Text(
+                        it,
+                        style = RbType.body,
+                        color = Rb.textSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
             }
         }
     }
@@ -703,12 +875,7 @@ private fun EpisodeRow(
  */
 @Composable
 private fun EpisodeMeta(episode: Episode, progress: EpisodeProgress?, rowFocused: Boolean) {
-    val base = listOfNotNull(
-        episode.broadcastDate,
-        episode.durationSeconds?.let { stringResource(R.string.duration_minutes, (it + 59) / 60) },
-    )
-    val remaining = if (progress != null && !progress.watched) remainingText(progress.remainingSeconds) else null
-    val line = (base + listOfNotNull(remaining)).joinToString(" · ")
+    val line = episodeMetaLine(episode, progress)
     val badge = rowBadge(episode, progress, Instant.now())
     if (line.isEmpty() && progress?.watched != true && badge == null) return
     Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -726,6 +893,14 @@ private fun EpisodeMeta(episode: Episode, progress: EpisodeProgress?, rowFocused
     }
 }
 
+/** « 02/11/2026 · 3 min · 34 min restantes »: what is known of the date, duration and time left. */
+@Composable
+private fun episodeMetaLine(episode: Episode, progress: EpisodeProgress?): String = listOfNotNull(
+    episode.broadcastDate,
+    episode.durationSeconds?.let { stringResource(R.string.duration_minutes, (it + 59) / 60) },
+    if (progress != null && !progress.watched) remainingText(progress.remainingSeconds) else null,
+).joinToString(" · ")
+
 @Composable
 private fun EpisodeSkeleton() {
     Row(
@@ -733,7 +908,7 @@ private fun EpisodeSkeleton() {
         horizontalArrangement = Arrangement.spacedBy(GUTTER),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(THUMB_WIDTH).aspectRatio(16f / 9f).background(Rb.surface, Rb.cardShape))
+        Box(Modifier.width(if (isPortraitLayout) PORTRAIT_THUMB_WIDTH else THUMB_WIDTH).aspectRatio(16f / 9f).background(Rb.surface, Rb.cardShape))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.width(320.dp).height(18.dp).background(Rb.surface, Rb.pillShape))
             Box(Modifier.width(180.dp).height(16.dp).background(Rb.surface, Rb.pillShape))

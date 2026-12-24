@@ -59,9 +59,6 @@ import kotlinx.coroutines.withContext
 
 // The Direct on Home and on its own screen (DESIGN.md « Live card »). The player is elsewhere.
 
-/** Width of a live card in Home's row: the « À suivre » card's, right above it. */
-private val LIVE_CARD_WIDTH = 176.dp
-
 /** The box a Chaîne's logo fits in, whatever its shape: wide wordmarks, LCI's plate, LCP's stack. */
 private val LOGO_WIDTH = 112.dp
 private val LOGO_HEIGHT = 48.dp
@@ -198,7 +195,7 @@ internal fun LiveCard(
             color = Rb.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 14.dp),
+            modifier = Modifier.padding(top = CAPTION_TOP),
         )
         Text(
             text = programme?.title ?: stringResource(R.string.live_on_air),
@@ -299,7 +296,7 @@ internal fun LiveRail(
                 clock = clock,
                 requester = requester(channel.id),
                 onFocused = { onFocused(channel) },
-                modifier = Modifier.width(LIVE_CARD_WIDTH),
+                modifier = Modifier.width(LANDSCAPE_CARD_WIDTH),
                 onClick = { onOpen(channel.id) },
             )
         }

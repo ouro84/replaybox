@@ -38,4 +38,12 @@ class HomePanelTest {
         assertThat(panelHeightIsFixed(mobile = false)).isTrue()
         assertThat(panelHeightIsFixed(mobile = true)).isFalse()
     }
+
+    @Test
+    fun portraitHeaderPushesTheRailsDownOneItem() {
+        assertThat(itemsAboveRails(portrait = false, noCatalogue = false)).isEqualTo(0)
+        assertThat(itemsAboveRails(portrait = false, noCatalogue = true)).isEqualTo(1)
+        assertThat(itemsAboveRails(portrait = true, noCatalogue = false)).isEqualTo(1)
+        assertThat(itemsAboveRails(portrait = true, noCatalogue = true)).isEqualTo(2)
+    }
 }

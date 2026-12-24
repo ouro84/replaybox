@@ -104,6 +104,8 @@
     <string name="exit_confirm">Quitter</string>
     <string name="action_play">Lecture</string>
     <string name="episode_watched">Vu</string>
+    <!-- TalkBack: the ⋮ button of an Épisode row, %s its title. -->
+    <string name="episode_options">Options de %s</string>
     <string name="mark_watched">Marquer comme vu</string>
     <string name="mark_unwatched">Marquer comme non vu</string>
     <string name="badge_last_day">Dernier jour</string>
