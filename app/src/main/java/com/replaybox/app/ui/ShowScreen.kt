@@ -770,7 +770,7 @@ private fun PortraitEpisodeRow(row: EpisodeRowContent) {
 /** [EpisodeMeta] on as many lines as the narrow column needs. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PortraitEpisodeMeta(episode: Episode, progress: EpisodeProgress?, rowFocused: Boolean) {
+internal fun PortraitEpisodeMeta(episode: Episode, progress: EpisodeProgress?, rowFocused: Boolean) {
     val line = episodeMetaLine(episode, progress)
     val watched = progress?.watched == true
     val badge = rowBadge(episode, progress, Instant.now())
@@ -789,7 +789,7 @@ private fun PortraitEpisodeMeta(episode: Episode, progress: EpisodeProgress?, ro
 
 /** The art of an Épisode row and its Progression: amber, or a full Mist bar once watched. */
 @Composable
-private fun BoxScope.EpisodeThumbnail(episode: Episode, progress: EpisodeProgress?, width: Dp) {
+internal fun BoxScope.EpisodeThumbnail(episode: Episode, progress: EpisodeProgress?, width: Dp) {
     Artwork(url = episode.thumbnailUrl, fallback = episode.title)
     val ratio = when {
         progress == null -> null

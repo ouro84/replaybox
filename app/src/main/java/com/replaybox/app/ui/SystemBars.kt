@@ -1,6 +1,5 @@
 package com.replaybox.app.ui
 
-import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.view.View
 import android.view.Window
@@ -38,14 +37,4 @@ internal fun Window.applySystemBars(upright: Boolean) {
         systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (upright) show(WindowInsetsCompat.Type.systemBars()) else hide(WindowInsetsCompat.Type.systemBars())
     }
-}
-
-/** Which way the window turns (DESIGN.md « Portrait (mobile) »). */
-internal object ScreenRotation {
-    /**
-     * The box never leaves landscape. A phone or tablet follows the system's rotation and its lock,
-     * but in the players, which have no portrait layout yet: landscape there, as before.
-     */
-    fun of(mobile: Boolean, inPlayer: Boolean): Int =
-        if (!mobile || inPlayer) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 }

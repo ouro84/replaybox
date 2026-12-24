@@ -1,7 +1,6 @@
 package com.replaybox.app.ui
 
 import android.app.Activity
-import android.content.pm.ActivityInfo
 import android.os.Looper
 import android.view.View
 import android.widget.FrameLayout
@@ -69,14 +68,5 @@ class SystemBarsTest {
         assertThat(seen).isTrue()
         dispatch(keyboard = false)
         assertThat(seen).isFalse()
-    }
-
-    @Test
-    fun `the box and the players stay in landscape, the rest of mobile follows the system`() {
-        val landscape = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        assertThat(ScreenRotation.of(mobile = false, inPlayer = false)).isEqualTo(landscape)
-        assertThat(ScreenRotation.of(mobile = false, inPlayer = true)).isEqualTo(landscape)
-        assertThat(ScreenRotation.of(mobile = true, inPlayer = true)).isEqualTo(landscape)
-        assertThat(ScreenRotation.of(mobile = true, inPlayer = false)).isEqualTo(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
     }
 }

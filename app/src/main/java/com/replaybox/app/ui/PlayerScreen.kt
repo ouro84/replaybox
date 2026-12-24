@@ -1,5 +1,7 @@
 package com.replaybox.app.ui
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -96,6 +98,8 @@ fun PlayerScreen(
     onFinished: () -> Unit = {},
     /** Mobile back arrow in the controls: leaves the player at once. */
     onBack: () -> Unit = {},
+    /** « Plein écran », held above the player: Épisode suivant keeps it. */
+    fullScreen: FullScreen = remember { FullScreen() },
 ) {
     val provider = Providers.resolveEpisode(episodeId.value)
     val context = LocalContext.current
@@ -153,30 +157,80 @@ fun PlayerScreen(
 
     LaunchedEffect(attempt) { resolve() }
 
+    // Back, or the arrow, leaves « Plein écran » first. Declared before the overlays' own handlers:
+    // one of them open takes Back before this.
+    val leave: () -> Unit = { if (fullScreen.asked) fullScreen.leave(autoRotate(context)) else onBack() }
+    BackHandler(enabled = fullScreen.asked) { leave() }
+    // A window held upright: the video at the top, the controls and the Saison under it.
+    val framed = LocalUpright.current && !fullScreen.asked
+    val listState = rememberLazyListState()
+    val season = rememberSeasonList(ReplayboxApplication.catalog, provider, progressContext?.showId, episodeId, wanted = framed, listState = listState)
+    val frameTitle: @Composable () -> Unit = {
+        val episodeTitle = progressContext?.episodeTitle ?: title
+        FrameTitle(
+            title = progressContext?.showTitle ?: title,
+            line = shortEpisodeLabel(season?.season?.season?.number, season?.playing?.number, episodeTitle),
+        )
+    }
+
     when (val current = state) {
         is PlayerState.Resolving -> Box(Modifier.fillMaxSize().background(Rb.ground)) {
-            LoadingRing(Modifier.align(Alignment.Center))
-            // Mobile: a way out while the Flux resolves (no controls yet, no navigation bar).
-            if (LocalMobile.current) PlayerBackArrow(onBack, Modifier.align(Alignment.TopStart))
+            PlayerFrame(
+                framed,
+                video = {
+                    LoadingRing(Modifier.align(Alignment.Center))
+                    // Mobile: a way out while the Flux resolves (no controls yet, no navigation bar).
+                    if (framed) FrameButtons(leave, onFullScreen = null)
+                    else if (LocalMobile.current) PlayerBackArrow(leave, Modifier.align(Alignment.TopStart))
+                },
+                below = {
+                    PlayerBelow(
+                        listState,
+                        top = {
+                            frameTitle()
+                            // In place already, so the list does not move under a finger when the Flux comes.
+                            FrameTimeline({ 0L }, { 0L }, enabled = false, onSeekTo = {}, onScrubbing = {})
+                            EpisodeFrameControls(null, enabled = false, {}, {}, {}, {}, {})
+                        },
+                        list = { season?.let { seasonItems(it, started = false, { null }, { null }, onPlayNext) } },
+                    )
+                },
+            )
         }
-        is PlayerState.Error -> Box(Modifier.fillMaxSize()) {
-            PlayerErrorPanel(
+        is PlayerState.Error -> {
+            val panel: @Composable () -> Unit = { PlayerErrorPanel(
                 title = title,
                 message = when {
                     current.playback -> stringResource(R.string.player_error_playback)
                     !current.accountRequired -> current.message.ifBlank { stringResource(R.string.player_error_generic) }
                     isM6 -> stringResource(R.string.player_error_m6_account)
                     ReplayboxApplication.tf1Auth.hasCredentials() -> stringResource(R.string.player_error_tf1_content)
+                    framed -> stringResource(R.string.player_error_tf1_account_portrait)
                     else -> stringResource(R.string.player_error_tf1_account)
                 },
                 focusKey = current,
+                framed = framed,
                 onRetry = {
                     recovery.onUserRetry()
                     attempt += 1
                 },
+            ) }
+            PlayerFrame(
+                framed,
+                video = {
+                    if (framed) {
+                        Box(Modifier.fillMaxSize().background(Rb.surface))
+                        FrameButtons(leave, onFullScreen = null)
+                    } else {
+                        panel()
+                        // Mobile: « Retour » next to « Réessayer », where the controls' arrow would be.
+                        if (LocalMobile.current) PlayerBackArrow(leave, Modifier.align(Alignment.TopStart))
+                    }
+                },
+                below = {
+                    PlayerBelow(listState, top = { panel() }, list = { season?.let { seasonItems(it, started = false, { null }, { null }, onPlayNext) } })
+                },
             )
-            // Mobile: « Retour » next to « Réessayer », where the controls' arrow would be.
-            if (LocalMobile.current) PlayerBackArrow(onBack, Modifier.align(Alignment.TopStart))
         }
         is PlayerState.Ready -> PlayerSurface(
             episodeId = episodeId,
@@ -188,7 +242,12 @@ fun PlayerScreen(
             next = next,
             onPlayNext = onPlayNext,
             onFinished = onFinished,
-            onBack = onBack,
+            onBack = leave,
+            framed = framed,
+            onFullScreen = fullScreen::enter,
+            frameTitle = frameTitle,
+            season = season,
+            listState = listState,
             onPlaying = { recovery.onPlaying() },
             onPlaybackError = { positionMs ->
                 when (recovery.onError(positionMs)) {
@@ -220,6 +279,12 @@ private fun PlayerSurface(
     onPlayNext: (Episode) -> Unit,
     onFinished: () -> Unit,
     onBack: () -> Unit,
+    /** The window is held upright: controls and panels under the video, always there. */
+    framed: Boolean,
+    onFullScreen: () -> Unit,
+    frameTitle: @Composable () -> Unit,
+    season: SeasonList?,
+    listState: LazyListState,
     onPlaying: () -> Unit,
     /** Position to resume at, or null while the resume prompt is still pending. */
     onPlaybackError: (positionMs: Long?) -> Unit,
@@ -320,6 +385,13 @@ private fun PlayerSurface(
 
     var showResumeChoice by remember(manifestUrl) { mutableStateOf(resumeAtMs != null && !autoResume) }
 
+    /** « Reprendre » at the saved position, « Débuter » at 0. */
+    fun choose(startMs: Long) {
+        player.seekTo(startMs)
+        player.playWhenReady = true
+        showResumeChoice = false
+    }
+
     // Épisode suivant (NextUpWindow): over the last 10 s while the video plays on. The
     // countdown is the time left in the video; « Annuler » / Back hide the panel until the
     // playhead leaves the window. At the end, the next Épisode plays, unless cancelled (or
@@ -368,7 +440,7 @@ private fun PlayerSurface(
     var controlsVisible by remember(manifestUrl) { mutableStateOf(false) }
     // A control row button holds focus (PlayerKeys.Focus.ROW); never true once hidden.
     var focusInRow by remember(manifestUrl) { mutableStateOf(false) }
-    LaunchedEffect(controlsVisible) { if (!controlsVisible) focusInRow = false }
+    LaunchedEffect(controlsVisible, framed) { if (!controlsVisible && !framed) focusInRow = false }
     var interaction by remember { mutableStateOf(0) }
     var isPlaying by remember(manifestUrl) { mutableStateOf(false) }
     var positionMs by remember(manifestUrl) { mutableStateOf(0L) }
@@ -469,8 +541,8 @@ private fun PlayerSurface(
         if (holdsSync) ReplayboxApplication.syncOrchestrator.setPlaying(true)
         onDispose { if (holdsSync) ReplayboxApplication.syncOrchestrator.setPlaying(false) }
     }
-    LaunchedEffect(controlsVisible) {
-        while (controlsVisible) {
+    LaunchedEffect(controlsVisible, framed) {
+        while (controlsVisible || framed) {
             positionMs = player.currentPosition
             durationMs = player.duration.coerceAtLeast(0)
             delay(500)
@@ -508,7 +580,8 @@ private fun PlayerSurface(
         // No row button has focus when the controls appear (B3): the root reads OK.
         runCatching { rootFocus.requestFocus() }
     }
-    BackHandler(enabled = controlsVisible && !nextUp) { controlsVisible = false }
+    // Framed, the controls are part of the page: Back has nothing to hide.
+    BackHandler(enabled = controlsVisible && !nextUp && !framed) { controlsVisible = false }
 
     fun openOptions() {
         controlsVisible = false
@@ -533,13 +606,17 @@ private fun PlayerSurface(
     BackHandler(enabled = optionsOpen && !nextUp) { closeOptions() }
     // Legibility setting (Paramètres > Sous-titres or Options), applied live.
     val captionInset = remember(episodeId) { captionInset(Providers.resolveEpisode(episodeId.value).channel.id) }
-    LaunchedEffect(subtitleStyle) { playerViewRef.value?.subtitleView?.applyStyle(subtitleStyle, captionInset) }
+    // A tablet's framed video is tall enough for the usual size.
+    val smallVideo = framed && isPortraitLayout
+    LaunchedEffect(subtitleStyle, smallVideo) { playerViewRef.value?.subtitleView?.applyStyle(subtitleStyle, captionInset, smallVideo) }
     // Captions climb above the controls panel while it is shown, never under it.
     // France TV WebVTT cues carry explicit line positions, which ignore the
     // SubtitleView bottom padding: the whole caption layer is lifted instead.
-    LaunchedEffect(controlsVisible, optionsOpen) {
+    LaunchedEffect(controlsVisible, optionsOpen, framed) {
         playerViewRef.value?.liftCaptions(
             when {
+                // Nothing over the framed video.
+                framed -> 0f
                 optionsOpen -> CAPTIONS_ABOVE_OPTIONS
                 controlsVisible -> CAPTIONS_ABOVE_CONTROLS
                 else -> 0f
@@ -553,7 +630,7 @@ private fun PlayerSurface(
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown || showResumeChoice || nextUp) return@onPreviewKeyEvent false
                 interaction++
-                val focus = PlayerKeys.focus(controlsVisible, optionsOpen, focusInRow)
+                val focus = PlayerKeys.focus(controlsVisible || framed, optionsOpen, focusInRow)
                 when (PlayerKeys.action(event.nativeKeyEvent.keyCode, focus, event.nativeKeyEvent.repeatCount)) {
                     PlayerKeys.Action.NONE -> false
                     PlayerKeys.Action.SWALLOW -> true
@@ -583,8 +660,11 @@ private fun PlayerSurface(
                 .focusRequester(rootFocus)
                 .focusable(),
         )
+        val upcoming = next
+        val secondsLeft = nextUpSeconds
+        PlayerFrame(framed, video = {
         PlayerVideo(player, subtitleStyle, keepScreenOn = isPlaying) { view ->
-            view.subtitleView?.applyStyle(subtitleStyle, captionInset)
+            view.subtitleView?.applyStyle(subtitleStyle, captionInset, smallVideo)
             view.subtitleView?.keepAbove(captionInset)
             playerViewRef.value = view
         }
@@ -672,9 +752,9 @@ private fun PlayerSurface(
         // ring while buffering (Round 8 Q3). Under the overlays and the back arrow, over the tap
         // layer; it takes no pointer input, so taps reach the video.
         PlayerCentre(glyph, playFlash, Modifier.align(Alignment.Center))
-        val upcoming = next
-        val secondsLeft = nextUpSeconds
-        if (upcoming != null && secondsLeft != null) {
+        if (framed) {
+            FrameButtons(onBack, onFullScreen)
+        } else if (upcoming != null && secondsLeft != null) {
             NextUp(
                 next = upcoming,
                 secondsLeft = secondsLeft,
@@ -685,16 +765,8 @@ private fun PlayerSurface(
         } else if (showResumeChoice && resumeAtMs != null) {
             ResumeChoice(
                 resumeAtMs = resumeAtMs,
-                onResume = {
-                    player.seekTo(resumeAtMs)
-                    player.playWhenReady = true
-                    showResumeChoice = false
-                },
-                onStartOver = {
-                    player.seekTo(0)
-                    player.playWhenReady = true
-                    showResumeChoice = false
-                },
+                onResume = { choose(resumeAtMs) },
+                onStartOver = { choose(0) },
             )
         } else if (optionsOpen) {
             OptionsPanel(
@@ -731,7 +803,98 @@ private fun PlayerSurface(
             // Mobile only, with the controls: not over Options, the resume prompt or Épisode suivant.
             if (mobile) PlayerBackArrow(onBack, Modifier.align(Alignment.TopStart))
         }
+        }, below = {
+            if (optionsOpen && !nextUp) {
+                FrameOptions(
+                    rows = optionRows(
+                        tracks = tracks,
+                        speed = speed,
+                        style = subtitleStyle,
+                        onStyle = { ReplayboxApplication.subtitleStyle.set(it) },
+                        onSpeed = { chooseSpeed(it) },
+                    ),
+                    onClose = { closeOptions() },
+                )
+            } else {
+                PlayerBelow(
+                    listState,
+                    top = {
+                        when {
+                            upcoming != null && secondsLeft != null -> FrameNextUp(upcoming, secondsLeft, { playNext(upcoming.episode) }, { cancelNextUp() })
+                            showResumeChoice && resumeAtMs != null -> {
+                                frameTitle()
+                                Text(
+                                    stringResource(R.string.resume_position, Playhead.format(resumeAtMs)),
+                                    style = RbType.body,
+                                    color = Rb.text,
+                                    modifier = Modifier.padding(top = 14.dp),
+                                )
+                                FrameChoice(
+                                    play = stringResource(R.string.resume_button),
+                                    onPlay = { choose(resumeAtMs) },
+                                    other = stringResource(R.string.start_over),
+                                    onOther = { choose(0) },
+                                )
+                            }
+                            else -> {
+                                frameTitle()
+                                FrameTimeline(
+                                    { positionMs },
+                                    { durationMs },
+                                    enabled = true,
+                                    onSeekTo = { player.seekTo(it); positionMs = it; interaction++ },
+                                    onScrubbing = { scrubbing = it; interaction++ },
+                                )
+                                EpisodeFrameControls(
+                                    subtitlesOn = if (tracks.hasText) tracks.subtitlesOn else null,
+                                    enabled = true,
+                                    onSeekBack = { player.seekBack(); positionMs = player.currentPosition },
+                                    onSeekForward = { player.seekForward(); positionMs = player.currentPosition },
+                                    onRestart = { player.seekTo(0); player.play(); positionMs = 0 },
+                                    onToggleSubtitles = { tracks.toggleSubtitles() },
+                                    onOptions = { openOptions() },
+                                )
+                            }
+                        }
+                    },
+                    list = {
+                        season?.let { list ->
+                            seasonItems(
+                                list,
+                                started = !showResumeChoice,
+                                remaining = { if (durationMs > 0) (durationMs - positionMs).coerceAtLeast(0) / 1000 else null },
+                                ratio = { if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else null },
+                                // Another choice, not the end of this one: its Progression stays as it is.
+                                onPlay = onPlayNext,
+                            )
+                        }
+                    },
+                )
+            }
+        })
     }
+}
+
+/** Épisode suivant under the framed video, in place of the controls ([NextUp] in landscape). */
+@Composable
+private fun FrameNextUp(next: SeasonEpisode, secondsLeft: Int, onPlay: () -> Unit, onCancel: () -> Unit) {
+    val episode = next.episode
+    Text(stringResource(R.string.next_up_title), style = RbType.railTitle, color = Rb.text)
+    Text(
+        shortEpisodeLabel(next.season?.number, episode.number, episode.title),
+        style = RbType.body,
+        color = Rb.text,
+        maxLines = 2,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        modifier = Modifier.padding(top = 6.dp),
+    )
+    Text(
+        pluralStringResource(R.plurals.next_up_countdown, secondsLeft, secondsLeft),
+        style = RbType.meta,
+        color = Rb.textSecondary,
+        modifier = Modifier.padding(top = 4.dp),
+    )
+    FrameChoice(stringResource(R.string.next_up_play), onPlay, stringResource(R.string.cancel), onCancel)
 }
 
 /** What a tap on the video needs to decide (read through rememberUpdatedState). */

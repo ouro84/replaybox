@@ -1,5 +1,6 @@
 package com.replaybox.app.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -86,14 +87,20 @@ internal fun PlayerErrorPanel(
     message: String,
     focusKey: Any?,
     headline: String = stringResource(R.string.player_error_title),
+    /** Under the framed video: its caller sets the margins. */
+    framed: Boolean = false,
     onRetry: () -> Unit,
 ) {
     val retry = remember { FocusRequester() }
     LaunchedEffect(focusKey) { runCatching { retry.requestFocus() } }
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(start = RailMetrics.Tv.contentStart, end = Rb.safeHorizontal, top = Rb.safeTop + 72.dp),
+        modifier = if (framed) {
+            Modifier.fillMaxWidth()
+        } else {
+            Modifier
+                .fillMaxSize()
+                .padding(start = RailMetrics.Tv.contentStart, end = Rb.safeHorizontal, top = Rb.safeTop + 72.dp)
+        },
     ) {
         Text(title, style = RbType.bodyStrong, color = Rb.textSecondary, maxLines = 1)
         Text(
@@ -113,6 +120,8 @@ internal fun PlayerErrorPanel(
                 label = stringResource(R.string.retry),
                 icon = Icons.Filled.Refresh,
                 requester = retry,
+                modifier = if (framed) Modifier.fillMaxWidth() else Modifier,
+                cell = framed,
                 onClick = onRetry,
             )
         }
@@ -190,7 +199,8 @@ internal class PressTrack {
 @Composable
 internal fun SeekFlash(seek: PlayerTouch.Seek, modifier: Modifier) {
     if (seek == PlayerTouch.Seek.NONE) return
-    Box(modifier.padding(horizontal = RailMetrics.Tv.contentStart)) {
+    // The framed video of an upright window is narrow: clear of the centre glyph.
+    Box(modifier.padding(horizontal = if (LocalUpright.current) 24.dp else RailMetrics.Tv.contentStart)) {
         Text(
             text = stringResource(if (seek == PlayerTouch.Seek.BACK) R.string.control_back10 else R.string.control_fwd10),
             style = RbType.displayCompact,

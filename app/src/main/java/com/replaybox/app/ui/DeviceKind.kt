@@ -102,6 +102,9 @@ val LocalLayoutClass = staticCompositionLocalOf { LayoutClass.TV }
 val isPortraitLayout: Boolean
     @Composable @ReadOnlyComposable get() = LocalLayoutClass.current == LayoutClass.PORTRAIT
 
+/** A phone or tablet window taller than wide: Android's bars show, and the player is framed. Never the box. */
+val LocalUpright = staticCompositionLocalOf { false }
+
 /** [CompactCanvas.textRatio] on the compact canvas, 1 elsewhere (box, tablet, portrait: unchanged). */
 val LocalTextRatio = staticCompositionLocalOf { 1f }
 
