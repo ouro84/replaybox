@@ -100,7 +100,7 @@ Installe l'application Android TV Replaybox sur ma TV.
 
 ### Depuis les sources
 
-Il te faut le JDK 11 et le SDK Android (le plus simple : Android Studio).
+Il te faut le JDK 17 et le SDK Android (le plus simple : Android Studio).
 
 ```sh
 ./gradlew testDebugUnitTest   # tests

@@ -12,7 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Media3 1.1.1 drops `enhances-speech-intelligibility` from HLS: the parser gives it its role back. */
+/** Media3 1.9.5 drops `enhances-speech-intelligibility` from HLS: the parser gives it its role back. */
 @RunWith(RobolectricTestRunner::class)
 class SpeechBoostHlsParsersTest {
 

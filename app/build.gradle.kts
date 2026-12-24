@@ -34,7 +34,7 @@ require(replayboxApplicationId == newApplicationId || replayboxApplicationId == 
 
 android {
     namespace = "com.replaybox"
-    compileSdk = 33
+    compileSdk = 35
 
     defaultConfig {
         applicationId = replayboxApplicationId
@@ -63,11 +63,12 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     composeOptions {
-        kotlinCompilerExtensionVersion = "1.4.3"
+        kotlinCompilerExtensionVersion = "1.5.15"
     }
-    packagingOptions {
+    packaging {
         resources.excludes.add("META-INF/{AL2.0,LGPL2.1}")
     }
     if (healthCheck) {
@@ -97,7 +98,7 @@ androidComponents {
         val manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
         val exportsHandoff = replayboxApplicationId == legacyApplicationId
         val updatesAuthority = "$replayboxApplicationId.updates"
-        val check = tasks.register("check${variant.name.capitalize()}HandoffManifest") {
+        val check = tasks.register("check${variant.name.replaceFirstChar(Char::uppercase)}HandoffManifest") {
             inputs.file(manifest)
             doLast {
                 val text = manifest.get().asFile.readText()
@@ -114,7 +115,7 @@ androidComponents {
                 check(text.contains("""android:authorities="$updatesAuthority"""")) { "the update FileProvider must be $updatesAuthority" }
             }
         }
-        val assemble = "assemble${variant.name.capitalize()}"
+        val assemble = "assemble${variant.name.replaceFirstChar(Char::uppercase)}"
         tasks.matching { it.name == assemble }.configureEach { dependsOn(check) }
     }
 }
@@ -236,25 +237,25 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.5.0")
     implementation("com.squareup.okhttp3:okhttp:4.10.0")
 
-    implementation("androidx.media3:media3-exoplayer:1.1.1")
-    implementation("androidx.media3:media3-exoplayer-dash:1.1.1")
-    implementation("androidx.media3:media3-exoplayer-hls:1.1.1")
-    implementation("androidx.media3:media3-ui:1.1.1")
-    implementation("androidx.media3:media3-session:1.1.1")
+    implementation("androidx.media3:media3-exoplayer:1.9.5")
+    implementation("androidx.media3:media3-exoplayer-dash:1.9.5")
+    implementation("androidx.media3:media3-exoplayer-hls:1.9.5")
+    implementation("androidx.media3:media3-ui:1.9.5")
+    implementation("androidx.media3:media3-session:1.9.5")
 
-    implementation("androidx.room:room-runtime:2.5.1")
-    implementation("androidx.room:room-ktx:2.5.1")
-    kapt("androidx.room:room-compiler:2.5.1")
+    implementation("androidx.room:room-runtime:2.6.1")
+    implementation("androidx.room:room-ktx:2.6.1")
+    kapt("androidx.room:room-compiler:2.6.1")
 
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
 
     // Google sign-in of the Synchro (AuthorizationClient, box and phone): 20.7.0 is the first release with it and the
-    // last whose dependencies fit compileSdk 33 / Kotlin 1.8.10 / coroutines 1.6.4 (21.6.0+
+    // last that keeps coroutines 1.6.4 (21.6.0+
     // pull coroutines 1.8.0). SPEC « Google (Synchro) ».
     implementation("com.google.android.gms:play-services-auth:20.7.0")
     // play-services pulls androidx.fragment 1.0.0, which predates the Activity Result API that
     // MainActivity's account picker launcher relies on (lint InvalidFragmentVersionForActivityResult,
-    // fatal in release). 1.5.7 is the last release that builds with compileSdk 33.
+    // fatal in release).
     implementation("androidx.fragment:fragment:1.5.7")
 
     testImplementation("junit:junit:4.13.2")
@@ -264,7 +265,7 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.6.4")
     // Room migrations and SharedPreferences under Robolectric (SDK 33, robolectric.properties).
     testImplementation("org.robolectric:robolectric:4.10.3")
-    testImplementation("androidx.room:room-testing:2.5.1")
+    testImplementation("androidx.room:room-testing:2.6.1")
     testImplementation("androidx.test:core-ktx:1.5.0")
     testImplementation("androidx.test.ext:junit-ktx:1.1.5")
 }

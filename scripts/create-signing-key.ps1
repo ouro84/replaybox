@@ -45,7 +45,11 @@ if (-not $GradleProperties) {
     $GradleProperties = Join-Path $gradleHome 'gradle.properties'
 }
 if (-not $env:JAVA_HOME) {
-    $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jre'
+    # The JDK 17 the build needs (AGP 8), unpacked in %USERPROFILE%\.jdks.
+    $jdk = Get-ChildItem "$env:USERPROFILE\.jdks" -Directory -Filter 'jdk-17*' -ErrorAction SilentlyContinue |
+        Sort-Object Name | Select-Object -Last 1
+    if (-not $jdk) { Fail 'JDK 17 not found: set JAVA_HOME or unpack one in %USERPROFILE%\.jdks' }
+    $env:JAVA_HOME = $jdk.FullName
 }
 $keytool = Join-Path $env:JAVA_HOME 'bin\keytool.exe'
 $java = Join-Path $env:JAVA_HOME 'bin\java.exe'

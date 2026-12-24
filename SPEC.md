@@ -1017,7 +1017,7 @@ Pistes — une seule master porte en général tout. Deux pistes `LANGUAGE="fr"`
 - sourds et malentendants : `public.accessibility.describes-music-and-sound` (`…version.vf-mal`) ;
 - français complet : `FORCED=NO` sans cette caractéristique (`…version.vo-fra`) ;
 - audiodescription : `public.accessibility.describes-video` (`…version.vfaud-fra`) ;
-- « confort audio » : `public.accessibility.enhances-speech-intelligibility`, non proposée. Media3 1.1.1
+- « confort audio » : `public.accessibility.enhances-speech-intelligibility`, non proposée. Media3 1.9.5
   ignore cette caractéristique en HLS (il ne lit que celles de l'audiodescription, des dialogues, de la
   musique et des sons, et la lecture facile) : `SpeechBoostHlsParsers` rend à ces pistes le rôle
   `ENHANCED_DIALOG_INTELLIGIBILITY`, sur le HLS du replay seulement ;
@@ -1637,7 +1637,7 @@ pourraient perdre une clé. Au-delà des 15 s, le transfert est abandonné s'il 
 
 Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
 - Cron `0 2 * * *` (03:00 Paris l'hiver) + `workflow_dispatch` avec `simulate_failure`
-  (`none`/`tf1`/`francetv`/`m6`/`arte`/`live-lci`) pour exercer l'alerte. Runner `ubuntu-latest`, JDK 11.
+  (`none`/`tf1`/`francetv`/`m6`/`arte`/`live-lci`) pour exercer l'alerte. Runner `ubuntu-latest`, JDK 17.
 - Code : `app/src/healthCheck/` (sondes `ProviderProbe` listées dans `Probes.all` — ajouter un
   Provider = une entrée, plus `KNOWN_PROVIDERS` du script de statut), compilé et lancé **uniquement** avec `./gradlew testDebugUnitTest -PhealthCheck` ;
   sans ce flag la suite unitaire les exclut explicitement (zéro réseau en test). Chaque sonde

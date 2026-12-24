@@ -36,7 +36,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "11"
+          java-version: "17"
 
       # Not setup-java's cache: it saves only when the whole job is green, and
       # falls back to no older one when a build file changed. Downloading all

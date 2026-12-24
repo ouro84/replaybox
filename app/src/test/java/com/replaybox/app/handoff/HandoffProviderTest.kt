@@ -223,11 +223,11 @@ class HandoffProviderTest {
         val context = ApplicationProvider.getApplicationContext<android.app.Application>()
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PROVIDERS or PackageManager.GET_PERMISSIONS)
 
-        val handoff = info.providers.single { it.authority == HandoffPackages.AUTHORITY }
+        val handoff = info.providers!!.single { it.authority == HandoffPackages.AUTHORITY }
         assertThat(handoff.exported).isTrue()
         assertThat(handoff.readPermission).isEqualTo(HANDOFF_PERMISSION)
         assertThat(handoff.writePermission).isEqualTo(HANDOFF_PERMISSION)
-        val permission = info.permissions.single { it.name == HANDOFF_PERMISSION }
+        val permission = info.permissions!!.single { it.name == HANDOFF_PERMISSION }
         assertThat(permission.protectionLevel and PermissionInfo.PROTECTION_MASK_BASE).isEqualTo(PermissionInfo.PROTECTION_SIGNATURE)
     }
 
@@ -247,7 +247,7 @@ class HandoffProviderTest {
         val context = ApplicationProvider.getApplicationContext<android.app.Application>()
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PROVIDERS)
 
-        assertThat(info.providers.map { it.authority }).contains(UpdateInstaller.authority(context))
+        assertThat(info.providers!!.map { it.authority }).contains(UpdateInstaller.authority(context))
         assertThat(UpdateInstaller.authority(context)).isEqualTo("${context.packageName}.updates")
     }
 
