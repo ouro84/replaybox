@@ -307,8 +307,9 @@ fun ShowScreen(
 
     val show = listed?.show
     val portrait = isPortraitLayout
-    // Portrait: the art is part of the hero and leaves with it, so the fade waits for the title.
-    val fadeFrom = if (portrait) with(LocalDensity.current) { (HERO_ART - TOP_FADE).roundToPx() } else 0
+    // Portrait: the art is part of the hero and leaves with it, so the fade waits for the title to
+    // near the back arrow, on two lines at most.
+    val fadeFrom = if (portrait) with(LocalDensity.current) { HERO_TEXT.roundToPx() } else 0
     val scrolled = state.list.firstVisibleItemIndex > 0 || state.list.firstVisibleItemScrollOffset > fadeFrom
     val fade by animateFloatAsState(if (scrolled) 1f else 0f, tween(Rb.BACKDROP_MS), label = "scrolled")
     Box(Modifier.fillMaxSize()) {
@@ -475,6 +476,9 @@ private class HeroContent(
 
 /** Height of the portrait hero's key art, status bar included. */
 private val HERO_ART = 270.dp
+
+/** Scrolled by this much, the hero's title comes to the back arrow. */
+private val HERO_TEXT = 90.dp
 
 /** The hero on a phone held upright (DESIGN.md « Portrait (mobile) »): title on the key art, the rest below. */
 @Composable
