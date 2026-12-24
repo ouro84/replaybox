@@ -84,6 +84,17 @@ class LivePlayerModelTest {
     }
 
     @Test
+    fun `a Chaîne chosen in the list settles like a zap, the one playing changes nothing`() = live { model ->
+        assertThat(model.zapTo(LiveChannelId("france-2"))).isFalse()
+        assertThat(model.zapTo(LiveChannelId("arte"))).isTrue()
+        assertThat(model.banner).isEqualTo("arte")
+        assertThat(resolved).containsExactly("france-2")
+        advanceTimeBy(701)
+        assertThat(resolved).containsExactly("france-2", "arte").inOrder()
+        assertThat(model.ready.channel.value).isEqualTo("arte")
+    }
+
+    @Test
     fun `ten quick zaps resolve one Flux`() = live { model ->
         repeat(10) {
             model.zap(1)

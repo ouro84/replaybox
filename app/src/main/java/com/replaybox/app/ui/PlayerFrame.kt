@@ -145,17 +145,17 @@ internal fun FrameTitle(title: String, line: String?) {
 internal class FrameControl(val label: String, val icon: ImageVector? = null, val onClick: () -> Unit)
 
 /**
- * The framed controls, buttons of equal width: [first] on one row and [second] on the next on a
- * phone, all on one row on a tablet. [enabled] false (the Flux on its way) keeps their place.
+ * The framed controls, buttons of equal width: these [rows] on a phone; on a tablet a single one, or
+ * two when it would hold more than five. [enabled] false (the Flux on its way) keeps their place.
  */
 @Composable
-internal fun FrameControlRows(first: List<FrameControl>, second: List<FrameControl>, enabled: Boolean = true) {
-    val rows = (if (isPortraitLayout) listOf(first, second) else listOf(first + second)).filter { it.isNotEmpty() }
+internal fun FrameControlRows(rows: List<List<FrameControl>>, enabled: Boolean = true) {
+    val shown = if (isPortraitLayout) rows.filter { it.isNotEmpty() } else rows.flatten().let { all -> all.chunked(if (all.size > 5) 3 else 5) }
     Column(
         Modifier.padding(top = 4.dp).alpha(if (enabled) 1f else 0.4f),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        for (row in rows) {
+        for (row in shown) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (control in row) {
                     PanelButton(
@@ -205,17 +205,19 @@ internal fun EpisodeFrameControls(
     onOptions: () -> Unit,
 ) {
     FrameControlRows(
-        first = listOf(
-            FrameControl(stringResource(R.string.control_back10), onClick = onSeekBack),
-            FrameControl(stringResource(R.string.control_fwd10), onClick = onSeekForward),
-            FrameControl(stringResource(R.string.control_restart), onClick = onRestart),
-        ),
-        second = listOfNotNull(
-            subtitlesOn?.let {
-                // State by shape, not color: check when on, cross when off.
-                FrameControl(stringResource(R.string.subtitle_toggle), if (it) Icons.Filled.Check else Icons.Filled.Close, onToggleSubtitles)
-            },
-            FrameControl(stringResource(R.string.options_title), onClick = onOptions),
+        rows = listOf(
+            listOf(
+                FrameControl(stringResource(R.string.control_back10), onClick = onSeekBack),
+                FrameControl(stringResource(R.string.control_fwd10), onClick = onSeekForward),
+                FrameControl(stringResource(R.string.control_restart), onClick = onRestart),
+            ),
+            listOfNotNull(
+                subtitlesOn?.let {
+                    // State by shape, not color: check when on, cross when off.
+                    FrameControl(stringResource(R.string.subtitle_toggle), if (it) Icons.Filled.Check else Icons.Filled.Close, onToggleSubtitles)
+                },
+                FrameControl(stringResource(R.string.options_title), onClick = onOptions),
+            ),
         ),
         enabled = enabled,
     )

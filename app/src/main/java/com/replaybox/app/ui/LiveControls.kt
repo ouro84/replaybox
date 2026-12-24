@@ -1,5 +1,9 @@
 package com.replaybox.app.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -178,6 +182,71 @@ private fun ProgrammeBar(programme: LiveProgramme, watchedAtMs: Long, onAirAtMs:
             )
         }
         Text(clockTime(programme.endAt), style = clock, color = Rb.textSecondary)
+    }
+}
+
+/**
+ * The Direct under the framed video (DESIGN.md « Portrait (mobile) »): number, logo and delay on one
+ * line, then the programme over « Chaîne · Épisode », then its bar. The banner's words, always there.
+ */
+@Composable
+internal fun LiveFrameHeader(onScreen: () -> LiveOnScreen) {
+    val now = onScreen()
+    val channel = now.channel
+    val programme = now.programme
+    Column {
+        Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (channel.number > 0) {
+                Text(channel.number.toString(), style = RbType.displayCompact.copy(fontFeatureSettings = "tnum"), color = Rb.text, maxLines = 1)
+            }
+            channel.logoUrl?.let { logo ->
+                // Decorative: the name is written below.
+                key(channel.id) {
+                    AsyncImage(
+                        model = logo,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.padding(start = 12.dp).size(width = 72.dp, height = 32.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            now.behindMs?.let {
+                Text(delayText(it), style = RbType.meta.copy(fontFeatureSettings = "tnum"), color = Rb.text, maxLines = 1)
+            }
+        }
+        Text(
+            programme?.title ?: channel.name,
+            style = RbType.railTitle,
+            color = Rb.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 4.dp).semantics { heading() },
+        )
+        // An empty line keeps its height: the list below stays put when the programme is not known yet.
+        Text(
+            programme?.let { listOfNotNull(channel.name, it.subtitle).joinToString(" · ") }.orEmpty(),
+            style = RbType.meta,
+            color = Rb.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (programme != null) {
+            ProgrammeBar(programme, now.watchedAtMs, now.onAirAtMs, Modifier.padding(top = 10.dp))
+        } else {
+            Text("", style = RbType.meta, modifier = Modifier.padding(top = 10.dp))
+        }
+    }
+}
+
+/** The [controls] of the moment under the framed video, two per row on a phone. */
+@Composable
+internal fun LiveFrameControls(controls: List<LiveControl>, subtitlesOn: Boolean, onControl: (LiveControl) -> Unit) {
+    // Two rows of room from the start: the usual four come with the Flux, and the list must not jump.
+    Box(Modifier.padding(top = 10.dp).heightIn(min = 108.dp)) {
+        FrameControlRows(
+            controls.map { FrameControl(stringResource(it.label), it.icon(subtitlesOn)) { onControl(it) } }.chunked(2),
+        )
     }
 }
 
