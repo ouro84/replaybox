@@ -4,6 +4,7 @@ import com.replaybox.core.model.Channel
 import com.replaybox.core.model.Episode
 import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.Genre
+import com.replaybox.core.model.Progress
 import com.replaybox.core.model.Season
 import com.replaybox.core.model.SeasonId
 import com.replaybox.core.model.Show
@@ -130,7 +131,11 @@ class FakeCatalogDao : CatalogDao {
         return episodeRows.values.filter { it.id.value in wanted }
     }
 
+    /** Writes of Progression rows: each is one invalidation of the table for the screens and the Sync. */
+    var progressWrites = 0
+
     override suspend fun putProgress(progress: ProgressEntity) {
+        progressWrites++
         progressRows[progress.profileId to progress.episodeId] = progress.copy(deletedAt = null)
     }
 
@@ -140,10 +145,27 @@ class FakeCatalogDao : CatalogDao {
     override suspend fun progress(profileId: String, episodeId: String): ProgressEntity? =
         progressRows[profileId to episodeId]?.takeIf { it.deletedAt == null }
 
-    override suspend fun recentProgress(profileId: String, limit: Int): List<ProgressEntity> =
-        liveProgress(profileId).sortedByDescending { it.updatedAt }.take(limit)
+    override suspend fun putProgress(rows: List<ProgressEntity>) {
+        progressWrites++
+        for (row in rows) progressRows[row.profileId to row.episodeId] = row.copy(deletedAt = null)
+    }
+
+    override suspend fun unfinishedProgress(profileId: String, limit: Int): List<ProgressEntity> =
+        liveProgress(profileId)
+            .filter { ResumePolicy.resumeAt(Progress(EpisodeId(it.episodeId), it.positionSeconds, it.updatedAt), it.durationSeconds) != null }
+            .sortedByDescending { it.updatedAt }
+            .take(limit)
+
+    override suspend fun deleteProgress(profileId: String, episodeIds: List<String>, at: Long) {
+        progressWrites++
+        for (id in episodeIds) {
+            val key = profileId to id
+            progressRows[key]?.takeIf { it.deletedAt == null }?.let { progressRows[key] = it.copy(updatedAt = at, deletedAt = at) }
+        }
+    }
 
     override suspend fun deleteProgress(profileId: String, episodeId: String, at: Long) {
+        progressWrites++
         val key = profileId to episodeId
         progressRows[key]?.takeIf { it.deletedAt == null }?.let { progressRows[key] = it.copy(updatedAt = at, deletedAt = at) }
     }

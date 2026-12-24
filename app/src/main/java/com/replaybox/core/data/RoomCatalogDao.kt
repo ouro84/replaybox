@@ -135,17 +135,29 @@ interface RoomRawDao {
     @Query("SELECT * FROM progress WHERE profileId = :profileId AND episodeId = :episodeId AND deletedAt IS NULL")
     suspend fun progress(profileId: String, episodeId: String): ProgressEntity?
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertProgress(rows: List<ProgressEntity>)
+
+    /** ResumePolicy.resumeAt in SQL, which decides: an unknown duration resumes, a zero one does not. */
     @Query(
         "SELECT * FROM progress WHERE profileId = :profileId AND deletedAt IS NULL " +
+            "AND positionSeconds >= :minPosition " +
+            "AND (durationSeconds IS NULL OR (durationSeconds > 0 AND positionSeconds < durationSeconds * :finishedRatio)) " +
             "ORDER BY updatedAt DESC LIMIT :limit",
     )
-    suspend fun recentProgress(profileId: String, limit: Int): List<ProgressEntity>
+    suspend fun unfinishedProgress(profileId: String, minPosition: Long, finishedRatio: Double, limit: Int): List<ProgressEntity>
 
     @Query(
         "UPDATE progress SET deletedAt = :at, updatedAt = :at " +
             "WHERE profileId = :profileId AND episodeId = :episodeId AND deletedAt IS NULL",
     )
     suspend fun deleteProgress(profileId: String, episodeId: String, at: Long)
+
+    @Query(
+        "UPDATE progress SET deletedAt = :at, updatedAt = :at " +
+            "WHERE profileId = :profileId AND episodeId IN (:episodeIds) AND deletedAt IS NULL",
+    )
+    suspend fun deleteProgress(profileId: String, episodeIds: List<String>, at: Long)
 
     @Query(
         "SELECT * FROM progress WHERE profileId = :profileId AND showId = :showId AND deletedAt IS NULL " +
@@ -424,14 +436,21 @@ class RoomCatalogDao(
 
     override suspend fun putProgress(progress: ProgressEntity) = raw.insertProgress(progress.copy(deletedAt = null))
 
+    override suspend fun putProgress(rows: List<ProgressEntity>) = raw.insertProgress(rows.map { it.copy(deletedAt = null) })
+
     override suspend fun progress(profileId: String, episodeId: String): ProgressEntity? =
         raw.progress(profileId, episodeId)
 
-    override suspend fun recentProgress(profileId: String, limit: Int): List<ProgressEntity> =
-        raw.recentProgress(profileId, limit)
+    override suspend fun unfinishedProgress(profileId: String, limit: Int): List<ProgressEntity> =
+        raw.unfinishedProgress(profileId, ResumePolicy.MIN_POSITION_SECONDS, ResumePolicy.FINISHED_RATIO, limit)
 
     override suspend fun deleteProgress(profileId: String, episodeId: String, at: Long) =
         raw.deleteProgress(profileId, episodeId, at)
+
+    override suspend fun deleteProgress(profileId: String, episodeIds: List<String>, at: Long) = db.withTransaction {
+        // SQLite caps bound parameters (999 on old versions): in chunks.
+        episodeIds.chunked(500).forEach { raw.deleteProgress(profileId, it, at) }
+    }
 
     override suspend fun progressOfShow(profileId: String, showId: String): List<ProgressEntity> =
         raw.progressOfShow(profileId, showId)

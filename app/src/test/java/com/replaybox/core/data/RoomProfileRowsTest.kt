@@ -4,6 +4,8 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.model.EpisodeId
+import com.replaybox.core.model.Progress
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Test
@@ -54,7 +56,7 @@ class RoomProfileRowsTest {
         dao.deleteProgress("anna", "e1", at = 500)
 
         assertThat(dao.progress("anna", "e1")).isNull()
-        assertThat(dao.recentProgress("anna", 10)).isEmpty()
+        assertThat(dao.unfinishedProgress("anna", 10)).isEmpty()
         assertThat(dao.progressOfShow("anna", "s1")).isEmpty()
         assertThat(dao.progressFor("anna", listOf("e1"))).isEmpty()
         assertThat(row("SELECT positionSeconds, updatedAt, deletedAt FROM progress WHERE profileId = 'anna'"))
@@ -89,7 +91,7 @@ class RoomProfileRowsTest {
         dao.putDismissal("anna", "s2", "e9", at = 100)
 
         assertThat(dao.progress("zoe", "e1")).isNull()
-        assertThat(dao.recentProgress("zoe", 10)).isEmpty()
+        assertThat(dao.unfinishedProgress("zoe", 10)).isEmpty()
         assertThat(dao.progressOfShow("zoe", "s1")).isEmpty()
         assertThat(dao.favoriteIds("zoe")).isEmpty()
         assertThat(dao.dismissals("zoe")).isEmpty()
@@ -164,5 +166,39 @@ class RoomProfileRowsTest {
         db.openHelper.writableDatabase.execSQL("INSERT INTO genre_map (showId, genre) VALUES ('a', 'FROM_THE_FUTURE')")
 
         assertThat(dao.shows("tf1").single().genres).containsExactly(com.replaybox.core.model.Genre.SERIES)
+    }
+
+    @Test
+    fun `a whole Saison is written, then forgotten with dated traces, past SQLite's parameter cap`() = runBlocking<Unit> {
+        val ids = (1..1200).map { "e$it" }
+        dao.putProgress(ProgressEntity("zoe", "e1", 3000, 3000, updatedAt = 50))
+        dao.putProgress(ids.map { ProgressEntity("anna", it, 3000, 3000, updatedAt = 100) })
+        assertThat(dao.progressFor("anna", ids)).hasSize(1200)
+
+        dao.deleteProgress("anna", ids, at = 500)
+
+        assertThat(dao.progressFor("anna", ids)).isEmpty()
+        assertThat(row("SELECT COUNT(*) FROM progress WHERE profileId = 'anna' AND deletedAt = 500 AND updatedAt = 500")).containsExactly(1200L)
+        assertThat(dao.progress("zoe", "e1")).isNotNull()
+
+        dao.putProgress(ids.take(2).map { ProgressEntity("anna", it, 3000, 3000, updatedAt = 600) })
+        assertThat(dao.progressFor("anna", ids)).hasSize(2)
+    }
+
+    /** The SQL and ResumePolicy must agree row by row: « À suivre » asks both. */
+    @Test
+    fun `the unfinished rows are the ones ResumePolicy resumes`() = runBlocking<Unit> {
+        val cases = listOf(0L to 3000, 29L to 3000, 30L to 3000, 1500L to 3000, 2849L to 3000, 2850L to 3000, 3000L to 3000, 40L to null, 10L to null, 40L to 0)
+        cases.forEachIndexed { i, (position, duration) ->
+            dao.putProgress(ProgressEntity("anna", "e$i", position, duration, updatedAt = i.toLong()))
+        }
+        val expected = cases.indices.filter { i ->
+            val (position, duration) = cases[i]
+            ResumePolicy.resumeAt(Progress(EpisodeId("e$i"), position, 0), duration) != null
+        }.map { "e$it" }
+
+        assertThat(dao.unfinishedProgress("anna", 100).map { it.episodeId }).containsExactlyElementsIn(expected.reversed()).inOrder()
+        assertThat(expected).isNotEmpty()
+        assertThat(dao.unfinishedProgress("anna", 1)).hasSize(1)
     }
 }

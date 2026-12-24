@@ -481,7 +481,7 @@ class CatalogStore(
         continueWatching(profile(), channelIds, limit)
 
     private suspend fun continueWatching(profile: String, channelIds: List<String>, limit: Int): List<ResumeItem> {
-        val rows = dao.recentProgress(profile, RESUME_SCAN)
+        val rows = dao.unfinishedProgress(profile, RESUME_SCAN)
         val listed = listedByIds(rows.mapNotNull { it.showId }, channelIds)
         val ends = availabilityEnds(rows.map { it.episodeId })
         val now = now()
@@ -749,24 +749,33 @@ class CatalogStore(
     suspend fun markWatched(episodeId: EpisodeId, durationSeconds: Int?, context: ProgressContext? = null) {
         val profile = profile()
         val previous = dao.progress(profile, episodeId.value)
-        val duration = (durationSeconds ?: previous?.durationSeconds ?: cachedDuration(episodeId))
-            ?.takeIf { it > 0 }
+        val duration = durationSeconds ?: previous?.durationSeconds ?: cachedDuration(episodeId)
+        dao.putProgress(watchedRow(profile, episodeId, duration, previous, context, clock()))
+        tick()
+    }
+
+    private fun watchedRow(
+        profile: String,
+        episodeId: EpisodeId,
+        durationSeconds: Int?,
+        previous: ProgressEntity?,
+        context: ProgressContext?,
+        at: Long,
+    ): ProgressEntity {
+        val duration = durationSeconds?.takeIf { it > 0 }
         val position = duration?.toLong()
             ?: maxOf(previous?.positionSeconds ?: 0L, ResumePolicy.MIN_POSITION_SECONDS)
-        dao.putProgress(
-            ProgressEntity(
-                profileId = profile,
-                episodeId = episodeId.value,
-                positionSeconds = position,
-                durationSeconds = duration ?: position.toInt(),
-                updatedAt = clock(),
-                showId = context?.showId?.value ?: previous?.showId,
-                showTitle = context?.showTitle ?: previous?.showTitle,
-                episodeTitle = context?.episodeTitle ?: previous?.episodeTitle,
-                thumbnailUrl = context?.thumbnailUrl ?: previous?.thumbnailUrl,
-            ),
+        return ProgressEntity(
+            profileId = profile,
+            episodeId = episodeId.value,
+            positionSeconds = position,
+            durationSeconds = duration ?: position.toInt(),
+            updatedAt = at,
+            showId = context?.showId?.value ?: previous?.showId,
+            showTitle = context?.showTitle ?: previous?.showTitle,
+            episodeTitle = context?.episodeTitle ?: previous?.episodeTitle,
+            thumbnailUrl = context?.thumbnailUrl ?: previous?.thumbnailUrl,
         )
-        tick()
     }
 
     /** « Marquer comme non vu »: forgets the Progression of this Épisode. */
@@ -774,6 +783,39 @@ class CatalogStore(
         dao.deleteProgress(profile(), episodeId.value, clock())
         tick()
     }
+
+    /**
+     * « Marquer la Saison comme vue » (issue #114): [markWatched] on the listed [episodes] of [showId],
+     * in one write. One already watched keeps its row: its date stays true, and the Sync has less to
+     * send.
+     */
+    suspend fun markSeasonWatched(episodes: List<Episode>, showId: ShowId, showTitle: String) {
+        val profile = profile()
+        val previous = dao.progressFor(profile, episodes.map { it.id.value }).associateBy { it.episodeId }
+        val at = clock()
+        val rows = episodes.mapNotNull { episode ->
+            val row = previous[episode.id.value]
+            if (row != null && row.isWatched) return@mapNotNull null
+            val context = ProgressContext(showId, showTitle, episode.title, episode.thumbnailUrl)
+            watchedRow(profile, episode.id, episode.durationSeconds ?: row?.durationSeconds, row, context, at)
+        }
+        if (rows.isEmpty()) return
+        dao.putProgress(rows)
+        tick()
+    }
+
+    /** « Marquer la Saison comme non vue »: [markUnwatched] on [episodes], the ones in progress included, in one write. */
+    suspend fun markSeasonUnwatched(episodes: List<Episode>) {
+        val profile = profile()
+        val saved = dao.progressFor(profile, episodes.map { it.id.value }).map { it.episodeId }
+        if (saved.isEmpty()) return
+        dao.deleteProgress(profile, saved, clock())
+        tick()
+    }
+
+    /** Finished, as ResumePolicy reads it. */
+    private val ProgressEntity.isWatched: Boolean
+        get() = durationSeconds != null && durationSeconds > 0 && positionSeconds >= durationSeconds * ResumePolicy.FINISHED_RATIO
 
     private suspend fun cachedDuration(episodeId: EpisodeId): Int? =
         dao.episodesById(listOf(episodeId.value)).firstOrNull()?.durationSeconds
@@ -899,10 +941,7 @@ class CatalogStore(
         return dao.progressFor(profile, ids.map { it.value })
             .filter { it.positionSeconds >= ResumePolicy.MIN_POSITION_SECONDS }
             .associate { row ->
-                val duration = row.durationSeconds
-                val watched = duration != null && duration > 0 &&
-                    row.positionSeconds >= duration * ResumePolicy.FINISHED_RATIO
-                EpisodeId(row.episodeId) to EpisodeProgress(row.positionSeconds, duration, watched)
+                EpisodeId(row.episodeId) to EpisodeProgress(row.positionSeconds, row.durationSeconds, row.isWatched)
             }
     }
 
