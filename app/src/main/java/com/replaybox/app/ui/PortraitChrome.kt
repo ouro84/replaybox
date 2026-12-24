@@ -215,6 +215,7 @@ internal fun CircleButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     plate: Color = VideoScrim,
+    tint: Color = Rb.text,
 ) {
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (focused) Rb.BUTTON_FOCUS_SCALE else 1f, tween(Rb.FOCUS_MS), label = "circleButton")
@@ -228,7 +229,7 @@ internal fun CircleButton(
             .background(if (focused) Rb.focus else plate, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = label, tint = if (focused) Rb.onFocus else Rb.text, modifier = Modifier.size(24.dp))
+        Icon(icon, contentDescription = label, tint = if (focused) Rb.onFocus else tint, modifier = Modifier.size(24.dp))
     }
 }
 

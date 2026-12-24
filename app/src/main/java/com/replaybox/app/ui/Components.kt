@@ -1,5 +1,6 @@
 package com.replaybox.app.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
@@ -62,6 +63,14 @@ import com.replaybox.core.model.Show
  * a focused card's scale and ring are never clipped by its row. */
 internal val GUTTER: Dp
     @Composable @ReadOnlyComposable get() = LocalInsets.current.gutter
+
+/** Width of the 16:9 cards of Home's rails, « À suivre » and « En direct » alike. */
+internal val LANDSCAPE_CARD_WIDTH: Dp
+    @Composable @ReadOnlyComposable get() = if (isPortraitLayout) 160.dp else 176.dp
+
+/** From a card's art to its caption, and from a rail's title to its cards. */
+internal val CAPTION_TOP: Dp
+    @Composable @ReadOnlyComposable get() = if (isPortraitLayout) 10.dp else 14.dp
 
 /** Remaining time in words ("34 min restantes"); null when the duration is unknown. */
 @Composable
@@ -146,7 +155,11 @@ internal fun Backdrop(url: String?, width: Dp = 640.dp) {
     }
 }
 
-/** Panel button: raised slate at rest, white fill and 1.06 lift on focus. */
+/**
+ * Panel button: raised slate at rest, white fill and 1.06 lift on focus. In portrait, 48 dp tall
+ * with its label centred; there [primary] rests in the white fill, since no focus points at it
+ * (one per screen at most).
+ */
 @Composable
 internal fun PanelButton(
     label: String,
@@ -154,10 +167,13 @@ internal fun PanelButton(
     requester: FocusRequester,
     onFocused: () -> Unit = {},
     modifier: Modifier = Modifier,
+    primary: Boolean = false,
     onClick: () -> Unit,
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (isFocused) Rb.BUTTON_FOCUS_SCALE else 1f, tween(Rb.FOCUS_MS), label = "btn")
+    val portrait = isPortraitLayout
+    val white = isFocused || (primary && portrait)
     Row(
         modifier = modifier
             .scale(scale)
@@ -167,12 +183,13 @@ internal fun PanelButton(
                 if (it.isFocused) onFocused()
             }
             .tvClickable(onClick)
-            .background(if (isFocused) Rb.focus else Rb.surfaceRaised, Rb.buttonShape)
-            .height(44.dp)
-            .padding(horizontal = 20.dp),
+            .background(if (white) Rb.focus else Rb.surfaceRaised, Rb.buttonShape)
+            .height(if (portrait) 48.dp else 44.dp)
+            .padding(horizontal = if (portrait) 12.dp else 20.dp),
+        horizontalArrangement = if (portrait) Arrangement.Center else Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val color = if (isFocused) Rb.onFocus else Rb.text
+        val color = if (white) Rb.onFocus else Rb.text
         if (icon != null) {
             Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(8.dp))
@@ -328,7 +345,7 @@ internal fun PosterCaptionCard(
             color = Rb.text,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 14.dp),
+            modifier = Modifier.padding(top = CAPTION_TOP),
         )
         val meta = listOfNotNull(channel, show.genres.firstOrNull()?.genreLabel()).joinToString(" · ")
         if (meta.isNotEmpty()) {

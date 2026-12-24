@@ -217,6 +217,12 @@ internal data class Featured(
 internal fun panelFeatured(mobile: Boolean, focused: Featured?, billboard: Featured?): Featured? =
     if (mobile) billboard else focused ?: billboard
 
+/** Portrait: the billboard, or the title without one, then the notices. First item of the list, it scrolls with it. */
+private const val KEY_HEADER = "header"
+
+/** Items of Home's list above its first rail: the portrait header, the line that says why there is no catalogue. */
+internal fun itemsAboveRails(portrait: Boolean, noCatalogue: Boolean): Int = (if (portrait) 1 else 0) + if (noCatalogue) 1 else 0
+
 /** What the top of Home draws. */
 internal enum class HomePanel { FULL, NOTICES, NONE }
 
@@ -435,6 +441,7 @@ fun HomeScreen(
     }
     val billboardFeatured = billboard?.let { featuredOf(it, channelNames) }
     val mobile = LocalMobile.current
+    val portrait = isPortraitLayout
     // The panel follows a focused Chaîne: its next programme shows without moving the focus.
     val focusedLive = liveChannelOf(state.focusedKey).takeIf { focused != null }
     val onAir = stringResource(R.string.live_on_air)
@@ -470,7 +477,8 @@ fun HomeScreen(
                 val list = state.rails
                 liveRailMayEnter(
                     rails = latestRails,
-                    firstVisibleKey = list.layoutInfo.visibleItemsInfo.firstOrNull()?.key,
+                    // The portrait header above the rails is no rail: the first of them is what counts.
+                    firstVisibleKey = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key != KEY_HEADER }?.key,
                     atRest = list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0,
                     focusKey = state.focusedKey,
                 )
@@ -515,8 +523,7 @@ fun HomeScreen(
         val item = info.visibleItemsInfo.firstOrNull { it.key == rail }
         if (railClipped(item?.offset, item?.size, info.viewportStartOffset, info.viewportEndOffset)) {
             val index = latestRailKeys.indexOf(rail).takeIf { it >= 0 } ?: return@LaunchedEffect
-            // The line that says why there is no catalogue is an item above the rails (KEY_NOTICE).
-            state.rails.scrollToItem(if (noCatalogue) index + 1 else index)
+            state.rails.scrollToItem(index + itemsAboveRails(portrait, noCatalogue))
             // Down to the list's pivot (16 %), as far as keeps the whole rail in view.
             val laid = state.rails.layoutInfo
             val size = laid.visibleItemsInfo.firstOrNull { it.key == rail }?.size ?: return@LaunchedEffect
@@ -591,14 +598,26 @@ fun HomeScreen(
     }
 
     Box(Modifier.fillMaxSize().background(Rb.ground).onFocusChanged { homeHasFocus = it.hasFocus }) {
-        Backdrop(url = shown?.backdropUrl)
+        val portraitHeader: @Composable () -> Unit = {
+            PortraitHomeHeader(
+                loading = current == null,
+                featured = shown,
+                billboard = billboard,
+                state = state,
+                notices = notices,
+                onFocusButton = { key -> track(key, null) },
+                onPlay = { item -> onPlay(item.episodeId, item.episodeTitle, item.toContext()) },
+                onOpenShow = onOpenShow,
+            )
+        }
+        if (!portrait) Backdrop(url = shown?.backdropUrl)
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(start = Rb.contentStart - GUTTER),
         ) {
             // Mobile without a billboard: the rails start at the top, under the notices if any.
-            when (homePanel(mobile, billboard != null, notices.any)) {
+            if (!portrait) when (homePanel(mobile, billboard != null, notices.any)) {
                 HomePanel.NONE -> Unit
                 HomePanel.NOTICES -> Box(
                     Modifier
@@ -616,7 +635,10 @@ fun HomeScreen(
                 )
             }
             when {
-                current == null || loading -> SkeletonRails()
+                current == null || loading -> {
+                    if (portrait) portraitHeader()
+                    SkeletonRails()
+                }
                 else -> TvLazyColumn(
                     state = state.rails,
                     modifier = Modifier.fillMaxWidth().weight(1f).touchScroll(state.rails, Orientation.Vertical),
@@ -625,6 +647,7 @@ fun HomeScreen(
                     contentPadding = PaddingValues(bottom = Rb.safeBottom),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    if (portrait) item(key = KEY_HEADER) { portraitHeader() }
                     if (current.isBlank) {
                         item(key = KEY_NOTICE) {
                             Column(Modifier.padding(start = GUTTER, top = 16.dp, bottom = 16.dp)) {
@@ -733,7 +756,9 @@ fun HomeScreen(
         if (dim > 0f) Box(Modifier.fillMaxSize().background(Rb.ground.copy(alpha = dim)))
         val header = LocalPortraitHeader.current
         if (header != null) {
-            ScreenActions(header, overArt = true, Modifier.align(Alignment.TopEnd).padding(top = Rb.safeTop, end = 12.dp))
+            // The rows scroll under the status bar.
+            val scrolled by remember { derivedStateOf { state.rails.firstVisibleItemIndex > 0 } }
+            if (scrolled) Box(Modifier.fillMaxWidth().height(LocalInsets.current.statusBar).background(Rb.ground))
         } else NavRail(
             current = RailDestination.HOME,
             onNavigate = onNavigate,
@@ -1015,8 +1040,7 @@ private fun DetailPanel(
         Modifier
             .fillMaxWidth()
             .then(if (panelHeightIsFixed(LocalMobile.current)) Modifier.height(PANEL_HEIGHT) else Modifier.heightIn(min = PANEL_HEIGHT))
-            // Portrait: under Paramètres and the Profil.
-            .padding(start = GUTTER, top = Rb.safeTop + if (isPortraitLayout) 48.dp else 0.dp, end = Rb.safeHorizontal),
+            .padding(start = GUTTER, top = Rb.safeTop, end = Rb.safeHorizontal),
     ) {
         Column(Modifier.textWidth(540.dp).align(Alignment.TopStart).padding(top = 8.dp)) {
             if (featured != null) {
@@ -1100,15 +1124,119 @@ private fun DetailPanel(
 }
 
 /**
+ * The top of Home on a phone held upright (DESIGN.md « Portrait (mobile) »): the billboard's key art
+ * with Paramètres and the Profil over it, its title, metadata, Progression and buttons; without a
+ * billboard, the screen's title. The notices follow, before the first rail.
+ */
+@Composable
+private fun PortraitHomeHeader(
+    /** Nothing read yet: the billboard's place stays empty rather than flash another header. */
+    loading: Boolean,
+    featured: Featured?,
+    billboard: Billboard?,
+    state: HomeUiState,
+    notices: HomeNotices,
+    onFocusButton: (String) -> Unit,
+    onPlay: (UpNextItem) -> Unit,
+    onOpenShow: (ShowId, String) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        if (loading) {
+            Spacer(Modifier.height(BILLBOARD_ART + 62.dp))
+        } else if (billboard == null || featured == null) {
+            Box(Modifier.padding(start = Rb.safeHorizontal, end = Rb.safeHorizontal, top = Rb.safeTop + 8.dp)) {
+                ScreenTitle(stringResource(R.string.nav_home), root = true)
+            }
+        } else {
+            val upNext = (billboard as? Billboard.UpNext)?.item
+            Box {
+                KeyArtHeader(featured.backdropUrl, BILLBOARD_ART) {
+                    Text(featured.title, style = RbType.display, color = Rb.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    featured.meta?.let {
+                        Text(
+                            it,
+                            style = RbType.bodyStrong,
+                            color = Rb.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                    (upNext as? UpNextItem.InProgress)?.resume?.let { resume ->
+                        val ratio = resume.watchedRatio ?: return@let
+                        Row(
+                            Modifier.padding(top = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            ProgressBar(ratio, width = 120.dp)
+                            remainingText(resume.remainingSeconds)?.let { Text(it, style = RbType.meta, color = Rb.text) }
+                        }
+                    }
+                }
+                LocalPortraitHeader.current?.let {
+                    ScreenActions(it, overArt = true, Modifier.align(Alignment.TopEnd).padding(top = Rb.safeTop, end = 12.dp))
+                }
+            }
+            Row(
+                Modifier.padding(start = Rb.safeHorizontal, end = Rb.safeHorizontal, top = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                PanelButton(
+                    label = stringResource(
+                        when (upNext) {
+                            is UpNextItem.InProgress -> R.string.action_resume
+                            is UpNextItem.NewEpisode -> R.string.action_play
+                            null -> R.string.action_episodes
+                        },
+                    ),
+                    icon = if (upNext != null) Icons.Filled.PlayArrow else null,
+                    requester = state.requester(KEY_PRIMARY),
+                    onFocused = { onFocusButton(KEY_PRIMARY) },
+                    modifier = Modifier.weight(1f),
+                    // White is for playing: « Épisodes » alone rests in slate.
+                    primary = upNext != null,
+                    onClick = {
+                        when (billboard) {
+                            is Billboard.UpNext -> onPlay(billboard.item)
+                            is Billboard.Favorite -> onOpenShow(billboard.entry.show.id, billboard.entry.show.title)
+                        }
+                    },
+                )
+                if (upNext != null) {
+                    PanelButton(
+                        label = stringResource(R.string.action_episodes),
+                        icon = null,
+                        requester = state.requester(KEY_SECONDARY),
+                        onFocused = { onFocusButton(KEY_SECONDARY) },
+                        modifier = Modifier.weight(1f),
+                        onClick = { onOpenShow(upNext.showId, upNext.showTitle) },
+                    )
+                }
+            }
+        }
+        if (notices.any) {
+            PanelNotices(notices, Modifier.padding(start = Rb.safeHorizontal, end = Rb.safeHorizontal, top = 14.dp), Alignment.Start)
+        }
+        // With the list's own spacing, 24 dp to the first rail.
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+/** Height of the billboard's key art, status bar included. */
+private val BILLBOARD_ART = 300.dp
+
+/**
  * Top right of Home, [HomeNotices] in order (DESIGN.md « Status line and chips »): the pills that
  * only inform, then the chips nearest the content. Each element sits 8 dp under the one above it.
  * Under the stale line, pills hold two lines at most, end-aligned within 340 dp: the detail
  * panel's title keeps its 540 dp.
  */
 @Composable
-private fun PanelNotices(notices: HomeNotices, modifier: Modifier) {
+private fun PanelNotices(notices: HomeNotices, modifier: Modifier, align: Alignment.Horizontal = Alignment.End) {
     val context = LocalContext.current
-    Column(modifier, horizontalAlignment = Alignment.End) {
+    val textAlign = if (align == Alignment.End) TextAlign.End else TextAlign.Start
+    Column(modifier, horizontalAlignment = align) {
         notices.lines.forEachIndexed { index, line ->
             val gap = Modifier.padding(top = if (index > 0) 8.dp else 0.dp)
             // Grown by the compact canvas's text ratio like every text width sized for TV: on a phone
@@ -1122,6 +1250,7 @@ private fun PanelNotices(notices: HomeNotices, modifier: Modifier) {
                         line.notice.sources,
                     ),
                     gap,
+                    textAlign,
                 )
                 is HomeLine.Handoff -> StatusNotice(
                     stringResource(
@@ -1134,11 +1263,12 @@ private fun PanelNotices(notices: HomeNotices, modifier: Modifier) {
                         },
                     ),
                     twoLines,
+                    textAlign,
                 )
                 // Mist like the handoff notice: an invitation, not a problem (Soft Coral stays for those).
-                HomeLine.SyncReconnect -> StatusNotice(stringResource(R.string.sync_home_reconnect), twoLines)
+                HomeLine.SyncReconnect -> StatusNotice(stringResource(R.string.sync_home_reconnect), twoLines, textAlign)
                 // Soft Coral like the Paramètres row: the user must act.
-                is HomeLine.Sync -> SyncUi.homeText(line.problem)?.let { StatusNotice(stringResource(it), twoLines, color = Rb.error) }
+                is HomeLine.Sync -> SyncUi.homeText(line.problem)?.let { StatusNotice(stringResource(it), twoLines, textAlign, color = Rb.error) }
                 // The system installer updates com.replaybox in place (same signers) and comes back
                 // here with a result, never to com.replaybox; the import then runs again.
                 is HomeLine.OldAppChip -> ActionChip(
@@ -1161,12 +1291,12 @@ private fun PanelNotices(notices: HomeNotices, modifier: Modifier) {
 
 /** A status line pill: Meta in Mist on the 85 % ground, never focusable (DESIGN.md « Status line and chips »). */
 @Composable
-private fun StatusNotice(text: String, modifier: Modifier = Modifier, color: Color = Rb.textSecondary) {
+private fun StatusNotice(text: String, modifier: Modifier = Modifier, textAlign: TextAlign, color: Color = Rb.textSecondary) {
     Text(
         text = text,
         style = RbType.meta,
         color = color,
-        textAlign = TextAlign.End,
+        textAlign = textAlign,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
@@ -1246,7 +1376,7 @@ internal fun Rail(
             // the previous card (gap 20 dp) ends under the clip edge, no sliver.
             // Measured on the Bbox: 0.021 left an 8 px sliver.
             pivotOffsets = PivotOffsets(parentFraction = 0.015f),
-            contentPadding = PaddingValues(start = GUTTER, end = Rb.safeHorizontal, top = 14.dp, bottom = 14.dp),
+            contentPadding = PaddingValues(start = GUTTER, end = Rb.safeHorizontal, top = CAPTION_TOP, bottom = CAPTION_TOP),
             horizontalArrangement = Arrangement.spacedBy(Rb.cardGap),
             content = content,
         )
@@ -1270,7 +1400,7 @@ private fun UpNextCard(
     val scale = focusScale(isFocused)
     Column(
         Modifier
-            .width(176.dp)
+            .width(LANDSCAPE_CARD_WIDTH)
             .focusRequester(requester)
             .onFocusChanged {
                 isFocused = it.isFocused
@@ -1315,7 +1445,7 @@ private fun UpNextCard(
             color = Rb.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 14.dp),
+            modifier = Modifier.padding(top = CAPTION_TOP),
         )
         when (item) {
             is UpNextItem.InProgress -> {
@@ -1411,7 +1541,7 @@ private fun ColumnScope.SkeletonRails() {
         Modifier.fillMaxWidth().weight(1f).clipToBounds(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        SkeletonRail(titleWidth = 140.dp, cards = 6, cardWidth = 176.dp, ratio = 16f / 9f)
+        SkeletonRail(titleWidth = 140.dp, cards = 6, cardWidth = LANDSCAPE_CARD_WIDTH, ratio = 16f / 9f)
         SkeletonRail(titleWidth = 100.dp, cards = 8, cardWidth = 116.dp, ratio = 3f / 4f)
     }
 }
