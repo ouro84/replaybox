@@ -156,9 +156,8 @@ internal fun Backdrop(url: String?, width: Dp = 640.dp) {
 }
 
 /**
- * Panel button: raised slate at rest, white fill and 1.06 lift on focus. In portrait, 48 dp tall
- * with its label centred; there [primary] rests in the white fill, since no focus points at it
- * (one per screen at most).
+ * Panel button: raised slate at rest, white fill and 1.06 lift on focus. In a [cell], [primary] rests
+ * in the white fill, since no focus points at it (one per screen at most).
  */
 @Composable
 internal fun PanelButton(
@@ -168,12 +167,13 @@ internal fun PanelButton(
     onFocused: () -> Unit = {},
     modifier: Modifier = Modifier,
     primary: Boolean = false,
+    /** As wide as its cell, or a chip of a touch panel: 48 dp tall, label centred. Always in portrait. */
+    cell: Boolean = isPortraitLayout,
     onClick: () -> Unit,
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (isFocused) Rb.BUTTON_FOCUS_SCALE else 1f, tween(Rb.FOCUS_MS), label = "btn")
-    val portrait = isPortraitLayout
-    val white = isFocused || (primary && portrait)
+    val white = isFocused || (primary && cell)
     Row(
         modifier = modifier
             .scale(scale)
@@ -184,9 +184,9 @@ internal fun PanelButton(
             }
             .tvClickable(onClick)
             .background(if (white) Rb.focus else Rb.surfaceRaised, Rb.buttonShape)
-            .height(if (portrait) 48.dp else 44.dp)
-            .padding(horizontal = if (portrait) 12.dp else 20.dp),
-        horizontalArrangement = if (portrait) Arrangement.Center else Arrangement.Start,
+            .height(if (cell) 48.dp else 44.dp)
+            .padding(horizontal = if (cell) 12.dp else 20.dp),
+        horizontalArrangement = if (cell) Arrangement.Center else Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val color = if (white) Rb.onFocus else Rb.text

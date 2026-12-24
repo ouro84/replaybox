@@ -400,7 +400,7 @@ private fun Timeline(positionMs: Long, durationMs: Long, modifier: Modifier) {
  *   the safe frame at both ends. Shown only while a drag holds.
  */
 @Composable
-private fun ScrubTimeline(
+internal fun ScrubTimeline(
     positionMs: Long,
     durationMs: Long,
     touch: Dp,

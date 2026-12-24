@@ -666,6 +666,24 @@ class CatalogStore(
     }
 
     /**
+     * The Saison [current] belongs to, with its Épisodes, for the list under the portrait player. The
+     * cache usually names it: one read then, and no other Saison is asked even if that one fails.
+     * Null when unknown, or when the Programme has no Saison.
+     */
+    suspend fun seasonOf(provider: Provider, showId: ShowId, current: EpisodeId): SeasonEpisodes? {
+        val seasons = loadOrNull { seasons(provider, showId) } ?: return null
+        val cached = dao.episodesById(listOf(current.value)).firstOrNull()?.seasonId
+        seasons.firstOrNull { it.id == cached }?.let { season ->
+            return loadOrNull { episodes(provider, season.id) }?.takeIf { it.isNotEmpty() }?.let { SeasonEpisodes(season, it) }
+        }
+        for (season in seasons) {
+            val listed = loadOrNull { episodes(provider, season.id) }.orEmpty()
+            if (listed.any { it.id == current }) return SeasonEpisodes(season, listed)
+        }
+        return null
+    }
+
+    /**
      * What the Programme page needs beyond the selected Saison (ROADMAP §M4): the hero target
      * (ProgrammeHeroPolicy) and the Saisons whose Épisodes are all watched. With a viewing
      * history every numbered Saison is read (cache-first; one crawl per Programme), without

@@ -26,6 +26,7 @@
     <string name="player_error_title">Flux indisponible</string>
     <string name="player_error_generic">Impossible de résoudre le Flux pour cet Épisode.</string>
     <string name="player_error_tf1_account">TF1 exige désormais un compte connecté pour ce Programme. Ouvre « Paramètres » dans le menu de gauche de l\u0027accueil pour te connecter.</string>
+    <string name="player_error_tf1_account_portrait">TF1 exige désormais un compte connecté pour ce Programme. Ouvre « Paramètres », en haut à droite de l\u0027accueil, pour te connecter.</string>
     <string name="player_error_tf1_content">Ce contenu reste indisponible avec ce compte (droits TF1 ou zone).</string>
     <string name="player_error_playback">La lecture s\u0027est interrompue.</string>
     <string name="search_unavailable">Recherche indisponible.</string>
@@ -100,6 +101,7 @@
     <string name="season_numbering">Saison %1$d</string>
     <string name="season_watched">Saison vue</string>
     <string name="cancel">Annuler</string>
+    <string name="close">Fermer</string>
     <string name="exit_title">Quitter Replaybox ?</string>
     <string name="exit_confirm">Quitter</string>
     <string name="action_play">Lecture</string>
@@ -121,6 +123,8 @@
     <string name="control_fwd10">+10 s</string>
     <string name="control_restart">Recommencer</string>
     <!-- TalkBack label of the mobile video tap layer while playing; paused, it reads action_play. -->
+    <string name="player_full_screen">Plein écran</string>
+    <string name="player_now_playing">En lecture</string>
     <string name="player_pause">Pause</string>
     <string name="options_title">Options</string>
     <!-- Direct (live player) -->

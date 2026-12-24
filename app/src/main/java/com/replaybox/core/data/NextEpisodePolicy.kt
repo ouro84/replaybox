@@ -8,6 +8,9 @@ import com.replaybox.core.model.SeasonId
 /** An Épisode together with the Saison it is listed in (null when not known). */
 data class SeasonEpisode(val episode: Episode, val season: Season?)
 
+/** A Saison and its Épisodes, in the order the Programme page lists them. */
+data class SeasonEpisodes(val season: Season, val episodes: List<Episode>)
+
 /**
  * Play order of a Programme (M4 « À suivre », Épisode suivant). Only numbered Saisons have
  * one: Saisons by number, ascending, whatever order the Chaîne lists them in (TF1, France TV

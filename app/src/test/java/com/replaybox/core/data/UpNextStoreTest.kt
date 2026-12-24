@@ -111,6 +111,28 @@ class UpNextStoreTest {
     }
 
     @Test
+    fun `the Saison of an Episode, listed as on the Programme page`() {
+        blocking {
+            val catalog = store(FakeCatalogDao())
+            val found = catalog.seasonOf(provider(), ShowId("profilage"), EpisodeId("p-s1e1"))
+            assertThat(found?.season).isEqualTo(p1)
+            assertThat(found?.episodes?.map { it.id.value }).containsExactly("p-s1e1", "p-s1e2").inOrder()
+            assertThat(catalog.seasonOf(provider(), ShowId("profilage"), EpisodeId("elsewhere"))).isNull()
+        }
+    }
+
+    @Test
+    fun `once cached, the Saison is found without reading another`() {
+        blocking {
+            val dao = FakeCatalogDao()
+            store(dao).episodes(provider(), p1.id)
+            val provider = provider()
+            assertThat(store(dao).seasonOf(provider, ShowId("profilage"), EpisodeId("p-s1e2"))?.season).isEqualTo(p1)
+            assertThat(provider.episodesCalls).isEqualTo(0)
+        }
+    }
+
+    @Test
     fun `no next Episode after the last Saison or in an unnumbered Saison`() {
         blocking {
             assertThat(store(FakeCatalogDao()).nextEpisode(provider(), ShowId("profilage"), EpisodeId("p-s2e2"))).isNull()

@@ -1,5 +1,6 @@
 package com.replaybox.app.ui
 
+import android.view.Surface
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
@@ -150,7 +151,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        requestedOrientation = ScreenRotation.of(mobile, inPlayer = false)
+        requestedOrientation = ScreenRotation.of(mobile, inDirect = false, FullScreen.Hold.NONE)
         moved = ReplayboxApplication.movedToNewPackage()
         if (moved) {
             setContent { MovedContent() }
@@ -231,6 +232,7 @@ class MainActivity : ComponentActivity() {
             var genresState by remember { mutableStateOf(GenresUiState()) }
             // One state per opened grid: kept while a Programme opened from it is on top.
             var gridState by remember { mutableStateOf<GenreGridUiState?>(null) }
+            val fullScreen = remember { FullScreen() }
             // One state per visit of « Direct »: Back from the live player finds its scroll and focus.
             var liveState by remember { mutableStateOf(LiveChannelsUiState()) }
             // The one door to the live player, for Home's row and the « Direct » screen alike.
@@ -266,7 +268,10 @@ class MainActivity : ComponentActivity() {
                 val current = backStack.last()
                 SideEffect { homeOnTop = current is Screen.Home }
                 val inPlayer = current is Screen.Player || current is Screen.Live
-                LaunchedEffect(inPlayer) { requestedOrientation = ScreenRotation.of(mobile, inPlayer) }
+                LaunchedEffect(inPlayer) { if (!inPlayer) fullScreen.reset() }
+                val inDirect = current is Screen.Live
+                LaunchedEffect(inDirect, fullScreen.hold) { requestedOrientation = ScreenRotation.of(mobile, inDirect, fullScreen.hold) }
+                if (mobile) FollowPosture(fullScreen, ::naturalUpright)
                 val pickerVisible = picker != null && !pickerHidden(current)
                 val portrait = isPortraitLayout
                 @OptIn(ExperimentalLayoutApi::class)
@@ -344,6 +349,7 @@ class MainActivity : ComponentActivity() {
                                 // The Épisode ended with nothing to play next: back where it was opened.
                                 onFinished = leavePlayer,
                                 onBack = leavePlayer,
+                                fullScreen = fullScreen,
                             )
                         }
                         // Keyed by the Chaîne it opens on; zapping stays inside the player.
@@ -600,6 +606,14 @@ class MainActivity : ComponentActivity() {
         if (mobile) applySystemBars()
     }
 
+    /** Whether the device stands upright in its natural orientation: a phone does, most tablets lie. */
+    @Suppress("DEPRECATION") // Activity.display needs Android 11.
+    private fun naturalUpright(): Boolean {
+        val rotation = windowManager.defaultDisplay.rotation
+        val sideways = rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270
+        return (resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) != sideways
+    }
+
     private fun applySystemBars() {
         val configuration = resources.configuration
         window.applySystemBars(upright = DeviceKind.isPortraitWindow(configuration.screenWidthDp, configuration.screenHeightDp))
@@ -629,6 +643,7 @@ private fun WindowLayout(mobile: Boolean, content: @Composable () -> Unit) {
     // either: Compose compiler 1.4.3 closes the groups before the returned call (blank screens).
     CompositionLocalProvider(
         LocalLayoutClass provides layout,
+        LocalUpright provides upright,
         LocalInsets provides Insets.of(layout, statusBar, navigationBar),
         LocalTypeScale provides TypeScale.of(layout),
         LocalDensity provides CompactCanvas.density(LocalDensity.current, layout, heightDp),
