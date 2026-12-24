@@ -606,7 +606,9 @@ private fun PlayerSurface(
     BackHandler(enabled = optionsOpen && !nextUp) { closeOptions() }
     // Legibility setting (Paramètres > Sous-titres or Options), applied live.
     val captionInset = remember(episodeId) { captionInset(Providers.resolveEpisode(episodeId.value).channel.id) }
-    LaunchedEffect(subtitleStyle, framed) { playerViewRef.value?.subtitleView?.applyStyle(subtitleStyle, captionInset, framed) }
+    // A tablet's framed video is tall enough for the usual size.
+    val smallVideo = framed && isPortraitLayout
+    LaunchedEffect(subtitleStyle, smallVideo) { playerViewRef.value?.subtitleView?.applyStyle(subtitleStyle, captionInset, smallVideo) }
     // Captions climb above the controls panel while it is shown, never under it.
     // France TV WebVTT cues carry explicit line positions, which ignore the
     // SubtitleView bottom padding: the whole caption layer is lifted instead.
@@ -662,7 +664,7 @@ private fun PlayerSurface(
         val secondsLeft = nextUpSeconds
         PlayerFrame(framed, video = {
         PlayerVideo(player, subtitleStyle, keepScreenOn = isPlaying) { view ->
-            view.subtitleView?.applyStyle(subtitleStyle, captionInset, framed)
+            view.subtitleView?.applyStyle(subtitleStyle, captionInset, smallVideo)
             view.subtitleView?.keepAbove(captionInset)
             playerViewRef.value = view
         }

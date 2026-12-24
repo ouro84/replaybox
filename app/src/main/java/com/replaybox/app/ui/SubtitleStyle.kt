@@ -67,10 +67,10 @@ class ProfileSubtitleStyleStore(private val settings: ProfileSettingsStore) : Su
 /**
  * Applies [style] to a Media3 SubtitleView. Embedded colours and font sizes
  * are ignored so every Provider renders the same; cue positions are kept. With
- * [keepAbove], the same [inset] keeps the text at its size. [framed]: over the small video of a
+ * [keepAbove], the same [inset] keeps the text at its size. [smallVideo]: the framed one of a
  * phone held upright, where the smallest size would fall under 14 sp.
  */
-internal fun SubtitleView.applyStyle(style: SubtitleStyle, inset: Float = 0f, framed: Boolean = false) {
+internal fun SubtitleView.applyStyle(style: SubtitleStyle, inset: Float = 0f, smallVideo: Boolean = false) {
     setApplyEmbeddedStyles(false)
     setApplyEmbeddedFontSizes(false)
     setStyle(
@@ -83,7 +83,7 @@ internal fun SubtitleView.applyStyle(style: SubtitleStyle, inset: Float = 0f, fr
             null,
         ),
     )
-    setFractionalTextSize(style.size.fraction * (if (framed) FRAMED_TEXT else 1f) / (1 - inset))
+    setFractionalTextSize(style.size.fraction * (if (smallVideo) FRAMED_TEXT else 1f) / (1 - inset))
 }
 
 /**
