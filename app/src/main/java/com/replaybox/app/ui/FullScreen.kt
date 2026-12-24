@@ -12,7 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 
 /** How a phone or tablet is held, told by its sensor. */
-internal enum class Posture {
+enum class Posture {
     UPRIGHT, SIDEWAYS;
 
     companion object {
@@ -44,7 +44,7 @@ internal enum class Posture {
  * system rotates by itself. Held above the player: Épisode suivant keeps it.
  */
 @Stable
-internal class FullScreen {
+class FullScreen {
     /** What the window is held to; [NONE] follows the system. */
     enum class Hold { NONE, LANDSCAPE, UPRIGHT }
 
