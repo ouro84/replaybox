@@ -127,4 +127,12 @@ class RailNavigationTest {
         assertThat(RailNavigation.keepsState(listOf(Screen.Home, show), RailDestination.HOME)).isTrue()
         assertThat(RailNavigation.keepsState(listOf(Screen.Home), RailDestination.HOME)).isFalse()
     }
+
+    @Test
+    fun `the bottom bar holds the rail's destinations but Parametres`() {
+        assertThat(RailItems.all.map { it.destination }).isEqualTo(RailDestination.values().toList())
+        assertThat(RailItems.bottomBar.map { it.destination }).containsExactly(
+            RailDestination.HOME, RailDestination.LIVE, RailDestination.GENRES, RailDestination.SEARCH,
+        ).inOrder()
+    }
 }

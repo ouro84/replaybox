@@ -7,15 +7,18 @@ import android.content.res.Configuration
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+import kotlin.math.ceil
 
 /**
  * One APK for the box and for phones/tablets (mobile milestone, 2026-11-10). Every touch
@@ -26,22 +29,27 @@ object DeviceKind {
     /** Mobile is anything the system does not report as a television. */
     fun isMobile(uiModeType: Int): Boolean = uiModeType != Configuration.UI_MODE_TYPE_TELEVISION
 
-    /** A window taller than wide (split screen, system override of `sensorLandscape`). */
+    /** A window taller than wide: a phone or tablet held upright, or a split screen. */
     fun isPortraitWindow(widthDp: Int, heightDp: Int): Boolean = heightDp > widthDp
 }
 
 /**
- * Layout of the window (mobile milestone PR iii): the box keeps the TV layout; a tablet keeps it
- * without overscan margins; a landscape phone (height < 480 dp) gets the compact canvas.
+ * Layout of the window: the box keeps the TV layout; a tablet keeps it without overscan margins,
+ * upright too; a landscape phone (height < 480 dp) gets the compact canvas; a phone held upright
+ * gets the portrait layout (DESIGN.md « Portrait (mobile) »). A narrow window wider than tall (split
+ * screen, very small phone) is no portrait: a full-width video would leave no room under it.
  */
 enum class LayoutClass {
-    TV, TABLET, COMPACT;
+    TV, TABLET, COMPACT, PORTRAIT;
 
     companion object {
         const val COMPACT_MAX_HEIGHT_DP = 480
+        const val PORTRAIT_MAX_WIDTH_DP = 600
 
-        fun of(mobile: Boolean, heightDp: Int): LayoutClass = when {
+        fun of(mobile: Boolean, widthDp: Int, heightDp: Int): LayoutClass = when {
             !mobile -> TV
+            // 0 is Configuration.SCREEN_WIDTH_DP_UNDEFINED.
+            widthDp in 1 until PORTRAIT_MAX_WIDTH_DP && DeviceKind.isPortraitWindow(widthDp, heightDp) -> PORTRAIT
             // 0 is Configuration.SCREEN_HEIGHT_DP_UNDEFINED: never scale by it.
             heightDp in 1 until COMPACT_MAX_HEIGHT_DP -> COMPACT
             else -> TABLET
@@ -67,8 +75,8 @@ object CompactCanvas {
     fun textRatio(heightDp: Int): Float = TEXT_FACTOR / scale(heightDp)
 
     /** The density the screens see: scaled on compact, [system] itself (same instance) elsewhere. */
-    fun density(system: Density, mobile: Boolean, heightDp: Int): Density =
-        if (LayoutClass.of(mobile, heightDp) != LayoutClass.COMPACT) {
+    fun density(system: Density, layout: LayoutClass, heightDp: Int): Density =
+        if (layout != LayoutClass.COMPACT) {
             system
         } else {
             Density(density = system.density * scale(heightDp), fontScale = fontScale(system.fontScale, heightDp))
@@ -79,23 +87,35 @@ object CompactCanvas {
      * itself elsewhere (box and tablet draw at the system density). A touch target sized with
      * it, rounded up, keeps its real size on the scaled canvas.
      */
-    fun canvasDp(realDp: Float, mobile: Boolean, heightDp: Int): Float =
-        if (LayoutClass.of(mobile, heightDp) != LayoutClass.COMPACT) realDp else realDp / scale(heightDp)
+    fun canvasDp(realDp: Float, layout: LayoutClass, heightDp: Int): Float =
+        if (layout != LayoutClass.COMPACT) realDp else realDp / scale(heightDp)
 
     /** [textRatio] on compact, 1 elsewhere (box and tablet: text boxes unchanged). */
-    fun textRatio(mobile: Boolean, heightDp: Int): Float =
-        if (LayoutClass.of(mobile, heightDp) != LayoutClass.COMPACT) 1f else textRatio(heightDp)
+    fun textRatio(layout: LayoutClass, heightDp: Int): Float =
+        if (layout != LayoutClass.COMPACT) 1f else textRatio(heightDp)
 }
 
-/** [CompactCanvas.textRatio] on the compact canvas, 1 elsewhere (box and tablet: unchanged). */
+/** The window's [LayoutClass]. Provided once by MainActivity. */
+val LocalLayoutClass = staticCompositionLocalOf { LayoutClass.TV }
+
+/** A phone held upright: the bottom bar, real dp and one column (DESIGN.md « Portrait (mobile) »). */
+val isPortraitLayout: Boolean
+    @Composable @ReadOnlyComposable get() = LocalLayoutClass.current == LayoutClass.PORTRAIT
+
+/** [CompactCanvas.textRatio] on the compact canvas, 1 elsewhere (box, tablet, portrait: unchanged). */
 val LocalTextRatio = staticCompositionLocalOf { 1f }
 
 /** Height of the canvas the screens draw on, in its own dp: 540 on the compact class, else the window's. */
 @Composable
 internal fun canvasHeight(): Dp {
     val heightDp = LocalConfiguration.current.screenHeightDp
-    return (if (LayoutClass.of(LocalMobile.current, heightDp) == LayoutClass.COMPACT) CompactCanvas.HEIGHT_DP else heightDp).dp
+    return (if (LocalLayoutClass.current == LayoutClass.COMPACT) CompactCanvas.HEIGHT_DP else heightDp).dp
 }
+
+/** 48 real dp in canvas dp, rounded up: the smallest height of a touch target on mobile. */
+@Composable
+internal fun touchTarget(): Dp =
+    ceil(CompactCanvas.canvasDp(RailMetrics.MIN_TOUCH_DP, LocalLayoutClass.current, LocalConfiguration.current.screenHeightDp)).dp
 
 /** A fixed width sized for TV text, grown on the compact canvas so its text still fits. */
 @Composable
@@ -109,8 +129,8 @@ val LocalMobile: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf 
 
 /** Scrolls by touch on mobile; on the box the screen stays a plain column, as before. */
 @Composable
-fun Modifier.mobileVerticalScroll(): Modifier =
-    if (LocalMobile.current) verticalScroll(rememberScrollState()) else this
+fun Modifier.mobileVerticalScroll(state: ScrollState = rememberScrollState()): Modifier =
+    if (LocalMobile.current) verticalScroll(state) else this
 
 /**
  * A row of fixed-size buttons that may not fit a narrow mobile window (split screen narrower

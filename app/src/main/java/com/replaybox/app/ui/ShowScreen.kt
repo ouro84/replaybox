@@ -1,5 +1,6 @@
 package com.replaybox.app.ui
 
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -315,7 +316,7 @@ fun ShowScreen(
             // The play action sits ~220-245 dp down: aligning focus at 0.45 keeps
             // the whole hero on screen while it is focused (scroll clamps at 0).
             pivotOffsets = PivotOffsets(parentFraction = 0.45f),
-            contentPadding = PaddingValues(bottom = Rb.safeVertical),
+            contentPadding = PaddingValues(bottom = Rb.safeBottom),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item(key = "hero") {
@@ -384,10 +385,11 @@ fun ShowScreen(
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(TOP_FADE)
+                .height(TOP_FADE + LocalInsets.current.statusBar)
                 .graphicsLayer { alpha = fade }
                 .background(Brush.verticalGradient(0f to Rb.ground, 0.62f to Rb.ground, 1f to Rb.ground.copy(alpha = 0f))),
         )
+        if (isPortraitLayout) ArtBackArrow(Modifier.padding(start = 12.dp, top = Rb.safeTop))
     }
 
     // Options key on an Épisode row: « Marquer comme vu » / « Marquer comme non vu ».
@@ -456,7 +458,8 @@ private fun Hero(
 ) {
     Column(
         Modifier
-            .padding(start = Rb.contentStart, top = Rb.safeVertical + 8.dp, end = Rb.safeHorizontal)
+            // Portrait: under the back arrow, on the key art.
+            .padding(start = Rb.contentStart, top = Rb.safeTop + if (isPortraitLayout) 56.dp else 8.dp, end = Rb.safeHorizontal)
             .textWidth(540.dp),
     ) {
         var compact by remember(title) { mutableStateOf(false) }
@@ -627,7 +630,7 @@ private fun EpisodeRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = Rb.contentStart - ROW_INSET, end = Rb.safeHorizontal)
+            .padding(start = (Rb.contentStart - ROW_INSET).coerceAtLeast(0.dp), end = Rb.safeHorizontal)
             .focusRequester(requester)
             .onFocusChanged {
                 focused = it.isFocused

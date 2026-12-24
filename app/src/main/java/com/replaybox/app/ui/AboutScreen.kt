@@ -55,10 +55,10 @@ fun AboutScreen() {
         modifier = Modifier
             .fillMaxSize()
             .mobileVerticalScroll()
-            .padding(start = Rb.contentStart, top = Rb.safeVertical + 8.dp, end = Rb.safeHorizontal),
+            .padding(start = Rb.contentStart, top = Rb.safeTop + 8.dp, end = Rb.safeHorizontal),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(stringResource(R.string.settings_about), style = RbType.displayCompact, color = Rb.text)
+        ScreenTitle(stringResource(R.string.settings_about))
         Spacer(Modifier.size(8.dp))
         // The launcher banner, the only place the logo shows in the app (M4 grilling).
         Image(

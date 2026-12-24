@@ -84,7 +84,7 @@ fun ProfilesScreen(state: ProfilesUiState, onAdd: () -> Unit, onRename: (Profile
     }
 
     SettingsColumn {
-        Text(stringResource(R.string.settings_profiles), style = RbType.displayCompact, color = Rb.text)
+        ScreenTitle(stringResource(R.string.settings_profiles))
         Spacer(Modifier.size(TITLE_GAP))
         for (profile in profiles) {
             key(profile.id) {
@@ -207,7 +207,7 @@ fun ProfileNameScreen(profileId: String?, onSaved: (Profile) -> Unit, onGone: ()
         Column(
             Modifier
                 .mobileVerticalScroll()
-                .padding(start = Rb.contentStart, top = Rb.safeVertical + 8.dp, end = Rb.safeHorizontal),
+                .padding(start = Rb.contentStart, top = Rb.safeTop + 8.dp, end = Rb.safeHorizontal),
         ) {
             NamePreview(name, colorIndex) { modifier ->
                 NameField(
@@ -231,7 +231,7 @@ fun ProfileNameScreen(profileId: String?, onSaved: (Profile) -> Unit, onGone: ()
     fun requester(key: String) = requesters.getOrPut(key) { FocusRequester() }
     var lastKey by remember { mutableStateOf(NameKeyboard.first.focusKey) }
     val stay: () -> Boolean = { true }
-    Row(Modifier.padding(start = Rb.contentStart, top = Rb.safeVertical + 8.dp, end = Rb.safeHorizontal)) {
+    Row(Modifier.padding(start = Rb.contentStart, top = Rb.safeTop + 8.dp, end = Rb.safeHorizontal)) {
         Column(Modifier.width(KEYBOARD_WIDTH), verticalArrangement = Arrangement.spacedBy(KEY_GAP)) {
             NameKeyboard.rows.forEachIndexed { rowIndex, row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(KEY_GAP)) {

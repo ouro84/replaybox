@@ -93,7 +93,7 @@ internal fun PlayerErrorPanel(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = RailMetrics.Tv.contentStart, end = Rb.safeHorizontal, top = Rb.safeVertical + 72.dp),
+            .padding(start = RailMetrics.Tv.contentStart, end = Rb.safeHorizontal, top = Rb.safeTop + 72.dp),
     ) {
         Text(title, style = RbType.bodyStrong, color = Rb.textSecondary, maxLines = 1)
         Text(
@@ -129,7 +129,7 @@ internal fun PlayerBackArrow(onBack: () -> Unit, modifier: Modifier) {
     val rail = LocalRail.current
     Box(
         modifier
-            .padding(start = Rb.safeHorizontal, top = Rb.safeVertical)
+            .padding(start = Rb.safeHorizontal, top = Rb.safeTop)
             .size(rail.item)
             .background(VideoScrim, CircleShape)
             // No pressed state (DESIGN.md): no square ripple around the circle.

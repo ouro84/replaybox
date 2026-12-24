@@ -111,7 +111,7 @@ internal fun LiveChannelsGrid(
     TvLazyVerticalGrid(
         state = state.grid,
         // Four 187 dp cards between the content start and the safe edge; more on a wide phone.
-        columns = TvGridCells.Adaptive(CARD_MIN_WIDTH),
+        columns = if (isPortraitLayout) TvGridCells.Fixed(2) else TvGridCells.Adaptive(CARD_MIN_WIDTH),
         modifier = Modifier
             .fillMaxSize()
             .onPreviewKeyEvent {
@@ -122,14 +122,14 @@ internal fun LiveChannelsGrid(
         contentPadding = PaddingValues(
             start = Rb.contentStart,
             end = Rb.safeHorizontal,
-            top = Rb.safeVertical + 8.dp,
-            bottom = Rb.safeVertical,
+            top = Rb.safeTop + 8.dp,
+            bottom = Rb.safeBottom,
         ),
         horizontalArrangement = Arrangement.spacedBy(Rb.cardGap),
         verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
         item(key = "header", span = { TvGridItemSpan(maxLineSpan) }) {
-            Text(stringResource(R.string.live_title), style = RbType.displayCompact, color = Rb.text)
+            ScreenTitle(stringResource(R.string.live_title), root = true)
         }
         when {
             channels.isNotEmpty() -> items(channels, key = { it.id.value }) { channel ->

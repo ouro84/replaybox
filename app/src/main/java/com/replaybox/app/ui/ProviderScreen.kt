@@ -46,9 +46,9 @@ fun ProviderScreen(groupId: String) {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .imePadding()
-            .padding(start = Rb.contentStart, top = Rb.safeVertical + 8.dp, end = Rb.safeHorizontal, bottom = Rb.safeVertical),
+            .padding(start = Rb.contentStart, top = Rb.safeTop + 8.dp, end = Rb.safeHorizontal, bottom = Rb.safeBottom),
     ) {
-        Text(group.name, style = RbType.displayCompact, color = Rb.text)
+        ScreenTitle(group.name)
         Spacer(Modifier.size(12.dp))
         HealthBadge(groupState(ci, local))
         Spacer(Modifier.size(8.dp))

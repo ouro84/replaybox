@@ -60,9 +60,9 @@ fun SubtitleSettingsScreen() {
         modifier = Modifier
             .fillMaxSize()
             .mobileVerticalScroll()
-            .padding(start = Rb.contentStart, top = Rb.safeVertical + 8.dp, end = Rb.safeHorizontal),
+            .padding(start = Rb.contentStart, top = Rb.safeTop + 8.dp, end = Rb.safeHorizontal),
     ) {
-        Text(stringResource(R.string.settings_subtitles), style = RbType.displayCompact, color = Rb.text)
+        ScreenTitle(stringResource(R.string.settings_subtitles))
         Spacer(Modifier.size(16.dp))
         SubtitlePreview(preview, backdrop)
         Spacer(Modifier.size(20.dp))
@@ -113,7 +113,7 @@ private fun SubtitlePreview(style: SubtitleStyle, backdrop: String?) {
     }
 }
 
-/** Label column plus panel buttons; the selected choice carries a check, never colour alone. */
+/** Label column (in portrait, a label line) plus panel buttons; the selected choice carries a check, never colour alone. */
 @Composable
 private fun <T> ChoiceRow(
     title: String,
@@ -126,12 +126,9 @@ private fun <T> ChoiceRow(
 ) {
     val initial = remember { FocusRequester() }
     if (initialFocus) LaunchedEffect(Unit) { runCatching { initial.requestFocus() } }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.onFocusChanged { if (!it.hasFocus) onFocused(null) },
-    ) {
-        Text(title, style = RbType.bodyStrong, color = Rb.textSecondary, modifier = Modifier.textWidth(LABEL_WIDTH))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    val portrait = isPortraitLayout
+    val buttons: @Composable () -> Unit = {
+        Row(Modifier.then(if (portrait) Modifier.mobileHorizontalScroll() else Modifier), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             choices.forEach { choice ->
                 key(choice) {
                     PanelButton(
@@ -143,6 +140,18 @@ private fun <T> ChoiceRow(
                     )
                 }
             }
+        }
+    }
+    val watchFocus = Modifier.onFocusChanged { if (!it.hasFocus) onFocused(null) }
+    if (portrait) {
+        Column(watchFocus, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = RbType.bodyStrong, color = Rb.textSecondary)
+            buttons()
+        }
+    } else {
+        Row(watchFocus, verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = RbType.bodyStrong, color = Rb.textSecondary, modifier = Modifier.textWidth(LABEL_WIDTH))
+            buttons()
         }
     }
 }

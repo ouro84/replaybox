@@ -27,8 +27,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.platform.LocalConfiguration
-import kotlin.math.ceil
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -605,7 +603,7 @@ fun HomeScreen(
                 HomePanel.NOTICES -> Box(
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = GUTTER, top = Rb.safeVertical, end = Rb.safeHorizontal),
+                        .padding(start = GUTTER, top = Rb.safeTop, end = Rb.safeHorizontal),
                 ) { PanelNotices(notices, Modifier.align(Alignment.TopEnd)) }
                 HomePanel.FULL -> DetailPanel(
                     featured = shown,
@@ -624,7 +622,7 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth().weight(1f).touchScroll(state.rails, Orientation.Vertical),
                     // Focused card sits ~45 dp below the top so its rail title stays visible.
                     pivotOffsets = PivotOffsets(parentFraction = RAILS_PIVOT),
-                    contentPadding = PaddingValues(bottom = Rb.safeVertical),
+                    contentPadding = PaddingValues(bottom = Rb.safeBottom),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (current.isBlank) {
@@ -733,7 +731,10 @@ fun HomeScreen(
         }
         val dim by animateFloatAsState(if (railOpen) 0.72f else 0f, tween(Rb.FOCUS_MS), label = "dim")
         if (dim > 0f) Box(Modifier.fillMaxSize().background(Rb.ground.copy(alpha = dim)))
-        NavRail(
+        val header = LocalPortraitHeader.current
+        if (header != null) {
+            ScreenActions(header, overArt = true, Modifier.align(Alignment.TopEnd).padding(top = Rb.safeTop, end = 12.dp))
+        } else NavRail(
             current = RailDestination.HOME,
             onNavigate = onNavigate,
             modifier = Modifier.align(Alignment.CenterStart),
@@ -1014,7 +1015,8 @@ private fun DetailPanel(
         Modifier
             .fillMaxWidth()
             .then(if (panelHeightIsFixed(LocalMobile.current)) Modifier.height(PANEL_HEIGHT) else Modifier.heightIn(min = PANEL_HEIGHT))
-            .padding(start = GUTTER, top = Rb.safeVertical, end = Rb.safeHorizontal),
+            // Portrait: under Paramètres and the Profil.
+            .padding(start = GUTTER, top = Rb.safeTop + if (isPortraitLayout) 48.dp else 0.dp, end = Rb.safeHorizontal),
     ) {
         Column(Modifier.textWidth(540.dp).align(Alignment.TopStart).padding(top = 8.dp)) {
             if (featured != null) {
@@ -1193,7 +1195,7 @@ private fun ActionChip(label: String, modifier: Modifier, onClick: () -> Unit) {
     // Focus is never shown by color alone (PRODUCT.md): the white fill also lifts.
     val scale by animateFloatAsState(if (isFocused) Rb.BUTTON_FOCUS_SCALE else 1f, tween(Rb.FOCUS_MS), label = "chip")
     val touch = if (LocalMobile.current) {
-        Modifier.heightIn(min = ceil(CompactCanvas.canvasDp(RailMetrics.MIN_TOUCH_DP, true, LocalConfiguration.current.screenHeightDp)).dp)
+        Modifier.heightIn(min = touchTarget())
     } else {
         Modifier
     }

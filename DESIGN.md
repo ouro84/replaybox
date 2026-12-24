@@ -284,7 +284,7 @@ The Material3 mapping covers screens that still read `MaterialTheme.typography`:
 - Column pivot: 0.16 of the column height. The focused rail lands about 45 dp below the top, so its rail title stays visible.
 - Row pivot: 0.015 of the ~876 dp row. tv-foundation positions the *scaled* (1.1) card. At 0.015, the card at rest sits about 19 dp inside the row, and the previous card ends under the column clip at 84 dp. A value of 0.021 left an 8 px sliver of the previous card. Do not raise it.
 
-**Responsive.** A single fixed TV canvas, without breakpoints, on the box and in landscape. A mobile window under 600 dp wide has its own layout: see Portrait.
+**Responsive.** A single fixed TV canvas, without breakpoints, on the box and in landscape. A phone held upright has its own layout: see Portrait.
 
 ### Named Rules
 **The Clean Edge Rule.** The gutter equals the card gap (20 dp), and the row pivot is 0.015. No sliver of a previous card shows at the left edge.
@@ -514,7 +514,7 @@ The replay player's world, for a Flux with no beginning and no end: same scrim, 
 - **Keys, nothing shown.** Up or CH+ is the next Chaîne, Down or CH− the one before, looping; OK pauses and shows the controls; Left goes back 10 s and shows them; Right goes forward 10 s when late, else only shows them; MENU opens Options; CC toggles the subtitles.
 - **Keys, controls shown.** Up and Down navigate and never zap: Down enters the row, Up leaves it. CH+ and CH− zap whatever is shown, Options included, and bring the banner back alone.
 - **Zapping.** The Flux starts 700 ms after the last zap; the Chaîne before plays on until then, and back on it nothing restarts. A held key steps about three times a second.
-- **Touch (mobile).** As in replay (tap, double-tap, back arrow, portrait block), plus a vertical swipe on the video: up for the next Chaîne, down for the one before. At least 72 dp, twice as vertical as sideways, and not begun within 40 dp of the top or bottom edge, where the system bars answer. TalkBack has « Chaîne suivante » and « Chaîne précédente » as actions of the video.
+- **Touch (mobile).** As in replay (tap, double-tap, back arrow), plus a vertical swipe on the video: up for the next Chaîne, down for the one before. At least 72 dp, twice as vertical as sideways, and not begun within 40 dp of the top or bottom edge, where the system bars answer. TalkBack has « Chaîne suivante » and « Chaîne précédente » as actions of the video.
 - **Options.** The replay panel without Vitesse.
 - **Captions.** They lift 22 % of their height over the banner, 34 % over the controls, 62 % over Options.
 - **Flux indisponible.** The replay panel, titled with the Chaîne; its line adds « Haut et Bas changent de Chaîne. » (mobile: « Balaie vers le haut ou le bas pour changer de Chaîne. »). « Réessayer » has the focus; Up, Down, CH+, CH− and the swipe still zap. It replaces the controls and Options: one Back leaves the player.
@@ -660,9 +660,9 @@ The nav rail's « Direct » destination: every Chaîne that can be played, no pr
 - **Focus line:** initial focus is the last Chaîne watched by this Profil on this device, else the first. While the first answers come in, the focus follows that target until the viewer presses a key. Back goes to Home. On return from the live player, the Chaîne it played last, wherever zapping led; if none played, the card that opened it. A refresh never moves the focus, unless the focused Chaîne leaves the list; on a phone it never scrolls the grid.
 
 ### Portrait (mobile)
-Phone and tablet follow the system rotation and its lock; the box never leaves landscape. Not built yet: these rules come from the mockups validated on 2026-12-23 (issue #119), drawn on a 412 x 915 dp window. A window under 600 dp wide takes this layout. A wider one, a tablet held upright included, keeps the nav rail. What this section does not change follows the rest of this file.
+Phone and tablet follow the system rotation and its lock; the box never leaves landscape. These rules come from the mockups validated on 2026-12-23 (issue #119), drawn on a 412 x 915 dp window, and from the grilling of 2026-12-24. A window under 600 dp wide and taller than wide takes this layout (`LayoutClass.PORTRAIT`). A wider one, a tablet held upright included, keeps the nav rail; a narrow one wider than tall (split screen, very small phone) keeps the landscape canvas, since a full-width video would leave no room under it. What this section does not change follows the rest of this file. Built so far: the canvas, type, bottom bar, headers and dialogs; both players still turn to landscape.
 
-**Canvas.** Real dp, no canvas scale: the 960 x 540 dp TV canvas does not apply. Margins are 16 dp. The status bar stays visible, its height left free at the top of every screen, except over a full-screen video. Key art bleeds under it.
+**Canvas.** Real dp, no canvas scale: the 960 x 540 dp TV canvas does not apply. Margins are 16 dp. The status bar stays visible, its height left free at the top of every screen, except over a full-screen video. Key art bleeds under it; elsewhere the ground holds it, so rows scroll out of sight behind it. A tablet held upright shows it too; in landscape both Android bars stay hidden, as before.
 
 **Type.** One step below the TV sizes, since the screen is in the hand: screen and Programme titles 28/34 sp Bold (two lines, then ellipsis), Rail Title 20/26 sp Medium, Body 16/23 sp, Body Strong 16/22 sp Medium, Meta and Card Title 14/20 sp. The 14 sp floor and the 7:1 contrast floor hold.
 
@@ -670,9 +670,13 @@ Phone and tablet follow the system rotation and its lock; the box never leaves l
 
 **Buttons.** 48 dp tall, 8 dp corners, 8 to 12 dp apart, sharing the width equally. The primary (« Reprendre », « Lecture ») rests filled in white with its ink label and play icon, on the billboard and the Programme hero only: with no focus to point at it, the fill does. One white button per screen at most; every other button rests in raised slate. Never amber (One Amber Rule).
 
-**Bottom bar.** Replaces the nav rail: Accueil, Direct, Genres, Recherche, on the slate surface, 72 dp plus the gesture inset. Each item is a 24 dp icon in a 64 x 32 dp pill over its label in Card Title. Selected: raised-slate pill, amber icon, Paper White label. Others: Mist, no pill. A Programme page keeps selected the destination it was opened from. The bar has room for a fifth item, « Téléchargements » (1.4.0). The player has no bottom bar.
+**Bottom bar.** Replaces the nav rail: Accueil, Direct, Genres, Recherche, on the slate surface, 72 dp plus the gesture inset. Each item is a 24 dp icon in a 64 x 32 dp pill over its label in Card Title. Selected: raised-slate pill, amber icon, Paper White label. Others: Mist, no pill. A Programme page keeps selected the destination it was opened from. On Paramètres and its pages nothing is lit. Tapping the destination on screen scrolls it back to its top. The bar leaves while the system keyboard is open. It has room for a fifth item, « Téléchargements » (1.4.0). The player and « Qui regarde ? » have no bottom bar. A keyboard's focus turns the pill white with an ink icon, lifted 1.06.
 
-**Paramètres and Profil.** Top right on the four destinations, in 48 dp targets: the gear, then the 36 dp avatar (2 Profils or more, as in the nav rail). Over key art the gear sits on a ground 60 % circle. The Programme page and the player have the back arrow alone, top left, on the same circle.
+**Paramètres and Profil.** Top right on the four destinations, in 48 dp targets: the gear, then the 36 dp avatar (2 Profils or more, as in the nav rail). Over key art the gear sits on a ground 60 % circle. They share the title's line. The Programme page and the player have the back arrow alone, top left, on the same circle. Paramètres, its pages and « Tout voir » have a bare back arrow before their title, and neither gear nor avatar.
+
+**Columns.** Genres: 2 tiles per row. Direct: 2 cards. « Tout voir » and Recherche: 3 posters. 12 dp apart.
+
+**Dialogs.** The buttons always stack, as wide as the panel, « Annuler » first.
 
 **Accueil.** Key art full width, 300 dp tall, under a vertical scrim that ends on the ground. The title, the metadata line, the progress bar with the remaining time, then « Reprendre » and « Épisodes » sit on its lower edge. The billboard keeps the first « À suivre » item: nothing takes the focus, so no card replaces it. Below, the rails: « À suivre » and « En direct » cards 160 dp wide, posters 116 dp, 12 dp apart, 22 dp between rails. The next card peeks at the right edge.
 

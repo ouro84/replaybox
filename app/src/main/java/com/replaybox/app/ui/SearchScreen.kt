@@ -186,7 +186,7 @@ private val RESULTS_START = 104.dp + KEYBOARD_WIDTH + 36.dp
 private val BEST_ART_WIDTH = 208.dp
 /** Below the top inset (TV overscan on the box: 35 dp as before; less on mobile). */
 private val TOP: Dp
-    @Composable @ReadOnlyComposable get() = Rb.safeVertical + 8.dp
+    @Composable @ReadOnlyComposable get() = Rb.safeTop + 8.dp
 
 /**
  * Search (DESIGN.md « Search »): the D-pad keyboard on the left, on the right the typed query,
@@ -400,7 +400,7 @@ fun SearchScreen(
                 start = GUTTER,
                 end = Rb.safeHorizontal,
                 top = if (mobile) 4.dp else TOP,
-                bottom = Rb.safeVertical,
+                bottom = Rb.safeBottom,
             ),
             horizontalArrangement = Arrangement.spacedBy(Rb.cardGap),
             verticalArrangement = Arrangement.spacedBy(28.dp),

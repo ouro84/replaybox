@@ -48,7 +48,6 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,7 +55,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.replaybox.R
-import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -274,7 +272,7 @@ internal fun PlayerControls(
             // Mobile: stray taps stay in the panel, like the Options rows; the buttons and the
             // timeline take theirs first. The transparent top above stays video.
             .then(if (mobile) Modifier.pointerInput(Unit) { detectTapGestures { } } else Modifier)
-            .padding(start = Rb.safeHorizontal, end = Rb.safeHorizontal, bottom = Rb.safeVertical),
+            .padding(start = Rb.safeHorizontal, end = Rb.safeHorizontal, bottom = Rb.safeBottom),
     ) {
         Text(
             showTitle ?: episodeTitle,
@@ -358,7 +356,7 @@ private class ScrubSpacing(val touch: Dp, val timelineGap: Dp, val rowGap: Dp)
  */
 @Composable
 private fun scrubSpacing(): ScrubSpacing {
-    val touch = ceil(CompactCanvas.canvasDp(RailMetrics.MIN_TOUCH_DP, true, LocalConfiguration.current.screenHeightDp)).dp
+    val touch = touchTarget()
     val clockLine = with(LocalDensity.current) { RbType.meta.lineHeight.toDp() }
     return ScrubSpacing(
         touch = touch,

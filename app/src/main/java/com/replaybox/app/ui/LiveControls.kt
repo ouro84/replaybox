@@ -70,7 +70,7 @@ internal fun LiveOverlay(
             .padding(top = 72.dp)
             // Mobile: stray taps stay in the controls, as in replay. The banner lets them through.
             .then(if (mobile && controls != null) Modifier.pointerInput(Unit) { detectTapGestures { } } else Modifier)
-            .padding(start = Rb.safeHorizontal, end = Rb.safeHorizontal, bottom = Rb.safeVertical),
+            .padding(start = Rb.safeHorizontal, end = Rb.safeHorizontal, bottom = Rb.safeBottom),
     ) {
         LiveStatus(onScreen)
         if (controls != null) Box(Modifier.padding(top = 16.dp)) { controls() }
