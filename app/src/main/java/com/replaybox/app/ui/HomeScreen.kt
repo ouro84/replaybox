@@ -68,6 +68,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -643,7 +644,8 @@ fun HomeScreen(
                     state = state.rails,
                     modifier = Modifier.fillMaxWidth().weight(1f).touchScroll(state.rails, Orientation.Vertical),
                     // Focused card sits ~45 dp below the top so its rail title stays visible.
-                    pivotOffsets = PivotOffsets(parentFraction = RAILS_PIVOT),
+                    // Portrait: far enough down for a focused billboard button to keep its key art in view.
+                    pivotOffsets = PivotOffsets(parentFraction = if (portrait) PORTRAIT_PIVOT else RAILS_PIVOT),
                     contentPadding = PaddingValues(bottom = Rb.safeBottom),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -756,8 +758,11 @@ fun HomeScreen(
         if (dim > 0f) Box(Modifier.fillMaxSize().background(Rb.ground.copy(alpha = dim)))
         val header = LocalPortraitHeader.current
         if (header != null) {
-            // The rows scroll under the status bar.
-            val scrolled by remember { derivedStateOf { state.rails.firstVisibleItemIndex > 0 } }
+            // Whatever scrolls under the status bar but the key art: the ground holds it.
+            val textAt = with(LocalDensity.current) { (if (billboard != null) BILLBOARD_TEXT else 0.dp).roundToPx() }
+            val scrolled by remember(textAt) {
+                derivedStateOf { state.rails.firstVisibleItemIndex > 0 || state.rails.firstVisibleItemScrollOffset > textAt }
+            }
             if (scrolled) Box(Modifier.fillMaxWidth().height(LocalInsets.current.statusBar).background(Rb.ground))
         } else NavRail(
             current = RailDestination.HOME,
@@ -953,6 +958,7 @@ internal fun returnToTopOnInsert(
 
 /** Where the focus pivot places the focused card in Home's list: ~45 dp below the top. */
 private const val RAILS_PIVOT = 0.16f
+private const val PORTRAIT_PIVOT = 0.6f
 
 /**
  * The top (px from the viewport's) of a rail scrolled into view after a focus restore: the list's
@@ -1225,6 +1231,9 @@ private fun PortraitHomeHeader(
 
 /** Height of the billboard's key art, status bar included. */
 private val BILLBOARD_ART = 300.dp
+
+/** Scrolled by this much, the billboard's title (two lines) comes to the status bar. */
+private val BILLBOARD_TEXT = 130.dp
 
 /**
  * Top right of Home, [HomeNotices] in order (DESIGN.md « Status line and chips »): the pills that

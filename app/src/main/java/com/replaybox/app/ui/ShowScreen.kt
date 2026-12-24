@@ -325,7 +325,7 @@ fun ShowScreen(
             modifier = Modifier.fillMaxSize().touchScroll(state.list, Orientation.Vertical),
             // The play action sits ~220-245 dp down: aligning focus at 0.45 keeps
             // the whole hero on screen while it is focused (scroll clamps at 0).
-            pivotOffsets = PivotOffsets(parentFraction = 0.45f),
+            pivotOffsets = PivotOffsets(parentFraction = if (portrait) 0.6f else 0.45f),
             contentPadding = PaddingValues(bottom = Rb.safeBottom),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -400,7 +400,8 @@ fun ShowScreen(
                 .fillMaxWidth()
                 .height(TOP_FADE + LocalInsets.current.statusBar)
                 .graphicsLayer { alpha = fade }
-                .background(Brush.verticalGradient(0f to Rb.ground, 0.62f to Rb.ground, 1f to Rb.ground.copy(alpha = 0f))),
+                // Portrait: solid down to the foot of the back arrow.
+                .background(Brush.verticalGradient(0f to Rb.ground, (if (portrait) 0.8f else 0.62f) to Rb.ground, 1f to Rb.ground.copy(alpha = 0f))),
         )
         if (portrait) ArtBackArrow(Modifier.padding(start = 12.dp, top = Rb.safeTop))
     }
@@ -603,13 +604,14 @@ private fun PlayTargetLine(target: PlayTarget?) {
         is PlayTarget.Resume -> {
             val item = target.item
             Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                item.watchedRatio?.let { ProgressBar(it, width = 120.dp, modifier = Modifier.padding(end = 12.dp)) }
+                item.watchedRatio?.let { ProgressBar(it, width = if (isPortraitLayout) 96.dp else 120.dp, modifier = Modifier.padding(end = 12.dp)) }
                 Text(
                     text = listOfNotNull(item.episodeTitle.ifBlank { null }, remainingText(item.remainingSeconds))
                         .joinToString(" · "),
                     style = RbType.meta,
                     color = Rb.text,
-                    maxLines = 1,
+                    // The time left is at the end of the line: a phone's width would cut it.
+                    maxLines = if (isPortraitLayout) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
