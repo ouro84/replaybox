@@ -1,5 +1,17 @@
 package com.replaybox.app.ui
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Column
+import android.content.res.Configuration
 import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -12,7 +24,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -35,14 +46,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import com.replaybox.BuildConfig
 import com.replaybox.R
 import com.replaybox.app.ReplayboxApplication
@@ -140,6 +150,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestedOrientation = ScreenRotation.of(mobile, inPlayer = false)
         moved = ReplayboxApplication.movedToNewPackage()
         if (moved) {
             setContent { MovedContent() }
@@ -164,9 +175,9 @@ class MainActivity : ComponentActivity() {
             // its chips while the keyboard is up). The box keeps its window mode.
             @Suppress("DEPRECATION")
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-            window.decorView.onKeyboardClosed(::hideSystemBars)
+            window.decorView.onKeyboardClosed(::applySystemBars)
         }
-        setContent { CompositionLocalProvider(LocalMobile provides mobile, LocalInsets provides if (mobile) MobileInsets else TvInsets) {
+        setContent { CompositionLocalProvider(LocalMobile provides mobile) {
             val debugLive = remember { debugLiveChannel(intent) }
             val backStack = remember { mutableStateListOf(*listOfNotNull(Screen.Home, debugLive).toTypedArray()) }
             // Survives trips to a Programme or the player: scroll + focus restored. A new one for
@@ -251,11 +262,31 @@ class MainActivity : ComponentActivity() {
             // sets exitAsked. A dialog window takes Back before both.
             BackHandler(enabled = backStack.size > 1) { backStack.removeAt(backStack.lastIndex) }
             var exitAsked by remember { mutableStateOf(false) }
-            ReplayboxThemeSurface { CompactDensity(mobile) {
+            ReplayboxThemeSurface { WindowLayout(mobile) {
+                val current = backStack.last()
+                SideEffect { homeOnTop = current is Screen.Home }
+                val inPlayer = current is Screen.Player || current is Screen.Live
+                LaunchedEffect(inPlayer) { requestedOrientation = ScreenRotation.of(mobile, inPlayer) }
+                val pickerVisible = picker != null && !pickerHidden(current)
+                val portrait = isPortraitLayout
+                @OptIn(ExperimentalLayoutApi::class)
+                val keyboardOpen = portrait && WindowInsets.isImeVisible
+                // Not over the player nor « Qui regarde ? », and never between the keyboard and its field.
+                val bottomBar = portrait && !inPlayer && !startupPending && !pickerVisible && !pickerHidden(current) && !keyboardOpen
+                val screenInsets = LocalInsets.current
+                // One tree whatever the layout: a rotation never rebuilds the screen.
+                Column(if (portrait) Modifier.fillMaxSize().imePadding() else Modifier.fillMaxSize()) {
+                CompositionLocalProvider(
+                    // The bar stands on Android's own: the screens above it only keep their margin.
+                    LocalInsets provides if (bottomBar) screenInsets.copy(bottom = screenInsets.bottom - screenInsets.navigationBar, navigationBar = 0.dp) else screenInsets,
+                    LocalPortraitHeader provides if (portrait) {
+                        remember(railProfile) { PortraitHeader(railProfile, { navigate(RailDestination.SETTINGS) }, ::openPicker) }
+                    } else {
+                        null
+                    },
+                ) {
                 // One Box for every screen: the mobile rail draws over any of them.
-                Box(Modifier.fillMaxSize()) {
-                    val current = backStack.last()
-                    SideEffect { homeOnTop = current is Screen.Home }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
                     // From the rail the picker replaces the screen (each screen restores its focus
                     // when it comes back), so no focus is left underneath for a D-pad move to find.
                     // At a cold start Home stays underneath to load, focus-locked.
@@ -379,14 +410,28 @@ class MainActivity : ComponentActivity() {
                     // Home draws its own rail (expand and dim on the box); the player has none.
                     // Not on « Nouveau Profil » from the picker either: the rail would lead out of it.
                     if (screenShown && current !is Screen.Home && !pickerHidden(current)) MobileRail(backStack.toList(), ::navigate, railProfile, ::openPicker)
+                    // Rows scroll under a visible status bar: the ground holds it, but over key art.
+                    if (screenInsets.statusBar > 0.dp && !inPlayer && current !is Screen.Home && current !is Screen.ShowDetail) {
+                        Box(Modifier.fillMaxWidth().height(screenInsets.statusBar).background(Rb.ground))
+                    }
+                    // Without the bottom bar, a list ends under Android's own buttons: the ground keeps them legible.
+                    if (screenInsets.navigationBar > 0.dp && !bottomBar && !keyboardOpen) {
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(screenInsets.navigationBar)
+                                .background(Rb.ground.copy(alpha = 0.92f)),
+                        )
+                    }
                     if (startupPending) {
                         Box(Modifier.fillMaxSize().background(Rb.ground).pointerInput(Unit) { detectTapGestures { } })
                     }
                     // Crossfades out (300 ms) on Home for the chosen Profil; instant with animations off.
-                    val pickerVisible = picker != null && !pickerHidden(current)
                     // Back on it (from « Nouveau Profil », even within the fade): focus on its tile again.
                     LaunchedEffect(pickerVisible) { if (pickerVisible) pickerState.focusAgain() }
-                    AnimatedVisibility(
+                    // Named in full: inside this Column, the short name is ColumnScope's.
+                    androidx.compose.animation.AnimatedVisibility(
                         visible = pickerVisible,
                         enter = fadeIn(tween(Rb.BACKDROP_MS)),
                         exit = fadeOut(tween(Rb.BACKDROP_MS)),
@@ -432,8 +477,30 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
-                // Mobile safety net: the window is portrait anyway (split screen, override).
-                if (portraitBlocked()) RotatePrompt()
+                }
+                if (bottomBar) {
+                    BottomBar(
+                        current = RailNavigation.destinationFor(backStack.toList()),
+                        inset = screenInsets.navigationBar,
+                        onNavigate = { destination ->
+                            // The destination already on screen: back to its top.
+                            if (RailNavigation.next(backStack.toList(), destination) != null) {
+                                navigate(destination)
+                            } else {
+                                scope.launch {
+                                    when (destination) {
+                                        RailDestination.HOME -> homeState.rails.animateScrollToItem(0)
+                                        RailDestination.LIVE -> liveState.grid.animateScrollToItem(0)
+                                        RailDestination.GENRES -> genresState.scroll.animateScrollTo(0)
+                                        RailDestination.SEARCH -> searchState.grid.animateScrollToItem(0)
+                                        RailDestination.SETTINGS -> Unit
+                                    }
+                                }
+                            }
+                        },
+                    )
+                }
+                }
                 if (exitAsked) ActionDialog(
                     title = stringResource(R.string.exit_title),
                     hint = null,
@@ -491,8 +558,8 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun MovedContent() {
-        CompositionLocalProvider(LocalMobile provides mobile, LocalInsets provides if (mobile) MobileInsets else TvInsets) {
-            ReplayboxThemeSurface { CompactDensity(mobile) {
+        CompositionLocalProvider(LocalMobile provides mobile) {
+            ReplayboxThemeSurface { WindowLayout(mobile) {
                 MovedScreen(onOpen = ::openNewPackage, onUninstall = ::uninstallThisPackage, onBack = ::finish)
             } }
         }
@@ -518,40 +585,55 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (mobile) hideSystemBars()
+        if (mobile) applySystemBars()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        // The bars come back after a dialog: hide them again (after the keyboard: onKeyboardClosed).
-        if (hasFocus && mobile) hideSystemBars()
+        // In landscape the bars come back after a dialog: hide them again (after the keyboard: onKeyboardClosed).
+        if (hasFocus && mobile) applySystemBars()
     }
 
-    /** Immersive on mobile: no status or navigation bar; a swipe from the edge shows them for a while. */
-    private fun hideSystemBars() {
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsetsCompat.Type.systemBars())
-        }
+    /** A rotation: the activity stays, its bars follow the new window. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (mobile) applySystemBars()
+    }
+
+    private fun applySystemBars() {
+        val configuration = resources.configuration
+        window.applySystemBars(upright = DeviceKind.isPortraitWindow(configuration.screenWidthDp, configuration.screenHeightDp))
     }
 }
 
 /**
- * Landscape phones (LayoutClass.COMPACT): the screens see a 540 dp-tall window (CompactCanvas).
- * The class is read from the real window; the box and tablets keep the system density.
+ * Hands the screens the layout of the window: its class, margins, type scale, and on landscape
+ * phones (LayoutClass.COMPACT) a 540 dp-tall canvas (CompactCanvas). All read from the real window;
+ * the box, tablets and phones held upright keep the system density.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CompactDensity(mobile: Boolean, content: @Composable () -> Unit) {
+private fun WindowLayout(mobile: Boolean, content: @Composable () -> Unit) {
     // The box never reads the configuration here: no root recomposition on its config changes.
-    val heightDp = if (mobile) LocalConfiguration.current.screenHeightDp else 0
+    val configuration = if (mobile) LocalConfiguration.current else null
+    val heightDp = configuration?.screenHeightDp ?: 0
+    val layout = LayoutClass.of(mobile, configuration?.screenWidthDp ?: 0, heightDp)
+    // Android's bars show over an upright window only (applySystemBars). Their height, animated or not:
+    // the margins never move while a bar slides.
+    val upright = configuration != null && DeviceKind.isPortraitWindow(configuration.screenWidthDp, heightDp)
+    val statusBar = if (upright) WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding() else 0.dp
+    val navigationBar = if (upright) WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding() else 0.dp
     // One provider for every class, no branch: switching between an `if` that calls content()
     // and an `else` that provides the scaled density rebuilt every screen when the window crossed
     // 480 dp (a foldable folded mid-playback restarted the player). Never `return content()`
     // either: Compose compiler 1.4.3 closes the groups before the returned call (blank screens).
     CompositionLocalProvider(
-        LocalDensity provides CompactCanvas.density(LocalDensity.current, mobile, heightDp),
-        LocalTextRatio provides CompactCanvas.textRatio(mobile, heightDp),
-        LocalRail provides RailMetrics.of(mobile, heightDp),
+        LocalLayoutClass provides layout,
+        LocalInsets provides Insets.of(layout, statusBar, navigationBar),
+        LocalTypeScale provides TypeScale.of(layout),
+        LocalDensity provides CompactCanvas.density(LocalDensity.current, layout, heightDp),
+        LocalTextRatio provides CompactCanvas.textRatio(layout, heightDp),
+        LocalRail provides RailMetrics.of(layout, heightDp),
         content = content,
     )
 }

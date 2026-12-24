@@ -237,10 +237,6 @@ fun LivePlayerScreen(
     SideEffect { syncHold.set(holdsSync) }
     DisposableEffect(Unit) { onDispose { syncHold.set(false) } }
 
-    // Mobile: « Tourne l'appareil » covers a portrait window and pauses, as in replay.
-    val blocked = portraitBlocked()
-    LaunchedEffect(blocked, playback) { if (blocked) playback?.pause() }
-
     LaunchedEffect(playback, controlsVisible, bannerVisible) {
         refreshPosition()
         while (controlsVisible || bannerVisible) {

@@ -126,18 +126,18 @@ fun GenreGridScreen(state: GenreGridUiState, onOpenShow: (ShowId, String) -> Uni
         contentPadding = PaddingValues(
             start = Rb.contentStart,
             end = Rb.safeHorizontal,
-            top = Rb.safeVertical + 8.dp,
-            bottom = Rb.safeVertical,
+            top = Rb.safeTop + 8.dp,
+            bottom = Rb.safeBottom,
         ),
         horizontalArrangement = Arrangement.spacedBy(Rb.cardGap),
         verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
         item(key = "header", span = { TvGridItemSpan(maxLineSpan) }) {
             Column {
-                Text(state.genre.genreLabel(), style = RbType.displayCompact, color = Rb.text)
+                ScreenTitle(state.genre.genreLabel())
                 Row(
                     // Room above and below for the 1.06 lift of a focused chip.
-                    modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+                    modifier = Modifier.mobileHorizontalScroll().padding(top = 16.dp, bottom = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     for (chip in filters) {

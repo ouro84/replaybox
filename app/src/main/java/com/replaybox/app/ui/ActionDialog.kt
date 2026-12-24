@@ -32,7 +32,8 @@ internal data class DialogAction(val label: String, val onClick: () -> Unit)
  * Options dialog of an Épisode (DESIGN.md « Options dialogs »): a Slate Surface
  * panel that hugs its content up to 440 dp, the title in Rail Title, an optional
  * Body Mist hint, then panel buttons 24 dp below with « Annuler » first and focused.
- * One action sits in a row next to « Annuler »; more stack, as wide as the widest.
+ * One action sits in a row next to « Annuler »; more stack, as wide as the widest. In portrait they
+ * always stack, as wide as the panel.
  */
 @Composable
 internal fun ActionDialog(
@@ -45,13 +46,14 @@ internal fun ActionDialog(
     // A Dialog composes in its own window, which re-provides the system density: hand it the
     // screens' density so the compact canvas applies here too (same value on the box).
     val density = LocalDensity.current
+    val portrait = isPortraitLayout
     Dialog(onDismissRequest = onDismiss) { CompositionLocalProvider(LocalDensity provides density) {
         Column(
             Modifier
                 // Hug the content (« Quitter Replaybox ? » is short) but never pass 440 dp,
                 // where a long title wraps to its second line.
                 .widthIn(max = 440.dp * LocalTextRatio.current)
-                .width(IntrinsicSize.Max)
+                .then(if (portrait) Modifier.fillMaxWidth() else Modifier.width(IntrinsicSize.Max))
                 .background(Rb.surface, Rb.cardShape)
                 .padding(24.dp),
         ) {
@@ -66,7 +68,7 @@ internal fun ActionDialog(
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
-            val stacked = actions.size > 1
+            val stacked = actions.size > 1 || portrait
             val buttonModifier = if (stacked) Modifier.fillMaxWidth() else Modifier
             val buttons: @Composable () -> Unit = {
                 PanelButton(

@@ -1,5 +1,6 @@
 package com.replaybox.app.ui
 
+import androidx.compose.foundation.ScrollState
 import android.util.Log
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -60,6 +61,8 @@ class GenresUiState(covers: Map<Genre, String> = emptyMap()) {
     /** Each Genre's cover URL from the cached listings; a Genre without one keeps its text tile. */
     var covers: Map<Genre, String> by mutableStateOf(covers)
 
+    val scroll = ScrollState(0)
+
     /** The tile to focus on arrival: the one opened last, else the first Genre. */
     fun initialFocus(): Genre = openedGenre ?: Genre.values().first()
 }
@@ -90,16 +93,17 @@ fun GenresScreen(state: GenresUiState, onOpenGenre: (Genre) -> Unit) {
             .getOrNull()
         if (covers != null) state.covers = covers
     }
+    val tilesPerRow = if (isPortraitLayout) PORTRAIT_TILES_PER_ROW else TILES_PER_ROW
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .mobileVerticalScroll()
-            .padding(start = Rb.contentStart, top = Rb.safeVertical + 8.dp, end = Rb.safeHorizontal),
+            .mobileVerticalScroll(state.scroll)
+            .padding(start = Rb.contentStart, top = Rb.safeTop + 8.dp, end = Rb.safeHorizontal, bottom = if (isPortraitLayout) Rb.safeBottom else 0.dp),
     ) {
-        Text(stringResource(R.string.genres_title), style = RbType.displayCompact, color = Rb.text)
+        ScreenTitle(stringResource(R.string.genres_title), root = true)
         Spacer(Modifier.height(28.dp))
         Column(verticalArrangement = Arrangement.spacedBy(Rb.cardGap)) {
-            for (row in Genre.values().toList().chunked(TILES_PER_ROW)) {
+            for (row in Genre.values().toList().chunked(tilesPerRow)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Rb.cardGap)) {
                     for (genre in row) {
                         GenreTile(
@@ -114,7 +118,7 @@ fun GenresScreen(state: GenresUiState, onOpenGenre: (Genre) -> Unit) {
                         )
                     }
                     // The last row is not full: its tiles keep the size of the others.
-                    repeat(TILES_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
+                    repeat(tilesPerRow - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
@@ -125,6 +129,8 @@ private const val TAG = "GenresScreen"
 
 /** Four 187 dp tiles fill the 808 dp between the content start and the safe edge. */
 private const val TILES_PER_ROW = 4
+
+private const val PORTRAIT_TILES_PER_ROW = 2
 
 /** Three rows and their gaps end above the 27 dp bottom safe edge, lift and ring included. */
 private val TILE_HEIGHT = 120.dp

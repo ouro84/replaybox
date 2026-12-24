@@ -278,9 +278,9 @@ fun SyncScreen() {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(start = Rb.contentStart, top = Rb.safeVertical + 8.dp, end = Rb.safeHorizontal, bottom = Rb.safeVertical),
+            .padding(start = Rb.contentStart, top = Rb.safeTop + 8.dp, end = Rb.safeHorizontal, bottom = Rb.safeBottom),
     ) {
-        Text(stringResource(R.string.settings_sync), style = RbType.displayCompact, color = Rb.text)
+        ScreenTitle(stringResource(R.string.settings_sync))
         Spacer(Modifier.size(12.dp))
         Column(Modifier.widthIn(max = SYNC_TEXT_WIDTH), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (page) {

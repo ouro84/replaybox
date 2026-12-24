@@ -46,7 +46,7 @@ internal fun OptionsPanel(rows: List<OptionRow>, modifier: Modifier = Modifier, 
         modifier
             .fillMaxWidth()
             .background(Brush.verticalGradient(0f to Color.Transparent, 0.2f to Rb.ground.copy(alpha = 0.8f), 1f to Rb.ground.copy(alpha = 0.94f)))
-            .padding(start = Rb.safeHorizontal, end = Rb.safeHorizontal, top = 72.dp, bottom = Rb.safeVertical),
+            .padding(start = Rb.safeHorizontal, end = Rb.safeHorizontal, top = 72.dp, bottom = Rb.safeBottom),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text(stringResource(R.string.options_title), style = RbType.railTitle, color = Rb.text)

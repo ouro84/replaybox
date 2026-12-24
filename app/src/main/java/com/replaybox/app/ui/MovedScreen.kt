@@ -42,7 +42,7 @@ fun MovedScreen(onOpen: () -> Unit, onUninstall: () -> Boolean, onBack: () -> Un
     val stay: () -> Boolean = { true }
     Box(Modifier.fillMaxSize().background(Rb.ground), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.padding(horizontal = Rb.safeHorizontal, vertical = Rb.safeVertical),
+            Modifier.padding(start = Rb.safeHorizontal, end = Rb.safeHorizontal, top = Rb.safeTop, bottom = Rb.safeBottom),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(stringResource(R.string.moved_title), style = RbType.display, color = Rb.text, textAlign = TextAlign.Center)

@@ -316,11 +316,6 @@ private fun PlayerSurface(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    // Mobile: a portrait window covers the player with « Tourne l'appareil » and pauses it.
-    // Back in landscape it stays paused; the pause has already shown the controls (PauseReveal).
-    val blocked = portraitBlocked()
-    LaunchedEffect(blocked) { if (blocked) player.pause() }
-
     val playerViewRef = remember { mutableStateOf<PlayerView?>(null) }
 
     var showResumeChoice by remember(manifestUrl) { mutableStateOf(resumeAtMs != null && !autoResume) }
@@ -752,7 +747,7 @@ private fun ResumeChoice(resumeAtMs: Long, onResume: () -> Unit, onStartOver: ()
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = Rb.safeHorizontal, bottom = Rb.safeVertical + 24.dp)
+                .padding(start = Rb.safeHorizontal, bottom = Rb.safeBottom + 24.dp)
                 .background(Rb.surface, Rb.cardShape)
                 .padding(24.dp),
         ) {
@@ -807,7 +802,7 @@ private fun NextUp(next: SeasonEpisode, secondsLeft: Int, onPlay: () -> Unit, on
     }
     Column(
         modifier = modifier
-            .padding(end = Rb.safeHorizontal, bottom = Rb.safeVertical + 24.dp)
+            .padding(end = Rb.safeHorizontal, bottom = Rb.safeBottom + 24.dp)
             .textWidth(420.dp)
             .background(Rb.surface, Rb.cardShape)
             .padding(24.dp),

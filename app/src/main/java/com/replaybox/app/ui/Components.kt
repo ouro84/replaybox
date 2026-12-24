@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,7 +60,8 @@ import com.replaybox.core.model.Show
 
 /** Inner gutter between the content column edge and the rails, wide enough that
  * a focused card's scale and ring are never clipped by its row. */
-internal val GUTTER = 20.dp
+internal val GUTTER: Dp
+    @Composable @ReadOnlyComposable get() = LocalInsets.current.gutter
 
 /** Remaining time in words ("34 min restantes"); null when the duration is unknown. */
 @Composable
@@ -281,8 +283,9 @@ internal fun LoadingRing(modifier: Modifier = Modifier) {
     }
 }
 
-/** Six 3:4 posters of ~118 dp fill the 808 dp between the content start and the safe edge. */
-internal const val POSTER_GRID_COLUMNS = 6
+/** Six 3:4 posters of ~118 dp fill the 808 dp between the content start and the safe edge; three on a phone held upright. */
+internal val POSTER_GRID_COLUMNS: Int
+    @Composable @ReadOnlyComposable get() = if (isPortraitLayout) 3 else 6
 
 /**
  * Captioned poster of the Search results and « Tout voir » grids: 3:4 art with the Home card

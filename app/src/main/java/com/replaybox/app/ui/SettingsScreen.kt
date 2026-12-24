@@ -90,7 +90,7 @@ fun SettingsScreen(
     }
 
     SettingsColumn {
-        Text(stringResource(R.string.settings_title), style = RbType.displayCompact, color = Rb.text)
+        ScreenTitle(stringResource(R.string.settings_title))
         Spacer(Modifier.size(TITLE_GAP))
         SettingsRow(
             title = stringResource(R.string.settings_subtitles),
@@ -173,9 +173,9 @@ internal fun SettingsColumn(content: @Composable ColumnScope.() -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(
                 start = Rb.contentStart,
-                top = Rb.safeVertical + 8.dp,
+                top = Rb.safeTop + 8.dp,
                 end = Rb.safeHorizontal,
-                bottom = Rb.safeVertical - ROW_GAP / 2,
+                bottom = Rb.safeBottom - ROW_GAP / 2,
             ),
         content = content,
     )

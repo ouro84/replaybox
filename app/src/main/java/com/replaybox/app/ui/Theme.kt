@@ -10,6 +10,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -68,8 +69,11 @@ object Rb {
     // have no overscan and take smaller margins (LocalInsets, mobile milestone PR iii).
     val safeHorizontal: Dp
         @Composable @ReadOnlyComposable get() = LocalInsets.current.horizontal
-    val safeVertical: Dp
-        @Composable @ReadOnlyComposable get() = LocalInsets.current.vertical
+    /** The status bar's height included, where it shows. */
+    val safeTop: Dp
+        @Composable @ReadOnlyComposable get() = LocalInsets.current.top
+    val safeBottom: Dp
+        @Composable @ReadOnlyComposable get() = LocalInsets.current.bottom
     /** Collapsed rail width: 72 dp on the box, wider on mobile so items reach 48 real dp ([LocalRail]). */
     val railCollapsed: Dp
         @Composable @ReadOnlyComposable get() = LocalRail.current.width
@@ -77,7 +81,9 @@ object Rb {
     /** Text column start: 104 dp on the box, pushed right of the wider mobile rail ([LocalRail]). */
     val contentStart: Dp
         @Composable @ReadOnlyComposable get() = LocalRail.current.contentStart
-    val cardGap = 20.dp // equals the rail gutter: the card before the focused one scrolls fully off
+    /** On the box, equals the rail gutter: the card before the focused one scrolls fully off. */
+    val cardGap: Dp
+        @Composable @ReadOnlyComposable get() = LocalInsets.current.cardGap
     val focusOutline = 3.dp
     const val FOCUS_SCALE = 1.1f
     const val BUTTON_FOCUS_SCALE = 1.06f
@@ -91,17 +97,49 @@ object Rb {
     const val BACKDROP_MS = 300
 }
 
-/** Screen-edge margins: the TV overscan-safe ones, or the smaller mobile ones. */
-data class Insets(val horizontal: Dp, val vertical: Dp)
+/**
+ * Screen-edge margins: the TV overscan-safe ones, or the smaller mobile ones. [statusBar] is the
+ * height of the visible status bar, already in [top], and [navigationBar] of Android's own bar at
+ * the bottom, already in [bottom]. [gutter] is the start padding of the rails
+ * inside their column and [cardGap] the space between two cards.
+ */
+data class Insets(
+    val horizontal: Dp,
+    val top: Dp,
+    val bottom: Dp,
+    val statusBar: Dp = 0.dp,
+    val navigationBar: Dp = 0.dp,
+    val gutter: Dp = 20.dp,
+    val cardGap: Dp = 20.dp,
+) {
+    companion object {
+        /** [statusBar] and [navigationBar] are the heights of the bars Android shows: 0 when hidden. */
+        fun of(layout: LayoutClass, statusBar: Dp, navigationBar: Dp): Insets = when (layout) {
+            LayoutClass.TV -> TvInsets
+            LayoutClass.TABLET, LayoutClass.COMPACT ->
+                MobileInsets.copy(top = MobileInsets.top + statusBar, bottom = MobileInsets.bottom + navigationBar, statusBar = statusBar, navigationBar = navigationBar)
+            LayoutClass.PORTRAIT ->
+                Insets(
+                    horizontal = 16.dp,
+                    top = statusBar,
+                    bottom = 16.dp + navigationBar,
+                    statusBar = statusBar,
+                    navigationBar = navigationBar,
+                    gutter = 16.dp,
+                    cardGap = 12.dp,
+                )
+        }
+    }
+}
 
-val TvInsets = Insets(48.dp, 27.dp)
-val MobileInsets = Insets(24.dp, 16.dp)
+val TvInsets = Insets(48.dp, 27.dp, 27.dp)
+val MobileInsets = Insets(24.dp, 16.dp, 16.dp)
 val LocalInsets = staticCompositionLocalOf { TvInsets }
 
 /**
  * Collapsed nav rail geometry: [item] is the pill height (and the back-arrow slot), [icon] the
  * glyph inside it, [width] the collapsed rail (items keep a 12 dp inset on both sides), [itemsTop]
- * the offset of the first destination below [Rb.safeVertical], [contentStart] the text column.
+ * the offset of the first destination below [Rb.safeTop], [contentStart] the text column.
  */
 data class RailMetrics(val item: Dp, val icon: Dp, val width: Dp, val itemsTop: Dp, val contentStart: Dp) {
     /**
@@ -111,7 +149,7 @@ data class RailMetrics(val item: Dp, val icon: Dp, val width: Dp, val itemsTop: 
     val iconStart: Dp get() = (item - icon) / 2
 
     /**
-     * Top padding of the rail below [Rb.safeVertical]: the back slot (one item + [GAP]) comes out
+     * Top padding of the rail below [Rb.safeTop]: the back slot (one item + [GAP]) comes out
      * of [itemsTop], so the destinations sit at the same height with or without it, whatever [gap]
      * the stack uses.
      */
@@ -170,28 +208,85 @@ data class RailMetrics(val item: Dp, val icon: Dp, val width: Dp, val itemsTop: 
             )
         }
 
-        /** [Tv] on the box, [mobile] at the compact canvas scale on a phone, at 1 on a tablet. */
-        fun of(mobile: Boolean, heightDp: Int): RailMetrics = when (LayoutClass.of(mobile, heightDp)) {
+        /** No rail (the bottom bar replaces it): the text column starts on the 16 dp margin. */
+        val Portrait = RailMetrics(item = 48.dp, icon = 24.dp, width = 0.dp, itemsTop = 56.dp, contentStart = 16.dp)
+
+        /** [Tv] on the box, [mobile] at the compact canvas scale on a landscape phone, at 1 on a tablet. */
+        fun of(layout: LayoutClass, heightDp: Int): RailMetrics = when (layout) {
             LayoutClass.TV -> Tv
             LayoutClass.COMPACT -> RailMetrics.mobile(CompactCanvas.scale(heightDp))
             LayoutClass.TABLET -> RailMetrics.mobile(1f)
+            LayoutClass.PORTRAIT -> Portrait
         }
     }
 }
 
 val LocalRail = staticCompositionLocalOf { RailMetrics.Tv }
 
-/** Type scale in sp; floor 14 sp, body 18 sp (PRODUCT.md, 3 m viewing). */
-object RbType {
-    val display = TextStyle(fontSize = 40.sp, lineHeight = 46.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
+/** A type scale in sp; the floor is 14 sp everywhere (DESIGN.md « Typography »). */
+@Immutable
+data class TypeScale(
+    val display: TextStyle,
     /** Long titles: two lines at this size instead of one truncated display line. */
-    val displayCompact = TextStyle(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp)
-    val railTitle = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium)
-    val body = TextStyle(fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Normal)
-    val bodyStrong = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-    val meta = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal)
-    val cardTitle = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)
-    val label = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal)
+    val displayCompact: TextStyle,
+    val railTitle: TextStyle,
+    val body: TextStyle,
+    val bodyStrong: TextStyle,
+    val meta: TextStyle,
+    val cardTitle: TextStyle,
+    val label: TextStyle,
+) {
+    companion object {
+        /** Body 18 sp, for a TV seen from 3 m (PRODUCT.md); landscape mobile keeps it. */
+        val Tv = TypeScale(
+            display = TextStyle(fontSize = 40.sp, lineHeight = 46.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
+            displayCompact = TextStyle(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp),
+            railTitle = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium),
+            body = TextStyle(fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Normal),
+            bodyStrong = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium),
+            meta = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal),
+            cardTitle = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
+            label = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
+        )
+
+        /** One step down for a phone in the hand (DESIGN.md « Portrait (mobile) »): one title size. */
+        val Portrait = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp).let { title ->
+            TypeScale(
+                display = title,
+                displayCompact = title,
+                railTitle = Tv.railTitle,
+                body = TextStyle(fontSize = 16.sp, lineHeight = 23.sp, fontWeight = FontWeight.Normal),
+                bodyStrong = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
+                meta = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
+                cardTitle = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+                label = Tv.label,
+            )
+        }
+
+        fun of(layout: LayoutClass): TypeScale = if (layout == LayoutClass.PORTRAIT) Portrait else Tv
+    }
+}
+
+val LocalTypeScale = staticCompositionLocalOf { TypeScale.Tv }
+
+/** The window's [TypeScale]. */
+object RbType {
+    val display: TextStyle
+        @Composable @ReadOnlyComposable get() = LocalTypeScale.current.display
+    val displayCompact: TextStyle
+        @Composable @ReadOnlyComposable get() = LocalTypeScale.current.displayCompact
+    val railTitle: TextStyle
+        @Composable @ReadOnlyComposable get() = LocalTypeScale.current.railTitle
+    val body: TextStyle
+        @Composable @ReadOnlyComposable get() = LocalTypeScale.current.body
+    val bodyStrong: TextStyle
+        @Composable @ReadOnlyComposable get() = LocalTypeScale.current.bodyStrong
+    val meta: TextStyle
+        @Composable @ReadOnlyComposable get() = LocalTypeScale.current.meta
+    val cardTitle: TextStyle
+        @Composable @ReadOnlyComposable get() = LocalTypeScale.current.cardTitle
+    val label: TextStyle
+        @Composable @ReadOnlyComposable get() = LocalTypeScale.current.label
 }
 
 private val DarkColors = darkColorScheme(
@@ -208,17 +303,17 @@ private val DarkColors = darkColorScheme(
 )
 
 private val RbTypography = Typography(
-    headlineLarge = RbType.display,
-    headlineMedium = RbType.display.copy(fontSize = 32.sp, lineHeight = 38.sp),
-    headlineSmall = RbType.railTitle.copy(fontSize = 24.sp, lineHeight = 30.sp),
-    titleLarge = RbType.railTitle,
-    titleMedium = RbType.bodyStrong,
-    bodyLarge = RbType.body,
-    bodyMedium = RbType.meta,
-    bodySmall = RbType.label,
-    labelLarge = RbType.bodyStrong,
-    labelMedium = RbType.meta,
-    labelSmall = RbType.label,
+    headlineLarge = TypeScale.Tv.display,
+    headlineMedium = TypeScale.Tv.display.copy(fontSize = 32.sp, lineHeight = 38.sp),
+    headlineSmall = TypeScale.Tv.railTitle.copy(fontSize = 24.sp, lineHeight = 30.sp),
+    titleLarge = TypeScale.Tv.railTitle,
+    titleMedium = TypeScale.Tv.bodyStrong,
+    bodyLarge = TypeScale.Tv.body,
+    bodyMedium = TypeScale.Tv.meta,
+    bodySmall = TypeScale.Tv.label,
+    labelLarge = TypeScale.Tv.bodyStrong,
+    labelMedium = TypeScale.Tv.meta,
+    labelSmall = TypeScale.Tv.label,
 )
 
 @Composable

@@ -115,7 +115,8 @@ object RailNavigation {
 }
 
 /**
- * The rail on every screen but Home (which draws its own) and the player, on mobile only: there is
+ * The rail on every screen but Home (which draws its own) and the player, on mobile only, but on a
+ * phone held upright (the bottom bar replaces it): there is
  * no D-pad LEFT back to Home there, and the back arrow stands in for the hidden navigation bar.
  * Collapsed for good (touch never focuses it). On the box these screens stay as they are.
  */
@@ -126,7 +127,7 @@ fun BoxScope.MobileRail(
     profile: Profile? = null,
     onProfile: () -> Unit = {},
 ) {
-    if (!LocalMobile.current) return
+    if (!LocalMobile.current || isPortraitLayout) return
     RailNavigation.destinationFor(stack)?.let {
         NavRail(
             it,
@@ -171,7 +172,7 @@ fun NavRail(
     // even when empty (Home), so the destinations never move. A window still too short scrolls.
     val gap = if (mobile) {
         val slots = RailDestination.values().size + 1 + if (profile != null) 1 else 0
-        LocalRail.current.gap(slots, canvasHeight() - Rb.safeVertical * 2)
+        LocalRail.current.gap(slots, canvasHeight() - Rb.safeTop - Rb.safeBottom)
     } else {
         RailMetrics.GAP
     }
@@ -192,10 +193,10 @@ fun NavRail(
             .mobileVerticalScroll()
             // The back slot comes out of the top padding: the destinations never move.
             .padding(
-                top = Rb.safeVertical + LocalRail.current.topPadding(showBack, gap),
+                top = Rb.safeTop + LocalRail.current.topPadding(showBack, gap),
                 start = RailMetrics.INSET,
                 end = RailMetrics.INSET,
-                bottom = if (mobile) Rb.safeVertical else 0.dp,
+                bottom = if (mobile) Rb.safeBottom else 0.dp,
             ),
         verticalArrangement = Arrangement.spacedBy(gap),
     ) {
@@ -212,14 +213,7 @@ fun NavRail(
                 onClick = { dispatcher?.onBackPressed() },
             )
         }
-        val items = listOf(
-            Triple(RailDestination.HOME, Icons.Filled.Home, R.string.nav_home),
-            Triple(RailDestination.LIVE, LiveIcon, R.string.nav_live),
-            Triple(RailDestination.GENRES, GenresIcon, R.string.nav_genres),
-            Triple(RailDestination.SEARCH, Icons.Filled.Search, R.string.nav_search),
-            Triple(RailDestination.SETTINGS, Icons.Filled.Settings, R.string.nav_settings),
-        )
-        for ((destination, icon, label) in items) {
+        for ((destination, icon, label) in RailItems.all) {
             RailItem(
                 icon = icon,
                 label = stringResource(label),
@@ -230,6 +224,22 @@ fun NavRail(
             )
         }
     }
+}
+
+/** The destinations as drawn, in order: icon and label. */
+internal object RailItems {
+    data class Item(val destination: RailDestination, val icon: ImageVector, val label: Int)
+
+    val all = listOf(
+        Item(RailDestination.HOME, Icons.Filled.Home, R.string.nav_home),
+        Item(RailDestination.LIVE, LiveIcon, R.string.nav_live),
+        Item(RailDestination.GENRES, GenresIcon, R.string.nav_genres),
+        Item(RailDestination.SEARCH, Icons.Filled.Search, R.string.nav_search),
+        Item(RailDestination.SETTINGS, Icons.Filled.Settings, R.string.nav_settings),
+    )
+
+    /** Portrait: Paramètres sits at the top right instead. */
+    val bottomBar = all.filter { it.destination != RailDestination.SETTINGS }
 }
 
 @Composable
