@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -476,6 +477,8 @@ fun LivePlayerScreen(
         if (mobile) {
             LiveTouchLayer(
                 optionsOpen = optionsOpen,
+                // The framed video touches no edge of the screen: a swipe may start anywhere on it.
+                edge = if (framed) 0.dp else SWIPE_EDGE,
                 playIntent = playback?.takeUnless { settling || failure != null }?.let { PlayerAudio.playing(it.playIntent, it.callSilenced) },
                 onTogglePlay = { playback?.togglePlayPause() },
                 onCloseOptions = { closeOptions() },
@@ -551,6 +554,8 @@ fun LivePlayerScreen(
 @Composable
 private fun LiveTouchLayer(
     optionsOpen: Boolean,
+    /** Left to the system bars at the top and bottom of the video. */
+    edge: Dp,
     playIntent: Boolean?,
     onTogglePlay: () -> Unit,
     onCloseOptions: () -> Unit,
@@ -571,6 +576,7 @@ private fun LiveTouchLayer(
     val closeOptions by rememberUpdatedState(onCloseOptions)
     val seekTo by rememberUpdatedState(onSeek)
     val zap by rememberUpdatedState(onZap)
+    val swipeEdge by rememberUpdatedState(edge)
     val press = remember { PressTrack() }
 
     // TalkBack: the video is the play/pause button; the swipe becomes two actions of it.
@@ -605,7 +611,7 @@ private fun LiveTouchLayer(
                         // A gesture taken by the system ends with its changes already consumed.
                         gesture.move(first?.position?.x, first?.position?.y, fingers = event.changes.size, taken = first?.isConsumed == true)
                     } while (event.changes.any { it.pressed })
-                    val step = gesture.step(size.height.toFloat(), SWIPE_MIN.toPx(), SWIPE_EDGE.toPx())
+                    val step = gesture.step(size.height.toFloat(), SWIPE_MIN.toPx(), swipeEdge.toPx())
                     if (step != 0) zap(step)
                 }
             }

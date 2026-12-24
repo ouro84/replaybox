@@ -124,8 +124,15 @@ class LiveKeysTest {
         assertThat(LiveRow.focusLost(null, row)).isFalse()
     }
 
-    private fun swipe(dx: Float = 0f, dy: Float, startY: Float = 500f) =
-        LiveTouch.swipe(dx, dy, startY, height = 1000f, minPx = 100f, edgePx = 60f)
+    private fun swipe(dx: Float = 0f, dy: Float, startY: Float = 500f, edgePx: Float = 60f) =
+        LiveTouch.swipe(dx, dy, startY, height = 1000f, minPx = 100f, edgePx = edgePx)
+
+    @Test
+    fun `a framed video has no edge to leave to the system bars`() {
+        assertThat(swipe(dy = -200f, startY = 990f)).isEqualTo(0)
+        assertThat(swipe(dy = -200f, startY = 990f, edgePx = 0f)).isEqualTo(1)
+        assertThat(swipe(dy = 200f, startY = 5f, edgePx = 0f)).isEqualTo(-1)
+    }
 
     @Test
     fun `a vertical swipe zaps, up for the next Chaîne`() {
