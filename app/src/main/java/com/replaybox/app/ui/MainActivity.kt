@@ -46,6 +46,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
@@ -277,7 +278,7 @@ class MainActivity : ComponentActivity() {
                 Column(if (portrait) Modifier.fillMaxSize().imePadding() else Modifier.fillMaxSize()) {
                 CompositionLocalProvider(
                     // The bar stands on Android's own: the screens above it only keep their margin.
-                    LocalInsets provides if (bottomBar) screenInsets.copy(bottom = screenInsets.horizontal) else screenInsets,
+                    LocalInsets provides if (bottomBar) screenInsets.copy(bottom = screenInsets.bottom - screenInsets.navigationBar, navigationBar = 0.dp) else screenInsets,
                     LocalPortraitHeader provides if (portrait) {
                         remember(railProfile) { PortraitHeader(railProfile, { navigate(RailDestination.SETTINGS) }, ::openPicker) }
                     } else {
@@ -413,6 +414,16 @@ class MainActivity : ComponentActivity() {
                     if (screenInsets.statusBar > 0.dp && !inPlayer && current !is Screen.Home && current !is Screen.ShowDetail) {
                         Box(Modifier.fillMaxWidth().height(screenInsets.statusBar).background(Rb.ground))
                     }
+                    // Without the bottom bar, a list ends under Android's own buttons: the ground keeps them legible.
+                    if (screenInsets.navigationBar > 0.dp && !bottomBar && !keyboardOpen) {
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(screenInsets.navigationBar)
+                                .background(Rb.ground.copy(alpha = 0.92f)),
+                        )
+                    }
                     if (startupPending) {
                         Box(Modifier.fillMaxSize().background(Rb.ground).pointerInput(Unit) { detectTapGestures { } })
                     }
@@ -470,7 +481,7 @@ class MainActivity : ComponentActivity() {
                 if (bottomBar) {
                     BottomBar(
                         current = RailNavigation.destinationFor(backStack.toList()),
-                        inset = screenInsets.bottom - screenInsets.horizontal,
+                        inset = screenInsets.navigationBar,
                         onNavigate = { destination ->
                             // The destination already on screen: back to its top.
                             if (RailNavigation.next(backStack.toList(), destination) != null) {

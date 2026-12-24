@@ -99,7 +99,8 @@ object Rb {
 
 /**
  * Screen-edge margins: the TV overscan-safe ones, or the smaller mobile ones. [statusBar] is the
- * height of the visible status bar, already in [top]. [gutter] is the start padding of the rails
+ * height of the visible status bar, already in [top], and [navigationBar] of Android's own bar at
+ * the bottom, already in [bottom]. [gutter] is the start padding of the rails
  * inside their column and [cardGap] the space between two cards.
  */
 data class Insets(
@@ -107,6 +108,7 @@ data class Insets(
     val top: Dp,
     val bottom: Dp,
     val statusBar: Dp = 0.dp,
+    val navigationBar: Dp = 0.dp,
     val gutter: Dp = 20.dp,
     val cardGap: Dp = 20.dp,
 ) {
@@ -115,9 +117,17 @@ data class Insets(
         fun of(layout: LayoutClass, statusBar: Dp, navigationBar: Dp): Insets = when (layout) {
             LayoutClass.TV -> TvInsets
             LayoutClass.TABLET, LayoutClass.COMPACT ->
-                MobileInsets.copy(top = MobileInsets.top + statusBar, bottom = MobileInsets.bottom + navigationBar, statusBar = statusBar)
+                MobileInsets.copy(top = MobileInsets.top + statusBar, bottom = MobileInsets.bottom + navigationBar, statusBar = statusBar, navigationBar = navigationBar)
             LayoutClass.PORTRAIT ->
-                Insets(horizontal = 16.dp, top = statusBar, bottom = 16.dp + navigationBar, statusBar = statusBar, gutter = 16.dp, cardGap = 12.dp)
+                Insets(
+                    horizontal = 16.dp,
+                    top = statusBar,
+                    bottom = 16.dp + navigationBar,
+                    statusBar = statusBar,
+                    navigationBar = navigationBar,
+                    gutter = 16.dp,
+                    cardGap = 12.dp,
+                )
         }
     }
 }

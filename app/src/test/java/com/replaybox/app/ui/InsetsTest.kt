@@ -25,12 +25,13 @@ class InsetsTest {
         assertThat(insets.top).isEqualTo(40.dp)
         assertThat(insets.bottom).isEqualTo(64.dp)
         assertThat(insets.statusBar).isEqualTo(24.dp)
+        assertThat(insets.navigationBar).isEqualTo(48.dp)
     }
 
     @Test
     fun `portrait starts under the status bar, 16 dp from the sides`() {
         val insets = Insets.of(LayoutClass.PORTRAIT, statusBar = 40.dp, navigationBar = 24.dp)
-        assertThat(insets).isEqualTo(Insets(horizontal = 16.dp, top = 40.dp, bottom = 40.dp, statusBar = 40.dp, gutter = 16.dp, cardGap = 12.dp))
+        assertThat(insets).isEqualTo(Insets(horizontal = 16.dp, top = 40.dp, bottom = 40.dp, statusBar = 40.dp, navigationBar = 24.dp, gutter = 16.dp, cardGap = 12.dp))
         // Rail titles and cards line up with the text column.
         assertThat(RailMetrics.Portrait.contentStart).isEqualTo(insets.gutter)
     }
