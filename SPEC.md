@@ -1017,7 +1017,7 @@ Pistes — une seule master porte en général tout. Deux pistes `LANGUAGE="fr"`
 - sourds et malentendants : `public.accessibility.describes-music-and-sound` (`…version.vf-mal`) ;
 - français complet : `FORCED=NO` sans cette caractéristique (`…version.vo-fra`) ;
 - audiodescription : `public.accessibility.describes-video` (`…version.vfaud-fra`) ;
-- « confort audio » : `public.accessibility.enhances-speech-intelligibility`, non proposée. Media3 1.1.1
+- « confort audio » : `public.accessibility.enhances-speech-intelligibility`, non proposée. Media3 1.9.5
   ignore cette caractéristique en HLS (il ne lit que celles de l'audiodescription, des dialogues, de la
   musique et des sons, et la lecture facile) : `SpeechBoostHlsParsers` rend à ces pistes le rôle
   `ENHANCED_DIALOG_INTELLIGIBILITY`, sur le HLS du replay seulement ;

@@ -56,12 +56,12 @@ class UnwrappingDrmCallback(
     private val log: (String) -> Unit = { message -> android.util.Log.i(TAG, message) },
 ) : MediaDrmCallback {
 
-    override fun executeProvisionRequest(uuid: UUID, request: ExoMediaDrm.ProvisionRequest): ByteArray =
+    override fun executeProvisionRequest(uuid: UUID, request: ExoMediaDrm.ProvisionRequest): MediaDrmCallback.Response =
         delegate.executeProvisionRequest(uuid, request)
 
-    override fun executeKeyRequest(uuid: UUID, request: ExoMediaDrm.KeyRequest): ByteArray {
+    override fun executeKeyRequest(uuid: UUID, request: ExoMediaDrm.KeyRequest): MediaDrmCallback.Response {
         val body = try {
-            delegate.executeKeyRequest(uuid, request)
+            delegate.executeKeyRequest(uuid, request).data
         } catch (error: MediaDrmCallbackException) {
             val http = error.cause as? HttpDataSource.InvalidResponseCodeException
             if (http != null) {
@@ -77,7 +77,9 @@ class UnwrappingDrmCallback(
         }
         log("licence: HTTP 200, ${body.size} bytes")
         return try {
-            DrmLicense.unwrap(body, field).also { if (field != null) log("licence: unwrapped '$field' (${it.size} bytes)") }
+            val licence = DrmLicense.unwrap(body, field)
+            if (field != null) log("licence: unwrapped '$field' (${licence.size} bytes)")
+            MediaDrmCallback.Response(licence)
         } catch (error: IllegalStateException) {
             log("licence: ${error.message}")
             throw error

@@ -45,10 +45,10 @@ class DrmLicenseTest {
 
     private class FakeCallback(private val body: ByteArray) : MediaDrmCallback {
         var keyRequests = 0
-        override fun executeProvisionRequest(uuid: UUID, request: ExoMediaDrm.ProvisionRequest): ByteArray = byteArrayOf(1)
-        override fun executeKeyRequest(uuid: UUID, request: ExoMediaDrm.KeyRequest): ByteArray {
+        override fun executeProvisionRequest(uuid: UUID, request: ExoMediaDrm.ProvisionRequest) = MediaDrmCallback.Response(byteArrayOf(1))
+        override fun executeKeyRequest(uuid: UUID, request: ExoMediaDrm.KeyRequest): MediaDrmCallback.Response {
             keyRequests++
-            return body
+            return MediaDrmCallback.Response(body)
         }
     }
 
@@ -57,7 +57,7 @@ class DrmLicenseTest {
         val delegate = FakeCallback(fixture("m6_drmtoday_license_shape.json"))
         val callback = UnwrappingDrmCallback(delegate, "license", log = {})
         val answer = callback.executeKeyRequest(C.WIDEVINE_UUID, ExoMediaDrm.KeyRequest(byteArrayOf(9), "https://lic.example/"))
-        assertThat(answer).isEqualTo(licence)
+        assertThat(answer.data).isEqualTo(licence)
         assertThat(delegate.keyRequests).isEqualTo(1)
     }
 
@@ -65,6 +65,6 @@ class DrmLicenseTest {
     fun callbackLeavesProvisioningAlone() {
         val callback = UnwrappingDrmCallback(FakeCallback(byteArrayOf()), "license", log = {})
         val answer = callback.executeProvisionRequest(C.WIDEVINE_UUID, ExoMediaDrm.ProvisionRequest(byteArrayOf(), "https://prov.example/"))
-        assertThat(answer).isEqualTo(byteArrayOf(1))
+        assertThat(answer.data).isEqualTo(byteArrayOf(1))
     }
 }

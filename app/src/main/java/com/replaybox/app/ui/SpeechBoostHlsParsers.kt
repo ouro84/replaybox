@@ -13,7 +13,7 @@ import androidx.media3.exoplayer.upstream.ParsingLoadable
 import java.io.InputStream
 
 /**
- * Media3's HLS parsers, plus the one characteristic 1.1.1 drops: `enhances-speech-intelligibility`
+ * Media3's HLS parsers, plus the one characteristic it drops (1.9.5): `enhances-speech-intelligibility`
  * (Arte's « confort audio ») becomes the role Media3 already gives it in DASH. Without it that audio
  * looks like any other French one.
  */
