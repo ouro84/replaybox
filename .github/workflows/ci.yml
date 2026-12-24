@@ -27,6 +27,7 @@ jobs:
           java-version: "17"
 
       # health-check's nightly caches fill in for a missing one (see healthcheck.yml).
+      # Robolectric fetches its Android image during the tests, outside Gradle's caches.
       - name: Restore the Gradle caches
         id: gradle-cache
         uses: actions/cache/restore@v4
@@ -34,6 +35,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
           key: ci-gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
             ci-gradle-${{ runner.os }}-
@@ -68,4 +70,5 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
           key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
