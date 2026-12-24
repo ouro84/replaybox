@@ -1,5 +1,6 @@
 package com.replaybox.app.ui
 
+import androidx.compose.foundation.layout.height
 import android.content.Context
 import android.graphics.Typeface
 import android.text.InputFilter
@@ -209,6 +210,10 @@ fun ProfileNameScreen(profileId: String?, onSaved: (Profile) -> Unit, onGone: ()
                 .mobileVerticalScroll()
                 .padding(start = Rb.contentStart, top = Rb.safeTop + 8.dp, end = Rb.safeHorizontal),
         ) {
+            if (isPortraitLayout) {
+                ScreenTitle(stringResource(if (profileId == null) R.string.profile_new_title else R.string.profile_rename))
+                Spacer(Modifier.height(16.dp))
+            }
             NamePreview(name, colorIndex) { modifier ->
                 NameField(
                     name = name,
@@ -222,7 +227,7 @@ fun ProfileNameScreen(profileId: String?, onSaved: (Profile) -> Unit, onGone: ()
                 )
             }
             NameError(message)
-            SaveButton(remember { FocusRequester() }, Modifier.padding(top = 24.dp), ::save)
+            SaveButton(remember { FocusRequester() }, Modifier.padding(top = 24.dp).then(if (isPortraitLayout) Modifier.fillMaxWidth() else Modifier), ::save)
         }
         return
     }

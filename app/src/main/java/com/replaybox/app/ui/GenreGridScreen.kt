@@ -130,15 +130,19 @@ fun GenreGridScreen(state: GenreGridUiState, onOpenShow: (ShowId, String) -> Uni
             bottom = Rb.safeBottom,
         ),
         horizontalArrangement = Arrangement.spacedBy(Rb.cardGap),
-        verticalArrangement = Arrangement.spacedBy(28.dp),
+        verticalArrangement = Arrangement.spacedBy(GRID_ROW_GAP),
     ) {
         item(key = "header", span = { TvGridItemSpan(maxLineSpan) }) {
             Column {
                 ScreenTitle(state.genre.genreLabel())
                 Row(
                     // Room above and below for the 1.06 lift of a focused chip.
-                    modifier = Modifier.mobileHorizontalScroll().padding(top = 16.dp, bottom = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = if (isPortraitLayout) {
+                        Modifier.bleed(Rb.safeHorizontal).mobileHorizontalScroll().padding(start = Rb.safeHorizontal, end = Rb.safeHorizontal, top = 8.dp)
+                    } else {
+                        Modifier.mobileHorizontalScroll().padding(top = 16.dp, bottom = 4.dp)
+                    },
+                    horizontalArrangement = Arrangement.spacedBy(if (isPortraitLayout) 4.dp else 12.dp),
                 ) {
                     for (chip in filters) {
                         val key = GenreGridUiState.chipKey(chip.groupId)
@@ -225,9 +229,11 @@ internal fun FilterChip(
                 if (it.isFocused) onFocused()
             }
             .tvClickable(onClick)
+            // Portrait: 48 dp to the finger around the 40 dp pill.
+            .then(if (isPortraitLayout) Modifier.padding(vertical = 4.dp) else Modifier)
             .then(if (background != null) Modifier.background(background, Rb.pillShape) else Modifier)
             .height(40.dp)
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = if (isPortraitLayout) 14.dp else 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (selected) {

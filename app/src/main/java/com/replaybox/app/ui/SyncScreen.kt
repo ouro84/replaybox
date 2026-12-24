@@ -309,14 +309,15 @@ fun SyncScreen() {
             if (busy || signingIn) Text(stringResource(R.string.loading), style = RbType.body, color = Rb.textSecondary)
         }
         if (page == SyncPage.SIGNED_OUT || page == SyncPage.SIGNED_IN || page == SyncPage.NEEDS_SIGN_IN) {
-            Row(Modifier.padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ButtonRow(Modifier.padding(top = 24.dp)) { cell ->
                 when (page) {
-                    SyncPage.SIGNED_OUT -> PanelButton(stringResource(R.string.sync_sign_in), icon = null, requester = primary, onClick = ::signIn)
+                    SyncPage.SIGNED_OUT -> PanelButton(stringResource(R.string.sync_sign_in), icon = null, requester = primary, modifier = cell, onClick = ::signIn)
                     SyncPage.SIGNED_IN -> {
                         PanelButton(
                             stringResource(R.string.sync_now),
                             icon = null,
                             requester = primary,
+                            modifier = cell,
                             onClick = {
                                 // Not during a clear: the clear pauses this device when it ends.
                                 if (!busy) {
@@ -325,11 +326,11 @@ fun SyncScreen() {
                                 }
                             },
                         )
-                        PanelButton(stringResource(R.string.sync_sign_out), icon = null, requester = signOut, onClick = ::signOutNow)
+                        PanelButton(stringResource(R.string.sync_sign_out), icon = null, requester = signOut, modifier = cell, onClick = ::signOutNow)
                     }
                     else -> {
-                        PanelButton(stringResource(R.string.sync_reconnect), icon = null, requester = primary, onClick = ::signIn)
-                        PanelButton(stringResource(R.string.sync_sign_out), icon = null, requester = signOut, onClick = ::signOutNow)
+                        PanelButton(stringResource(R.string.sync_reconnect), icon = null, requester = primary, modifier = cell, onClick = ::signIn)
+                        PanelButton(stringResource(R.string.sync_sign_out), icon = null, requester = signOut, modifier = cell, onClick = ::signOutNow)
                     }
                 }
             }
@@ -342,8 +343,8 @@ fun SyncScreen() {
                 color = Rb.textSecondary,
                 modifier = Modifier.widthIn(max = SYNC_TEXT_WIDTH),
             )
-            Row(Modifier.padding(top = 12.dp)) {
-                PanelButton(stringResource(R.string.sync_clear), icon = null, requester = clear, onClick = { if (!busy) confirmClear = true })
+            ButtonRow(Modifier.padding(top = 12.dp)) { cell ->
+                PanelButton(stringResource(R.string.sync_clear), icon = null, requester = clear, modifier = cell, onClick = { if (!busy) confirmClear = true })
             }
         }
     }

@@ -696,7 +696,9 @@ Phone and tablet follow the system rotation and its lock; the box never leaves l
 
 **Lecteur du Direct.** Same frame. The TNT number (28 sp, tabular), the logo and « En direct » or the delay on one line, then the programme, « Chaîne · Épisode », and the programme bar between its hours: Paper White, never amber. The controls follow the rules of the Direct player, two per row. Below, « Chaînes » lists the others in TNT order, the one playing on a raised-slate plate; a tap zaps, with the 700 ms pause of any zap. The vertical swipe on the video still zaps. The controls keep room for two rows from the start, so the list does not jump when the Flux comes. A failure takes their place and leaves the Chaînes below.
 
-**Recherche.** The title, then a 56 dp raised-slate field that opens the system keyboard, as mobile already does in landscape. Then the two chip rows, the best result (176 dp key art beside its title and « Épisodes »), and the grid, three posters per row, 12 dp apart.
+**Recherche.** The title, then a 56 dp raised-slate field that opens the system keyboard, as mobile already does in landscape. Then the two chip rows, which run to both edges of the screen and stay while the keyboard is open, the best result (176 dp key art beside its title and « Épisodes »; with « Reprendre » too, both share the line below), and the grid, three posters per row, 12 dp apart, 20 dp between rows. No button is white here.
+
+**Paramètres, Profils, accounts, Synchro.** The landscape pages in one column: rows and fields as wide as the margins allow, a row's summary on two lines at most, buttons stacked and full width. « Qui regarde ? » has three avatars per row, two rows at most, 20 dp apart; the Moved screen stacks its two buttons.
 
 ### Logo and launcher banner
 Chosen 2026-11-07 (piste A « Reprise »), verified in the Bbox launcher (« Mes services » row).

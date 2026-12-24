@@ -1,5 +1,6 @@
 package com.replaybox.app.ui
 
+import androidx.compose.ui.layout.layout
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -230,6 +231,26 @@ internal fun CircleButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = label, tint = if (focused) Rb.onFocus else tint, modifier = Modifier.size(24.dp))
+    }
+}
+
+/** Rows that scroll sideways reach both edges of the screen, past the [margin] their parent keeps. */
+internal fun Modifier.bleed(margin: Dp): Modifier = layout { measurable, constraints ->
+    val extra = margin.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + 2 * extra, maxWidth = constraints.maxWidth + 2 * extra))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
+}
+
+/**
+ * Buttons side by side; in portrait they stack, as wide as the screen's column, since two long
+ * labels do not fit a phone's width.
+ */
+@Composable
+internal fun ButtonRow(modifier: Modifier = Modifier, buttons: @Composable (Modifier) -> Unit) {
+    if (isPortraitLayout) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) { buttons(Modifier.fillMaxWidth()) }
+    } else {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) { buttons(Modifier) }
     }
 }
 

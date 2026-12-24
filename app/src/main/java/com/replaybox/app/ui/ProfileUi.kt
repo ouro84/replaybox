@@ -15,6 +15,9 @@ enum class NameMessage { EMPTY, TAKEN, LIMIT }
  * Profils, name entry), kept out of Compose so they are unit-tested (DESIGN.md « Profils »).
  */
 object ProfileUi {
+
+    /** Tiles on a row of « Qui regarde ? »: three on a phone held upright, else all of them. */
+    fun pickerTilesPerRow(portrait: Boolean, tiles: Int): Int = if (portrait) 3 else tiles.coerceAtLeast(1)
     /** Focus key of the « + » tile of the picker and of the « Ajouter un Profil » row. */
     const val ADD = "profile:add"
 

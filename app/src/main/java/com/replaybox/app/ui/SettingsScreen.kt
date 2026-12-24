@@ -209,7 +209,7 @@ internal fun SettingsRow(
             .textWidth(ROW_WIDTH)
             .focusRing(focused, ROW_RADIUS)
             .background(if (focused) Rb.surfaceRaised else Rb.surface, Rb.cardShape)
-            .padding(horizontal = 24.dp, vertical = 12.dp),
+            .padding(horizontal = if (isPortraitLayout) 16.dp else 24.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading?.let {
@@ -223,7 +223,7 @@ internal fun SettingsRow(
                     text = it,
                     style = RbType.meta,
                     color = summaryColor,
-                    maxLines = 1,
+                    maxLines = if (isPortraitLayout) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

@@ -101,41 +101,39 @@ fun ProfilePicker(
             .focusGroup(),
         contentAlignment = Alignment.Center,
     ) {
-        // Six 120 dp tiles need 820 dp: a narrower landscape phone shrinks them all alike.
-        val gaps = Rb.cardGap * (keys.size - 1)
-        val tile = minOf(AVATAR_LARGE, (maxWidth - Rb.safeHorizontal * 2 - gaps) / keys.size.coerceAtLeast(1))
+        // Six 120 dp tiles need 820 dp: a narrower landscape phone shrinks them all alike. Portrait
+        // has three per row, two rows at most.
+        val perRow = ProfileUi.pickerTilesPerRow(isPortraitLayout, keys.size)
+        val tile = minOf(AVATAR_LARGE, (maxWidth - Rb.safeHorizontal * 2 - Rb.cardGap * (perRow - 1)) / perRow)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(R.string.profile_picker_title), style = RbType.display, color = Rb.text)
-            Row(
+            Column(
                 Modifier.padding(top = PICKER_TITLE_GAP),
-                horizontalArrangement = Arrangement.spacedBy(Rb.cardGap),
-                verticalAlignment = Alignment.Top,
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                profiles.forEachIndexed { index, profile ->
-                    key(profile.id) {
-                        PickerTile(
-                            label = profile.name,
-                            size = tile,
-                            requester = state.requester(profile.id),
-                            modifier = Modifier.dpad(
-                                left = if (index == 0) stay else null,
-                                right = if (index == keys.lastIndex) stay else null,
-                                up = stay,
-                            ),
-                            onFocused = { state.focusKey = profile.id },
-                            onClick = { release { onPick(profile) } },
-                        ) { ProfileAvatar(profile.name, profile.colorIndex, tile) }
+                keys.chunked(perRow).forEachIndexed { rowIndex, row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(Rb.cardGap), verticalAlignment = Alignment.Top) {
+                        row.forEachIndexed { index, id ->
+                            key(id) {
+                                // Focus stays inside the picker, whatever the edge.
+                                val inside = Modifier.dpad(
+                                    left = if (index == 0) stay else null,
+                                    right = if (index == row.lastIndex) stay else null,
+                                    up = if (rowIndex == 0) stay else null,
+                                )
+                                val profile = profiles.firstOrNull { it.id == id }
+                                PickerTile(
+                                    label = profile?.name ?: stringResource(R.string.profile_add),
+                                    size = tile,
+                                    requester = state.requester(id),
+                                    modifier = inside,
+                                    onFocused = { state.focusKey = id },
+                                    onClick = { release { if (profile != null) onPick(profile) else onAdd() } },
+                                ) { if (profile != null) ProfileAvatar(profile.name, profile.colorIndex, tile) else AddAvatar(tile) }
+                            }
+                        }
                     }
-                }
-                if (canAdd) {
-                    PickerTile(
-                        label = stringResource(R.string.profile_add),
-                        size = tile,
-                        requester = state.requester(ProfileUi.ADD),
-                        modifier = Modifier.dpad(left = if (profiles.isEmpty()) stay else null, right = stay, up = stay),
-                        onFocused = { state.focusKey = ProfileUi.ADD },
-                        onClick = { release(onAdd) },
-                    ) { AddAvatar(tile) }
                 }
             }
             PanelButton(
