@@ -164,6 +164,7 @@ class MainActivity : ComponentActivity() {
             // its chips while the keyboard is up). The box keeps its window mode.
             @Suppress("DEPRECATION")
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            window.decorView.onKeyboardClosed(::hideSystemBars)
         }
         setContent { CompositionLocalProvider(LocalMobile provides mobile, LocalInsets provides if (mobile) MobileInsets else TvInsets) {
             val debugLive = remember { debugLiveChannel(intent) }
@@ -522,7 +523,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        // The bars come back after the IME or a dialog: hide them again.
+        // The bars come back after a dialog: hide them again (after the keyboard: onKeyboardClosed).
         if (hasFocus && mobile) hideSystemBars()
     }
 
