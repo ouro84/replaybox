@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
+import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -16,17 +17,26 @@ import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
+import java.net.InetAddress
 import java.util.concurrent.TimeUnit
 
 /** The real transport against a server on this machine. */
 class OkHttpArteTransportTest {
 
     private val server = MockWebServer()
-    private val client = OkHttpClient.Builder().readTimeout(5, TimeUnit.SECONDS).build()
+
+    // The server listens on one address. On Linux localhost has two: after a cut on the first, OkHttp
+    // would try the second, and its refusal would hide the cut.
+    private val client = OkHttpClient.Builder()
+        .dns(object : Dns {
+            override fun lookup(hostname: String): List<InetAddress> = listOf(InetAddress.getByName("127.0.0.1"))
+        })
+        .readTimeout(5, TimeUnit.SECONDS)
+        .build()
     private val transport = OkHttpArteTransport(client, maxBytes = 100)
 
     @Before
-    fun start() = server.start()
+    fun start() = server.start(InetAddress.getByName("127.0.0.1"), 0)
 
     @After
     fun stop() = server.shutdown()

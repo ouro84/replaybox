@@ -1,0 +1,71 @@
+# Every pull request and every push to main: unit tests (zero network, AGENTS.md)
+# and a build of the app. The Providers' real network is health-check's job.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # health-check's nightly caches fill in for a missing one (see healthcheck.yml).
+      - name: Restore the Gradle caches
+        id: gradle-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ci-gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ci-gradle-${{ runner.os }}-
+            healthcheck-gradle-${{ runner.os }}-
+
+      # Maven Central answers 429 at times (healthcheck.yml): without any test
+      # result the build broke before the tests, so one more try. A failed test
+      # is never run again.
+      - name: Unit tests and build
+        run: |
+          chmod +x gradlew
+          build() { ./gradlew --no-daemon --continue testDebugUnitTest assembleDebug; }
+          build && exit 0
+          if compgen -G 'app/build/test-results/testDebugUnitTest/*.xml' > /dev/null; then exit 1; fi
+          echo "No test ran: trying again in 60 s"
+          sleep 60
+          build
+
+      - name: Keep the test reports of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: app/build/reports/tests
+          retention-days: 7
+
+      # GitHub keeps a pull request's cache to itself; main's serves them all.
+      - name: Save the Gradle caches
+        if: steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
