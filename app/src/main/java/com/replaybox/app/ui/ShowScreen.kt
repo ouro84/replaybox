@@ -1,5 +1,7 @@
 package com.replaybox.app.ui
 
+import com.replaybox.core.data.SeasonMarks
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -77,10 +79,6 @@ import com.replaybox.provider.api.BackgroundWork
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import android.view.KeyEvent as NativeKeyEvent
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import java.time.Instant
 
 /**
@@ -106,6 +104,10 @@ class ShowUiState {
 private const val KEY_PLAY = "show:play"
 private const val KEY_PIN = "show:pin"
 private fun episodeKey(episode: Episode) = "ep:${episode.id.value}"
+private fun seasonKey(season: SeasonId) = "season:${season.value}"
+
+/** « Marquer la Saison comme vue » ([watched]) or « non vue », to confirm; [from] is what opened the menu. */
+private class SeasonConfirm(val watched: Boolean, val from: String)
 
 /** Items before the first Épisode row: hero, then Saisons pills or the "Épisodes" title. */
 private const val FIRST_EPISODE_INDEX = 2
@@ -179,7 +181,12 @@ fun ShowScreen(
     var pinned by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableStateOf(0) }
+    /** The Saison [episodes] belongs to: a Saison just selected still shows the one before for a frame. */
+    var episodesOf by remember { mutableStateOf<SeasonId?>(null) }
     var marking by remember { mutableStateOf<Episode?>(null) }
+    // The Saison whose menu was asked: it opens once its Épisodes are read.
+    var seasonMenu by remember { mutableStateOf<SeasonId?>(null) }
+    var seasonConfirm by remember { mutableStateOf<SeasonConfirm?>(null) }
 
     LaunchedEffect(programmeId) {
         listed = catalog.listedShow(programmeId, channelIds)
@@ -229,16 +236,20 @@ fun ShowScreen(
         if (loadedSeasons.isNotEmpty() && state.selectedSeason == null) return@LaunchedEffect
         episodes = null
         failed = false
+        val season = state.selectedSeason
         try {
-            val loaded = provider.episodes(state.selectedSeason)
+            val loaded = provider.episodes(season)
             // Progression first, then the rows: they never paint without bars.
             progress = catalog.episodeProgress(loaded.map { it.id })
             episodes = loaded
+            episodesOf = season
+            if (loaded.isEmpty()) seasonMenu = null
         } catch (e: CancellationException) {
             // Superseded by another Saison: not an error.
             throw e
         } catch (e: Exception) {
             failed = true
+            seasonMenu = null
         }
     }
     // Progression re-reads on every catalog tick, so returning from the player shows the
@@ -349,15 +360,36 @@ fun ShowScreen(
             }
             item(key = "seasons") {
                 val seasonList = seasons.orEmpty()
-                if (seasonList.size > 1) {
-                    SeasonPills(seasonList, state.selectedSeason, view?.watchedSeasons.orEmpty()) { state.selectedSeason = it }
-                } else {
-                    Text(
-                        text = stringResource(R.string.episodes_title),
-                        style = RbType.railTitle,
-                        color = Rb.text,
-                        modifier = Modifier.padding(start = Rb.contentStart, top = 8.dp),
-                    )
+                val chosen = seasonList.firstOrNull { it.id == state.selectedSeason }
+                SeasonLine(
+                    menu = chosen?.takeIf { LocalMobile.current && !list.isNullOrEmpty() },
+                    onMenu = { seasonMenu = it.id },
+                ) { modifier ->
+                    if (seasonList.size > 1) {
+                        SeasonPills(
+                            seasons = seasonList,
+                            selected = state.selectedSeason,
+                            watched = view?.watchedSeasons.orEmpty(),
+                            requester = { state.requester(seasonKey(it)) },
+                            modifier = modifier,
+                            onOptions = {
+                                state.selectedSeason = it
+                                seasonMenu = it
+                            },
+                            onSelect = {
+                                // Another Saison chosen while a menu waited for its own: that menu is off.
+                                seasonMenu = null
+                                state.selectedSeason = it
+                            },
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(R.string.episodes_title),
+                            style = RbType.railTitle,
+                            color = Rb.text,
+                            modifier = modifier.padding(start = Rb.contentStart, top = 8.dp),
+                        )
+                    }
                 }
             }
             when {
@@ -407,17 +439,33 @@ fun ShowScreen(
         if (portrait) ArtBackArrow(Modifier.padding(start = 12.dp, top = Rb.safeTop))
     }
 
-    // Options key on an Épisode row: « Marquer comme vu » / « Marquer comme non vu ».
+    /** The element that opened a menu stays on the page: focus goes back to it once the dialog window is gone. */
+    fun focusBack(key: String) {
+        scope.launch {
+            withFrameNanos { }
+            runCatching { state.requester(key).requestFocus() }
+        }
+    }
+
+    val marks = SeasonMarks.of(list.orEmpty(), progress)
+    val watchSeason = stringResource(R.string.mark_season_watched)
+    val unwatchSeason = stringResource(R.string.mark_season_unwatched)
+
+    /** What the menu offers for the Saison on the page; each asks to confirm, then focus goes to [from]. */
+    fun seasonActions(from: String): List<DialogAction> = listOfNotNull(
+        DialogAction(watchSeason) { seasonConfirm = SeasonConfirm(watched = true, from) }.takeIf { marks.canMarkWatched },
+        DialogAction(unwatchSeason) { seasonConfirm = SeasonConfirm(watched = false, from) }.takeIf { marks.canMarkUnwatched },
+    )
+
+    // Options on an Épisode row: « Marquer comme vu » / « Marquer comme non vu ».
     marking?.let { episode ->
         val watched = progress[episode.id]?.watched == true
         fun close() {
             marking = null
-            // The row stays listed: give focus back to it once the dialog window is gone.
-            scope.launch {
-                withFrameNanos { }
-                runCatching { state.requester(episodeKey(episode)).requestFocus() }
-            }
+            focusBack(episodeKey(episode))
         }
+        // On the box a single Saison has no pill to hold OK on: its Épisodes' menu marks it too.
+        val alone = !LocalMobile.current && seasons?.size == 1 && list.orEmpty().size > 1
         ActionDialog(
             title = episode.title,
             hint = null,
@@ -434,6 +482,58 @@ fun ShowScreen(
                                 ProgressContext(programmeId, title, episode.title, episode.thumbnailUrl),
                             )
                         }
+                    }
+                },
+            ) + if (alone) {
+                seasonActions(episodeKey(episode)).map { action ->
+                    action.copy(onClick = {
+                        marking = null
+                        action.onClick()
+                    })
+                }
+            } else {
+                emptyList()
+            },
+            onDismiss = { close() },
+        )
+    }
+
+    // Options on a Saison (its pill, or the ⋮ button of a touch screen).
+    val menuSeason = seasons.orEmpty().firstOrNull { it.id == seasonMenu }
+    if (menuSeason != null && episodesOf == menuSeason.id && !list.isNullOrEmpty()) {
+        val from = seasonKey(menuSeason.id)
+        ActionDialog(
+            title = menuSeason.title,
+            hint = null,
+            actions = seasonActions(from).map { action ->
+                action.copy(onClick = {
+                    seasonMenu = null
+                    action.onClick()
+                })
+            },
+            onDismiss = {
+                seasonMenu = null
+                focusBack(from)
+            },
+        )
+    }
+
+    seasonConfirm?.let { confirm ->
+        val name = seasons.orEmpty().firstOrNull { it.id == state.selectedSeason }?.title ?: title
+        val count = if (confirm.watched) marks.toWatch else marks.toForget
+        fun close() {
+            seasonConfirm = null
+            focusBack(confirm.from)
+        }
+        ActionDialog(
+            title = stringResource(if (confirm.watched) R.string.season_watched_title else R.string.season_unwatched_title, name),
+            hint = pluralStringResource(if (confirm.watched) R.plurals.season_watched_hint else R.plurals.season_unwatched_hint, count, count),
+            actions = listOf(
+                DialogAction(stringResource(if (confirm.watched) R.string.season_watched_confirm else R.string.season_unwatched_confirm)) {
+                    val listedNow = list.orEmpty()
+                    close()
+                    scope.launch {
+                        if (confirm.watched) catalog.markSeasonWatched(listedNow, programmeId, title) else catalog.markSeasonUnwatched(listedNow)
                     }
                 },
             ),
@@ -631,29 +731,68 @@ private fun PlayTargetLine(target: PlayTarget?) {
     }
 }
 
+/**
+ * The Saisons' line: [content], and at its fixed right end, on a touch screen, the ⋮ button of the
+ * Saison shown ([menu]; null without one, and on the box, where holding OK on a pill does it).
+ */
+@Composable
+private fun SeasonLine(menu: Season?, onMenu: (Season) -> Unit, content: @Composable (Modifier) -> Unit) {
+    if (menu == null) {
+        content(Modifier)
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            content(Modifier.weight(1f))
+            CircleButton(
+                Icons.Filled.MoreVert,
+                EpisodeLabels.real(menu.number)?.let { stringResource(R.string.season_options, it) } ?: stringResource(R.string.episode_options, menu.title),
+                { onMenu(menu) },
+                Modifier.padding(start = 4.dp, end = Rb.safeHorizontal - 12.dp),
+                plate = Color.Transparent,
+                tint = Rb.textSecondary,
+            )
+        }
+    }
+}
+
 @Composable
 private fun SeasonPills(
     seasons: List<Season>,
     selected: SeasonId?,
     watched: Set<SeasonId>,
+    requester: (SeasonId) -> FocusRequester,
+    modifier: Modifier,
+    onOptions: (SeasonId) -> Unit,
     onSelect: (SeasonId) -> Unit,
 ) {
     val pills = rememberTvLazyListState()
     TvLazyRow(
         state = pills,
-        modifier = Modifier.touchScroll(pills, Orientation.Horizontal),
+        modifier = modifier.touchScroll(pills, Orientation.Horizontal),
         contentPadding = PaddingValues(start = Rb.contentStart, end = Rb.safeHorizontal, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(if (isPortraitLayout) 0.dp else 12.dp),
     ) {
         items(seasons, key = { it.id.value }) { season ->
-            SeasonPill(season.title, season.id == selected, season.id in watched) { onSelect(season.id) }
+            SeasonPill(
+                season.title,
+                season.id == selected,
+                season.id in watched,
+                requester(season.id),
+                onOptions = { onOptions(season.id) },
+            ) { onSelect(season.id) }
         }
     }
 }
 
 /** A Saison pill; [watched] (every Épisode watched) adds a check before the label: shape, not colour. */
 @Composable
-private fun SeasonPill(label: String, selected: Boolean, watched: Boolean, onClick: () -> Unit) {
+private fun SeasonPill(
+    label: String,
+    selected: Boolean,
+    watched: Boolean,
+    requester: FocusRequester,
+    onOptions: () -> Unit,
+    onClick: () -> Unit,
+) {
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (focused) Rb.BUTTON_FOCUS_SCALE else 1f, tween(Rb.FOCUS_MS), label = "season")
     val background = when {
@@ -669,8 +808,9 @@ private fun SeasonPill(label: String, selected: Boolean, watched: Boolean, onCli
     Row(
         modifier = Modifier
             .scale(scale)
+            .focusRequester(requester)
             .onFocusChanged { focused = it.isFocused }
-            .tvClickable(onClick)
+            .optionsClickable(onClick = onClick, onOptions = onOptions)
             // Portrait: 48 dp to the finger around the 40 dp pill.
             .then(if (isPortraitLayout) Modifier.height(48.dp).padding(vertical = 4.dp) else Modifier)
             .then(if (background != null) Modifier.background(background, Rb.pillShape) else Modifier)
@@ -731,7 +871,7 @@ private fun PortraitEpisodeRow(row: EpisodeRowContent) {
                     focused = it.isFocused
                     if (it.isFocused) onFocused()
                 }
-                .tvClickable(onLongClick = onOptions, onClick = onClick)
+                .optionsClickable(onClick = onClick, onOptions = onOptions)
                 .then(if (focused) Modifier.background(Rb.surfaceRaised) else Modifier)
                 .padding(horizontal = Rb.safeHorizontal, vertical = 6.dp),
         ) {
@@ -820,16 +960,7 @@ private fun EpisodeRow(row: EpisodeRowContent) {
                     focused = it.isFocused
                     if (it.isFocused) onFocused()
                 }
-                // The remote's Options key, as on a Reprendre card (HomeScreen).
-                .onPreviewKeyEvent { event ->
-                    if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.keyCode == NativeKeyEvent.KEYCODE_MENU) {
-                        onOptions()
-                        true
-                    } else {
-                        false
-                    }
-                }
-                .tvClickable(onLongClick = onOptions.takeIf { LocalMobile.current }, onClick = onClick)
+                .optionsClickable(onClick = onClick, onOptions = onOptions)
                 .then(if (focused) Modifier.background(Rb.surfaceRaised, ROW_SHAPE) else Modifier)
                 .padding(horizontal = ROW_INSET, vertical = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(ROW_INSET),
@@ -864,6 +995,17 @@ private fun EpisodeRow(row: EpisodeRowContent) {
                         modifier = Modifier.padding(top = 6.dp),
                     )
                 }
+            }
+            if (LocalMobile.current) {
+                CircleButton(
+                    Icons.Filled.MoreVert,
+                    stringResource(R.string.episode_options, episode.title),
+                    onOptions,
+                    // Its glyph near the plate's edge, as the thumbnail is on the other side.
+                    Modifier.offset(x = 12.dp),
+                    plate = Color.Transparent,
+                    tint = Rb.textSecondary,
+                )
             }
         }
     }

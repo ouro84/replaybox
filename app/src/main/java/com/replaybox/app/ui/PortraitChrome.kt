@@ -208,7 +208,7 @@ internal fun ArtBackArrow(modifier: Modifier) {
     CircleButton(Icons.Filled.ArrowBack, stringResource(R.string.back), { dispatcher?.onBackPressed() }, modifier)
 }
 
-/** A 24 dp icon in a 48 dp target, on a ground 60 % circle that reads over any image; white on focus. */
+/** An icon in a target of 48 real dp, twice its size, on a ground 60 % circle that reads over any image; white on focus. */
 @Composable
 internal fun CircleButton(
     icon: ImageVector,
@@ -220,9 +220,11 @@ internal fun CircleButton(
 ) {
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (focused) Rb.BUTTON_FOCUS_SCALE else 1f, tween(Rb.FOCUS_MS), label = "circleButton")
+    // Bigger in canvas dp on a landscape phone, whose canvas is scaled down.
+    val target = touchTarget()
     Box(
         modifier
-            .size(TARGET)
+            .size(target)
             .scale(scale)
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick)
@@ -230,7 +232,7 @@ internal fun CircleButton(
             .background(if (focused) Rb.focus else plate, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = label, tint = if (focused) Rb.onFocus else tint, modifier = Modifier.size(24.dp))
+        Icon(icon, contentDescription = label, tint = if (focused) Rb.onFocus else tint, modifier = Modifier.size(target / 2))
     }
 }
 

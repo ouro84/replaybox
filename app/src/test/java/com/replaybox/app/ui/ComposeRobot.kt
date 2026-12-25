@@ -1,5 +1,6 @@
 package com.replaybox.app.ui
 
+import android.app.Dialog
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -61,9 +62,41 @@ internal class ComposeRobot {
         settle()
     }
 
+    /** [code] on [dialog]'s own window, where the keys go while it shows. */
+    fun press(dialog: Dialog, code: Int) {
+        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) dialog.dispatchKeyEvent(KeyEvent(action, code))
+        settle()
+    }
+
+    /** [code] held for [ms] as the system repeats it, first after 400 ms then every 50; not released. */
+    fun hold(code: Int, ms: Long) {
+        repeats(code, 0..ms) { controller.get().dispatchKeyEvent(it) }
+    }
+
+    /** The same press going on for [ms] over [dialog], then released there. */
+    fun keepHolding(dialog: Dialog, code: Int, ms: Long) {
+        repeats(code, HELD_BEFORE..HELD_BEFORE + ms) { dialog.dispatchKeyEvent(it) }
+        dialog.dispatchKeyEvent(KeyEvent(0, HELD_BEFORE + ms, KeyEvent.ACTION_UP, code, 0))
+        settle()
+    }
+
+    private fun repeats(code: Int, held: LongRange, send: (KeyEvent) -> Unit) {
+        val times = listOf(0L) + (400L..5_000L step 50)
+        times.forEachIndexed { repeat, at ->
+            if (at !in held) return@forEachIndexed
+            send(KeyEvent(0, at, KeyEvent.ACTION_DOWN, code, repeat))
+            settle()
+        }
+    }
+
     fun close() {
         recomposer.cancel()
         scope.cancel()
         controller.pause().stop().destroy()
+    }
+
+    private companion object {
+        /** A press that already lasted this long when the dialog took over. */
+        const val HELD_BEFORE = 750L
     }
 }

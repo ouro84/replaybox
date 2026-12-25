@@ -2,7 +2,6 @@ package com.replaybox.app.ui
 
 import com.replaybox.core.handoff.HandoffNotice
 import androidx.compose.material.icons.filled.Refresh
-import android.view.KeyEvent as NativeKeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
@@ -63,9 +62,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -1415,16 +1411,7 @@ private fun UpNextCard(
                 isFocused = it.isFocused
                 if (it.isFocused) onFocused()
             }
-            .onPreviewKeyEvent { event ->
-                val code = event.nativeKeyEvent.keyCode
-                if (event.type == KeyEventType.KeyDown && code == NativeKeyEvent.KEYCODE_MENU) {
-                    onOptions()
-                    true
-                } else {
-                    false
-                }
-            }
-            .tvClickable(onLongClick = onOptions.takeIf { LocalMobile.current }, onClick = onClick),
+            .optionsClickable(onClick = onClick, onOptions = onOptions),
     ) {
         Box(
             Modifier
