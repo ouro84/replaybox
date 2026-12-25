@@ -4,6 +4,11 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.model.ShowId
+import com.replaybox.core.model.SeasonId
+import com.replaybox.core.model.EpisodeId
+import com.replaybox.core.model.Episode
+import com.replaybox.core.data.CatalogStore
 import com.replaybox.core.data.FavoriteEntity
 import com.replaybox.core.data.ProfileEntity
 import com.replaybox.core.data.ProfileSettingsEntity
@@ -128,6 +133,34 @@ class RoomSyncStoreTest {
 
         assertThat(phone.snapshot()).isEqualTo(box.copy(newestAt = 0))
         assertThat(result.rewriteRemote).isFalse()
+    }
+
+    /** Issue #114's criterion: a Saison marked on the phone is marked on the box after the Sync. */
+    @Test
+    fun `a Saison marked on one device, then unmarked, follows on the other`() = runBlocking<Unit> {
+        profiles.putProfile(ProfileEntity("foyer", "Foyer", 2, createdAt = 10, updatedAt = 10))
+        val boxDb = database()
+        val boxRows = RoomCatalogDao(boxDb, boxDb.rawDao())
+        val box = RoomSyncStore(boxDb, boxDb.rawDao())
+        box.apply(SyncMerge.merge(box.snapshot(), store.snapshot(), now = 50).changes)
+        val season = (1..3).map { Episode(EpisodeId("e$it"), SeasonId("s1"), "Épisode $it", null, null, 3000, null, number = it) }
+        val ids = season.map { it.id.value }
+        // On the box, the last Épisode is watched after the phone marks the Saison.
+        boxRows.putProgress(ProgressEntity("foyer", "e3", 600, 3000, updatedAt = 300, showId = "show"))
+
+        var now = 200L
+        val phone = CatalogStore(catalog, currentProfileId = { "foyer" }, clock = { now })
+        phone.markSeasonWatched(season, ShowId("show"), "Marleau")
+        box.apply(SyncMerge.merge(box.snapshot(), store.snapshot(), now = 1_000).changes)
+
+        assertThat(boxRows.progressFor("foyer", ids).associate { it.episodeId to it.positionSeconds })
+            .containsExactly("e1", 3000L, "e2", 3000L, "e3", 600L)
+
+        now = 400
+        phone.markSeasonUnwatched(season)
+        box.apply(SyncMerge.merge(box.snapshot(), store.snapshot(), now = 1_000).changes)
+
+        assertThat(boxRows.progressFor("foyer", ids)).isEmpty()
     }
 
     @Test

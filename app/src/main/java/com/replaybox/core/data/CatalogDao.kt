@@ -63,13 +63,22 @@ interface CatalogDao {
     /** Inserts or replaces the whole row of its Profile, Programme context included; clears a deletion trace. */
     suspend fun putProgress(progress: ProgressEntity)
 
+    /** [putProgress] for a whole Saison, in one transaction: the Sync and the screens hear of it once. */
+    suspend fun putProgress(rows: List<ProgressEntity>)
+
     suspend fun progress(profileId: String, episodeId: String): ProgressEntity?
 
-    /** Most recently updated first. */
-    suspend fun recentProgress(profileId: String, limit: Int): List<ProgressEntity>
+    /**
+     * The rows that can resume (ResumePolicy), most recently updated first. Finished ones are left out
+     * here, not by the caller: a long Saison marked watched at once would fill the [limit] alone.
+     */
+    suspend fun unfinishedProgress(profileId: String, limit: Int): List<ProgressEntity>
 
     /** Keeps the row as a deletion trace dated [at] (Sync), hidden from every read. */
     suspend fun deleteProgress(profileId: String, episodeId: String, at: Long)
+
+    /** [deleteProgress] for a whole Saison, in one transaction. */
+    suspend fun deleteProgress(profileId: String, episodeIds: List<String>, at: Long)
 
     /** This Programme's saved rows, most recently updated first. */
     suspend fun progressOfShow(profileId: String, showId: String): List<ProgressEntity>
