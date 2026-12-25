@@ -1,6 +1,9 @@
 package com.replaybox.app.ui
 
 import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.model.Season
+import com.replaybox.core.model.SeasonId
+import com.replaybox.core.model.ShowId
 import org.junit.Test
 
 class EpisodeLabelsTest {
@@ -31,5 +34,13 @@ class EpisodeLabelsTest {
         assertThat(EpisodeLabels.shortNumbering(2, 0, "Un titre")).isNull()
         assertThat(EpisodeLabels.real(0)).isNull()
         assertThat(EpisodeLabels.real(1)).isEqualTo(1)
+    }
+
+    @Test
+    fun `a menu never says Saison 0`() {
+        fun season(number: Int?, title: String) = Season(SeasonId("s"), ShowId("p"), number, title)
+        assertThat(seasonName(season(4, "Saison 4"), "Marleau")).isEqualTo("Saison 4")
+        assertThat(seasonName(season(null, "Divers"), "Marleau")).isEqualTo("Divers")
+        assertThat(seasonName(season(0, "Saison 0"), "Noël à la maison")).isEqualTo("Noël à la maison")
     }
 }

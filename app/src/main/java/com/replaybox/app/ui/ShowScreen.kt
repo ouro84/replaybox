@@ -106,6 +106,10 @@ private const val KEY_PIN = "show:pin"
 private fun episodeKey(episode: Episode) = "ep:${episode.id.value}"
 private fun seasonKey(season: SeasonId) = "season:${season.value}"
 
+/** How a menu names [season]: the Programme itself for « Saison 0 », where TF1 files films and one-offs (EpisodeLabels). */
+internal fun seasonName(season: Season, showTitle: String): String =
+    if (season.number != null && EpisodeLabels.real(season.number) == null) showTitle else season.title
+
 /** « Marquer la Saison comme vue » ([watched]) or « non vue », to confirm; [from] is what opened the menu. */
 private class SeasonConfirm(val watched: Boolean, val from: String)
 
@@ -362,7 +366,9 @@ fun ShowScreen(
                 val seasonList = seasons.orEmpty()
                 val chosen = seasonList.firstOrNull { it.id == state.selectedSeason }
                 SeasonLine(
-                    menu = chosen?.takeIf { LocalMobile.current && !list.isNullOrEmpty() },
+                    // A single Épisode has its own menu: a film needs no second one.
+                    menu = chosen?.takeIf { LocalMobile.current && (seasonList.size > 1 || list.orEmpty().size > 1) },
+                    name = chosen?.let { seasonName(it, title) }.orEmpty(),
                     onMenu = { seasonMenu = it.id },
                 ) { modifier ->
                     if (seasonList.size > 1) {
@@ -503,7 +509,7 @@ fun ShowScreen(
     if (menuSeason != null && episodesOf == menuSeason.id && !list.isNullOrEmpty()) {
         val from = seasonKey(menuSeason.id)
         ActionDialog(
-            title = menuSeason.title,
+            title = seasonName(menuSeason, title),
             hint = null,
             actions = seasonActions(from).map { action ->
                 action.copy(onClick = {
@@ -519,7 +525,7 @@ fun ShowScreen(
     }
 
     seasonConfirm?.let { confirm ->
-        val name = seasons.orEmpty().firstOrNull { it.id == state.selectedSeason }?.title ?: title
+        val name = seasons.orEmpty().firstOrNull { it.id == state.selectedSeason }?.let { seasonName(it, title) } ?: title
         val count = if (confirm.watched) marks.toWatch else marks.toForget
         fun close() {
             seasonConfirm = null
@@ -736,7 +742,7 @@ private fun PlayTargetLine(target: PlayTarget?) {
  * Saison shown ([menu]; null without one, and on the box, where holding OK on a pill does it).
  */
 @Composable
-private fun SeasonLine(menu: Season?, onMenu: (Season) -> Unit, content: @Composable (Modifier) -> Unit) {
+private fun SeasonLine(menu: Season?, name: String, onMenu: (Season) -> Unit, content: @Composable (Modifier) -> Unit) {
     if (menu == null) {
         content(Modifier)
     } else {
@@ -744,9 +750,10 @@ private fun SeasonLine(menu: Season?, onMenu: (Season) -> Unit, content: @Compos
             content(Modifier.weight(1f))
             CircleButton(
                 Icons.Filled.MoreVert,
-                EpisodeLabels.real(menu.number)?.let { stringResource(R.string.season_options, it) } ?: stringResource(R.string.episode_options, menu.title),
+                EpisodeLabels.real(menu.number)?.let { stringResource(R.string.season_options, it) } ?: stringResource(R.string.episode_options, name),
                 { onMenu(menu) },
-                Modifier.padding(start = 4.dp, end = Rb.safeHorizontal - 12.dp),
+                // Above the ⋮ of the rows, whose landscape plate has its own inset.
+                Modifier.padding(start = 4.dp, end = Rb.safeHorizontal - 12.dp + if (isPortraitLayout) 0.dp else ROW_INSET),
                 plate = Color.Transparent,
                 tint = Rb.textSecondary,
             )
