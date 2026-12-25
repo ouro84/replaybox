@@ -108,6 +108,23 @@
     <string name="episode_watched">Vu</string>
     <!-- TalkBack: the ⋮ button of an Épisode row, %s its title. -->
     <string name="episode_options">Options de %s</string>
+    <!-- TalkBack: the ⋮ button of a numbered Saison. -->
+    <string name="season_options">Options de la Saison %d</string>
+    <string name="mark_season_watched">Marquer la Saison comme vue</string>
+    <string name="mark_season_unwatched">Marquer la Saison comme non vue</string>
+    <!-- %s: the Saison as its Chaîne names it, « Saison 4 ». -->
+    <string name="season_watched_title">%s : marquer comme vue ?</string>
+    <string name="season_unwatched_title">%s : marquer comme non vue ?</string>
+    <plurals name="season_watched_hint">
+        <item quantity="one">%d Épisode passera en « Vu ».</item>
+        <item quantity="other">%d Épisodes passeront en « Vu ».</item>
+    </plurals>
+    <plurals name="season_unwatched_hint">
+        <item quantity="one">La Progression de %d Épisode, vu ou commencé, sera oubliée.</item>
+        <item quantity="other">La Progression de %d Épisodes, vus ou commencés, sera oubliée.</item>
+    </plurals>
+    <string name="season_watched_confirm">Marquer comme vue</string>
+    <string name="season_unwatched_confirm">Marquer comme non vue</string>
     <string name="mark_watched">Marquer comme vu</string>
     <string name="mark_unwatched">Marquer comme non vu</string>
     <string name="badge_last_day">Dernier jour</string>

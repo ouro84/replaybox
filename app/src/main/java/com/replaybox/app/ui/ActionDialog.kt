@@ -18,6 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,6 +50,7 @@ internal fun ActionDialog(
     // screens' density so the compact canvas applies here too (same value on the box).
     val density = LocalDensity.current
     val portrait = isPortraitLayout
+    val ok = remember { FreshOk() }
     Dialog(onDismissRequest = onDismiss) { CompositionLocalProvider(LocalDensity provides density) {
         Column(
             Modifier
@@ -54,6 +58,11 @@ internal fun ActionDialog(
                 // where a long title wraps to its second line.
                 .widthIn(max = 440.dp * LocalTextRatio.current)
                 .then(if (portrait) Modifier.fillMaxWidth() else Modifier.width(IntrinsicSize.Max))
+                // Opened by holding OK: what is left of that press is not for « Annuler ».
+                .onPreviewKeyEvent { event ->
+                    val key = event.nativeKeyEvent
+                    isOkKey(key.keyCode) && !ok.takes(down = event.type == KeyEventType.KeyDown, repeatCount = key.repeatCount)
+                }
                 .background(Rb.surface, Rb.cardShape)
                 .padding(24.dp),
         ) {
