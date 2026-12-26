@@ -29,7 +29,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.core.content.ContextCompat
 import com.replaybox.R
 
-// Picture-in-picture (DESIGN.md « Fenêtre PiP »), phone and tablet only: the rules, then Android.
+// Picture-in-picture (DESIGN.md « PiP window »), phone and tablet only: the rules, then Android.
 
 /** A button of the window. Its [ordinal] is the request code of its PendingIntent. */
 internal enum class PipAction(@StringRes val label: Int, @DrawableRes val icon: Int) {

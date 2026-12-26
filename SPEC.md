@@ -1130,6 +1130,33 @@ en plafond (`setMaxVideoSize`). Vitesse : 0,75× à 1,5×, remise à 1× à chaq
 d'audio et le plafond de qualité sont mémorisés sur l'appareil (SharedPreferences `playback`).
 TF1 : pistes à valider une fois connecté (Q10).
 
+### Essai DRM : le son sans l'image (2026-12-26)
+
+Mesuré sur le Pixel (Android 17), comptes TF1+ et M6+ connectés, avec un APK d'essai jamais fusionné :
+service au premier plan, écran éteint par sa minuterie, puis lecture relancée par la touche média. Deux
+façons de cacher l'image : couper la piste vidéo, ou laisser Android retirer la surface.
+
+| Flux | Protégé | Piste vidéo coupée | Surface seule retirée |
+|---|---|---|---|
+| TF1, Direct | non | 8 min sans coupure | 2 min sans coupure |
+| TF1+, Épisode (TMC) | Widevine | 5 min sans coupure | 49 s sans coupure |
+| M6, Direct | Widevine | 4 min sans coupure | 1 min sans coupure |
+| M6+, Épisode | Widevine | 2 min sans coupure | 39 s sans coupure |
+
+Les 10 min prévues par essai n'ont pas été atteintes : ce sont les durées réelles. Au réveil, l'image
+revient seule en moins d'une seconde. Ni TF1+ ni M6+ ne refusent le son sans l'image.
+La piste coupée est retenue : l'image n'est alors ni décodée ni téléchargée.
+
+**Licence persistante** (`KEY_TYPE_OFFLINE`, URL et en-têtes ordinaires de la lecture) : accordée par les deux.
+TF1+ la limite à 24 h, M6+ n'annonce aucune durée (`queryKeyStatus` : valeur maximale). La licence de
+lecture ordinaire de TF1+ dit `PersistAllowed=False`, celle de M6+ `True`. Chaque licence obtenue a été
+supprimée aussitôt ; aucune lecture hors ligne n'a été essayée.
+
+**France TV, `downloadable`** : le champ est dans la fiche des Épisodes, vrai pour 61 et faux pour 41 des
+104 Épisodes des fixtures (absent pour 2). Il ne dit rien du Flux : `k7` avec `offline=true` rend un
+manifest **protégé** (`…_DRM.ism`, `drm: true`) et un objet `offline` de débits, là où `offline=false`
+rend le Flux en clair (3 Épisodes demandés, `os` androidtv, android et ios). Mesuré sans compte.
+
 ## Recherche
 
 Cross-chaînes, dès 1 caractère (recherche locale, pause de 150 ms entre deux touches), fusion des

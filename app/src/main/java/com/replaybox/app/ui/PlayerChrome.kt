@@ -146,7 +146,7 @@ internal fun PlayerErrorPanel(
 internal fun PlayerBackArrow(onBack: () -> Unit, modifier: Modifier) =
     PlayerCorner(Icons.Filled.ArrowBack, stringResource(R.string.back), onBack, modifier)
 
-/** Mobile « Réduire la vidéo » with the controls, facing the back arrow (DESIGN.md « Fenêtre PiP »). */
+/** Mobile « Réduire la vidéo » with the controls, facing the back arrow (DESIGN.md « PiP window »). */
 @Composable
 internal fun PlayerReduceButton(onReduce: () -> Unit, modifier: Modifier) =
     PlayerCorner(ReduceIcon, stringResource(R.string.player_reduce), onReduce, modifier)
