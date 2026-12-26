@@ -832,6 +832,16 @@ Coupure pub ou changement de Period pendant la lecture, TF1+ comme M6+ : non vé
   joue tant que l'app est visible (écran partagé, dialogue système) et s'arrête sur `ON_STOP` ; la
   Progression est sauvegardée aux deux moments. En picture-in-picture (`Pip.kt`), l'app est visible : le
   Direct y garde son lecteur et sa reconnexion, la fermeture de la fenêtre le libère (`ON_STOP`).
+- **Son écran éteint** (`ScreenOffSound`, `PlaybackService`, téléphone et tablette) : à `ON_STOP`, écran
+  éteint ou verrouillé (`PowerManager.isInteractive`, `KeyguardManager.isKeyguardLocked`), une vidéo en
+  lecture garde son son et sa piste vidéo est coupée, donc ni décodée ni téléchargée. Écran allumé et
+  déverrouillé, c'est Home, une autre app ou la fenêtre fermée : pause, comme avant. Le lecteur reste dans
+  son écran, qui reste composé ; `PlaybackService` (`MediaSessionService`, `mediaPlayback`) emprunte sa
+  session, garde le processus en vie et porte la notification. Pas de demande de permission : Android en
+  exempte les notifications de session média. Déverrouillé sur une autre app, le son s'arrête après 2 s.
+  Un Épisode qui finit écran éteint attend le retour dans l'app avant le suivant. Compose n'applique plus
+  rien pendant ce temps : le Flux suivant du Direct, après une coupure, s'ouvre depuis l'état du modèle, et
+  la lecture tient lieu de première image. L'attente de la Synchro suit la lecture.
 - **Erreurs** : une résolution ratée est retentée une fois ; une erreur de lecture signe un nouveau Flux
   à la même heure, une deuxième affiche « Flux indisponible ». Hors de la fenêtre, une chance de plus :
   le plus vieux point, puis le direct, puis « Flux indisponible », car une première image lente peut

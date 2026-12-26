@@ -57,7 +57,9 @@ import com.replaybox.app.ReplayboxApplication
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -158,50 +160,69 @@ fun LivePlayerScreen(
         position = null
         // Off the view first: it must not hand a surface to a released player.
         viewRef.value?.player = null
+        PlaybackService.takeBack(closing.session)
         closing.release()
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     val front = remember { AppFront(mobile) }
+    // Mobile, screen off: the sound goes on (#60).
+    val sound = remember { ScreenOffSound(context.applicationContext, mobile) }
+    val syncHold = remember { SyncHold(ReplayboxApplication.syncOrchestrator::setPlaying) }
 
     // One player alive: DisposableEffect releases the last Flux before it builds the next.
     val request = (flux as? LiveFlux.Ready)?.request
     val oneOffs = remember { LiveOneOffs() }
+    fun open(flux: LiveFlux.Ready) {
+        // Resolved on the way out, or on the box under a system dialog: nothing plays behind them.
+        val startPaused = flux.paused || !(sound.active || front.at(lifecycleOwner.lifecycle.currentState))
+        val before = playback
+        val opened = LivePlayback(
+            context,
+            flux,
+            mobile,
+            ReplayboxApplication.playbackPreferences,
+            oneOffs.of(flux.channel),
+            startPaused,
+            clock = catalog::now,
+            object : LivePlayback.Events {
+                override fun onPlaying(request: Int, playing: Boolean) {
+                    model.onPlaying(request, playing)
+                    if (!sound.active || !playing) return
+                    syncHold.set(true)
+                    // No image comes with the screen off: the sound is the proof that the Flux plays.
+                    if (model.state.value.lost) model.onImage(request)
+                }
+                override fun onFirstFrame(request: Int, channel: LiveChannelId) {
+                    channelPlaying(channel)
+                    if (!model.state.value.lost) return
+                    model.onImage(request)
+                    // Back from « Connexion perdue »: where the viewer is, as after « Réessayer ».
+                    if (playback?.playIntent == false) showControls() else showBanner()
+                }
+                override fun onError(request: Int, behindWindow: Boolean, at: LiveStart, paused: Boolean, cause: Exception?) =
+                    model.onError(request, behindWindow, at, paused, cause)
+                override fun onMoved(to: LiveStart) = model.onMoved(to)
+                override fun onPaused() {
+                    // A pause of the Chaîne being left says nothing of the one on the banner.
+                    val now = model.state.value
+                    if (sound.active) syncHold.set(false)
+                    if (!optionsOpen && !now.settling && !now.lost) showControls()
+                }
+                override fun onResume(): Boolean = model.resume()
+            },
+        )
+        // The notification passes from one to the other: Android would not let it come back later.
+        if (mobile) PlaybackService.lend(context, opened.session)
+        if (before != null) closePlayback()
+        playback = opened
+        if (sound.active) sound.hideImage(opened.player)
+        if (startPaused && !model.state.value.lost) showControls()
+    }
     DisposableEffect(request) {
-        if (flux is LiveFlux.Ready) {
-            // Resolved on the way out, or on the box under a system dialog: nothing plays behind them.
-            val startPaused = flux.paused || !front.at(lifecycleOwner.lifecycle.currentState)
-            playback = LivePlayback(
-                context,
-                flux,
-                mobile,
-                ReplayboxApplication.playbackPreferences,
-                oneOffs.of(flux.channel),
-                startPaused,
-                clock = catalog::now,
-                object : LivePlayback.Events {
-                    override fun onPlaying(request: Int, playing: Boolean) = model.onPlaying(request, playing)
-                    override fun onFirstFrame(request: Int, channel: LiveChannelId) {
-                        channelPlaying(channel)
-                        if (!model.state.value.lost) return
-                        model.onImage(request)
-                        // Back from « Connexion perdue »: where the viewer is, as after « Réessayer ».
-                        if (playback?.playIntent == false) showControls() else showBanner()
-                    }
-                    override fun onError(request: Int, behindWindow: Boolean, at: LiveStart, paused: Boolean, cause: Exception?) =
-                        model.onError(request, behindWindow, at, paused, cause)
-                    override fun onMoved(to: LiveStart) = model.onMoved(to)
-                    override fun onPaused() {
-                        // A pause of the Chaîne being left says nothing of the one on the banner.
-                        val now = model.state.value
-                        if (!optionsOpen && !now.settling && !now.lost) showControls()
-                    }
-                    override fun onResume(): Boolean = model.resume()
-                },
-            )
-            if (startPaused && !state.lost) showControls()
-        }
-        onDispose { closePlayback() }
+        // Already there when it came with the screen off.
+        if (flux is LiveFlux.Ready && playback?.request != request) open(flux)
+        onDispose { if (playback?.request == request) closePlayback() }
     }
 
     // Home or standby stops and releases; coming back starts the same Chaîne at live. Done in the
@@ -209,9 +230,45 @@ fun LivePlayerScreen(
     // dialog on top) keeps its position, and on mobile the video plays on ([AppFront]).
     var started by remember { mutableStateOf(false) }
     val network = remember { DefaultNetwork(context.applicationContext, onChange = model::onNetwork) }
-    val syncHold = remember { SyncHold(ReplayboxApplication.syncOrchestrator::setPlaying) }
     DisposableEffect(lifecycleOwner) {
+        // What Compose no longer does with the screen off: the next Flux, and the programme shown.
+        var hidden: Job? = null
+        fun shown(): Boolean {
+            hidden?.cancel()
+            hidden = null
+            return sound.onShown(playback?.player)
+        }
+        fun leaveApp() {
+            // Before the pause below, which is not the viewer's.
+            model.onFront(false, paused = playback?.let { !it.playIntent })
+            playback?.pause()
+            started = false
+            closePlayback()
+            model.stop()
+            network.stop()
+            syncHold.set(false)
+        }
         val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_START && shown()) return@LifecycleEventObserver
+            if (event == Lifecycle.Event.ON_STOP) {
+                val current = playback
+                val playing = current != null && PlayerAudio.playing(current.playIntent, current.callSilenced) && !model.state.value.lost
+                val goesOn = current != null && sound.onHidden(current.player, playing) {
+                    // Unlocked on another app: as when leaving without picture-in-picture.
+                    shown()
+                    leaveApp()
+                }
+                if (goesOn) {
+                    hidden = scope.launch {
+                        launch { catalog.keepFresh() }
+                        model.state.collect { now ->
+                            val next = now.flux as? LiveFlux.Ready ?: return@collect
+                            if (playback?.request != next.request) open(next)
+                        }
+                    }
+                    return@LifecycleEventObserver
+                }
+            }
             val change = front.change(event)
             if (change == false) {
                 // Before the pause below, which is not the viewer's.
@@ -240,6 +297,7 @@ fun LivePlayerScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
+            shown()
             network.stop()
         }
     }
@@ -282,6 +340,18 @@ fun LivePlayerScreen(
             onAirAtMs = watchedAt?.plus(at.behindMs) ?: guideAt,
             behindMs = at?.behindMs,
         )
+    }
+
+    // The media notification says what plays, screen off included: read here, not from the composition.
+    LaunchedEffect(playback) {
+        val playing = playback?.takeIf { mobile } ?: return@LaunchedEffect
+        while (true) {
+            val on = catalog.channels.value.firstOrNull { it.id == model.state.value.channel } ?: channel
+            val at = playing.position()
+            val programme = at?.wallClockMs?.let { LiveProgrammes.at(seen, it) } ?: on.now?.takeIf { catalog.now() < it.endAt }
+            playing.describe(programme?.title, on.name, on.logoUrl, behind = at?.behind == true)
+            delay(1_000)
+        }
     }
 
     /** The start « Recommencer » goes back to: that of the programme on screen, behind the viewer. */
