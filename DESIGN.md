@@ -515,6 +515,7 @@ Phone and tablet only: the player goes on in the system's small window over the 
 - **Inside.** The video at its own shape and its captions, nothing over them: no controls, title, centre glyph or Épisode suivant. Only the loading ring comes back while it waits. Captions keep their share of the picture, never under 12 dp.
 - **Buttons.** Drawn by Android on a tap: −10 s, play or pause, +10 s. Greyed while a Flux is on its way.
 - **Failure.** « Flux indisponible » alone, centred, in Body Strong on the ground, and one button, « Réessayer ». The whole panel is there once back in the app.
+- **Direct.** « Revenir au direct » (Material sensors) in place of +10 s, greyed at live; no zapping. No banner. « Connexion perdue » when the network is the cause, and it still comes back by itself. Closed by its cross, the Direct stops; the app opens again at live on the same Chaîne.
 - **Épisode suivant** plays without its panel; one already started resumes where it was, unasked. « Annuler » pressed before still counts. With none, the window closes and the app waits on the screen that opened the Épisode.
 - **Out.** Back in the app at the same place, Options closed. With the system rotation on, the player follows how the phone is held; under a rotation lock it is as it was left, « Plein écran » included. Closed by its cross, the Épisode waits paused, its Progression saved.
 

@@ -32,6 +32,24 @@ class PipRulesTest {
     }
 
     @Test
+    fun `the Direct goes back to live, greyed at live and while a Chaîne is on its way`() {
+        val late = PipRules.live(playing = true, behind = true, ready = true, seen = true)
+        assertThat(late.buttons.map { it.action }).containsExactly(PipAction.BACK10, PipAction.PAUSE, PipAction.GO_LIVE).inOrder()
+        assertThat(late.buttons.all { it.enabled }).isTrue()
+        val live = PipRules.live(playing = true, behind = false, ready = true, seen = true)
+        assertThat(live.buttons.map { it.enabled }).containsExactly(true, true, false).inOrder()
+        val zapping = PipRules.live(playing = true, behind = true, ready = false, seen = true)
+        assertThat(zapping.buttons.none { it.enabled }).isTrue()
+        assertThat(zapping.autoEnter).isTrue()
+    }
+
+    @Test
+    fun `leaving the Direct opens the window once it showed an image, never paused`() {
+        assertThat(PipRules.live(playing = true, behind = false, ready = false, seen = false).autoEnter).isFalse()
+        assertThat(PipRules.live(playing = false, behind = true, ready = true, seen = true).autoEnter).isFalse()
+    }
+
+    @Test
     fun `the shape follows the picture, within what Android accepts`() {
         assertThat(PipRules.ratio(1280, 720)).isEqualTo(1280 to 720)
         assertThat(PipRules.ratio(0, 0)).isEqualTo(16 to 9)

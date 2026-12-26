@@ -830,7 +830,8 @@ Coupure pub ou changement de Period pendant la lecture, TF1+ comme M6+ : non vé
 - **Application pas au premier plan** (`AppFront`, les deux lecteurs) : sur la box, une boîte de dialogue
   système met en pause (`ON_PAUSE`), et un Flux résolu à ce moment démarre en pause. Sur mobile, la vidéo
   joue tant que l'app est visible (écran partagé, dialogue système) et s'arrête sur `ON_STOP` ; la
-  Progression est sauvegardée aux deux moments.
+  Progression est sauvegardée aux deux moments. En picture-in-picture (`Pip.kt`), l'app est visible : le
+  Direct y garde son lecteur et sa reconnexion, la fermeture de la fenêtre le libère (`ON_STOP`).
 - **Erreurs** : une résolution ratée est retentée une fois ; une erreur de lecture signe un nouveau Flux
   à la même heure, une deuxième affiche « Flux indisponible ». Hors de la fenêtre, une chance de plus :
   le plus vieux point, puis le direct, puis « Flux indisponible », car une première image lente peut

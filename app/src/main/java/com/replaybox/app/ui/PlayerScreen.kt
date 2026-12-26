@@ -548,7 +548,7 @@ private fun PlayerSurface(
             PipAction.BACK10 -> player.seekBack()
             PipAction.FORWARD10 -> player.seekForward()
             PipAction.PLAY, PipAction.PAUSE -> togglePlayPause()
-            PipAction.RETRY -> Unit
+            PipAction.GO_LIVE, PipAction.RETRY -> Unit
         }
     }
     // Back in the app, the player is as after a tap: no panel left open.

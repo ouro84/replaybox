@@ -37,6 +37,7 @@ internal enum class PipAction(@StringRes val label: Int, @DrawableRes val icon: 
     PLAY(R.string.action_play, R.drawable.ic_pip_play),
     PAUSE(R.string.player_pause, R.drawable.ic_pip_pause),
     FORWARD10(R.string.control_fwd10, R.drawable.ic_pip_forward10),
+    GO_LIVE(R.string.control_go_live, R.drawable.ic_pip_live),
     RETRY(R.string.retry, R.drawable.ic_pip_retry),
 }
 
@@ -60,6 +61,20 @@ internal object PipRules {
 
     /** The Flux on its way: the buttons hold their place. [started]: the same Épisode was playing just before. */
     fun resolving(started: Boolean) = PipContent(episodeButtons(playing = true, enabled = false), autoEnter = started)
+
+    /**
+     * The Direct: « Revenir au direct » in place of +10 s, greyed at live. [ready]: the Chaîne chosen
+     * plays or is paused; until then nothing can be steered. [seen]: an image came since the Direct
+     * was opened, else leaving the app only stops it.
+     */
+    fun live(playing: Boolean, behind: Boolean, ready: Boolean, seen: Boolean) = PipContent(
+        listOf(
+            PipButton(PipAction.BACK10, ready),
+            PipButton(if (playing) PipAction.PAUSE else PipAction.PLAY, ready),
+            PipButton(PipAction.GO_LIVE, ready && behind),
+        ),
+        autoEnter = playing && seen,
+    )
 
     private fun episodeButtons(playing: Boolean, enabled: Boolean) = listOf(
         PipButton(PipAction.BACK10, enabled),
