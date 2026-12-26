@@ -163,6 +163,9 @@ fun PlayerScreen(
     BackHandler(enabled = fullScreen.asked) { leave() }
     // A window held upright: the video at the top, the controls and the Saison under it.
     val framed = LocalUpright.current && !fullScreen.asked
+    // The app in its picture-in-picture window: the video alone, nothing over it.
+    val pip = LocalPip.current
+    val inPip = pip?.active == true
     val listState = rememberLazyListState()
     val season = rememberSeasonList(ReplayboxApplication.catalog, provider, progressContext?.showId, episodeId, wanted = framed, listState = listState)
     val frameTitle: @Composable () -> Unit = {
@@ -175,13 +178,14 @@ fun PlayerScreen(
 
     when (val current = state) {
         is PlayerState.Resolving -> Box(Modifier.fillMaxSize().background(Rb.ground)) {
+            PipPlayer(PipRules.resolving(started = recovery.resumeAtMs != null)) {}
             PlayerFrame(
                 framed,
                 video = {
                     LoadingRing(Modifier.align(Alignment.Center))
                     // Mobile: a way out while the Flux resolves (no controls yet, no navigation bar).
                     if (framed) FrameButtons(leave, onFullScreen = null)
-                    else if (LocalMobile.current) PlayerBackArrow(leave, Modifier.align(Alignment.TopStart))
+                    else if (LocalMobile.current && !inPip) PlayerBackArrow(leave, Modifier.align(Alignment.TopStart))
                 },
                 below = {
                     PlayerBelow(
@@ -198,6 +202,11 @@ fun PlayerScreen(
             )
         }
         is PlayerState.Error -> {
+            val retry = {
+                recovery.onUserRetry()
+                attempt += 1
+            }
+            PipPlayer(PipRules.FAILED) { if (it == PipAction.RETRY) retry() }
             val panel: @Composable () -> Unit = { PlayerErrorPanel(
                 title = title,
                 message = when {
@@ -210,15 +219,14 @@ fun PlayerScreen(
                 },
                 focusKey = current,
                 framed = framed,
-                onRetry = {
-                    recovery.onUserRetry()
-                    attempt += 1
-                },
+                onRetry = retry,
             ) }
             PlayerFrame(
                 framed,
                 video = {
-                    if (framed) {
+                    if (inPip) {
+                        PipMessage(stringResource(R.string.player_error_title))
+                    } else if (framed) {
                         Box(Modifier.fillMaxSize().background(Rb.surface))
                         FrameButtons(leave, onFullScreen = null)
                     } else {
@@ -300,6 +308,8 @@ private fun PlayerSurface(
     var movedOn by remember { mutableStateOf(false) }
 
     val mobile = LocalMobile.current
+    val pip = LocalPip.current
+    val inPip = pip?.active == true
     val manifestUrl = stream.manifestUrl
     val player = remember(manifestUrl) {
         PlayerSetup.build(context, stream, mobile, ReplayboxApplication.playbackPreferences.load())
@@ -453,6 +463,7 @@ private fun PlayerSurface(
     var ended by remember(manifestUrl) { mutableStateOf(false) }
     // Held silent by a call (transient audio focus loss); Media3 resumes when it ends.
     var callSilenced by remember(manifestUrl) { mutableStateOf(false) }
+    var videoSize by remember(manifestUrl) { mutableStateOf(androidx.media3.common.VideoSize.UNKNOWN) }
     // Decides on the intent to play, not isPlaying: while the Flux buffers to play (initial
     // load, a stall, a seek while playing), OK or a tap pauses instead of a no-op play().
     fun togglePlayPause() {
@@ -468,6 +479,10 @@ private fun PlayerSurface(
             override fun onPlaybackStateChanged(playbackState: Int) {
                 buffering = playbackState == androidx.media3.common.Player.STATE_BUFFERING
                 ended = playbackState == androidx.media3.common.Player.STATE_ENDED
+            }
+
+            override fun onVideoSizeChanged(size: androidx.media3.common.VideoSize) {
+                videoSize = size
             }
 
             // Network cut, expired signed URL, decoder failure: hand over to
@@ -519,6 +534,28 @@ private fun PlayerSurface(
         }
         player.addListener(pauseListener)
         onDispose { player.removeListener(pauseListener) }
+    }
+    PipPlayer(
+        PipRules.episode(
+            playing = PlayerAudio.playing(playIntent, callSilenced),
+            ended = ended,
+            resumePrompt = showResumeChoice,
+            width = (videoSize.width * videoSize.pixelWidthHeightRatio).toInt(),
+            height = videoSize.height,
+        ),
+    ) { action ->
+        when (action) {
+            PipAction.BACK10 -> player.seekBack()
+            PipAction.FORWARD10 -> player.seekForward()
+            PipAction.PLAY, PipAction.PAUSE -> togglePlayPause()
+            PipAction.RETRY -> Unit
+        }
+    }
+    // Back in the app, the player is as after a tap: no panel left open.
+    LaunchedEffect(inPip) {
+        if (!inPip) return@LaunchedEffect
+        optionsOpen = false
+        controlsVisible = false
     }
     // Synchro (SPEC « Synchro : déclencheurs »): held while the video is meant to play, so its
     // Progression writes every 5 s don't each make a Sync. A pause, the end, Home or standby
@@ -609,15 +646,18 @@ private fun PlayerSurface(
     val captionInset = remember(episodeId) { captionInset(Providers.resolveEpisode(episodeId.value).channel.id) }
     // A tablet's framed video is tall enough for the usual size.
     val smallVideo = framed && isPortraitLayout
-    LaunchedEffect(subtitleStyle, smallVideo) { playerViewRef.value?.subtitleView?.applyStyle(subtitleStyle, captionInset, smallVideo) }
+    val pipHeight = pipHeightDp()
+    LaunchedEffect(subtitleStyle, smallVideo, pipHeight) {
+        playerViewRef.value?.subtitleView?.applyStyle(subtitleStyle, captionInset, smallVideo, pipHeight)
+    }
     // Captions climb above the controls panel while it is shown, never under it.
     // France TV WebVTT cues carry explicit line positions, which ignore the
     // SubtitleView bottom padding: the whole caption layer is lifted instead.
-    LaunchedEffect(controlsVisible, optionsOpen, framed) {
+    LaunchedEffect(controlsVisible, optionsOpen, framed, inPip) {
         playerViewRef.value?.liftCaptions(
             when {
-                // Nothing over the framed video.
-                framed -> 0f
+                // Nothing over the framed video, nor in the window.
+                framed || inPip -> 0f
                 optionsOpen -> CAPTIONS_ABOVE_OPTIONS
                 controlsVisible -> CAPTIONS_ABOVE_CONTROLS
                 else -> 0f
@@ -665,7 +705,7 @@ private fun PlayerSurface(
         val secondsLeft = nextUpSeconds
         PlayerFrame(framed, video = {
         PlayerVideo(player, subtitleStyle, keepScreenOn = isPlaying) { view ->
-            view.subtitleView?.applyStyle(subtitleStyle, captionInset, smallVideo)
+            view.subtitleView?.applyStyle(subtitleStyle, captionInset, smallVideo, pipHeight)
             view.subtitleView?.keepAbove(captionInset)
             playerViewRef.value = view
         }
@@ -752,9 +792,14 @@ private fun PlayerSurface(
         // One centre slot (CentreGlyph): the pause glyph while paused, else the Flux resolution's
         // ring while buffering (Round 8 Q3). Under the overlays and the back arrow, over the tap
         // layer; it takes no pointer input, so taps reach the video.
-        PlayerCentre(glyph, playFlash, Modifier.align(Alignment.Center))
-        if (framed) {
-            FrameButtons(onBack, onFullScreen)
+        // In the window, its own buttons say « paused »: only the ring stays.
+        if (!inPip || glyph == CentreGlyph.Kind.LOADING) PlayerCentre(glyph, playFlash, Modifier.align(Alignment.Center))
+        // Not before « Reprendre / Débuter » is answered: the window could not ask it.
+        val reduce = pip?.takeIf { it.available && !showResumeChoice }?.let { { it.enter() } }
+        if (inPip) {
+            // The video alone.
+        } else if (framed) {
+            FrameButtons(onBack, onFullScreen, onReduce = reduce)
         } else if (upcoming != null && secondsLeft != null) {
             NextUp(
                 next = upcoming,
@@ -803,6 +848,7 @@ private fun PlayerSurface(
             )
             // Mobile only, with the controls: not over Options, the resume prompt or Épisode suivant.
             if (mobile) PlayerBackArrow(onBack, Modifier.align(Alignment.TopStart))
+            if (reduce != null) PlayerReduceButton(reduce, Modifier.align(Alignment.TopEnd))
         }
         }, below = {
             if (optionsOpen && !nextUp) {

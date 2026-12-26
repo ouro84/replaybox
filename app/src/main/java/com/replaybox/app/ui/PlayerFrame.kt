@@ -88,10 +88,13 @@ internal fun PlayerFrame(framed: Boolean, video: @Composable BoxScope.() -> Unit
     }
 }
 
-/** The way out and « Plein écran », on the framed video. */
+/** The way out, « Réduire la vidéo » and « Plein écran », on the framed video. */
 @Composable
-internal fun BoxScope.FrameButtons(onBack: () -> Unit, onFullScreen: (() -> Unit)?) {
+internal fun BoxScope.FrameButtons(onBack: () -> Unit, onFullScreen: (() -> Unit)?, onReduce: (() -> Unit)? = null) {
     CircleButton(Icons.Filled.ArrowBack, stringResource(R.string.back), onBack, Modifier.align(Alignment.TopStart).padding(8.dp))
+    if (onReduce != null) {
+        CircleButton(ReduceIcon, stringResource(R.string.player_reduce), onReduce, Modifier.align(Alignment.TopEnd).padding(8.dp))
+    }
     if (onFullScreen != null) {
         CircleButton(FullScreenIcon, stringResource(R.string.player_full_screen), onFullScreen, Modifier.align(Alignment.BottomEnd).padding(8.dp))
     }

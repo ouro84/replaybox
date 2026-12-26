@@ -90,4 +90,15 @@ class FullScreenTest {
         assertThat(ScreenRotation.of(mobile = true, hold = Hold.UPRIGHT)).isEqualTo(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT)
         assertThat(ScreenRotation.of(mobile = true, hold = Hold.NONE)).isEqualTo(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
     }
+
+    @Test
+    fun `back from the small window follows how the phone is held, but under a rotation lock`() {
+        // Never turned sideways: without the window, standing still would keep « Plein écran ».
+        val auto = FullScreen().apply { enter(); onPip() }
+        auto.onPosture(Posture.UPRIGHT, autoRotate = true)
+        assertThat(auto.asked).isFalse()
+        val locked = FullScreen().apply { enter(); onPip() }
+        locked.onPosture(Posture.UPRIGHT, autoRotate = false)
+        assertThat(locked.asked).isTrue()
+    }
 }
