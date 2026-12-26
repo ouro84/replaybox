@@ -1,0 +1,202 @@
+{
+  "generatedAt": "2026-12-26T08:08:37Z",
+  "runUrl": "https://github.com/ouro84/replaybox/actions/runs/51919315950",
+  "providers": [
+    {
+      "provider": "tf1",
+      "label": "TF1+ — Le 20h (anonyme)",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:02Z"
+    },
+    {
+      "provider": "francetv",
+      "label": "France TV — france-2 (anonyme)",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:05Z"
+    },
+    {
+      "provider": "m6",
+      "label": "M6+ (anonyme)",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:13Z"
+    },
+    {
+      "provider": "arte",
+      "label": "Arte (anonyme)",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:15Z"
+    }
+  ],
+  "live": [
+    {
+      "channel": "6ter",
+      "group": "m6",
+      "label": "Direct — 6ter",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:35Z"
+    },
+    {
+      "channel": "arte",
+      "group": "francetv",
+      "label": "Direct — Arte",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:26Z"
+    },
+    {
+      "channel": "france-2",
+      "group": "francetv",
+      "label": "Direct — France 2",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:18Z"
+    },
+    {
+      "channel": "france-3",
+      "group": "francetv",
+      "label": "Direct — France 3",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:19Z"
+    },
+    {
+      "channel": "france-4",
+      "group": "francetv",
+      "label": "Direct — France 4",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:22Z"
+    },
+    {
+      "channel": "france-5",
+      "group": "francetv",
+      "label": "Direct — France 5",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:24Z"
+    },
+    {
+      "channel": "franceinfo",
+      "group": "francetv",
+      "label": "Direct — franceinfo",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:30Z"
+    },
+    {
+      "channel": "gulli",
+      "group": "m6",
+      "label": "Direct — Gulli",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:35Z"
+    },
+    {
+      "channel": "l-equipe",
+      "group": "tf1",
+      "label": "Direct — L'Équipe",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:34Z"
+    },
+    {
+      "channel": "lci",
+      "group": "tf1",
+      "label": "Direct — LCI",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:34Z"
+    },
+    {
+      "channel": "lcp",
+      "group": "francetv",
+      "label": "Direct — LCP-Public Sénat",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:28Z"
+    },
+    {
+      "channel": "m6",
+      "group": "m6",
+      "label": "Direct — M6",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:35Z"
+    },
+    {
+      "channel": "novo19",
+      "group": "tf1",
+      "label": "Direct — NOVO19",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:34Z"
+    },
+    {
+      "channel": "tf1-series-films",
+      "group": "tf1",
+      "label": "Direct — TF1 Séries Films",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:34Z"
+    },
+    {
+      "channel": "tf1",
+      "group": "tf1",
+      "label": "Direct — TF1",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:33Z"
+    },
+    {
+      "channel": "tfx",
+      "group": "tf1",
+      "label": "Direct — TFX",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:33Z"
+    },
+    {
+      "channel": "tmc",
+      "group": "tf1",
+      "label": "Direct — TMC",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:33Z"
+    },
+    {
+      "channel": "w9",
+      "group": "m6",
+      "label": "Direct — W9",
+      "ok": true,
+      "step": null,
+      "error": null,
+      "checkedAt": "2026-12-26T08:08:35Z"
+    }
+  ]
+}
