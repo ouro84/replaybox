@@ -1,5 +1,13 @@
 package com.replaybox.app.ui
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.toAndroidRect
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.material.icons.materialPath
+import androidx.compose.material.icons.materialIcon
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -38,8 +46,9 @@ import com.replaybox.R
  */
 @Composable
 internal fun PlayerVideo(player: Player?, style: SubtitleStyle, keepScreenOn: Boolean, onView: (PlayerView) -> Unit) {
+    val pip = LocalPip.current
     AndroidView(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().then(if (pip == null) Modifier else Modifier.onGloballyPositioned { pip.onVideo(it.boundsInWindow().toAndroidRect()) }),
         factory = { viewContext ->
             PlayerView(viewContext).apply {
                 this.player = player
@@ -134,11 +143,20 @@ internal fun PlayerErrorPanel(
  * frame. One tap leaves the player; no pressed state.
  */
 @Composable
-internal fun PlayerBackArrow(onBack: () -> Unit, modifier: Modifier) {
+internal fun PlayerBackArrow(onBack: () -> Unit, modifier: Modifier) =
+    PlayerCorner(Icons.Filled.ArrowBack, stringResource(R.string.back), onBack, modifier)
+
+/** Mobile « Réduire la vidéo » with the controls, facing the back arrow (DESIGN.md « Fenêtre PiP »). */
+@Composable
+internal fun PlayerReduceButton(onReduce: () -> Unit, modifier: Modifier) =
+    PlayerCorner(ReduceIcon, stringResource(R.string.player_reduce), onReduce, modifier)
+
+@Composable
+private fun PlayerCorner(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier) {
     val rail = LocalRail.current
     Box(
         modifier
-            .padding(start = Rb.safeHorizontal, top = Rb.safeTop)
+            .padding(start = Rb.safeHorizontal, end = Rb.safeHorizontal, top = Rb.safeTop)
             .size(rail.item)
             .background(VideoScrim, CircleShape)
             // No pressed state (DESIGN.md): no square ripple around the circle.
@@ -146,16 +164,53 @@ internal fun PlayerBackArrow(onBack: () -> Unit, modifier: Modifier) {
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 role = Role.Button,
-                onClick = onBack,
+                onClick = onClick,
             ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = Icons.Filled.ArrowBack,
-            contentDescription = stringResource(R.string.back),
+            imageVector = icon,
+            contentDescription = label,
             tint = Rb.text,
             modifier = Modifier.size(rail.icon),
         )
+    }
+}
+
+/** A failure in the picture-in-picture window, which has no room for the panel nor its button. */
+@Composable
+internal fun PipMessage(text: String) {
+    Box(Modifier.fillMaxSize().background(Rb.ground).padding(12.dp), contentAlignment = Alignment.Center) {
+        Text(text, style = RbType.bodyStrong, color = Rb.text, textAlign = TextAlign.Center)
+    }
+}
+
+/** Material « Picture in picture alt » (filled): the extended icon set is not a dependency. */
+internal val ReduceIcon: ImageVector by lazy {
+    materialIcon(name = "Filled.PictureInPictureAlt") {
+        // The screen is a frame: its hole and the small video in it.
+        materialPath(pathFillType = PathFillType.EvenOdd) {
+            moveTo(21f, 3f)
+            horizontalLineTo(3f)
+            curveToRelative(-1.1f, 0f, -2f, 0.88f, -2f, 1.98f)
+            verticalLineTo(19f)
+            curveToRelative(0f, 1.1f, 0.9f, 2f, 2f, 2f)
+            horizontalLineToRelative(18f)
+            curveToRelative(1.1f, 0f, 2f, -0.9f, 2f, -2f)
+            verticalLineTo(4.98f)
+            curveTo(23f, 3.88f, 22.1f, 3f, 21f, 3f)
+            close()
+            moveTo(21f, 19.02f)
+            horizontalLineTo(3f)
+            verticalLineTo(4.97f)
+            horizontalLineToRelative(18f)
+            close()
+            moveTo(19f, 11f)
+            horizontalLineToRelative(-8f)
+            verticalLineToRelative(6f)
+            horizontalLineToRelative(8f)
+            close()
+        }
     }
 }
 

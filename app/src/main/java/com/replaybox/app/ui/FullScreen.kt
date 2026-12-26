@@ -70,6 +70,14 @@ class FullScreen {
         hold = if (autoRotate) Hold.UPRIGHT else Hold.NONE
     }
 
+    /**
+     * The video goes to the picture-in-picture window. When the system rotates by itself, the way
+     * back follows how the phone is held then; under a rotation lock, it is the full screen left.
+     */
+    fun onPip() {
+        turned = true
+    }
+
     /** The player is left: the app follows the phone again. */
     fun reset() {
         hold = Hold.NONE

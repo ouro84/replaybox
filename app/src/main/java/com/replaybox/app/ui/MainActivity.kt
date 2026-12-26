@@ -113,6 +113,9 @@ class MainActivity : ComponentActivity() {
         DeviceKind.isMobile(getSystemService(UiModeManager::class.java).currentModeType)
     }
 
+    /** Null on the box, and on the only screen of the old app. */
+    private var pip: PipWindow? = null
+
     /** com.replaybox with the new package installed: only « Replaybox a déménagé » (SPEC « Transfert local »). */
     private var moved = false
 
@@ -177,8 +180,9 @@ class MainActivity : ComponentActivity() {
             @Suppress("DEPRECATION")
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
             window.decorView.onKeyboardClosed(::applySystemBars)
+            pip = PipWindow(this)
         }
-        setContent { CompositionLocalProvider(LocalMobile provides mobile) {
+        setContent { CompositionLocalProvider(LocalMobile provides mobile, LocalPip provides pip) {
             val debugLive = remember { debugLiveChannel(intent) }
             val backStack = remember { mutableStateListOf(*listOfNotNull(Screen.Home, debugLive).toTypedArray()) }
             // Survives trips to a Programme or the player: scroll + focus restored. A new one for
@@ -264,7 +268,9 @@ class MainActivity : ComponentActivity() {
             // sets exitAsked. A dialog window takes Back before both.
             BackHandler(enabled = backStack.size > 1) { backStack.removeAt(backStack.lastIndex) }
             var exitAsked by remember { mutableStateOf(false) }
-            ReplayboxThemeSurface { WindowLayout(mobile) {
+            val inPip = pip?.active == true
+            LaunchedEffect(inPip) { if (inPip) fullScreen.onPip() }
+            ReplayboxThemeSurface { WindowLayout(mobile, inPip) {
                 val current = backStack.last()
                 SideEffect { homeOnTop = current is Screen.Home }
                 val inPlayer = current is Screen.Player || current is Screen.Live
@@ -342,11 +348,13 @@ class MainActivity : ComponentActivity() {
                                             episodeTitle = next.title,
                                             thumbnailUrl = next.thumbnailUrl,
                                         ),
-                                        autoResume = false,
+                                        // The picture-in-picture window cannot ask « Reprendre / Débuter ».
+                                        autoResume = pip?.active == true,
                                     )
                                 },
                                 // The Épisode ended with nothing to play next: back where it was opened.
-                                onFinished = leavePlayer,
+                                // The picture-in-picture window goes with it, or stays on the last image.
+                                onFinished = { if (pip?.active != true || pip?.close() == true) leavePlayer() },
                                 onBack = leavePlayer,
                                 fullScreen = fullScreen,
                             )
@@ -565,7 +573,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun MovedContent() {
         CompositionLocalProvider(LocalMobile provides mobile) {
-            ReplayboxThemeSurface { WindowLayout(mobile) {
+            ReplayboxThemeSurface { WindowLayout(mobile, inPip = false) {
                 MovedScreen(onOpen = ::openNewPackage, onUninstall = ::uninstallThisPackage, onBack = ::finish)
             } }
         }
@@ -591,7 +599,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        pip?.refresh()
         if (mobile) applySystemBars()
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        pip?.onUserLeave()
+    }
+
+    override fun onDestroy() {
+        pip?.destroy()
+        super.onDestroy()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -609,10 +628,14 @@ class MainActivity : ComponentActivity() {
     /** Whether the device stands upright in its natural orientation: a phone does, most tablets lie. */
     @Suppress("DEPRECATION") // Activity.display needs Android 11.
     private fun naturalUpright(): Boolean {
+        // The picture-in-picture window lies whatever the phone does: what it was before tells.
+        naturalUprightSeen?.let { if (pip?.active == true) return it }
         val rotation = windowManager.defaultDisplay.rotation
         val sideways = rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270
-        return (resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) != sideways
+        return ((resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) != sideways).also { naturalUprightSeen = it }
     }
+
+    private var naturalUprightSeen: Boolean? = null
 
     private fun applySystemBars() {
         val configuration = resources.configuration
@@ -627,14 +650,15 @@ class MainActivity : ComponentActivity() {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WindowLayout(mobile: Boolean, content: @Composable () -> Unit) {
+private fun WindowLayout(mobile: Boolean, inPip: Boolean, content: @Composable () -> Unit) {
     // The box never reads the configuration here: no root recomposition on its config changes.
     val configuration = if (mobile) LocalConfiguration.current else null
     val heightDp = configuration?.screenHeightDp ?: 0
-    val layout = LayoutClass.of(mobile, configuration?.screenWidthDp ?: 0, heightDp)
+    // The picture-in-picture window: real dp, no canvas shrunk to it, no Android bar.
+    val layout = if (inPip) LayoutClass.TABLET else LayoutClass.of(mobile, configuration?.screenWidthDp ?: 0, heightDp)
     // Android's bars show over an upright window only (applySystemBars). Their height, animated or not:
     // the margins never move while a bar slides.
-    val upright = configuration != null && DeviceKind.isPortraitWindow(configuration.screenWidthDp, heightDp)
+    val upright = configuration != null && !inPip && DeviceKind.isPortraitWindow(configuration.screenWidthDp, heightDp)
     val statusBar = if (upright) WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding() else 0.dp
     val navigationBar = if (upright) WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding() else 0.dp
     // One provider for every class, no branch: switching between an `if` that calls content()
