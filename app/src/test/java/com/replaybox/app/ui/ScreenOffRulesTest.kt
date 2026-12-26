@@ -1,5 +1,6 @@
 package com.replaybox.app.ui
 
+import androidx.media3.common.PlaybackException
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -18,6 +19,15 @@ class ScreenOffRulesTest {
     @Test
     fun `Home, another app or the window closed stop it`() {
         assertThat(keeps(screenOn = true, locked = false)).isFalse()
+    }
+
+    @Test
+    fun `a cut network is tried for a minute, a refusal never again`() {
+        val cut = PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
+        assertThat(ScreenOffRules.retries(cut, before = 0)).isTrue()
+        assertThat(ScreenOffRules.retries(cut, before = 6)).isFalse()
+        assertThat(ScreenOffRules.retries(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS, before = 0)).isFalse()
+        assertThat(ScreenOffRules.retries(PlaybackException.ERROR_CODE_DRM_LICENSE_ACQUISITION_FAILED, before = 0)).isFalse()
     }
 
     @Test

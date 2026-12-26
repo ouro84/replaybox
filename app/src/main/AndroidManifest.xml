@@ -45,14 +45,11 @@
             </intent-filter>
         </activity>
 
+        <!-- No intent-filter: with one, Media3 would send the box's media keys to this service too. -->
         <service
             android:name="com.replaybox.app.ui.PlaybackService"
             android:exported="false"
-            android:foregroundServiceType="mediaPlayback">
-            <intent-filter>
-                <action android:name="androidx.media3.session.MediaSessionService" />
-            </intent-filter>
-        </service>
+            android:foregroundServiceType="mediaPlayback" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

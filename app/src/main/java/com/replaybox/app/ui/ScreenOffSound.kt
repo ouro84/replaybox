@@ -7,9 +7,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.CommandButton
@@ -28,6 +30,13 @@ internal object ScreenOffRules {
      */
     fun keepsSound(mobile: Boolean, playing: Boolean, screenOn: Boolean, locked: Boolean): Boolean =
         mobile && playing && (!screenOn || locked)
+
+    /** An Épisode failed with the screen off: a cut network gets a minute, anything else waits for the viewer. */
+    fun retries(errorCode: Int, before: Int): Boolean = before < NETWORK_RETRIES &&
+        (errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+            errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT)
+
+    private const val NETWORK_RETRIES = 6
 }
 
 /**
@@ -39,6 +48,7 @@ internal class ScreenOffSound(private val context: Context, private val mobile: 
     var active = false
         private set
     private var unlock: BroadcastReceiver? = null
+    private val handler = Handler(Looper.getMainLooper())
 
     /**
      * The app is no longer visible. True when the sound goes on: the caller must not pause.
@@ -55,9 +65,7 @@ internal class ScreenOffSound(private val context: Context, private val mobile: 
         unlock = object : BroadcastReceiver() {
             override fun onReceive(received: Context, intent: Intent) {
                 // The app under the lock screen is back within this delay, and [active] is then false.
-                Handler(context.mainLooper).postDelayed({
-                    if (active) onUnlockedElsewhere()
-                }, UNLOCK_MS)
+                handler.postDelayed({ if (active) onUnlockedElsewhere() }, UNLOCK_MS)
             }
         }.also {
             ContextCompat.registerReceiver(context, it, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED)
@@ -69,6 +77,8 @@ internal class ScreenOffSound(private val context: Context, private val mobile: 
     fun onShown(player: ExoPlayer?): Boolean {
         if (!active) return false
         active = false
+        // Locked again within the delay: the first unlock must not stop the sound.
+        handler.removeCallbacksAndMessages(null)
         unlock?.let { runCatching { context.unregisterReceiver(it) } }
         unlock = null
         player?.videoDisabled(false)

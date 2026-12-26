@@ -444,7 +444,11 @@ private fun PlayerSurface(
     DisposableEffect(player) {
         val endListener = object : androidx.media3.common.Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState != androidx.media3.common.Player.STATE_ENDED) return
+                if (playbackState != androidx.media3.common.Player.STATE_ENDED) {
+                    // −10 s from the notification after the end: the Épisode is not over.
+                    endedHidden = false
+                    return
+                }
                 if (sound.active) {
                     endedHidden = true
                     ReplayboxApplication.syncOrchestrator.setPlaying(false)
@@ -487,11 +491,19 @@ private fun PlayerSurface(
     fun togglePlayPause() {
         if (PlayerAudio.playing(player.playWhenReady, callSilenced)) player.pause() else player.play()
     }
+    // Failed with the screen off, at this position: nothing is resolved again before the return.
+    var failedHidden by remember(manifestUrl) { mutableStateOf<Long?>(null) }
+    var hiddenRetries by remember(manifestUrl) { mutableStateOf(0) }
     DisposableEffect(player) {
         val playingListener = object : androidx.media3.common.Player.Listener {
             override fun onIsPlayingChanged(playing: Boolean) {
                 isPlaying = playing
-                if (playing) onPlaying()
+                if (!playing) return
+                onPlaying()
+                failedHidden = null
+                hiddenRetries = 0
+                // Compose may apply no effect while the app is hidden (holdsSync below).
+                if (sound.active) ReplayboxApplication.syncOrchestrator.setPlaying(true)
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -506,7 +518,22 @@ private fun PlayerSurface(
             // Network cut, expired signed URL, decoder failure: hand over to
             // PlaybackRecovery with the position to resume at.
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                onPlaybackError(if (showResumeChoice) null else player.currentPosition.coerceAtLeast(0))
+                val at = player.currentPosition.coerceAtLeast(0)
+                if (!sound.active) {
+                    onPlaybackError(if (showResumeChoice) null else at)
+                    return
+                }
+                failedHidden = at
+                // From the Wi-Fi to the mobile network: the same Flux again. A refusal is not asked twice.
+                if (ScreenOffRules.retries(error.errorCode, hiddenRetries)) {
+                    hiddenRetries++
+                    scope.launch {
+                        delay(HIDDEN_RETRY_MS)
+                        if (sound.active && player.playerError != null) player.prepare()
+                    }
+                } else {
+                    ReplayboxApplication.syncOrchestrator.setPlaying(false)
+                }
             }
         }
         player.addListener(playingListener)
@@ -589,6 +616,7 @@ private fun PlayerSurface(
         fun pauseHidden() {
             player.pause()
             session?.let(PlaybackService::takeBack)
+            if (mobile) ReplayboxApplication.syncOrchestrator.setPlaying(false)
         }
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             val change = front.change(event)
@@ -596,7 +624,11 @@ private fun PlayerSurface(
             if (change == true) {
                 sound.onShown(player)
                 if (mobile) session?.let { PlaybackService.lend(context, it) }
-                if (endedHidden) {
+                val failedAt = failedHidden
+                failedHidden = null
+                if (failedAt != null && player.playerError != null) {
+                    onPlaybackError(failedAt)
+                } else if (endedHidden) {
                     endedHidden = false
                     onEnded()
                 }
@@ -1034,6 +1066,9 @@ object Playhead {
         return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds) else "%d:%02d".format(minutes, seconds)
     }
 }
+
+/** With the screen off, between two attempts after a network cut. */
+private const val HIDDEN_RETRY_MS = 10_000L
 
 /** How often the playhead is checked against the Épisode suivant window. */
 private const val NEXT_UP_TICK_MS = 250L
