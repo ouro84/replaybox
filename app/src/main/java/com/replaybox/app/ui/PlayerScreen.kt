@@ -371,12 +371,13 @@ private fun PlayerSurface(
         }
     }
     val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    val front = remember { AppFront(mobile) }
     DisposableEffect(player, lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) {
-                player.pause()
-                saveProgress()
-            }
+            val leaves = front.change(event) == false
+            if (leaves) player.pause()
+            // Also at ON_PAUSE where the video plays on (mobile): the process may not live to ON_STOP.
+            if (leaves || event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) saveProgress()
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }

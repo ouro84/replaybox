@@ -159,14 +159,15 @@ fun LivePlayerScreen(
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
+    val front = remember { AppFront(mobile) }
 
     // One player alive: DisposableEffect releases the last Flux before it builds the next.
     val request = (flux as? LiveFlux.Ready)?.request
     val oneOffs = remember { LiveOneOffs() }
     DisposableEffect(request) {
         if (flux is LiveFlux.Ready) {
-            // Resolved under a system dialog, or on the way out: nothing plays behind them.
-            val startPaused = flux.paused || !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            // Resolved on the way out, or on the box under a system dialog: nothing plays behind them.
+            val startPaused = flux.paused || !front.at(lifecycleOwner.lifecycle.currentState)
             playback = LivePlayback(
                 context,
                 flux,
@@ -202,24 +203,24 @@ fun LivePlayerScreen(
 
     // Home or standby stops and releases; coming back starts the same Chaîne at live. Done in the
     // observer: Compose applies no effect while the app is stopped. A pause alone (a system
-    // dialog on top) keeps its position.
+    // dialog on top) keeps its position, and on mobile the video plays on ([AppFront]).
     var started by remember { mutableStateOf(false) }
     val network = remember { DefaultNetwork(context.applicationContext, onChange = model::onNetwork) }
     val syncHold = remember { SyncHold(ReplayboxApplication.syncOrchestrator::setPlaying) }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
+            val change = front.change(event)
+            if (change == false) {
+                // Before the pause below, which is not the viewer's.
+                model.onFront(false, paused = playback?.let { !it.playIntent })
+                playback?.pause()
+            }
             when (event) {
                 Lifecycle.Event.ON_START -> {
                     started = true
                     network.start()
                     model.start()
                     showBanner()
-                }
-                Lifecycle.Event.ON_RESUME -> model.onFront(true)
-                Lifecycle.Event.ON_PAUSE -> {
-                    // Before the pause below, which is not the viewer's.
-                    model.onFront(false, paused = playback?.let { !it.playIntent })
-                    playback?.pause()
                 }
                 Lifecycle.Event.ON_STOP -> {
                     started = false
@@ -231,6 +232,7 @@ fun LivePlayerScreen(
                 }
                 else -> Unit
             }
+            if (change == true) model.onFront(true)
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {

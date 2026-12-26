@@ -827,8 +827,10 @@ Coupure pub ou changement de Period pendant la lecture, TF1+ comme M6+ : non vé
   direct, et sa position ne prouve plus rien. Media3 ne saute pas seul : repris trop tard, il lit son
   tampon (environ 50 s) puis s'arrête sur cette erreur. La reprise vise donc le plus vieux point
   d'emblée, et un nouveau Flux y démarre si l'erreur est déjà là.
-- **Application pas au premier plan** (boîte de dialogue système) : un Flux résolu à ce moment démarre
-  en pause.
+- **Application pas au premier plan** (`AppFront`, les deux lecteurs) : sur la box, une boîte de dialogue
+  système met en pause (`ON_PAUSE`), et un Flux résolu à ce moment démarre en pause. Sur mobile, la vidéo
+  joue tant que l'app est visible (écran partagé, dialogue système) et s'arrête sur `ON_STOP` ; la
+  Progression est sauvegardée aux deux moments.
 - **Erreurs** : une résolution ratée est retentée une fois ; une erreur de lecture signe un nouveau Flux
   à la même heure, une deuxième affiche « Flux indisponible ». Hors de la fenêtre, une chance de plus :
   le plus vieux point, puis le direct, puis « Flux indisponible », car une première image lente peut
