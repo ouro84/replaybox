@@ -141,6 +141,8 @@
     <string name="control_restart">Recommencer</string>
     <!-- TalkBack label of the mobile video tap layer while playing; paused, it reads action_play. -->
     <string name="player_full_screen">Plein écran</string>
+    <!-- Channel of Android's media notification, in the system settings. -->
+    <string name="playback_channel">Lecture en cours</string>
     <string name="player_reduce">Réduire la vidéo</string>
     <string name="player_now_playing">En lecture</string>
     <string name="player_pause">Pause</string>

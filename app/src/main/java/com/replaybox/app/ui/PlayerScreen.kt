@@ -49,7 +49,9 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import android.net.Uri
 import androidx.media3.common.C
+import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaSession
 import androidx.media3.ui.PlayerView
 import com.replaybox.R
@@ -312,7 +314,16 @@ private fun PlayerSurface(
     val inPip = pip?.active == true
     val manifestUrl = stream.manifestUrl
     val player = remember(manifestUrl) {
-        PlayerSetup.build(context, stream, mobile, ReplayboxApplication.playbackPreferences.load())
+        PlayerSetup.build(context, stream, mobile, ReplayboxApplication.playbackPreferences.load()) {
+            // What the media notification shows (PlaybackService).
+            setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(progressContext?.showTitle ?: title)
+                    .setArtist(progressContext?.episodeTitle)
+                    .setArtworkUri(progressContext?.thumbnailUrl?.let(Uri::parse))
+                    .build(),
+            )
+        }
             .apply {
                 if (autoResume && resumeAtMs != null) seekTo(resumeAtMs)
                 prepare()
@@ -370,27 +381,26 @@ private fun PlayerSurface(
     // Routes the TV remote media keys (play/pause/ffwd/rewind) to the player.
     // Disposal saves the Progression BEFORE the player is released (Home on
     // the remote backgrounds the activity without leaving the composition).
+    // On mobile the session is lent to [PlaybackService], for the notification and the sound with
+    // the screen off; the player stays here.
+    val sound = remember(player) { ScreenOffSound(context.applicationContext, mobile) }
+    var session by remember { mutableStateOf<MediaSession?>(null) }
     DisposableEffect(player) {
-        val session = MediaSession.Builder(context, player).build()
+        val own = MediaSession.Builder(context, player).apply {
+            if (!mobile) return@apply
+            setSessionActivity(PlaybackService.openPlayer(context))
+            setMediaButtonPreferences(PlaybackService.episodeButtons(context))
+        }.build()
+        session = own
         onDispose {
             saveProgress()
             playerReleased = true
             scope.cancel()
-            session.release()
+            sound.onShown(player = null)
+            PlaybackService.takeBack(own)
+            own.release()
             player.release()
         }
-    }
-    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
-    val front = remember { AppFront(mobile) }
-    DisposableEffect(player, lifecycleOwner) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            val leaves = front.change(event) == false
-            if (leaves) player.pause()
-            // Also at ON_PAUSE where the video plays on (mobile): the process may not live to ON_STOP.
-            if (leaves || event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) saveProgress()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val playerViewRef = remember { mutableStateOf<PlayerView?>(null) }
 
@@ -425,6 +435,8 @@ private fun PlayerSurface(
         movedOn = true
         onPlayNext(episode)
     }
+    // Ended with the screen off: what follows waits for the viewer.
+    var endedHidden by remember(manifestUrl) { mutableStateOf(false) }
     val onEnded by rememberUpdatedState {
         val upcoming = next
         if (upcoming != null && !nextUpCancelled) playNext(upcoming.episode) else onFinished()
@@ -432,7 +444,13 @@ private fun PlayerSurface(
     DisposableEffect(player) {
         val endListener = object : androidx.media3.common.Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == androidx.media3.common.Player.STATE_ENDED) onEnded()
+                if (playbackState != androidx.media3.common.Player.STATE_ENDED) return
+                if (sound.active) {
+                    endedHidden = true
+                    ReplayboxApplication.syncOrchestrator.setPlaying(false)
+                } else {
+                    onEnded()
+                }
             }
         }
         player.addListener(endListener)
@@ -510,6 +528,8 @@ private fun PlayerSurface(
         val pauseListener = object : androidx.media3.common.Player.Listener {
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 playIntent = playWhenReady
+                // Compose applies no effect while the app is hidden (holdsSync below).
+                if (sound.active) ReplayboxApplication.syncOrchestrator.setPlaying(playWhenReady)
                 val reveal = PauseReveal.shows(
                     playWhenReady = playWhenReady,
                     endOfMedia = reason == androidx.media3.common.Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM,
@@ -560,16 +580,40 @@ private fun PlayerSurface(
     // Synchro (SPEC « Synchro : déclencheurs »): held while the video is meant to play, so its
     // Progression writes every 5 s don't each make a Sync. A pause, the end, Home or standby
     // (the player screen stays composed) lets it run; so does leaving the player.
+    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
     var started by remember {
         mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))
     }
-    DisposableEffect(lifecycleOwner) {
+    val front = remember { AppFront(mobile) }
+    DisposableEffect(player, lifecycleOwner) {
+        fun pauseHidden() {
+            player.pause()
+            session?.let(PlaybackService::takeBack)
+        }
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            when (event) {
-                androidx.lifecycle.Lifecycle.Event.ON_START -> started = true
-                androidx.lifecycle.Lifecycle.Event.ON_STOP -> started = false
-                else -> Unit
+            val change = front.change(event)
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_START) started = true
+            if (change == true) {
+                sound.onShown(player)
+                if (mobile) session?.let { PlaybackService.lend(context, it) }
+                if (endedHidden) {
+                    endedHidden = false
+                    onEnded()
+                }
             }
+            if (change == false) {
+                val playing = PlayerAudio.playing(player.playWhenReady, callSilenced) && !ended
+                val goesOn = sound.onHidden(player, playing) {
+                    // Unlocked on another app: as when leaving without picture-in-picture.
+                    sound.onShown(player)
+                    pauseHidden()
+                    saveProgress()
+                }
+                if (!goesOn) pauseHidden()
+            }
+            // Also at ON_PAUSE where the video plays on (mobile): the process may not live to ON_STOP.
+            if (change == false || event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) saveProgress()
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) started = sound.active
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
