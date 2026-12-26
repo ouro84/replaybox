@@ -17,7 +17,7 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSession.ControllerInfo
 import androidx.media3.session.MediaSessionService
-import com.replaybox.app.R
+import com.replaybox.R
 
 /** When the sound of the video goes on without its image: phone and tablet, screen off or locked (#60). */
 internal object ScreenOffRules {

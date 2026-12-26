@@ -318,7 +318,7 @@ private fun PlayerSurface(
             // What the media notification shows (PlaybackService).
             setMediaMetadata(
                 MediaMetadata.Builder()
-                    .setTitle(progressContext?.showTitle ?: title)
+                    .setTitle(progressContext?.showTitle)
                     .setArtist(progressContext?.episodeTitle)
                     .setArtworkUri(progressContext?.thumbnailUrl?.let(Uri::parse))
                     .build(),
