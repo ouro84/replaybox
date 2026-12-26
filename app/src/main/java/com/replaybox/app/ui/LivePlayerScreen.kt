@@ -114,6 +114,9 @@ fun LivePlayerScreen(
     // A window held upright: the video at the top, the controls and the Chaînes under it.
     val framed = LocalUpright.current && !fullScreen.asked
     val listState = rememberLazyListState()
+    // The app in its picture-in-picture window: the video alone, nothing over it.
+    val pip = LocalPip.current
+    val inPip = pip?.active == true
 
     // Overlays: at most one of the controls, Options and the banner; the error panel covers all.
     var controlsVisible by remember { mutableStateOf(false) }
@@ -251,9 +254,9 @@ fun LivePlayerScreen(
     SideEffect { syncHold.set(holdsSync) }
     DisposableEffect(Unit) { onDispose { syncHold.set(false) } }
 
-    LaunchedEffect(playback, controlsVisible, bannerVisible, framed) {
+    LaunchedEffect(playback, controlsVisible, bannerVisible, framed, inPip) {
         refreshPosition()
-        while (controlsVisible || bannerVisible || framed) {
+        while (controlsVisible || bannerVisible || framed || inPip) {
             delay(500)
             refreshPosition()
         }
@@ -338,6 +341,41 @@ fun LivePlayerScreen(
 
     fun seekForward(): Boolean = (playback?.seekForward() == true).also { refreshPosition() }
 
+    // Picture-in-picture. An image came since the Direct was opened: from then on the app may be reduced.
+    var seenOnce by remember { mutableStateOf(false) }
+    val imageShown = playback?.firstFrameSeen == true
+    LaunchedEffect(imageShown) { if (imageShown) seenOnce = true }
+    // Derived: the position changes twice a second.
+    val behind by remember { derivedStateOf { position?.behind == true } }
+    val pipContent = if (failure != null) {
+        PipRules.FAILED
+    } else {
+        PipRules.live(
+            playing = playback?.let { PlayerAudio.playing(it.playIntent, it.callSilenced) } ?: true,
+            behind = behind,
+            ready = !settling && playback != null,
+            seen = seenOnce,
+        )
+    }
+    PipPlayer(pipContent) { action ->
+        when (action) {
+            PipAction.BACK10 -> seekBack()
+            PipAction.PLAY, PipAction.PAUSE -> playback?.togglePlayPause()
+            PipAction.GO_LIVE -> playback?.goLive()
+            PipAction.RETRY -> model.retry()
+            PipAction.FORWARD10 -> Unit
+        }
+        refreshPosition()
+    }
+    val reduce = pip?.takeIf { it.available && failure == null && seenOnce }?.let { { it.enter() } }
+    // Back in the app, nothing left open.
+    LaunchedEffect(inPip) {
+        if (!inPip) return@LaunchedEffect
+        optionsOpen = false
+        controlsVisible = false
+        bannerVisible = false
+    }
+
     // The banner leaves 5 s after the last zap, never before the first image.
     val playing = !settling && playback?.isPlaying == true
     val bannerLeaves = LiveBanner.leaves(settling, imageShown = playback?.firstFrameSeen == true)
@@ -382,12 +420,15 @@ fun LivePlayerScreen(
     BackHandler(enabled = back == LiveKeys.Back.CLOSE_OPTIONS) { closeOptions() }
 
     val smallVideo = framed && isPortraitLayout
-    LaunchedEffect(subtitleStyle, smallVideo) { viewRef.value?.subtitleView?.applyStyle(subtitleStyle, smallVideo = smallVideo) }
-    LaunchedEffect(controlsVisible, optionsOpen, bannerVisible, framed) {
+    val pipHeight = pipHeightDp()
+    LaunchedEffect(subtitleStyle, smallVideo, pipHeight) {
+        viewRef.value?.subtitleView?.applyStyle(subtitleStyle, smallVideo = smallVideo, pipHeightDp = pipHeight)
+    }
+    LaunchedEffect(controlsVisible, optionsOpen, bannerVisible, framed, inPip) {
         viewRef.value?.liftCaptions(
             when {
-                // Nothing over the framed video.
-                framed -> 0f
+                // Nothing over the framed video, nor in the window.
+                framed || inPip -> 0f
                 optionsOpen -> CAPTIONS_ABOVE_OPTIONS
                 controlsVisible -> CAPTIONS_ABOVE_CONTROLS
                 bannerVisible -> CAPTIONS_ABOVE_BANNER
@@ -491,9 +532,11 @@ fun LivePlayerScreen(
                 onZap = { zap(it) },
             )
         }
-        PlayerCentre(glyph, playFlash, Modifier.align(Alignment.Center))
+        // In the window, its own buttons say « paused »: only the ring stays.
+        if (!inPip || glyph == CentreGlyph.Kind.LOADING) PlayerCentre(glyph, playFlash, Modifier.align(Alignment.Center))
         when {
-            framed -> FrameButtons(leave, onFullScreen = { fullScreen.enter() })
+            inPip -> if (failure != null) PipMessage(stringResource(if (state.lost) R.string.live_lost_title else R.string.player_error_title))
+            framed -> FrameButtons(leave, onFullScreen = { fullScreen.enter() }, onReduce = reduce)
             failure != null -> errorPanel()
             optionsOpen && rows.isNotEmpty() -> OptionsPanel(
                 rows = rows,
@@ -516,9 +559,10 @@ fun LivePlayerScreen(
             bannerVisible -> LiveOverlay({ onScreen() }, Modifier.align(Alignment.BottomStart))
         }
         // Mobile: a way out while nothing plays and with the controls, as in replay.
-        if (mobile && !framed && !optionsOpen && (controlsVisible || playback == null || failure != null)) {
+        if (mobile && !framed && !inPip && !optionsOpen && (controlsVisible || playback == null || failure != null)) {
             PlayerBackArrow(leave, Modifier.align(Alignment.TopStart))
         }
+        if (reduce != null && !framed && !inPip && controlsVisible) PlayerReduceButton(reduce, Modifier.align(Alignment.TopEnd))
         }, below = {
             if (optionsOpen && rows.isNotEmpty() && failure == null) {
                 FrameOptions(rows, onClose = { closeOptions() })
