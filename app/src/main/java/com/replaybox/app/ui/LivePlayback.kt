@@ -2,7 +2,6 @@ package com.replaybox.app.ui
 
 import android.content.Context
 import android.net.Uri
-import android.os.Bundle
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.compose.runtime.getValue
@@ -19,11 +18,6 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.hls.HlsManifest
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.session.MediaSession
-import androidx.media3.session.SessionCommand
-import androidx.media3.session.SessionResult
-import com.google.common.util.concurrent.Futures
-import com.google.common.util.concurrent.ListenableFuture
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.StreamType
 
@@ -35,9 +29,9 @@ import com.replaybox.core.model.StreamType
  */
 @OptIn(UnstableApi::class)
 internal class LivePlayback(
-    private val context: Context,
+    context: Context,
     private val flux: LiveFlux.Ready,
-    private val mobile: Boolean,
+    mobile: Boolean,
     preferences: PlaybackPreferenceStore,
     oneOff: OneOffTracks,
     startPaused: Boolean,
@@ -81,7 +75,8 @@ internal class LivePlayback(
     private val exo = PlayerSetup.build(context, flux.stream, mobile, preferences.load(), liveClock = clock) {
         setLiveConfiguration(liveConfiguration(flux.stream.type))
     }
-    val session: MediaSession
+    /** What the media session drives: this Flux, under the rules of the controls. */
+    val sessionPlayer: Player
     private val playhead = LivePlayhead(flux.start)
     private var released = false
     var firstFrameSeen by mutableStateOf(false)
@@ -94,26 +89,13 @@ internal class LivePlayback(
         if (startPaused) playhead.onPause(null, 0)
         exo.playWhenReady = !startPaused
         exo.prepare()
-        session = MediaSession.Builder(context, SessionPlayer()).apply {
-            if (!mobile) return@apply
-            // With the screen off the next Flux takes over before this one goes: one id each.
-            setId("direct-${flux.request}")
-            setSessionActivity(PlaybackService.openPlayer(context))
-            setMediaButtonPreferences(PlaybackService.liveButtons(context, behind = false))
-            setCallback(SessionCallback())
-        }.build()
+        sessionPlayer = SessionPlayer()
     }
 
     private var described: MediaMetadata? = null
-    private var offersLive = false
 
     /** What the media notification shows (PlaybackService): programme, Chaîne and its logo; no position in the Direct. */
-    fun describe(programme: String?, channel: String, logoUrl: String?, behind: Boolean) {
-        if (!mobile || released) return
-        if (behind != offersLive) {
-            offersLive = behind
-            session.setMediaButtonPreferences(PlaybackService.liveButtons(context, behind))
-        }
+    fun describe(programme: String?, channel: String, logoUrl: String?) {
         val metadata = MediaMetadata.Builder()
             .setTitle(programme ?: channel)
             .setArtist(channel.takeIf { programme != null })
@@ -183,7 +165,6 @@ internal class LivePlayback(
         if (released) return
         released = true
         isPlaying = false
-        session.release()
         exo.release()
     }
 
@@ -253,26 +234,6 @@ internal class LivePlayback(
             val behindWindow = error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW
             val at = playhead.startAgain(window(), exo.currentPosition, SystemClock.elapsedRealtime(), behindWindow)
             events.onError(flux.request, behindWindow, at, paused = !exo.playWhenReady, cause = error)
-        }
-    }
-
-    /** « Revenir au direct » from the notification. */
-    private inner class SessionCallback : MediaSession.Callback {
-        override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult =
-            MediaSession.ConnectionResult.AcceptedResultBuilder(session)
-                .setAvailableSessionCommands(
-                    MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(PlaybackService.GO_LIVE).build(),
-                )
-                .build()
-
-        override fun onCustomCommand(
-            session: MediaSession,
-            controller: MediaSession.ControllerInfo,
-            customCommand: SessionCommand,
-            args: Bundle,
-        ): ListenableFuture<SessionResult> {
-            if (customCommand == PlaybackService.GO_LIVE) goLive()
-            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
         }
     }
 

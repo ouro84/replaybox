@@ -162,11 +162,11 @@ class PlaybackService : MediaSessionService() {
 
         /** Before the session is released, or when the app leaves without sound: no notification left. */
         internal fun takeBack(session: MediaSession) {
-            val last = lent === session
-            if (last) lent = null
+            if (lent !== session) return
+            lent = null
             running?.run {
                 if (isSessionAdded(session)) removeSession(session)
-                if (last) stopSelf()
+                stopSelf()
             }
         }
 

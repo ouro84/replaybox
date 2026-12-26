@@ -128,6 +128,7 @@ fun LivePlayerScreen(
     var focused by remember { mutableStateOf<LiveControl?>(null) }
     var interaction by remember { mutableStateOf(0) }
     var playback by remember { mutableStateOf<LivePlayback?>(null) }
+    var session by remember { mutableStateOf<LiveSession?>(null) }
     val viewRef = remember { mutableStateOf<PlayerView?>(null) }
 
     // Where the viewer is. It changes twice a second while something shows it: read it in callbacks,
@@ -160,7 +161,8 @@ fun LivePlayerScreen(
         position = null
         // Off the view first: it must not hand a surface to a released player.
         viewRef.value?.player = null
-        PlaybackService.takeBack(closing.session)
+        session?.release()
+        session = null
         closing.release()
     }
 
@@ -212,17 +214,19 @@ fun LivePlayerScreen(
                 override fun onResume(): Boolean = model.resume()
             },
         )
-        // The notification passes from one to the other: Android would not let it come back later.
-        if (mobile) PlaybackService.lend(context, opened.session)
-        if (before != null) closePlayback()
+        // With the screen off, straight from the Flux before.
+        session?.hand(opened.sessionPlayer)
+            ?: run { session = LiveSession(context, mobile, opened.sessionPlayer, goLive = { playback?.goLive() }) }
         playback = opened
+        before?.release()
         if (sound.active) sound.hideImage(opened.player)
         if (startPaused && !model.state.value.lost) showControls()
     }
     DisposableEffect(request) {
-        // Already there when it came with the screen off.
-        if (flux is LiveFlux.Ready && playback?.request != request) open(flux)
-        onDispose { if (playback?.request == request) closePlayback() }
+        // With the screen off the lifecycle observer below opens the next Flux, never this effect:
+        // Compose may or may not run it then.
+        if (flux is LiveFlux.Ready && !sound.active && playback?.request != request) open(flux)
+        onDispose { if (!sound.active && playback?.request == request) closePlayback() }
     }
 
     // Home or standby stops and releases; coming back starts the same Chaîne at live. Done in the
@@ -249,7 +253,12 @@ fun LivePlayerScreen(
             syncHold.set(false)
         }
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_START && shown()) return@LifecycleEventObserver
+            if (event == Lifecycle.Event.ON_START && shown()) {
+                // The Flux failed with the screen off and none took over.
+                val now = (model.state.value.flux as? LiveFlux.Ready)?.request
+                if (playback?.request != now) closePlayback()
+                return@LifecycleEventObserver
+            }
             if (event == Lifecycle.Event.ON_STOP) {
                 val current = playback
                 val playing = current != null && PlayerAudio.playing(current.playIntent, current.callSilenced) && !model.state.value.lost
@@ -297,7 +306,7 @@ fun LivePlayerScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            shown()
+            if (shown()) closePlayback()
             network.stop()
         }
     }
@@ -349,7 +358,8 @@ fun LivePlayerScreen(
             val on = catalog.channels.value.firstOrNull { it.id == model.state.value.channel } ?: channel
             val at = playing.position()
             val programme = at?.wallClockMs?.let { LiveProgrammes.at(seen, it) } ?: on.now?.takeIf { catalog.now() < it.endAt }
-            playing.describe(programme?.title, on.name, on.logoUrl, behind = at?.behind == true)
+            playing.describe(programme?.title, on.name, on.logoUrl)
+            session?.offerLive(behind = at?.behind == true)
             delay(1_000)
         }
     }
