@@ -517,7 +517,7 @@ class LivePlayerModel(
     }
 
     /**
-     * [front] is false under a system dialog, which pauses the player: no attempt goes on there, and
+     * [front] ([AppFront]) is false on the box under a system dialog, which pauses the player: no attempt goes on there, and
      * the one under way starts again afterwards. [paused] is what the viewer had asked of its player
      * before that, null without one.
      */
