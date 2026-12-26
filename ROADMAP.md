@@ -359,7 +359,7 @@ box. Ordre : SDK, portrait, PiP, son écran éteint ; #114 en parallèle.
   accès visible pour marquer un Épisode sans connaître la touche MENU ni l'appui long.
 - **PiP** : entrée automatique en quittant l'app pendant la lecture (`setAutoEnterEnabled` sur Android
   12+, `onUserLeaveHint` sur Android 8 à 11) et bouton PiP dans les contrôles. Actions lecture/pause et
-  ±10 s. Progression sauvegardée sur `ON_STOP` et à la fermeture du PiP. Pas de réglage dans l'app.
+  ±10 s ; pour le Direct, −10 s, lecture/pause et « Revenir au direct ». Progression sauvegardée sur `ON_STOP` et à la fermeture du PiP. Pas de réglage dans l'app.
 - **Son écran éteint** : le player passe dans un `MediaSessionService` (service foreground) avec une
   notification média système, seule exception mobile à la règle « jamais de notification système ».
   Actif par défaut. Fermer le PiP arrête la lecture.
@@ -370,7 +370,7 @@ box. Ordre : SDK, portrait, PiP, son écran éteint ; #114 en parallèle.
 - [x] Mode portrait : navigation, écrans et lecteur
 - [ ] Spike DRM consigné au `SPEC.md` : audio sans surface (TF1+, M6+), licence persistante (TF1+,
   M6+), champ `downloadable` de France TV
-- [ ] Picture-in-picture et bouton PiP
+- [x] Picture-in-picture et bouton PiP
 - [ ] Player dans un `MediaSessionService`, notification média et son écran éteint
 - [ ] Marquer une Saison comme vue ou non vue, et accès visible pour un Épisode
 
