@@ -386,7 +386,7 @@ private fun PlayerSurface(
     val sound = remember(player) { ScreenOffSound(context.applicationContext, mobile) }
     var session by remember { mutableStateOf<MediaSession?>(null) }
     DisposableEffect(player) {
-        val own = MediaSession.Builder(context, player).apply {
+        val own = MediaSession.Builder(context, if (mobile) EpisodeSessionPlayer(player) else player).apply {
             if (!mobile) return@apply
             setSessionActivity(PlaybackService.openPlayer(context))
             setMediaButtonPreferences(PlaybackService.episodeButtons(context))

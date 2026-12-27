@@ -11,6 +11,7 @@ import android.os.Looper
 import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -95,6 +96,15 @@ internal class ScreenOffSound(private val context: Context, private val mobile: 
 }
 
 /**
+ * What an Épisode's media session drives on phone and tablet. Android says « stop » when the
+ * notification is swiped away, or when it takes the ended Épisode's card off the lock screen: a
+ * stopped player would show a black screen that no button starts again.
+ */
+internal class EpisodeSessionPlayer(player: Player) : ForwardingPlayer(player) {
+    override fun stop() = pause()
+}
+
+/**
  * Keeps the process alive while a video plays and shows Android's media notification, on phone and
  * tablet. It owns no player: a player screen lends it its session, and takes it back on the way out.
  */
@@ -103,7 +113,10 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
         running = this
         setMediaNotificationProvider(
-            DefaultMediaNotificationProvider.Builder(this).setChannelName(R.string.playback_channel).build()
+            DefaultMediaNotificationProvider.Builder(this)
+                .setChannelName(R.string.playback_channel)
+                .setNotificationIdProvider { notificationId }
+                .build()
                 .apply { setSmallIcon(R.drawable.ic_pip_play) },
         )
     }
@@ -129,8 +142,16 @@ class PlaybackService : MediaSessionService() {
         private var running: PlaybackService? = null
         private var lent: MediaSession? = null
 
+        /**
+         * A new one each time a session is lent. Android's media controls handle a removal late, and
+         * then dismiss whatever carries the same id: the next notification, whose « stop » would
+         * end a playback just started (back in the app, Épisode suivant).
+         */
+        private var notificationId = DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID
+
         /** [session] gets a notification from its first playback on. The app must be visible. */
         internal fun lend(context: Context, session: MediaSession) {
+            if (lent !== session) notificationId++
             lent = session
             runCatching { context.startService(Intent(context, PlaybackService::class.java)) }
         }
