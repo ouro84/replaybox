@@ -365,14 +365,14 @@ box. Ordre : SDK, portrait, PiP, son écran éteint ; #114 en parallèle.
   Actif par défaut. Fermer le PiP arrête la lecture.
 - Un Provider qui refuse l'audio sans surface vidéo est exclu du son écran éteint, sans message.
 
-- [ ] SDK de compilation et Media3 à jour, sans changer les Android acceptés
+- [x] SDK de compilation et Media3 à jour, sans changer les Android acceptés
 - [x] Maquettes du portrait validées
 - [x] Mode portrait : navigation, écrans et lecteur
-- [ ] Spike DRM consigné au `SPEC.md` : audio sans surface (TF1+, M6+), licence persistante (TF1+,
+- [x] Spike DRM consigné au `SPEC.md` : audio sans surface (TF1+, M6+), licence persistante (TF1+,
   M6+), champ `downloadable` de France TV
 - [x] Picture-in-picture et bouton PiP
-- [ ] Player dans un `MediaSessionService`, notification média et son écran éteint
-- [ ] Marquer une Saison comme vue ou non vue, et accès visible pour un Épisode
+- [x] Player dans un `MediaSessionService`, notification média et son écran éteint
+- [x] Marquer une Saison comme vue ou non vue, et accès visible pour un Épisode
 
 Au même passage sur la box : vérifier la dernière case ouverte de M4, « Épisode suivant annoncé avant la
 fin ».
