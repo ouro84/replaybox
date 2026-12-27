@@ -1,6 +1,7 @@
 package com.replaybox.app.ui
 
 import android.content.Context
+import android.net.Uri
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.compose.runtime.getValue
@@ -9,13 +10,14 @@ import androidx.compose.runtime.setValue
 import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.hls.HlsManifest
-import androidx.media3.session.MediaSession
+import androidx.media3.exoplayer.ExoPlayer
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.StreamType
 
@@ -55,7 +57,8 @@ internal class LivePlayback(
         fun onResume(): Boolean
     }
 
-    val player: Player get() = exo
+    val player: ExoPlayer get() = exo
+    val request: Int get() = flux.request
     val tracks: PlayerTracks
 
     var isPlaying by mutableStateOf(false)
@@ -72,7 +75,8 @@ internal class LivePlayback(
     private val exo = PlayerSetup.build(context, flux.stream, mobile, preferences.load(), liveClock = clock) {
         setLiveConfiguration(liveConfiguration(flux.stream.type))
     }
-    private val session: MediaSession
+    /** What the media session drives: this Flux, under the rules of the controls. */
+    val sessionPlayer: Player
     private val playhead = LivePlayhead(flux.start)
     private var released = false
     var firstFrameSeen by mutableStateOf(false)
@@ -85,7 +89,23 @@ internal class LivePlayback(
         if (startPaused) playhead.onPause(null, 0)
         exo.playWhenReady = !startPaused
         exo.prepare()
-        session = MediaSession.Builder(context, SessionPlayer()).build()
+        sessionPlayer = SessionPlayer()
+    }
+
+    private var described: MediaMetadata? = null
+
+    /** What the media notification shows (PlaybackService): programme, Chaîne and its logo; no position in the Direct. */
+    fun describe(programme: String?, channel: String, logoUrl: String?) {
+        val metadata = MediaMetadata.Builder()
+            .setTitle(programme ?: channel)
+            .setArtist(channel.takeIf { programme != null })
+            .setArtworkUri(logoUrl?.let(Uri::parse))
+            .build()
+        // Only once the manifest is read: the item then changes in place, the Flux is not loaded again.
+        if (metadata == described || window() == null) return
+        described = metadata
+        val item = exo.currentMediaItem ?: return
+        exo.replaceMediaItem(exo.currentMediaItemIndex, item.buildUpon().setMediaMetadata(metadata).build())
     }
 
     /** Null until the manifest is read. */
@@ -145,7 +165,6 @@ internal class LivePlayback(
         if (released) return
         released = true
         isPlaying = false
-        session.release()
         exo.release()
     }
 

@@ -519,6 +519,13 @@ Phone and tablet only: the player goes on in the system's small window over the 
 - **Épisode suivant** plays without its panel; one already started resumes where it was, unasked. « Annuler » pressed before still counts. With none, the window closes and the app waits on the screen that opened the Épisode.
 - **Out.** Back in the app at the same place, Options closed. With the system rotation on, the player follows how the phone is held; under a rotation lock it is as it was left, « Plein écran » included. Closed by its cross, the Épisode waits paused, its Progression saved.
 
+### Media notification
+Phone and tablet only: Android's own media card, in the shade and on the lock screen, from the first playback on (issue #60). It is the one exception to « no system notification ».
+- **Épisode.** The Épisode's image, the Programme over the Épisode, the position bar, then −10 s, play or pause, +10 s.
+- **Direct.** The Chaîne's logo, the programme over the Chaîne, no position bar, then −10 s, play or pause, and « Revenir au direct » only once late: Android's card has no greyed button.
+- **Tap.** The player, where it is.
+- **Gone** when the player closes, when the video pauses because the app was left, and when the app is swiped from the recent apps.
+
 ### Direct player
 The replay player's world, for a Flux with no beginning and no end: same scrim, safe frame, panel buttons, Options, centre glyph, loading ring and captions. What differs follows.
 - **Banner.** On entry and on every zap, on the controls' bottom scrim: the TNT number in Display (tabular), the logo fitted in 72 x 40 dp, then the current programme in Rail Title over « France 2 · L'Épisode » in Meta Mist. The Chaîne is named once, in that line; with no known programme its name takes the title and the line goes. At the end of the row, in Meta Paper White, « En direct » or « En retard de 40 s », « de 12 min », « de 1 h 05 » (from 5 s late). Below, start clock, bar, end clock. It takes no focus, changes at once with each zap, even while the Chaîne before still plays, stays while the Flux loads and leaves 5 s after the last zap once the Chaîne plays, or is found again paused. A first image takes 1 to 7 s on the box: the banner waits for it. A Chaîne missing from the listing has its name alone, without number or logo. Back with only the banner showing leaves the player.

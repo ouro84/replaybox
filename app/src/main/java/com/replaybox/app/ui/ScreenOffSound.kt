@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -20,6 +21,7 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSession.ControllerInfo
 import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
 import com.replaybox.R
 
 /** When the sound of the video goes on without its image: phone and tablet, screen off or locked (#60). */
@@ -61,8 +63,7 @@ internal class ScreenOffSound(private val context: Context, private val mobile: 
         val locked = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
         if (!ScreenOffRules.keepsSound(mobile, playing, screenOn, locked)) return false
         active = true
-        // Nobody sees the image: neither decoded nor downloaded.
-        player.videoDisabled(true)
+        hideImage(player)
         unlock = object : BroadcastReceiver() {
             override fun onReceive(received: Context, intent: Intent) {
                 // The app under the lock screen is back within this delay, and [active] is then false.
@@ -73,6 +74,9 @@ internal class ScreenOffSound(private val context: Context, private val mobile: 
         }
         return true
     }
+
+    /** Nobody sees the image: neither decoded nor downloaded. */
+    fun hideImage(player: ExoPlayer) = player.videoDisabled(true)
 
     /** The app is visible again, or the player goes. True when the sound had gone on until now. */
     fun onShown(player: ExoPlayer?): Boolean {
@@ -168,17 +172,34 @@ class PlaybackService : MediaSessionService() {
 
         /** The buttons of the notification, those of the picture-in-picture window. */
         internal fun episodeButtons(context: Context): List<CommandButton> = listOf(
-            CommandButton.Builder(CommandButton.ICON_SKIP_BACK_10)
-                .setPlayerCommand(Player.COMMAND_SEEK_BACK)
-                .setDisplayName(context.getString(R.string.control_back10))
-                .setSlots(CommandButton.SLOT_BACK)
-                .build(),
+            back10(context),
             CommandButton.Builder(CommandButton.ICON_SKIP_FORWARD_10)
                 .setPlayerCommand(Player.COMMAND_SEEK_FORWARD)
                 .setDisplayName(context.getString(R.string.control_fwd10))
                 .setSlots(CommandButton.SLOT_FORWARD)
                 .build(),
         )
+
+        /** « Revenir au direct » in place of +10 s. Disabled at live, and Media3 then leaves it out of the card. */
+        internal fun liveButtons(context: Context, behind: Boolean): List<CommandButton> = listOf(
+            back10(context),
+            CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+                .setCustomIconResId(R.drawable.ic_pip_live)
+                .setSessionCommand(GO_LIVE)
+                .setDisplayName(context.getString(R.string.control_go_live))
+                .setSlots(CommandButton.SLOT_FORWARD)
+                .setEnabled(behind)
+                .build(),
+        )
+
+        private fun back10(context: Context): CommandButton = CommandButton.Builder(CommandButton.ICON_SKIP_BACK_10)
+            .setPlayerCommand(Player.COMMAND_SEEK_BACK)
+            .setDisplayName(context.getString(R.string.control_back10))
+            .setSlots(CommandButton.SLOT_BACK)
+            .build()
+
+        /** « Revenir au direct », which no player command says. */
+        internal val GO_LIVE = SessionCommand("com.replaybox.GO_LIVE", Bundle.EMPTY)
 
         /** What a tap on the notification opens: the player, where it is. */
         internal fun openPlayer(context: Context): PendingIntent = PendingIntent.getActivity(
