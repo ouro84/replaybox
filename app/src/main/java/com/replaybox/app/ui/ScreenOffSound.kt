@@ -180,7 +180,7 @@ class PlaybackService : MediaSessionService() {
                 .build(),
         )
 
-        /** « Revenir au direct » in place of +10 s, greyed at live. */
+        /** « Revenir au direct » in place of +10 s. Disabled at live, and Media3 then leaves it out of the card. */
         internal fun liveButtons(context: Context, behind: Boolean): List<CommandButton> = listOf(
             back10(context),
             CommandButton.Builder(CommandButton.ICON_UNDEFINED)

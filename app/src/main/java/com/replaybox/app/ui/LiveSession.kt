@@ -39,7 +39,7 @@ internal class LiveSession(
         session.player = player
     }
 
-    /** « Revenir au direct » is greyed at live. */
+    /** « Revenir au direct » is not on the card at live. */
     fun offerLive(behind: Boolean) {
         if (!mobile || behind == this.behind) return
         this.behind = behind

@@ -522,7 +522,7 @@ Phone and tablet only: the player goes on in the system's small window over the 
 ### Media notification
 Phone and tablet only: Android's own media card, in the shade and on the lock screen, from the first playback on (issue #60). It is the one exception to « no system notification ».
 - **Épisode.** The Épisode's image, the Programme over the Épisode, the position bar, then −10 s, play or pause, +10 s.
-- **Direct.** The Chaîne's logo, the programme over the Chaîne, no position bar, then −10 s, play or pause, « Revenir au direct », greyed at live.
+- **Direct.** The Chaîne's logo, the programme over the Chaîne, no position bar, then −10 s, play or pause, and « Revenir au direct » only once late: Android's card has no greyed button.
 - **Tap.** The player, where it is.
 - **Gone** when the player closes, when the video pauses because the app was left, and when the app is swiped from the recent apps.
 
