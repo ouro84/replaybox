@@ -35,6 +35,8 @@ internal object PlayerSetup {
         // on mobile only (PlayerAudio.pausesWhenNoisy).
         .setAudioAttributes(PlayerAudio.attributes, /* handleAudioFocus = */ true)
         .setHandleAudioBecomingNoisy(PlayerAudio.pausesWhenNoisy(mobile))
+        // The sound goes on with the screen off: the processor and the Wi-Fi too (ScreenOffSound).
+        .apply { if (mobile) setWakeMode(C.WAKE_MODE_NETWORK) }
         .build()
         .apply {
             setMediaItem(mediaItem(stream).apply(configure).build())
