@@ -1164,10 +1164,33 @@ TF1+ la limite à 24 h, M6+ n'annonce aucune durée (`queryKeyStatus` : valeur m
 lecture ordinaire de TF1+ dit `PersistAllowed=False`, celle de M6+ `True`. Chaque licence obtenue a été
 supprimée aussitôt ; aucune lecture hors ligne n'a été essayée.
 
-**France TV, `downloadable`** : le champ est dans la fiche des Épisodes, vrai pour 61 et faux pour 41 des
-104 Épisodes des fixtures (absent pour 2). Il ne dit rien du Flux : `k7` avec `offline=true` rend un
-manifest **protégé** (`…_DRM.ism`, `drm: true`) et un objet `offline` de débits, là où `offline=false`
-rend le Flux en clair (3 Épisodes demandés, `os` androidtv, android et ios). Mesuré sans compte.
+### Téléchargement : ce que chaque Provider accorde (2026-12-27)
+
+Mesuré pour #62, sans compte, depuis la France. TF1+ et M6+ : voir la licence persistante ci-dessus.
+
+**France TV** a une vraie voie de téléchargement, protégée, à côté du Flux en clair de la lecture :
+- `k7` avec `offline=true` (`os=android` ou `androidtv`) rend `drm: true`, `license_type: "offline"`, un
+  manifest DASH `…_DRM.ism` et des débits conseillés (`offline` : 300, 600 et 1500 kb/s).
+- `downloadable: false` est appliqué par le serveur : HTTP 422, `code: 2022`, « Cette vidéo n'est
+  malheureusement pas disponible en téléchargement. » 4 Épisodes demandés, 2 de chaque sorte ; dans les
+  fixtures, le champ est vrai pour 61 Épisodes sur 104, faux pour 41, absent pour 2. Pour ces Épisodes,
+  `drm-token` rend quand même un jeton : c'est la réponse de `k7` qui fait foi.
+- Jeton : `POST https://k7.ftven.fr/drm-token`, JSON `{"id": <si_id>, "drm_type": "widevine",
+  "license_type": "offline"}` → `token`, `end_at`. Le JWT dit `storable: true` et expire en 10 min.
+- Licence Widevine : `POST https://FTVP4EDQ.anycast.nagra.com/FTVP4EDQ/wvls/contentlicenseservice/v1/licenses`,
+  en-tête `nv-authorizations: <token>`, réponse brute. L'hôte vient du manifest (`LA_URL` PlayReady, `prls`
+  remplacé par `wvls`).
+- Licence persistante accordée (Android 14, Widevine L3) : **31 jours** (2 699 998 s), sans limite après la
+  première lecture, sans renouvellement. Rechargée avec `restoreKeys`, puis supprimée. Une vidéo lue sans
+  réseau n'a pas été essayée.
+- Le manifest et le segment d'initialisation protégés se lisent sans signature. En clair, les deux répondent
+  403 sans elle, et elle expire en 10 min.
+- Même échelle que le Flux en clair : 576p 404, 720p 767, 900p 1232, 1080p 2083 et 3512 kb/s, audio 192 kb/s.
+  En 720p, 1 h 32 pèse environ 660 Mo (calculé). Les sous-titres `qsm` sont dans le manifest, en clair.
+
+**Arte** : HLS en clair, sans signature ni clé. La réponse du player ne dit rien du téléchargement : seulement
+`rights.begin`/`end` et `restriction`. Ses CGU ne permettent que le téléchargement temporaire (72 h) dans
+l'app officielle (§Provider Arte). En 720p H.264, 1294 kb/s en moyenne : 53 min pèsent environ 510 Mo (calculé).
 
 ## Recherche
 
