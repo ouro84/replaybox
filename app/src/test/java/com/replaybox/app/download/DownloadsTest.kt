@@ -133,6 +133,32 @@ class DownloadsTest {
         assertThat(asked).isEmpty()
     }
 
+    @Test fun `what plays from its file`() = runBlocking {
+        store.put(episode("half").copy(owners = listOf("foyer")))
+        store.put(episode("clear").copy(owners = listOf("foyer"), completedAt = 1, source = DownloadSource("https://h/m.mpd", false, listOf("0.0.0"))))
+        store.put(protected("fresh", 42 + 24 * 3_600_000L)); store.put(protected("soon", 43))
+        assertThat(downloads.toPlay("ftv::half")).isNull()
+        assertThat(downloads.toPlay("ftv::unknown")).isNull()
+        assertThat(downloads.toPlay("ftv::clear")).isNotNull()
+        assertThat(downloads.toPlay("ftv::fresh")!!.source!!.licence).isEqualTo("old")
+        assertThat(asked).isEmpty()
+        assertThat(downloads.toPlay("ftv::soon")!!.source!!.licence).isEqualTo("new")
+    }
+
+    @Test fun `without a network, the old licence serves until its end`() = runBlocking {
+        lend = { throw java.io.IOException("cut") }
+        store.put(protected("soon", 43)); store.put(protected("over", 42))
+        assertThat(downloads.toPlay("ftv::soon")).isNotNull()
+        assertThat(downloads.toPlay("ftv::over")).isNull()
+    }
+
+    @Test fun `a second owner is dated from its own request`() {
+        store.put(episode("a").copy(owners = listOf("foyer"), addedAt = 5))
+        downloads.add("lea", listOf(episode("a")))
+        assertThat(store.get("ftv::a")!!.askedAt("foyer")).isEqualTo(5)
+        assertThat(store.get("ftv::a")!!.askedAt("lea")).isEqualTo(42)
+    }
+
     @Test fun `tried again`() {
         downloads.add("foyer", listOf(episode("a")))
         store.update("ftv::a") { it.copy(failure = DownloadFailure.UNAVAILABLE) }

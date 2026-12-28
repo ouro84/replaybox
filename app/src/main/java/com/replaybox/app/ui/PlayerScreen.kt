@@ -56,6 +56,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.ui.PlayerView
 import com.replaybox.R
 import com.replaybox.app.ReplayboxApplication
+import com.replaybox.app.download.KeptFlux
 import com.replaybox.core.account.AccountException
 import com.replaybox.core.data.NextUpWindow
 import com.replaybox.core.data.SeasonEpisode
@@ -80,6 +81,8 @@ private sealed interface PlayerState {
     data class Ready(
         val stream: Stream,
         val resumeAtMs: Long?,
+        /** Played from its Téléchargement. */
+        val kept: KeptFlux? = null,
     ) : PlayerState
     /** [playback]: the Flux resolved but failed while playing. */
     data class Error(val message: String, val accountRequired: Boolean, val playback: Boolean = false) : PlayerState
@@ -109,6 +112,9 @@ fun PlayerScreen(
     var state by remember { mutableStateOf<PlayerState>(PlayerState.Resolving) }
     var attempt by remember { mutableStateOf(0) }
     val recovery = remember { PlaybackRecovery() }
+    val mobile = LocalMobile.current
+    // The Téléchargement could not be read: the network then, for as long as this screen lives.
+    var fileFailed by remember { mutableStateOf(false) }
 
     // Épisode suivant, looked up while the Flux resolves and plays (the next Saison's
     // Épisodes load now), so the panel never waits on the network. Needs the Programme.
@@ -122,6 +128,13 @@ fun PlayerScreen(
 
     suspend fun resolve() {
         state = PlayerState.Resolving
+        val kept = if (mobile && !fileFailed) ReplayboxApplication.keptFlux(episodeId) else null
+        if (kept != null) {
+            withTimeoutOrNull(SETTINGS_WAIT_MS) { ReplayboxApplication.playbackPreferences.awaitLoaded() }
+            val resumeAtMs = recovery.resumeAtMs ?: ReplayboxApplication.catalog.resumeAtFor(episodeId)
+            state = PlayerState.Ready(kept.stream, resumeAtMs, kept)
+            return
+        }
         var failures = 0
         while (true) {
             try {
@@ -245,6 +258,7 @@ fun PlayerScreen(
         is PlayerState.Ready -> PlayerSurface(
             episodeId = episodeId,
             stream = current.stream,
+            kept = current.kept,
             resumeAtMs = current.resumeAtMs,
             progressContext = progressContext,
             // After a recovery, resume at once (Round 8 Q2): no second prompt.
@@ -260,6 +274,7 @@ fun PlayerScreen(
             listState = listState,
             onPlaying = { recovery.onPlaying() },
             onPlaybackError = { positionMs ->
+                if (current.kept != null) fileFailed = true
                 when (recovery.onError(positionMs)) {
                     PlaybackRecovery.Action.RETRY -> attempt += 1
                     PlaybackRecovery.Action.SHOW_ERROR ->
@@ -282,6 +297,7 @@ internal fun unavailableText(reason: ContentUnavailableException.Reason): Int = 
 private fun PlayerSurface(
     episodeId: EpisodeId,
     stream: Stream,
+    kept: KeptFlux?,
     resumeAtMs: Long?,
     progressContext: ProgressContext?,
     autoResume: Boolean,
@@ -310,11 +326,18 @@ private fun PlayerSurface(
     var movedOn by remember { mutableStateOf(false) }
 
     val mobile = LocalMobile.current
+    // Its Téléchargement stays while it plays, watched or not (DownloadCleaner).
+    if (mobile) {
+        DisposableEffect(episodeId) {
+            ReplayboxApplication.playingEpisode.value = episodeId.value
+            onDispose { ReplayboxApplication.playingEpisode.compareAndSet(episodeId.value, null) }
+        }
+    }
     val pip = LocalPip.current
     val inPip = pip?.active == true
     val manifestUrl = stream.manifestUrl
     val player = remember(manifestUrl) {
-        PlayerSetup.build(context, stream, mobile, ReplayboxApplication.playbackPreferences.load()) {
+        PlayerSetup.build(context, stream, mobile, ReplayboxApplication.playbackPreferences.load(), kept = kept) {
             // What the media notification shows (PlaybackService).
             setMediaMetadata(
                 MediaMetadata.Builder()

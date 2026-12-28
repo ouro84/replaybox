@@ -34,6 +34,8 @@ data class DownloadRecord(
     val availableUntil: Long? = null,
     val owners: List<String>,
     val addedAt: Long,
+    /** When the owners that came after the first asked for it. */
+    val since: Map<String, Long> = emptyMap(),
     /** The audio description comes along: the Profile that asked listens to it. */
     val description: Boolean = false,
     /** Null until its Flux was resolved once. */
@@ -42,7 +44,9 @@ data class DownloadRecord(
     val completedAt: Long? = null,
     /** Why it stopped for good, when Media3 alone cannot tell. */
     val failure: DownloadFailure? = null,
-)
+) {
+    fun askedAt(profileId: String): Long = since[profileId] ?: addedAt
+}
 
 /** How to play the stored file: never sent anywhere, its address is only the name of the manifest. */
 @Serializable
