@@ -331,6 +331,7 @@ class MainActivity : ComponentActivity() {
                             onNavigate = ::navigate,
                             onOpenGenre = ::openGrid,
                             onOpenLive = onOpenLive,
+                            onOpenDownloads = { navigate(RailDestination.DOWNLOADS) },
                             onExitRequest = { exitAsked = true },
                             railProfile = railProfile,
                             onOpenPicker = ::openPicker,
@@ -377,6 +378,7 @@ class MainActivity : ComponentActivity() {
                                 // The picture-in-picture window goes with it, or stays on the last image.
                                 onFinished = { if (pip?.active != true || pip?.close() == true) leavePlayer() },
                                 onBack = leavePlayer,
+                                onOpenDownloads = { navigate(RailDestination.DOWNLOADS) },
                                 fullScreen = fullScreen,
                             )
                         }

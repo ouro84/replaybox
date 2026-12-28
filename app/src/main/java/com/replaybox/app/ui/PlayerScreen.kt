@@ -55,6 +55,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaSession
 import androidx.media3.ui.PlayerView
 import com.replaybox.R
+import com.replaybox.app.download.DownloadStatus
 import com.replaybox.app.ReplayboxApplication
 import com.replaybox.app.download.KeptFlux
 import com.replaybox.core.account.AccountException
@@ -85,7 +86,7 @@ private sealed interface PlayerState {
         val kept: KeptFlux? = null,
     ) : PlayerState
     /** [playback]: the Flux resolved but failed while playing. */
-    data class Error(val message: String, val accountRequired: Boolean, val playback: Boolean = false) : PlayerState
+    data class Error(val message: String, val accountRequired: Boolean, val playback: Boolean = false, val offline: Boolean = false) : PlayerState
 }
 
 @Composable
@@ -103,6 +104,8 @@ fun PlayerScreen(
     onFinished: () -> Unit = {},
     /** Mobile back arrow in the controls: leaves the player at once. */
     onBack: () -> Unit = {},
+    /** « Téléchargements », offered without a network (phone and tablet). */
+    onOpenDownloads: () -> Unit = {},
     /** « Plein écran », held above the player: Épisode suivant keeps it. */
     fullScreen: FullScreen = remember { FullScreen() },
 ) {
@@ -115,6 +118,15 @@ fun PlayerScreen(
     val mobile = LocalMobile.current
     // The Téléchargement could not be read: the network then, for as long as this screen lives.
     var fileFailed by remember { mutableStateOf(false) }
+    val offline = rememberOffline()
+    val downloadItems = rememberDownloadItems()
+    val profile by ReplayboxApplication.profiles.currentProfile.collectAsState()
+    val downloads = remember(downloadItems, profile.id) {
+        downloadItems.orEmpty().filter { profile.id in it.record.owners }.associate { it.record.episodeId to it.status }
+    }
+    fun failed(message: String, accountRequired: Boolean = false, playback: Boolean = false) {
+        state = PlayerState.Error(message, accountRequired, playback, offline = mobile && Offline.now(context))
+    }
 
     // Épisode suivant, looked up while the Flux resolves and plays (the next Saison's
     // Épisodes load now), so the panel never waits on the network. Needs the Programme.
@@ -163,7 +175,7 @@ fun PlayerScreen(
                         is ArteHttpException -> "" // « HTTP 503 » says nothing here: the generic line does
                         else -> error.message ?: "error"
                     }
-                    state = PlayerState.Error(message, account)
+                    failed(message, account)
                     return
                 }
             }
@@ -211,7 +223,7 @@ fun PlayerScreen(
                             FrameTimeline({ 0L }, { 0L }, enabled = false, onSeekTo = {}, onScrubbing = {})
                             EpisodeFrameControls(null, enabled = false, {}, {}, {}, {}, {})
                         },
-                        list = { season?.let { seasonItems(it, started = false, { null }, { null }, onPlayNext) } },
+                        list = { season?.let { seasonItems(it, started = false, { null }, { null }, onPlayNext, downloads) } },
                     )
                 },
             )
@@ -224,7 +236,11 @@ fun PlayerScreen(
             PipPlayer(PipRules.FAILED) { if (it == PipAction.RETRY) retry() }
             val panel: @Composable () -> Unit = { PlayerErrorPanel(
                 title = title,
+                headline = stringResource(if (current.offline) R.string.offline_title else R.string.player_error_title),
                 message = when {
+                    current.offline -> stringResource(
+                        remember(downloadItems) { Offline.reason(downloadItems?.find { it.record.episodeId == episodeId.value }, System.currentTimeMillis()) },
+                    )
                     current.playback -> stringResource(R.string.player_error_playback)
                     !current.accountRequired -> current.message.ifBlank { stringResource(R.string.player_error_generic) }
                     isM6 -> stringResource(R.string.player_error_m6_account)
@@ -234,13 +250,14 @@ fun PlayerScreen(
                 },
                 focusKey = current,
                 framed = framed,
+                onDownloads = onOpenDownloads.takeIf { current.offline },
                 onRetry = retry,
             ) }
             PlayerFrame(
                 framed,
                 video = {
                     if (inPip) {
-                        PipMessage(stringResource(R.string.player_error_title))
+                        PipMessage(stringResource(if (current.offline) R.string.offline_title else R.string.player_error_title))
                     } else if (framed) {
                         Box(Modifier.fillMaxSize().background(Rb.surface))
                         FrameButtons(leave, onFullScreen = null)
@@ -251,7 +268,7 @@ fun PlayerScreen(
                     }
                 },
                 below = {
-                    PlayerBelow(listState, top = { panel() }, list = { season?.let { seasonItems(it, started = false, { null }, { null }, onPlayNext) } })
+                    PlayerBelow(listState, top = { panel() }, list = { season?.let { seasonItems(it, started = false, { null }, { null }, onPlayNext, downloads) } })
                 },
             )
         }
@@ -263,7 +280,8 @@ fun PlayerScreen(
             progressContext = progressContext,
             // After a recovery, resume at once (Round 8 Q2): no second prompt.
             autoResume = autoResume || recovery.resumeAtMs != null,
-            next = next,
+            // Without a network, only one that is here: else the player closes at the end.
+            next = next?.takeIf { !offline || Offline.plays(it.episode.id, downloadItems, System.currentTimeMillis()) },
             onPlayNext = onPlayNext,
             onFinished = onFinished,
             onBack = leave,
@@ -271,6 +289,7 @@ fun PlayerScreen(
             onFullScreen = fullScreen::enter,
             frameTitle = frameTitle,
             season = season,
+            downloads = downloads,
             listState = listState,
             onPlaying = { recovery.onPlaying() },
             onPlaybackError = { positionMs ->
@@ -278,7 +297,7 @@ fun PlayerScreen(
                 when (recovery.onError(positionMs)) {
                     PlaybackRecovery.Action.RETRY -> attempt += 1
                     PlaybackRecovery.Action.SHOW_ERROR ->
-                        state = PlayerState.Error(message = "", accountRequired = false, playback = true)
+                        failed(message = "", playback = true)
                 }
             },
         )
@@ -310,6 +329,7 @@ private fun PlayerSurface(
     onFullScreen: () -> Unit,
     frameTitle: @Composable () -> Unit,
     season: SeasonList?,
+    downloads: Map<String, DownloadStatus>,
     listState: LazyListState,
     onPlaying: () -> Unit,
     /** Position to resume at, or null while the resume prompt is still pending. */
@@ -1012,6 +1032,7 @@ private fun PlayerSurface(
                                 ratio = { if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else null },
                                 // Another choice, not the end of this one: its Progression stays as it is.
                                 onPlay = onPlayNext,
+                                downloads = downloads,
                             )
                         }
                     },

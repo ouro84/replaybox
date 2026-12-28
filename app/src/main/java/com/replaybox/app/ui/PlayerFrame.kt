@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.replaybox.R
+import com.replaybox.app.download.DownloadStatus
 import com.replaybox.core.data.CatalogStore
 import com.replaybox.core.data.SeasonEpisodes
 import com.replaybox.core.model.Episode
@@ -342,6 +343,8 @@ internal fun LazyListScope.seasonItems(
     remaining: () -> Long?,
     ratio: () -> Float?,
     onPlay: (Episode) -> Unit,
+    /** Those of the current Profile, by Épisode. */
+    downloads: Map<String, DownloadStatus> = emptyMap(),
 ) {
     item(key = "season") { ListTitle(list.season.season.title) }
     items(list.season.episodes, key = { it.id.value }) { episode ->
@@ -365,7 +368,7 @@ internal fun LazyListScope.seasonItems(
                 val line = listOfNotNull(stringResource(R.string.player_now_playing), remainingText(remaining())).joinToString(" · ")
                 Text(line, style = RbType.meta, color = Rb.textSecondary)
             } else {
-                PortraitEpisodeMeta(episode, progress, rowFocused = false)
+                PortraitEpisodeMeta(episode, progress, rowFocused = false, download = downloads[episode.id.value])
             }
         }
     }

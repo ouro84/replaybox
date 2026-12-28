@@ -65,6 +65,22 @@ class DefaultNetworkTest {
     }
 
     @Test
+    fun `a network withheld from the app counts as none, only for who asks`() {
+        val offline = DefaultNetwork(context, register = { manager, callback, _ -> manager.registerDefaultNetworkCallback(callback) }, withheld = true) { told += it }
+        val wifi: Network = ShadowNetwork.newInstance(7)
+        for ((watcher, expected) in listOf(offline to listOf(wifi, null, wifi), network to listOf(wifi))) {
+            watcher.start()
+            val callback = callback()
+            told.clear()
+            callback.onAvailable(wifi)
+            callback.onBlockedStatusChanged(wifi, true)
+            callback.onBlockedStatusChanged(wifi, false)
+            assertThat(told).containsExactlyElementsIn(expected).inOrder()
+            watcher.stop()
+        }
+    }
+
+    @Test
     fun `refused by the system, it counts as a network, for the timed attempts`() {
         val refused = DefaultNetwork(context, register = { _, _, _ -> throw SecurityException("does not belong to") }, onChange = { told += it })
         refused.start()
