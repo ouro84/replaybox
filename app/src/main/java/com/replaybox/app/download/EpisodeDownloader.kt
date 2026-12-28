@@ -11,9 +11,13 @@ import com.replaybox.core.download.DownloadSpace
 import com.replaybox.core.download.DownloadStore
 import com.replaybox.core.model.Stream
 import com.replaybox.provider.api.ContentUnavailableException
+import com.replaybox.provider.api.UnreachableException
 import com.replaybox.provider.arte.ArteHttpException
 import kotlinx.coroutines.runBlocking
 import java.io.IOException
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.UnknownHostException
 
 /** Not an [IOException]: Media3 tries those again, and another try would change nothing here. */
 internal class FinalDownloadException(val failure: DownloadFailure) : Exception(failure.name)
@@ -43,6 +47,10 @@ internal class EpisodeDownloader(
     private var cancelled = false
     private var running: Downloader? = null
 
+    /** The last Flux and when it came: Media3's tries follow each other within seconds, one answer serves them. */
+    private var resolved: Pair<Stream, Long>? = null
+    private var failures = 0
+
     override fun download(progressListener: Downloader.ProgressListener?) {
         try {
             run(progressListener)
@@ -63,10 +71,12 @@ internal class EpisodeDownloader(
 
     private fun run(listener: Downloader.ProgressListener?) {
         val record = store.get(episodeId) ?: throw FinalDownloadException(DownloadFailure.UNAVAILABLE)
+        // Stopped after its last byte, before Media3 wrote it down.
+        if (record.completedAt != null) return
         store.update(episodeId) { it.copy(failure = null) }
         val left = (DownloadSizes.estimate(episodeId, record.durationSeconds) ?: 0) - onDisk(episodeId)
         if (!DownloadSpace.fits(left.coerceAtLeast(0), free())) throw FinalDownloadException(DownloadFailure.SPACE)
-        val stream = runBlocking { resolve() }
+        val stream = stream()
         checkActive()
         val source = prepare(stream, record)
         checkActive()
@@ -88,13 +98,32 @@ internal class EpisodeDownloader(
         store.update(episodeId) { it.copy(completedAt = now()) }
     }
 
+    /** One more request after a failure, no more: the rule of the Providers (SPEC « Provider Arte »). */
+    private fun stream(): Stream {
+        resolved?.let { (stream, at) -> if (now() - at in 0..FRESH_MS) return stream }
+        val stream = try {
+            runBlocking { resolve() }
+        } catch (error: Exception) {
+            val counts = !isCancelled() && error !is InterruptedException && !neverLeft(error) && finalFailure(error) == null
+            if (counts && ++failures >= REQUESTS) throw FinalDownloadException(DownloadFailure.NETWORK)
+            throw error
+        }
+        failures = 0
+        resolved = stream to now()
+        return stream
+    }
+
     override fun cancel() = synchronized(lock) {
         cancelled = true
         running?.cancel()
         Unit
     }
 
-    override fun remove() = clear(episodeId)
+    override fun remove() {
+        clear(episodeId)
+        // Asked for again meanwhile: the download that ends could have dated the new record.
+        store.update(episodeId) { it.copy(source = null, completedAt = null) }
+    }
 
     private fun isCancelled() = synchronized(lock) { cancelled }
 
@@ -109,7 +138,13 @@ internal class EpisodeDownloader(
         else -> null
     }
 
+    /** No server was reached: the network is on its way out or in, and nothing was asked. */
+    private fun neverLeft(error: Exception) =
+        error is UnreachableException || error is UnknownHostException || error is ConnectException || error is NoRouteToHostException
+
     private companion object {
         const val CAUSES = 6
+        const val REQUESTS = 2
+        const val FRESH_MS = 60_000L
     }
 }

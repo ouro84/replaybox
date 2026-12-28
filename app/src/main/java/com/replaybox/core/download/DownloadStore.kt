@@ -11,6 +11,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import java.io.File
+import java.io.FileOutputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
@@ -67,26 +68,30 @@ class DownloadStore(private val file: File) {
     fun get(episodeId: String): DownloadRecord? = state.value.firstOrNull { it.episodeId == episodeId }
 
     /** Adds [record], or replaces the one of the same Épisode in its place. */
-    fun put(record: DownloadRecord) = change { all ->
+    fun put(record: DownloadRecord) = edit { all ->
         if (all.any { it.episodeId == record.episodeId }) all.map { if (it.episodeId == record.episodeId) record else it } else all + record
     }
 
     /** Nothing happens when the Épisode has no record (any more). */
-    fun update(episodeId: String, change: (DownloadRecord) -> DownloadRecord) = change { all ->
+    fun update(episodeId: String, change: (DownloadRecord) -> DownloadRecord) = edit { all ->
         all.map { if (it.episodeId == episodeId) change(it) else it }
     }
 
-    fun remove(episodeId: String) = change { all -> all.filter { it.episodeId != episodeId } }
+    fun remove(episodeId: String) = edit { all -> all.filter { it.episodeId != episodeId } }
 
+    /** Several changes in one write. */
     @Synchronized
-    private fun change(block: (List<DownloadRecord>) -> List<DownloadRecord>) {
+    fun edit(block: (List<DownloadRecord>) -> List<DownloadRecord>) {
         val next = block(state.value)
         if (next == state.value) return
         write(next)
         state.value = next
     }
 
-    /** Beside, then renamed: a cut in the middle leaves the former file whole. */
+    /**
+     * Beside, on the disk for good, then renamed: a cut leaves the former file whole. An empty list
+     * would take every downloaded file with it.
+     */
     private fun write(records: List<DownloadRecord>) {
         file.parentFile?.mkdirs()
         val part = File(file.path + ".part")
@@ -94,7 +99,10 @@ class DownloadStore(private val file: File) {
             put("version", JsonPrimitive(1))
             put("records", JsonArray(records.map { JSON.encodeToJsonElement(it) }))
         }
-        part.writeText(root.toString())
+        FileOutputStream(part).use {
+            it.write(root.toString().toByteArray())
+            it.fd.sync()
+        }
         Files.move(part.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }
 

@@ -10,7 +10,7 @@ import com.replaybox.provider.m6.M6Parsers
  */
 object DownloadKeys {
     private val HOST = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://[^/?#]*")
-    private val FRANCE_TV_TOKEN = Regex("^https?://cloudreplay\\.ftven\\.fr/[^/]+(?=/ftv/)")
+    private val FRANCE_TV_TOKEN = Regex("^https?://[^/]+\\.ftven\\.fr/[^/]+(?=/ftv/)")
 
     /** « <episodeId>|<path> »: no host (M6+ redirects to one of several), no query, no path token. */
     fun of(episodeId: String, address: String): String {

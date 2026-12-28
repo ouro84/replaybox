@@ -13,6 +13,12 @@ class DownloadRulesTest {
         assertThat(first).isEqualTo("ftv::ab|/$path")
     }
 
+    @Test fun `every server of France TV signs in its path`() {
+        val signed = Regex("https://[^\"]+").find(javaClass.getResource("/fixtures/ftv_hdfauth_capitaine_marleau_s1e7.json")!!.readText())!!.value
+        assertThat(DownloadKeys.of("ftv::ab", signed)).startsWith("ftv::ab|/ftv/a/af/")
+        assertThat(DownloadKeys.of("ftv::ab", signed.replace(Regex("fr/[^/]+/ftv"), "fr/ftv"))).isEqualTo(DownloadKeys.of("ftv::ab", signed))
+    }
+
     @Test fun `another server of M6+ keeps the key`() {
         assertThat(DownloadKeys.of("m6:x:1", "https://th2-edge-02.cdn.bedrock.tech/a/b.dash"))
             .isEqualTo(DownloadKeys.of("m6:x:1", "https://th2-edge-07.cdn.bedrock.tech/a/b.dash?token=t"))

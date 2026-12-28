@@ -10,7 +10,6 @@ import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultHttpDataSource
-import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheWriter
 import androidx.media3.datasource.cache.NoOpCacheEvictor
@@ -32,7 +31,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -76,20 +74,23 @@ internal class MediaDownloadQueue(
     private val segments = Executors.newFixedThreadPool(SEGMENTS)
     private var ticking: Job? = null
 
-    override val states = MutableStateFlow<Map<String, QueueState>?>(null)
+    private val queued = QueueStates()
+    override val states: StateFlow<Map<String, QueueState>?> = queued.flow
 
     val manager: DownloadManager = DownloadManager(context, DefaultDownloadIndex(database)) { request -> downloader(request.id) }.apply {
         maxParallelDownloads = 1
         addListener(object : DownloadManager.Listener {
             override fun onDownloadChanged(manager: DownloadManager, download: Download, finalException: Exception?) {
-                states.value = states.value.orEmpty() + (download.request.id to stateOf(download))
+                queued.set(download.request.id, stateOf(download))
                 if (download.state == Download.STATE_DOWNLOADING) tick()
             }
 
             override fun onDownloadRemoved(manager: DownloadManager, download: Download) {
-                states.value = states.value.orEmpty() - download.request.id
-                // « Annuler » on the notification goes straight to Media3.
-                store.remove(download.request.id)
+                val id = download.request.id
+                queued.set(id, null)
+                // « Annuler » on the notification goes straight to Media3. A record made since the
+                // removal was asked is a new request.
+                store.edit { all -> all.filterNot { it.episodeId == id && it.addedAt <= download.updateTimeMs } }
             }
         })
     }
@@ -101,15 +102,15 @@ internal class MediaDownloadQueue(
                     manager.downloadIndex.getDownloads().use { while (it.moveToNext()) put(it.download.request.id, stateOf(it.download)) }
                 }
             }
-            // What changed meanwhile is newer.
-            states.value = known + states.value.orEmpty()
+            queued.load(known)
         }
     }
 
     override fun add(episodeId: String) {
         // The address is a name only: EpisodeDownloader resolves the real one.
         val request = DownloadRequest.Builder(episodeId, Uri.fromParts("replaybox", episodeId, null)).build()
-        runCatching { DownloadService.sendAddDownload(context, EpisodeDownloadService::class.java, request, /* foreground = */ false) }
+        // In the foreground at once: Android 12+ refuses it later, if the network comes back with the app hidden.
+        runCatching { DownloadService.sendAddDownload(context, EpisodeDownloadService::class.java, request, /* foreground = */ true) }
     }
 
     override fun remove(episodeId: String) {
@@ -117,7 +118,7 @@ internal class MediaDownloadQueue(
     }
 
     override fun start() {
-        runCatching { DownloadService.start(context, EpisodeDownloadService::class.java) }
+        runCatching { DownloadService.startForeground(context, EpisodeDownloadService::class.java) }
     }
 
     /** Media3 announces the states, not the percentage. */
@@ -128,7 +129,7 @@ internal class MediaDownloadQueue(
                 delay(TICK_MS)
                 val running = manager.currentDownloads.filter { it.state == Download.STATE_DOWNLOADING }
                 if (running.isEmpty()) return@launch
-                states.value = states.value.orEmpty() + running.map { it.request.id to stateOf(it) }
+                running.forEach { queued.set(it.request.id, stateOf(it)) }
             }
         }
     }
@@ -147,6 +148,9 @@ internal class MediaDownloadQueue(
     )
 
     private fun transfer(episodeId: String, source: DownloadSource): Downloader {
+        // The tracks were chosen in the manifest of today: one kept from an earlier try may number them otherwise.
+        val manifest = DownloadKeys.of(episodeId, source.manifestUrl)
+        cache.keys.filter { it == manifest || (DownloadKeys.belongsTo(it, episodeId) && MANIFESTS.any(it::endsWith)) }.forEach(cache::removeResource)
         val files = files(episodeId).setUpstreamDataSourceFactory(http)
         val video = DefaultDownloaderFactory(files, segments).createDownloader(
             DownloadRequest.Builder(episodeId, Uri.parse(source.manifestUrl))
@@ -157,10 +161,10 @@ internal class MediaDownloadQueue(
         val subtitles = source.subtitleUrl ?: return video
         return object : Downloader by video {
             override fun download(progressListener: Downloader.ProgressListener?) {
-                try {
-                    CacheWriter(files.createDataSource(), DataSpec(Uri.parse(subtitles)), null, null).cache()
-                } catch (_: HttpDataSource.InvalidResponseCodeException) {
-                    // The Épisode is worth keeping without them.
+                fun fetch() = runCatching { CacheWriter(files.createDataSource(), DataSpec(Uri.parse(subtitles)), null, null).cache() }
+                if (fetch().isFailure && fetch().isFailure) {
+                    // The Épisode is worth keeping without them, and must not announce them.
+                    store.update(episodeId) { it.copy(source = it.source?.copy(subtitleUrl = null, subtitleLanguage = null)) }
                 }
                 video.download(progressListener)
             }
@@ -175,6 +179,7 @@ internal class MediaDownloadQueue(
     companion object {
         /** In the app's private files. */
         const val FOLDER = "downloads"
+        private val MANIFESTS = listOf(".mpd", ".m3u8")
         private const val SEGMENTS = 4
         private const val TICK_MS = 1_000L
 

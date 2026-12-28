@@ -36,6 +36,7 @@ class Downloads internal constructor(
     private val store: DownloadStore,
     private val queue: DownloadQueue,
     private val scope: CoroutineScope,
+    private val now: () -> Long = System::currentTimeMillis,
     private val free: () -> Long,
 ) {
     /** Every Profile's, in the order they were asked for. */
@@ -48,19 +49,20 @@ class Downloads internal constructor(
      * owner. All of them or none: a Saison never stops half-way for lack of room.
      */
     fun add(profileId: String, wanted: List<DownloadRecord>): AddResult {
-        val (known, new) = wanted.distinctBy { it.episodeId }.partition { store.get(it.episodeId) != null }
+        val new = wanted.distinctBy { it.episodeId }.filter { store.get(it.episodeId) == null }
         val needed = new.sumOf(::weight)
         if (new.isNotEmpty()) {
             // What the queue still has to download will take its room too.
-            val promised = store.records.value.filter { it.completedAt == null }.sumOf(::weight)
+            val promised = store.records.value.sumOf(::left)
             val left = free() - promised
             if (!DownloadSpace.fits(needed, left)) return AddResult.NoRoom(needed, left.coerceAtLeast(0))
         }
-        known.forEach { record -> store.update(record.episodeId) { it.copy(owners = (it.owners + profileId).distinct()) } }
-        new.forEach {
-            store.put(it.copy(owners = listOf(profileId)))
-            queue.add(it.episodeId)
+        val ids = wanted.map { it.episodeId }.toSet()
+        store.edit { all ->
+            all.map { if (it.episodeId in ids) it.copy(owners = (it.owners + profileId).distinct()) else it } +
+                new.map { it.copy(owners = listOf(profileId), addedAt = now()) }
         }
+        new.forEach { queue.add(it.episodeId) }
         return AddResult.Added
     }
 
@@ -83,19 +85,30 @@ class Downloads internal constructor(
 
     /** The app opens: goes on with what the last process left, and sets right what it did not finish writing. */
     fun resumeUnfinished() {
-        // Nothing here yet, the usual case: no service for it.
-        val left = store.records.value.filter { it.completedAt == null && it.failure == null }
-        if (left.isNotEmpty()) queue.start()
         scope.launch {
             val states = queue.states.filterNotNull().first()
-            left.filter { it.episodeId !in states && store.get(it.episodeId) != null }.forEach { queue.add(it.episodeId) }
-            states.keys.filter { store.get(it) == null }.forEach(queue::remove)
+            val records = store.records.value
+            records.filter { it.completedAt == null && states[it.episodeId]?.state in LOST }.forEach { queue.add(it.episodeId) }
+            states.filter { (id, queued) -> queued.state != Download.STATE_REMOVING && records.none { it.episodeId == id } }.keys.forEach(queue::remove)
+            // Last, and only for something to do: its notification shows.
+            if (states.values.any { it.state in UNFINISHED }) queue.start()
         }
+    }
+
+    /** What [record] still has to download; nothing for one that failed: it stopped. */
+    private fun left(record: DownloadRecord): Long {
+        val queued = queue.states.value?.get(record.episodeId)
+        if (record.completedAt != null || queued?.state == Download.STATE_FAILED) return 0
+        return weight(record) * (100 - (queued?.percent ?: 0)) / 100
     }
 
     private fun weight(record: DownloadRecord) = DownloadSizes.estimate(record.episodeId, record.durationSeconds) ?: 0
 
     internal companion object {
+        /** The queue does not know the Épisode, or takes it for whole when its record does not. */
+        private val LOST = setOf(null, Download.STATE_COMPLETED)
+        private val UNFINISHED = setOf(Download.STATE_QUEUED, Download.STATE_DOWNLOADING, Download.STATE_RESTARTING)
+
         fun statusOf(record: DownloadRecord, queued: QueueState?): DownloadStatus = when {
             record.completedAt != null -> DownloadStatus.Ready
             queued?.state == Download.STATE_DOWNLOADING -> DownloadStatus.Running(queued.percent)

@@ -26,7 +26,7 @@ class DownloadsTest {
         override fun start() { asked += "start" }
     }
     private var free = 10_000_000_000L
-    private val downloads by lazy { Downloads(store, queue, CoroutineScope(Dispatchers.Unconfined)) { free } }
+    private val downloads by lazy { Downloads(store, queue, CoroutineScope(Dispatchers.Unconfined), now = { 42 }) { free } }
 
     /** One hour of France TV: 450 MB. */
     private fun episode(id: String) = DownloadRecord("ftv::$id", "s", "P", id, durationSeconds = 3600, owners = emptyList(), addedAt = 1)
@@ -36,6 +36,24 @@ class DownloadsTest {
         assertThat(downloads.add("foyer", listOf(episode("a"), episode("b")))).isEqualTo(AddResult.Added)
         assertThat(asked).containsExactly("add ftv::a", "add ftv::b").inOrder()
         assertThat(store.get("ftv::a")!!.owners).containsExactly("foyer")
+        assertThat(store.get("ftv::a")!!.addedAt).isEqualTo(42)
+    }
+
+    @Test fun `half downloaded, half the room is promised`() {
+        downloads.add("foyer", listOf(episode("a")))
+        // 225 MB left for « a », 450 for « b », 500 kept free.
+        free = 1_175_000_000
+        queue.states.value = mapOf("ftv::a" to QueueState(Download.STATE_DOWNLOADING, 49))
+        assertThat(downloads.add("foyer", listOf(episode("b")))).isInstanceOf(AddResult.NoRoom::class.java)
+        queue.states.value = mapOf("ftv::a" to QueueState(Download.STATE_DOWNLOADING, 50))
+        assertThat(downloads.add("foyer", listOf(episode("b")))).isEqualTo(AddResult.Added)
+    }
+
+    @Test fun `one that failed promises nothing`() {
+        downloads.add("foyer", listOf(episode("a")))
+        free = 950_000_000
+        queue.states.value = mapOf("ftv::a" to QueueState(Download.STATE_FAILED, 10))
+        assertThat(downloads.add("foyer", listOf(episode("b")))).isEqualTo(AddResult.Added)
     }
 
     @Test fun `a second Profile downloads nothing again`() {
@@ -93,6 +111,9 @@ class DownloadsTest {
     }
 
     @Test fun `nothing left, no service`() {
+        store.put(episode("failed").copy(owners = listOf("foyer")))
+        store.put(episode("done").copy(owners = listOf("foyer"), completedAt = 5))
+        queue.states.value = mapOf("ftv::failed" to QueueState(Download.STATE_FAILED, 10), "ftv::done" to QueueState(Download.STATE_COMPLETED, 100), "ftv::leaving" to QueueState(Download.STATE_REMOVING, 0))
         downloads.resumeUnfinished()
         assertThat(asked).isEmpty()
     }
@@ -100,12 +121,15 @@ class DownloadsTest {
     @Test fun `the next process goes on, and repairs what was cut`() {
         store.put(episode("queued").copy(owners = listOf("foyer")))
         store.put(episode("lost").copy(owners = listOf("foyer")))
-        store.put(episode("failed").copy(owners = listOf("foyer"), failure = DownloadFailure.REFUSED))
-        store.put(episode("done").copy(owners = listOf("foyer"), completedAt = 5))
+        store.put(episode("undated").copy(owners = listOf("foyer")))
         queue.states.value = null
         downloads.resumeUnfinished()
-        assertThat(asked).containsExactly("start")
-        queue.states.value = mapOf("ftv::queued" to QueueState(Download.STATE_QUEUED, 0), "ftv::orphan" to QueueState(Download.STATE_COMPLETED, 100))
-        assertThat(asked).containsExactly("start", "add ftv::lost", "remove ftv::orphan").inOrder()
+        assertThat(asked).isEmpty()
+        queue.states.value = mapOf(
+            "ftv::queued" to QueueState(Download.STATE_QUEUED, 0),
+            "ftv::undated" to QueueState(Download.STATE_COMPLETED, 100),
+            "ftv::orphan" to QueueState(Download.STATE_COMPLETED, 100),
+        )
+        assertThat(asked).containsExactly("add ftv::lost", "add ftv::undated", "remove ftv::orphan", "start").inOrder()
     }
 }

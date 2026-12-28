@@ -13,6 +13,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.offline.DownloadHelper
+import com.replaybox.app.ui.TrackKind
 import com.replaybox.app.ui.TrackRef
 import com.replaybox.app.ui.rolesCount
 import com.replaybox.app.ui.toTrackRefs
@@ -60,7 +61,7 @@ internal class FluxPreparer(private val context: Context, private val http: Data
         override fun onPrepared(helper: DownloadHelper, tracksInfoAvailable: Boolean) {
             try {
                 answer.complete(source(stream, record, helper))
-            } catch (error: RuntimeException) {
+            } catch (error: Exception) {
                 answer.completeExceptionally(error)
             }
         }
@@ -71,10 +72,12 @@ internal class FluxPreparer(private val context: Context, private val http: Data
     }
 
     private fun source(stream: Stream, record: DownloadRecord, helper: DownloadHelper): DownloadSource {
+        var video = false
         for (period in 0 until helper.periodCount) {
             val groups = helper.getTracks(period).groups
             fun format(track: TrackRef) = groups[track.group].getTrackFormat(track.index)
             val kept = DownloadTracks.choose(helper.getTracks(period).toTrackRefs(), rolesCount(record.episodeId), record.description) { format(it).bitrate }
+            video = video || kept.any { it.type == TrackKind.VIDEO }
             helper.clearTrackSelections(period)
             // One selection per track: a single one would keep one track of each kind.
             for (track in kept) {
@@ -85,6 +88,8 @@ internal class FluxPreparer(private val context: Context, private val http: Data
                 helper.addTrackSelection(period, only.build())
             }
         }
+        // No picture this device can decode.
+        if (!video) throw FinalDownloadException(DownloadFailure.UNAVAILABLE)
         val keys = helper.getDownloadRequest(record.episodeId, null).streamKeys
         // No key would mean every track of every quality.
         if (keys.isEmpty()) throw IllegalStateException("no track to keep")
@@ -98,7 +103,7 @@ internal class FluxPreparer(private val context: Context, private val http: Data
     }
 
     companion object {
-        private val TYPES = listOf(C.TRACK_TYPE_VIDEO, C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_TEXT, C.TRACK_TYPE_METADATA)
+        private val TYPES = listOf(C.TRACK_TYPE_VIDEO, C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_TEXT, C.TRACK_TYPE_IMAGE, C.TRACK_TYPE_METADATA)
 
         fun mimeType(hls: Boolean): String = if (hls) MimeTypes.APPLICATION_M3U8 else MimeTypes.APPLICATION_MPD
     }

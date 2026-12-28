@@ -9,6 +9,7 @@ import com.replaybox.core.download.DownloadStore
 import com.replaybox.core.model.Stream
 import com.replaybox.core.model.StreamType
 import com.replaybox.provider.api.ContentUnavailableException
+import com.replaybox.provider.api.UnreachableException
 import com.replaybox.provider.arte.ArteHttpException
 import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertThrows
@@ -18,6 +19,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
+import java.net.ConnectException
+import java.net.UnknownHostException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -29,6 +32,7 @@ class EpisodeDownloaderTest {
     private lateinit var store: DownloadStore
     private var free = 10_000_000_000L
     private var onDisk = 0L
+    private var now = 77L
     private var resolve: suspend () -> Stream = { Stream("https://h/${steps.count { it == "resolve" }}.mpd", StreamType.DASH) }
     private var transfer: (Downloader.ProgressListener?) -> Unit = {}
 
@@ -52,7 +56,7 @@ class EpisodeDownloaderTest {
             }
         },
         clear = { steps += "clear $it" },
-        now = { 77 },
+        now = { now },
     )
 
     @Test fun `resolves, prepares, transfers, then dates the record`() {
@@ -69,9 +73,47 @@ class EpisodeDownloaderTest {
         val downloader = downloader()
         assertThrows(IOException::class.java) { downloader.download(null) }
         assertThat(store.get(id)!!.completedAt).isNull()
+        now += 60_001
         transfer = {}
         downloader.download(null)
         assertThat(store.get(id)!!.source!!.manifestUrl).isEqualTo("https://h/2.mpd")
+    }
+
+    @Test fun `tries that follow each other share one address`() {
+        transfer = { throw IOException("cut") }
+        val downloader = downloader()
+        repeat(6) { assertThrows(IOException::class.java) { downloader.download(null) } }
+        assertThat(steps.count { it == "resolve" }).isEqualTo(1)
+    }
+
+    @Test fun `the Provider is asked twice at most`() {
+        resolve = { throw ArteHttpException(503) }
+        val downloader = downloader()
+        assertThrows(IOException::class.java) { downloader.download(null) }
+        assertThrows(FinalDownloadException::class.java) { downloader.download(null) }
+        assertThat(store.get(id)!!.failure).isEqualTo(DownloadFailure.NETWORK)
+    }
+
+    @Test fun `a request that never left does not count`() {
+        val lost = listOf(UnreachableException("no route"), UnknownHostException(), ConnectException(), UnknownHostException()).iterator()
+        resolve = { throw lost.next() }
+        val downloader = downloader()
+        repeat(4) { assertThrows(IOException::class.java) { downloader.download(null) } }
+        assertThat(store.get(id)!!.failure).isNull()
+    }
+
+    @Test fun `already whole, nothing is asked`() {
+        store.update(id) { it.copy(completedAt = 5) }
+        downloader().download(null)
+        assertThat(steps).isEmpty()
+        assertThat(store.get(id)!!.completedAt).isEqualTo(5)
+    }
+
+    @Test fun `asked for again during its removal, it starts over`() {
+        store.update(id) { it.copy(completedAt = 5, source = DownloadSource("https://h/old.mpd", false, listOf("0.0.1"))) }
+        downloader().remove()
+        assertThat(store.get(id)!!.completedAt).isNull()
+        assertThat(store.get(id)!!.source).isNull()
     }
 
     @Test fun `no room, nothing is asked`() {
