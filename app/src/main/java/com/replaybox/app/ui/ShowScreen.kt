@@ -575,6 +575,9 @@ fun ShowScreen(
                 },
                 onDismiss = { close() },
             )
+        } else {
+            // Watched elsewhere meanwhile: nothing left to ask for.
+            LaunchedEffect(from) { close() }
         }
     }
     requests.noRoom?.let { NoRoomDialog(it, onOpenDownloads = { requests.noRoom = null; onOpenDownloads() }) { requests.noRoom = null } }
@@ -617,7 +620,7 @@ private fun downloadAction(episode: Episode, items: List<DownloadItem>, mine: Do
     }
     if (ReplayboxApplication.downloadStore.isRefused(id)) return null
     // Already here for another Profile: nothing more to download, no size to tell.
-    val size = if (items.any { it.record.episodeId == id }) null else DownloadSizes.estimate(id, episode.durationSeconds)
+    val size = if (items.any { it.record.episodeId == id && it.status !is DownloadStatus.Failed }) null else DownloadSizes.estimate(id, episode.durationSeconds)
     return DialogAction(size?.let { stringResource(R.string.download_sized, sizeText(it)) } ?: stringResource(R.string.download_confirm)) {
         close()
         onDownload()

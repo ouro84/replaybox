@@ -48,6 +48,9 @@ import androidx.compose.ui.unit.em
 import androidx.tv.foundation.lazy.list.TvLazyColumn
 import androidx.tv.foundation.lazy.list.TvLazyListState
 import androidx.tv.foundation.lazy.list.items
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.replaybox.R
 import com.replaybox.app.ReplayboxApplication
 import com.replaybox.app.download.DownloadStatus
@@ -87,7 +90,13 @@ internal fun DownloadsScreen(state: DownloadsUiState, onPlay: (DownloadRecord) -
     val ids = items?.map { EpisodeId(it.record.episodeId) }
     LaunchedEffect(ids, updates, profile.id) { if (ids != null) progress = catalog.episodeProgress(ids) }
     val any = !ids.isNullOrEmpty()
-    LaunchedEffect(any) { if (any) ReplayboxApplication.downloads.renewLicences(ReplayboxApplication.playingEpisode.value) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(any) {
+        // Again each time the app comes back on this screen.
+        if (any) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            ReplayboxApplication.downloads.renewLicences(ReplayboxApplication.playingEpisode.value)
+        }
+    }
 
     // A few milliseconds, where a skeleton would only flash.
     val page = DownloadRows.page(items ?: return, profile.id, progress ?: return, now)
@@ -145,8 +154,10 @@ internal fun DownloadsScreen(state: DownloadsUiState, onPlay: (DownloadRecord) -
         }
     }
 
-    // Read again at each change: a Téléchargement that ends under its menu gets the menu of a file, one that left closes it.
-    (page.running + page.ready).firstOrNull { it.record.episodeId == menu }?.let { DownloadMenu(it, profile.id, scope) { menu = null } }
+    // As it was when the menu opened: a Téléchargement that ends meanwhile must not move a button under the finger. One that left closes it.
+    (page.running + page.ready).firstOrNull { it.record.episodeId == menu }?.let { row ->
+        DownloadMenu(remember(menu) { row }, profile.id, scope) { menu = null }
+    }
 }
 
 @Composable

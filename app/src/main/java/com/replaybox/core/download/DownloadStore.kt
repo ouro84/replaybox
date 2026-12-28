@@ -83,7 +83,7 @@ enum class DownloadFailure {
 class DownloadStore(private val file: File, private val onLicenceGone: (String) -> Unit = {}) {
     private val root = readRoot()
     private val state = MutableStateFlow(readRecords())
-    private var refused: Set<String> = (root?.get(REFUSED) as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }.toSet()
+    @Volatile private var refused: Set<String> = (root?.get(REFUSED) as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }.toSet()
     val records: StateFlow<List<DownloadRecord>> = state
 
     fun get(episodeId: String): DownloadRecord? = state.value.firstOrNull { it.episodeId == episodeId }
@@ -108,8 +108,9 @@ class DownloadStore(private val file: File, private val onLicenceGone: (String) 
         write(state.value)
     }
 
-    @Synchronized
-    fun isRefused(episodeId: String): Boolean = episodeId in refused
+    /** Also while the row that says so is still there, whoever asked for it. Read by screens: never waits for a write. */
+    fun isRefused(episodeId: String): Boolean =
+        episodeId in refused || get(episodeId)?.let { it.completedAt == null && it.failure == DownloadFailure.REFUSED } == true
 
     /** Several changes in one write. */
     @Synchronized

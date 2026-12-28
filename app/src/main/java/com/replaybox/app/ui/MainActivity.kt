@@ -274,10 +274,12 @@ class MainActivity : ComponentActivity() {
                 backStack.clear()
                 backStack.addAll(next)
             }
+            var exitAsked by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 downloadsAsked.collect { asked ->
                     if (!asked) return@collect
                     downloadsAsked.value = false
+                    exitAsked = false
                     if (picker == PickerOrigin.RAIL) picker = null
                     navigate(RailDestination.DOWNLOADS)
                 }
@@ -286,7 +288,6 @@ class MainActivity : ComponentActivity() {
             // off, and Home's own handler (always on while Home is composed) scrolls to the top or
             // sets exitAsked. A dialog window takes Back before both.
             BackHandler(enabled = backStack.size > 1) { backStack.removeAt(backStack.lastIndex) }
-            var exitAsked by remember { mutableStateOf(false) }
             val inPip = pip?.active == true
             LaunchedEffect(inPip) { if (inPip) fullScreen.onPip() }
             ReplayboxThemeSurface { WindowLayout(mobile, inPip) {
@@ -568,7 +569,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun followDownloads(intent: Intent) {
-        if (intent.action == ACTION_DOWNLOADS) downloadsAsked.value = true
+        // Brought back by Recents, the intent is the one of an earlier visit.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (intent.getBooleanExtra(EXTRA_DOWNLOADS, false)) downloadsAsked.value = true
     }
 
     override fun onStart() {
@@ -684,7 +687,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         /** A tap on the download notification. */
-        const val ACTION_DOWNLOADS = "com.replaybox.DOWNLOADS"
+        const val EXTRA_DOWNLOADS = "com.replaybox.DOWNLOADS"
     }
 }
 

@@ -100,7 +100,7 @@ internal object DownloadRows {
         }
         if (left.isEmpty()) return null
         val ordered = if (left.all { EpisodeLabels.real(it.number) != null }) left.sortedBy { it.number } else left
-        return SeasonDownload(ordered, ordered.sumOf { if (it.id.value in known) 0 else DownloadSizes.estimate(it.id.value, it.durationSeconds) ?: 0 })
+        return SeasonDownload(ordered, ordered.sumOf { if (known[it.id.value]?.let { item -> item.status !is DownloadStatus.Failed } == true) 0 else DownloadSizes.estimate(it.id.value, it.durationSeconds) ?: 0 })
     }
 
     /** What is kept of [episode], to be listed and played without a network. Its owner and date come with the request. */

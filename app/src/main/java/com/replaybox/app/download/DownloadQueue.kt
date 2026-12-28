@@ -30,6 +30,8 @@ import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.Stream
 import com.replaybox.provider.tf1.Tf1Http
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -65,7 +67,7 @@ internal class MediaDownloadQueue(
     private val context: Context,
     private val store: DownloadStore,
     private val scope: CoroutineScope,
-    licences: OfflineLicences,
+    private val licences: OfflineLicences,
     private val resolve: suspend (EpisodeId) -> Stream,
 ) : DownloadQueue {
     private val folder = File(context.filesDir, FOLDER)
@@ -179,10 +181,19 @@ internal class MediaDownloadQueue(
     }
 
     /** Another licence for a file already here. */
-    suspend fun renewLicence(record: DownloadRecord): KeptLicence = withContext(Dispatchers.IO) {
-        val source = requireNotNull(record.source)
-        val stream = resolve(EpisodeId(record.episodeId))
-        runInterruptible { preparer.renew(stream, source, files(record.episodeId)) }
+    suspend fun renewLicence(record: DownloadRecord): KeptLicence {
+        var kept: KeptLicence? = null
+        try {
+            return withContext(Dispatchers.IO) {
+                val source = requireNotNull(record.source)
+                val stream = resolve(EpisodeId(record.episodeId))
+                runInterruptible { preparer.renew(stream, source, files(record.episodeId)).also { kept = it } }
+            }
+        } catch (error: CancellationException) {
+            // It came as its asker left: no record will name it, the device must not keep it.
+            kept?.let { withContext(NonCancellable + Dispatchers.IO) { licences.drop(it.keys) } }
+            throw error
+        }
     }
 
     /** The files of one Épisode, without any network until an upstream is given. */

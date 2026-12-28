@@ -51,6 +51,27 @@ class DownloadsTest {
         assertThat(downloads.add("foyer", listOf(episode("b")))).isEqualTo(AddResult.Added)
     }
 
+    @Test fun `the refusal tells the queue's part apart from the free space`() {
+        downloads.add("foyer", listOf(episode("a")))
+        free = 1_000_000_000
+        assertThat(downloads.add("foyer", listOf(episode("b")))).isEqualTo(AddResult.NoRoom(450_000_000, 1_000_000_000, promised = 450_000_000))
+    }
+
+    @Test fun `asked by another Profile, one that failed is tried again, room permitting`() {
+        downloads.add("foyer", listOf(episode("a")))
+        store.update("ftv::a") { it.copy(failure = DownloadFailure.NETWORK) }
+        queue.states.value = mapOf("ftv::a" to QueueState(Download.STATE_FAILED, 0))
+        asked.clear()
+        free = 900_000_000
+        assertThat(downloads.add("lea", listOf(episode("a")))).isEqualTo(AddResult.NoRoom(450_000_000, 900_000_000))
+        assertThat(asked).isEmpty()
+        free = 950_000_000
+        assertThat(downloads.add("lea", listOf(episode("a")))).isEqualTo(AddResult.Added)
+        assertThat(asked).containsExactly("add ftv::a")
+        assertThat(store.get("ftv::a")!!.failure).isNull()
+        assertThat(store.get("ftv::a")!!.owners).containsExactly("foyer", "lea").inOrder()
+    }
+
     @Test fun `one that failed promises nothing`() {
         downloads.add("foyer", listOf(episode("a")))
         free = 950_000_000
@@ -193,6 +214,8 @@ class DownloadsTest {
     @Test fun `an Episode its Provider refused is remembered once its row is gone`() {
         downloads.add("foyer", listOf(episode("a"), episode("b")))
         store.update("ftv::a") { it.copy(failure = DownloadFailure.REFUSED) }
+        // Already while the row is there: another Profile is not offered it.
+        assertThat(downloads.refused("ftv::a")).isTrue()
         downloads.remove("foyer", "ftv::a")
         downloads.remove("foyer", "ftv::b")
         val again = DownloadStore(File(folder.root, "d.json"))

@@ -33,8 +33,8 @@ data class DownloadItem(val record: DownloadRecord, val status: DownloadStatus, 
 sealed interface AddResult {
     object Added : AddResult
 
-    /** Nothing was added: [needed] bytes to download, [free] on the device ([DownloadSpace.KEPT_FREE] of them are kept). */
-    data class NoRoom(val needed: Long, val free: Long) : AddResult
+    /** Nothing was added: [needed] bytes to download besides the [promised] ones of the queue, [free] on the device ([DownloadSpace.KEPT_FREE] of them are kept). */
+    data class NoRoom(val needed: Long, val free: Long, val promised: Long = 0) : AddResult
 }
 
 /** The Téléchargements of this device (glossary), on phone and tablet. To be used from the main thread. */
@@ -55,18 +55,19 @@ class Downloads internal constructor(
 
     /**
      * Puts [wanted] at the end of the queue for [profileId]. An Épisode already here only gets one more
-     * owner. All of them or none: a Saison never stops half-way for lack of room.
+     * owner, and another try if it failed. All of them or none: a Saison never stops half-way for lack of room.
      */
     fun add(profileId: String, wanted: List<DownloadRecord>): AddResult {
         val new = wanted.distinctBy { it.episodeId }.filter { store.get(it.episodeId) == null }
-        val needed = new.sumOf(::weight)
-        if (new.isNotEmpty()) {
-            // What the queue still has to download will take its room too.
-            val promised = store.records.value.sumOf(::left)
-            val left = free() - promised
-            if (!DownloadSpace.fits(needed, left)) return AddResult.NoRoom(needed, left.coerceAtLeast(0))
-        }
         val ids = wanted.map { it.episodeId }.toSet()
+        val again = store.records.value.filter { it.episodeId in ids && profileId !in it.owners && it.failure != DownloadFailure.REFUSED && stopped(it) }
+        val needed = new.sumOf(::weight) + again.sumOf(::rest)
+        if (new.isNotEmpty() || again.isNotEmpty()) {
+            // What the queue still has to download will take its room too.
+            val promised = store.records.value.sumOf { if (stopped(it)) 0 else rest(it) }
+            val room = free()
+            if (!DownloadSpace.fits(needed, room - promised)) return AddResult.NoRoom(needed, room, promised)
+        }
         store.edit { all ->
             all.map {
                 if (it.episodeId !in ids || profileId in it.owners) it
@@ -75,6 +76,7 @@ class Downloads internal constructor(
                 new.map { it.copy(owners = listOf(profileId), addedAt = now()) }
         }
         new.forEach { queue.add(it.episodeId) }
+        again.forEach { retry(it.episodeId) }
         return AddResult.Added
     }
 
@@ -145,12 +147,12 @@ class Downloads internal constructor(
         }
     }
 
-    /** What [record] still has to download; nothing for one that failed: it stopped. */
-    private fun left(record: DownloadRecord): Long {
-        val queued = queue.states.value?.get(record.episodeId)
-        if (record.completedAt != null || queued?.state == Download.STATE_FAILED) return 0
-        return weight(record) * (100 - (queued?.percent ?: 0)) / 100
-    }
+    /** It failed: it takes no more room until someone asks for another try. */
+    private fun stopped(record: DownloadRecord) = record.completedAt == null && queue.states.value?.get(record.episodeId)?.state == Download.STATE_FAILED
+
+    /** What [record] still has to download. */
+    private fun rest(record: DownloadRecord): Long =
+        if (record.completedAt != null) 0 else weight(record) * (100 - (queue.states.value?.get(record.episodeId)?.percent ?: 0)) / 100
 
     private fun weight(record: DownloadRecord) = DownloadSizes.estimate(record.episodeId, record.durationSeconds) ?: 0
 

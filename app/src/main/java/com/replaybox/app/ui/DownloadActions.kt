@@ -34,6 +34,7 @@ import com.replaybox.app.download.AddResult
 import com.replaybox.app.download.DownloadItem
 import com.replaybox.app.download.DownloadStatus
 import com.replaybox.core.download.DownloadRecord
+import com.replaybox.core.download.DownloadSpace
 
 // What the screens share of the Téléchargements (DESIGN.md « Téléchargements »). Phone and tablet only.
 
@@ -80,10 +81,21 @@ private fun firstAsk(context: Context): Boolean {
 @Composable
 internal fun NoRoomDialog(noRoom: AddResult.NoRoom, onOpenDownloads: () -> Unit, onDismiss: () -> Unit) = ActionDialog(
     title = stringResource(R.string.download_no_room_title),
-    hint = stringResource(R.string.download_no_room_hint, sizeText(noRoom.needed), sizeText(noRoom.free), stringResource(R.string.this_device)),
+    hint = listOf(
+        if (noRoom.promised > 0) {
+            stringResource(R.string.download_no_room_queue, sizeText(noRoom.needed), sizeText(noRoom.promised))
+        } else {
+            stringResource(R.string.download_no_room_needed, sizeText(noRoom.needed))
+        },
+        stringResource(
+            if (noRoom.free < DownloadSpace.KEPT_FREE) R.string.download_no_room_kept else R.string.download_no_room_free,
+            sizeText(noRoom.free),
+            stringResource(R.string.this_device),
+        ),
+    ).joinToString(" "),
     actions = listOf(DialogAction(stringResource(R.string.downloads_see), onOpenDownloads)),
     onDismiss = onDismiss,
-    hintLines = 4,
+    hintLines = 5,
 )
 
 @Composable

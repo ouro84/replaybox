@@ -364,8 +364,12 @@
         <item quantity="other">%d Épisodes non vus.</item>
     </plurals>
     <string name="download_no_room_title">Pas assez de place</string>
-    <!-- %3$s: this_device. -->
-    <string name="download_no_room_hint">Il faut environ %1$s. Il reste %2$s libres, dont 500\u00A0Mo gardés pour %3$s.</string>
+    <string name="download_no_room_needed">Il faut environ %s.</string>
+    <!-- What is asked for, then what the queue still has to download. -->
+    <string name="download_no_room_queue">Il faut environ %1$s, en plus des %2$s déjà en attente.</string>
+    <!-- %2$s: this_device. -->
+    <string name="download_no_room_free">Il reste %1$s libres, dont 500\u00A0Mo gardés pour %2$s.</string>
+    <string name="download_no_room_kept">Il ne reste que %1$s libres, et 500\u00A0Mo sont toujours gardés pour %2$s.</string>
     <string name="this_device">ton téléphone</string>
     <string name="download_failed_network">Le Téléchargement a échoué plusieurs fois.</string>
     <string name="download_failed_space">Il n\'y a plus assez de place sur %s.</string>
