@@ -23,6 +23,7 @@ import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.media3.exoplayer.offline.Downloader
 import com.replaybox.core.download.DownloadKeys
+import com.replaybox.core.download.DownloadRecord
 import com.replaybox.core.download.DownloadSource
 import com.replaybox.core.download.DownloadStore
 import com.replaybox.core.model.EpisodeId
@@ -34,6 +35,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.Executors
@@ -63,6 +65,7 @@ internal class MediaDownloadQueue(
     private val context: Context,
     private val store: DownloadStore,
     private val scope: CoroutineScope,
+    licences: OfflineLicences,
     private val resolve: suspend (EpisodeId) -> Stream,
 ) : DownloadQueue {
     private val folder = File(context.filesDir, FOLDER)
@@ -71,7 +74,7 @@ internal class MediaDownloadQueue(
     private val http: DataSource.Factory = DefaultHttpDataSource.Factory()
         .setUserAgent(Tf1Http.BROWSER_UA)
         .setAllowCrossProtocolRedirects(true)
-    private val preparer = FluxPreparer(context, http)
+    private val preparer = FluxPreparer(context, http, licences)
     private val segments = Executors.newFixedThreadPool(SEGMENTS)
     private var ticking: Job? = null
 
@@ -173,6 +176,13 @@ internal class MediaDownloadQueue(
                 video.download(progressListener)
             }
         }
+    }
+
+    /** Another licence for a file already here. */
+    suspend fun renewLicence(record: DownloadRecord): KeptLicence = withContext(Dispatchers.IO) {
+        val source = requireNotNull(record.source)
+        val stream = resolve(EpisodeId(record.episodeId))
+        runInterruptible { preparer.renew(stream, source, files(record.episodeId)) }
     }
 
     /** The files of one Épisode, without any network until an upstream is given. */

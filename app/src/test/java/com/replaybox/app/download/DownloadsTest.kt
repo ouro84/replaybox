@@ -4,6 +4,7 @@ import androidx.media3.exoplayer.offline.Download
 import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.download.DownloadFailure
 import com.replaybox.core.download.DownloadRecord
+import com.replaybox.core.download.DownloadSource
 import com.replaybox.core.download.DownloadStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +27,8 @@ class DownloadsTest {
         override fun start() { asked += "start" }
     }
     private var free = 10_000_000_000L
-    private val downloads by lazy { Downloads(store, queue, CoroutineScope(Dispatchers.Unconfined), now = { 42 }) { free } }
+    private var lend: () -> KeptLicence = { KeptLicence("new", 90) }
+    private val downloads by lazy { Downloads(store, queue, CoroutineScope(Dispatchers.Unconfined), now = { 42 }, renew = { asked += "renew ${it.episodeId}"; lend() }) { free } }
 
     /** One hour of France TV: 450 MB. */
     private fun episode(id: String) = DownloadRecord("ftv::$id", "s", "P", id, durationSeconds = 3600, owners = emptyList(), addedAt = 1)
@@ -100,6 +102,35 @@ class DownloadsTest {
         assertThat(status("a")).isEqualTo(DownloadStatus.Failed(DownloadFailure.SPACE))
         store.update("ftv::a") { it.copy(completedAt = 5, failure = null) }
         assertThat(status("a")).isEqualTo(DownloadStatus.Ready)
+    }
+
+    private fun protected(id: String, end: Long?) = episode(id).copy(
+        owners = listOf("foyer"), completedAt = 1,
+        source = DownloadSource("https://h/m.mpd", false, listOf("0.0.0"), licence = "old", licenceEndsAt = end),
+    )
+
+    @Test fun `the licences that end soon are asked again, the others left alone`() = runBlocking {
+        store.put(protected("soon", 43)); store.put(protected("later", 42 + 12 * 3_600_000L)); store.put(protected("never", null))
+        store.put(episode("clear").copy(owners = listOf("foyer"), completedAt = 1))
+        downloads.renewLicences()
+        assertThat(asked).containsExactly("renew ftv::soon")
+        assertThat(store.get("ftv::soon")!!.source!!.licence).isEqualTo("new")
+        assertThat(store.get("ftv::soon")!!.source!!.licenceEndsAt).isEqualTo(90)
+    }
+
+    @Test fun `no new licence, the file and its old one stay`() = runBlocking {
+        store.put(protected("a", 43))
+        lend = { throw java.io.IOException("cut") }
+        assertThat(downloads.renewLicence("ftv::a")).isFalse()
+        assertThat(store.get("ftv::a")!!.source!!.licence).isEqualTo("old")
+        assertThat(store.get("ftv::a")!!.failure).isNull()
+        lend = { throw FinalDownloadException(DownloadFailure.REFUSED) }
+        downloads.renewLicence("ftv::a")
+        assertThat(store.get("ftv::a")!!.failure).isEqualTo(DownloadFailure.REFUSED)
+        assertThat(status("a")).isEqualTo(DownloadStatus.Ready)
+        // Refused once, not asked at each opening.
+        asked.clear(); downloads.renewLicences()
+        assertThat(asked).isEmpty()
     }
 
     @Test fun `tried again`() {

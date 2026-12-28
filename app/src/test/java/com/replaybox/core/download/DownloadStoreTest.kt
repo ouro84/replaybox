@@ -52,6 +52,19 @@ class DownloadStoreTest {
         assertThat(DownloadStore(file).get("a")).isNotNull()
     }
 
+    @Test fun `a licence replaced or removed is told once`() {
+        val gone = mutableListOf<String>()
+        val store = DownloadStore(file, gone::add)
+        fun with(licence: String) = record("a").copy(source = DownloadSource("https://h/m.mpd", false, listOf("0.0.1"), licence = licence))
+        store.put(with("one"))
+        store.update("a") { it.copy(completedAt = 5) }
+        assertThat(gone).isEmpty()
+        store.put(with("two"))
+        assertThat(gone).containsExactly("one")
+        store.remove("a")
+        assertThat(gone).containsExactly("one", "two").inOrder()
+    }
+
     @Test fun `updates from several threads are all kept`() {
         val store = DownloadStore(file)
         store.put(record("a")); store.put(record("b"))

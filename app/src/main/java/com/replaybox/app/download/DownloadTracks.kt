@@ -29,12 +29,15 @@ internal object DownloadTracks {
         val french = choices.firstOrNull { it.kind == AudioKind.FRENCH }
         // M6+ gives its original version a plain language code.
         val original = choices.firstOrNull { it.kind == AudioKind.ORIGINAL }
+            // Arte names it: « anglais (VO) », next to a German dub.
+            ?: choices.firstOrNull { it.kind == AudioKind.OTHER && !it.track.describesVideo && it.track.label.orEmpty().contains("(VO)") }
             ?: choices.firstOrNull { it.kind == AudioKind.OTHER && !it.track.describesVideo }
         val described = choices.firstOrNull { it.kind == AudioKind.DESCRIPTION }?.takeIf { description }
         val kept = listOfNotNull(french, original, described).ifEmpty { choices.take(1) }
         return kept.map { choice ->
             tracks.filter {
-                it.type == TrackKind.AUDIO && it.language == choice.track.language && it.speechBoost == choice.track.speechBoost &&
+                // Same name too: Arte's « confort audio » is another « fr ».
+                it.type == TrackKind.AUDIO && it.language == choice.track.language && it.label == choice.track.label && it.speechBoost == choice.track.speechBoost &&
                     PlaybackChoices.kindOf(it, roles) == choice.kind
             }.maxByOrNull(bitrate) ?: choice.track
         }

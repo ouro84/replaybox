@@ -53,15 +53,30 @@ data class DownloadSource(
     val tracks: List<String>,
     /** The persistent licence's keySetId, base64; null for a Flux without DRM. */
     val licence: String? = null,
+    /** Epoch ms; null for a licence without an end. */
+    val licenceEndsAt: Long? = null,
     /** Subtitles apart from the manifest, stored with the rest. */
     val subtitleUrl: String? = null,
     val subtitleLanguage: String? = null,
 )
 
-enum class DownloadFailure { NETWORK, SPACE, UNAVAILABLE, REFUSED }
+enum class DownloadFailure {
+    NETWORK,
+    SPACE,
+    UNAVAILABLE,
 
-/** The Téléchargements of this device, in the order they were asked for. Every change is on the disk when it returns. */
-class DownloadStore(private val file: File) {
+    /** The Provider does not let this Épisode be kept. */
+    REFUSED,
+
+    /** The Provider's account is missing or no longer accepted. */
+    ACCOUNT,
+}
+
+/**
+ * The Téléchargements of this device, in the order they were asked for. Every change is on the disk when
+ * it returns. [onLicenceGone] is told each licence no record names any more: the device may forget it.
+ */
+class DownloadStore(private val file: File, private val onLicenceGone: (String) -> Unit = {}) {
     private val state = MutableStateFlow(read())
     val records: StateFlow<List<DownloadRecord>> = state
 
@@ -84,9 +99,13 @@ class DownloadStore(private val file: File) {
     fun edit(block: (List<DownloadRecord>) -> List<DownloadRecord>) {
         val next = block(state.value)
         if (next == state.value) return
+        val gone = licences(state.value) - licences(next)
         write(next)
         state.value = next
+        gone.forEach(onLicenceGone)
     }
+
+    private fun licences(records: List<DownloadRecord>): Set<String> = records.mapNotNull { it.source?.licence }.toSet()
 
     /**
      * Beside, on the disk for good, then renamed: a cut leaves the former file whole. An empty list
