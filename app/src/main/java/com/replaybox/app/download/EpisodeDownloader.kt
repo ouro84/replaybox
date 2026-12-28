@@ -3,6 +3,7 @@ package com.replaybox.app.download
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Downloader
+import com.replaybox.app.ui.LiveConnection
 import com.replaybox.core.download.DownloadFailure
 import com.replaybox.core.download.DownloadRecord
 import com.replaybox.core.download.DownloadSizes
@@ -11,13 +12,9 @@ import com.replaybox.core.download.DownloadSpace
 import com.replaybox.core.download.DownloadStore
 import com.replaybox.core.model.Stream
 import com.replaybox.provider.api.ContentUnavailableException
-import com.replaybox.provider.api.UnreachableException
 import com.replaybox.provider.arte.ArteHttpException
 import kotlinx.coroutines.runBlocking
 import java.io.IOException
-import java.net.ConnectException
-import java.net.NoRouteToHostException
-import java.net.UnknownHostException
 
 /** Not an [IOException]: Media3 tries those again, and another try would change nothing here. */
 internal class FinalDownloadException(val failure: DownloadFailure) : Exception(failure.name)
@@ -42,6 +39,7 @@ internal class EpisodeDownloader(
     /** Takes every byte of the Épisode off the disk. */
     private val clear: (String) -> Unit,
     private val now: () -> Long = System::currentTimeMillis,
+    private val log: (String) -> Unit = {},
 ) : Downloader {
     private val lock = Any()
     private var cancelled = false
@@ -55,7 +53,10 @@ internal class EpisodeDownloader(
         try {
             run(progressListener)
         } catch (error: Exception) {
-            val final = generateSequence<Throwable>(error) { it.cause }.take(CAUSES).firstNotNullOfOrNull(::finalFailure)
+            val causes = generateSequence<Throwable>(error) { it.cause }.take(CAUSES).toList()
+            val final = causes.firstNotNullOfOrNull(::finalFailure)
+            // Classes only: a message may hold a signed address.
+            if (!isCancelled()) log("$episodeId: ${causes.joinToString(" < ") { it.javaClass.simpleName }}, final=$final")
             when {
                 // Asked by the viewer: Media3 drops what is thrown then.
                 isCancelled() || error is InterruptedException -> throw InterruptedException()
@@ -104,8 +105,9 @@ internal class EpisodeDownloader(
         val stream = try {
             runBlocking { resolve() }
         } catch (error: Exception) {
-            val counts = !isCancelled() && error !is InterruptedException && !neverLeft(error) && finalFailure(error) == null
-            if (counts && ++failures >= REQUESTS) throw FinalDownloadException(DownloadFailure.NETWORK)
+            // A network on its way out or back is not the Provider's answer: Media3 goes on trying.
+            val counts = !isCancelled() && error !is InterruptedException && !LiveConnection.isCut(error, online = true, lost = true)
+            if (counts && finalFailure(error) == null && ++failures >= REQUESTS) throw FinalDownloadException(DownloadFailure.NETWORK)
             throw error
         }
         failures = 0
@@ -137,10 +139,6 @@ internal class EpisodeDownloader(
         error is ArteHttpException && error.isRefusal -> DownloadFailure.REFUSED
         else -> null
     }
-
-    /** No server was reached: the network is on its way out or in, and nothing was asked. */
-    private fun neverLeft(error: Exception) =
-        error is UnreachableException || error is UnknownHostException || error is ConnectException || error is NoRouteToHostException
 
     private companion object {
         const val CAUSES = 6

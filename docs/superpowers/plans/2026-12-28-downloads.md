@@ -114,6 +114,10 @@ Silent low-importance channel, « Annuler » on the notification. One at a time,
 
 Check on an emulator then the Pixel: a short Épisode of France TV and of Arte, a cut in the middle, a kill.
 
+Checked on 2026-12-28 on the Android 14 emulator: two France TV Épisodes in a row, a cut at 40 % then the
+network back with the app hidden, a forced stop, « Réessayer », removal to an empty folder, and Arte. What
+was on the disk was kept each time, and the file cut half-way plays offline from start to end.
+
 ## PR 2: licences (`feat/62-download-licences`), TF1+ and M6+
 
 Persistent licence before the first byte; its end kept in the record; asked again at playback, and when

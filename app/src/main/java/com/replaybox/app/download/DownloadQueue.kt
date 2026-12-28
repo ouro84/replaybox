@@ -2,6 +2,7 @@ package com.replaybox.app.download
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.StreamKey
@@ -79,6 +80,8 @@ internal class MediaDownloadQueue(
 
     val manager: DownloadManager = DownloadManager(context, DefaultDownloadIndex(database)) { request -> downloader(request.id) }.apply {
         maxParallelDownloads = 1
+        // About 35 s of tries: a Wi-Fi that has just come back needs some of them.
+        minRetryCount = RETRIES
         addListener(object : DownloadManager.Listener {
             override fun onDownloadChanged(manager: DownloadManager, download: Download, finalException: Exception?) {
                 queued.set(download.request.id, stateOf(download))
@@ -145,6 +148,7 @@ internal class MediaDownloadQueue(
         prepare = preparer::prepare,
         transfer = { source -> transfer(episodeId, source) },
         clear = { id -> cache.keys.filter { DownloadKeys.belongsTo(it, id) }.forEach(cache::removeResource) },
+        log = { Log.i("ReplayboxDownload", it) },
     )
 
     private fun transfer(episodeId: String, source: DownloadSource): Downloader {
@@ -181,6 +185,7 @@ internal class MediaDownloadQueue(
         const val FOLDER = "downloads"
         private val MANIFESTS = listOf(".mpd", ".m3u8")
         private const val SEGMENTS = 4
+        private const val RETRIES = 10
         private const val TICK_MS = 1_000L
 
         fun streamKey(text: String): StreamKey = text.split('.').map(String::toInt).let { (period, group, stream) -> StreamKey(period, group, stream) }

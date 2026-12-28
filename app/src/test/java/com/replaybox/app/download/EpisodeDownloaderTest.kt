@@ -20,9 +20,11 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
 import java.net.ConnectException
+import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLException
 import kotlin.concurrent.thread
 
 class EpisodeDownloaderTest {
@@ -94,11 +96,11 @@ class EpisodeDownloaderTest {
         assertThat(store.get(id)!!.failure).isEqualTo(DownloadFailure.NETWORK)
     }
 
-    @Test fun `a request that never left does not count`() {
-        val lost = listOf(UnreachableException("no route"), UnknownHostException(), ConnectException(), UnknownHostException()).iterator()
+    @Test fun `a network that comes back does not count`() {
+        val lost = listOf(UnreachableException("no route"), UnknownHostException(), ConnectException(), SocketTimeoutException(), SSLException("reset")).iterator()
         resolve = { throw lost.next() }
         val downloader = downloader()
-        repeat(4) { assertThrows(IOException::class.java) { downloader.download(null) } }
+        repeat(5) { assertThrows(IOException::class.java) { downloader.download(null) } }
         assertThat(store.get(id)!!.failure).isNull()
     }
 
