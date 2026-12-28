@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- Téléchargements, phone and tablet; no prompt. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Their notification, asked at the first Téléchargement only. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Self-update from the GitHub Releases (SPEC §Auto-update). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 

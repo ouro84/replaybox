@@ -2,6 +2,7 @@ package com.replaybox.app.download
 
 import android.app.Notification
 import android.app.PendingIntent
+import android.content.Intent
 import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
 import androidx.media3.common.util.UnstableApi
@@ -11,7 +12,7 @@ import androidx.media3.exoplayer.offline.DownloadService
 import androidx.media3.exoplayer.scheduler.Scheduler
 import com.replaybox.R
 import com.replaybox.app.ReplayboxApplication
-import com.replaybox.app.ui.PlaybackService
+import com.replaybox.app.ui.MainActivity
 
 /**
  * Keeps the process alive while the queue runs. Its notification says how far the Épisode is, and leaves
@@ -30,10 +31,23 @@ class EpisodeDownloadService : DownloadService(
     /** Android 12+ would refuse a start from the background: the app goes on when it opens again. */
     override fun getScheduler(): Scheduler? = null
 
+    /**
+     * « Téléchargements », whatever screen is open. The launcher's own intent with an extra: with another
+     * action, the next tap on Replaybox's icon would put a second MainActivity over this one.
+     */
+    private fun openDownloads(): PendingIntent = PendingIntent.getActivity(
+        this,
+        OPEN_DOWNLOADS,
+        Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            .putExtra(MainActivity.EXTRA_DOWNLOADS, true)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
+
     override fun getForegroundNotification(downloads: MutableList<Download>, notMetRequirements: Int): Notification {
         val builder = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentIntent(PlaybackService.openPlayer(this))
+            .setContentIntent(openDownloads())
             .setOngoing(true)
             .setSilent(true)
             .setShowWhen(false)
@@ -56,6 +70,9 @@ class EpisodeDownloadService : DownloadService(
     private companion object {
         /** Far from the media notification's, which counts up from 1001. */
         const val NOTIFICATION_ID = 62
+
+        /** Not 0, the player's notification: extras do not tell two PendingIntents apart. */
+        const val OPEN_DOWNLOADS = 1
         const val CHANNEL = "downloads"
     }
 }
