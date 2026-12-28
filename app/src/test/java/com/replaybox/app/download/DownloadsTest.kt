@@ -189,4 +189,22 @@ class DownloadsTest {
         )
         assertThat(asked).containsExactly("add ftv::lost", "add ftv::undated", "remove ftv::orphan", "start").inOrder()
     }
+
+    @Test fun `an Episode its Provider refused is remembered once its row is gone`() {
+        downloads.add("foyer", listOf(episode("a"), episode("b")))
+        store.update("ftv::a") { it.copy(failure = DownloadFailure.REFUSED) }
+        downloads.remove("foyer", "ftv::a")
+        downloads.remove("foyer", "ftv::b")
+        val again = DownloadStore(File(folder.root, "d.json"))
+        assertThat(listOf("ftv::a", "ftv::b").map(again::isRefused)).containsExactly(true, false).inOrder()
+        assertThat(again.records.value).isEmpty()
+    }
+
+    @Test fun `the licence of the Episode that plays is left alone`() = runBlocking<Unit> {
+        downloads.add("foyer", listOf(episode("a"), episode("b")))
+        store.edit { all -> all.map { it.copy(completedAt = 1, source = DownloadSource("https://x/y", hls = false, tracks = emptyList(), licence = "old", licenceEndsAt = 50)) } }
+        asked.clear()
+        downloads.renewLicences(playing = "ftv::a")
+        assertThat(asked).containsExactly("renew ftv::b")
+    }
 }

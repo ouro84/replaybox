@@ -41,7 +41,7 @@ import java.io.File
 import java.util.concurrent.Executors
 
 /** How far an Épisode is in the queue: a `Download.STATE_*` and, while it downloads, its percentage. */
-internal data class QueueState(val state: Int, val percent: Int)
+internal data class QueueState(val state: Int, val percent: Int, val bytes: Long = 0)
 
 /** The queue behind [Downloads]; it knows ids only. */
 internal interface DownloadQueue {
@@ -140,7 +140,7 @@ internal class MediaDownloadQueue(
         }
     }
 
-    private fun stateOf(download: Download) = QueueState(download.state, download.percentDownloaded.coerceIn(0f, 100f).toInt())
+    private fun stateOf(download: Download) = QueueState(download.state, download.percentDownloaded.coerceIn(0f, 100f).toInt(), download.bytesDownloaded)
 
     private fun downloader(episodeId: String): Downloader = EpisodeDownloader(
         episodeId,

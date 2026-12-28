@@ -44,6 +44,7 @@ internal fun ActionDialog(
     hint: String?,
     actions: List<DialogAction>,
     onDismiss: () -> Unit,
+    hintLines: Int = 2,
 ) {
     val cancel = remember { FocusRequester() }
     // A Dialog composes in its own window, which re-provides the system density: hand it the
@@ -72,7 +73,7 @@ internal fun ActionDialog(
                     it,
                     style = RbType.body,
                     color = Rb.textSecondary,
-                    maxLines = 2,
+                    maxLines = hintLines,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 8.dp),
                 )

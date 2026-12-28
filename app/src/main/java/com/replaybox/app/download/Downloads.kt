@@ -27,7 +27,8 @@ sealed interface DownloadStatus {
     data class Failed(val reason: DownloadFailure) : DownloadStatus
 }
 
-data class DownloadItem(val record: DownloadRecord, val status: DownloadStatus)
+/** [bytes]: what is on the disk so far. */
+data class DownloadItem(val record: DownloadRecord, val status: DownloadStatus, val bytes: Long = 0)
 
 sealed interface AddResult {
     object Added : AddResult
@@ -49,7 +50,7 @@ class Downloads internal constructor(
 
     /** Every Profile's, in the order they were asked for. */
     val items: Flow<List<DownloadItem>> = combine(store.records, queue.states) { records, states ->
-        records.map { DownloadItem(it, statusOf(it, states?.get(it.episodeId))) }
+        records.map { record -> states?.get(record.episodeId).let { DownloadItem(record, statusOf(record, it), it?.bytes ?: 0) } }
     }
 
     /**
@@ -79,10 +80,13 @@ class Downloads internal constructor(
 
     /** [profileId] no longer wants it; the file goes with its last owner. */
     fun remove(profileId: String, episodeId: String) {
-        val owners = (store.get(episodeId) ?: return).owners - profileId
+        val record = store.get(episodeId) ?: return
+        val owners = record.owners - profileId
         if (owners.isNotEmpty()) {
             store.update(episodeId) { it.copy(owners = owners, since = it.since - profileId) }
         } else {
+            // Its Provider will not change its mind: the action does not come back with the row gone.
+            if (record.completedAt == null && record.failure == DownloadFailure.REFUSED) store.refuse(episodeId)
             store.remove(episodeId)
             queue.remove(episodeId)
         }
@@ -94,8 +98,12 @@ class Downloads internal constructor(
         queue.add(episodeId)
     }
 
-    /** « Téléchargements » opens with a network: the licences that end soon are asked again. */
-    suspend fun renewLicences() = store.records.value.filter { LicenceRules.due(it, now()) }.forEach { renewLicence(it.episodeId) }
+    /** Whether the Provider once refused to let this Épisode be kept. */
+    fun refused(episodeId: String): Boolean = store.isRefused(episodeId)
+
+    /** « Téléchargements » opens with a network: the licences that end soon are asked again, but the one of [playing]. */
+    suspend fun renewLicences(playing: String? = null) =
+        store.records.value.filter { it.episodeId != playing && LicenceRules.due(it, now()) }.forEach { renewLicence(it.episodeId) }
 
     /**
      * The file to play instead of the network, or null. A licence that would end during the viewing is asked

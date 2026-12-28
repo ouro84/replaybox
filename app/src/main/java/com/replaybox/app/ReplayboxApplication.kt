@@ -8,6 +8,7 @@ import androidx.room.RoomDatabase
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import com.replaybox.app.download.DownloadCleaner
+import com.replaybox.app.download.DownloadItem
 import com.replaybox.app.download.Downloads
 import com.replaybox.app.download.KeptFlux
 import com.replaybox.app.download.MediaDownloadQueue
@@ -92,7 +93,11 @@ import com.replaybox.app.profile.ProfileSettingsStore
 import com.replaybox.app.ui.Providers
 import com.replaybox.app.ui.SharedPrefsQualityCapStore
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import com.replaybox.provider.arte.ArteLinksStore
 import com.replaybox.provider.arte.ArteBudget
@@ -169,6 +174,14 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
 
         /** A device that never downloaded has no folder: nothing is built for it. */
         private fun hasDownloads() = File(instance.filesDir, MediaDownloadQueue.FOLDER).exists()
+
+        /** Every Téléchargement of the device; the queue is not built while there is none. */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        internal val downloadItems: Flow<List<DownloadItem>> by lazy {
+            downloadStore.records.map { it.isEmpty() }.distinctUntilChanged().flatMapLatest { none -> if (none) flowOf(emptyList()) else downloads.items }
+        }
+
+        fun freeSpace(): Long = instance.filesDir.usableSpace
 
         /** The app shows: goes on with the queue. */
         fun resumeDownloads() {

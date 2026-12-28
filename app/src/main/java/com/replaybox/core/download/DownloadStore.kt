@@ -81,7 +81,9 @@ enum class DownloadFailure {
  * it returns. [onLicenceGone] is told each licence no record names any more: the device may forget it.
  */
 class DownloadStore(private val file: File, private val onLicenceGone: (String) -> Unit = {}) {
-    private val state = MutableStateFlow(read())
+    private val root = readRoot()
+    private val state = MutableStateFlow(readRecords())
+    private var refused: Set<String> = (root?.get(REFUSED) as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }.toSet()
     val records: StateFlow<List<DownloadRecord>> = state
 
     fun get(episodeId: String): DownloadRecord? = state.value.firstOrNull { it.episodeId == episodeId }
@@ -97,6 +99,17 @@ class DownloadStore(private val file: File, private val onLicenceGone: (String) 
     }
 
     fun remove(episodeId: String) = edit { all -> all.filter { it.episodeId != episodeId } }
+
+    /** The Épisodes a Provider does not let be kept: nobody is offered to download them again. */
+    @Synchronized
+    fun refuse(episodeId: String) {
+        if (episodeId in refused) return
+        refused = refused + episodeId
+        write(state.value)
+    }
+
+    @Synchronized
+    fun isRefused(episodeId: String): Boolean = episodeId in refused
 
     /** Several changes in one write. */
     @Synchronized
@@ -120,6 +133,7 @@ class DownloadStore(private val file: File, private val onLicenceGone: (String) 
         val part = File(file.path + ".part")
         val root = buildJsonObject {
             put("version", JsonPrimitive(1))
+            put(REFUSED, JsonArray(refused.map(::JsonPrimitive)))
             put("records", JsonArray(records.map { JSON.encodeToJsonElement(it) }))
         }
         FileOutputStream(part).use {
@@ -129,13 +143,15 @@ class DownloadStore(private val file: File, private val onLicenceGone: (String) 
         Files.move(part.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }
 
+    private fun readRoot(): JsonObject? = runCatching { JSON.parseToJsonElement(file.readText()) as? JsonObject }.getOrNull()
+
     /** What can be read: a broken record is left out, a broken file is an empty list. */
-    private fun read(): List<DownloadRecord> {
-        val root = runCatching { JSON.parseToJsonElement(file.readText()) as? JsonObject }.getOrNull() ?: return emptyList()
-        return (root["records"] as? JsonArray).orEmpty().mapNotNull { runCatching { JSON.decodeFromJsonElement<DownloadRecord>(it) }.getOrNull() }
+    private fun readRecords(): List<DownloadRecord> {
+        return (root?.get("records") as? JsonArray).orEmpty().mapNotNull { runCatching { JSON.decodeFromJsonElement<DownloadRecord>(it) }.getOrNull() }
     }
 
     private companion object {
+        const val REFUSED = "refused"
         val JSON = Json { ignoreUnknownKeys = true }
     }
 }

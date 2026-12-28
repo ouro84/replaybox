@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -34,6 +36,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -43,6 +46,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -61,27 +65,66 @@ internal val BOTTOM_BAR_HEIGHT = 72.dp
  */
 @Composable
 internal fun BottomBar(current: RailDestination?, inset: Dp, onNavigate: (RailDestination) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(Rb.surface)
-            .padding(start = 8.dp, end = 8.dp, bottom = inset)
-            .height(BOTTOM_BAR_HEIGHT)
-            .selectableGroup(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        for (item in RailItems.bottomBar) {
-            BottomBarItem(item, selected = item.destination == current, Modifier.weight(1f)) { onNavigate(item.destination) }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val style = RbType.cardTitle
+    val names = RailItems.bottomBar.map { stringResource(it.label) }
+    val short = names.dropLast(1) + stringResource(R.string.downloads_short)
+    fun widths(labels: List<String>) = with(density) { labels.map { measurer.measure(it, style, maxLines = 1).size.width.toDp() } }
+    BoxWithConstraints(Modifier.fillMaxWidth().background(Rb.surface).padding(bottom = inset)) {
+        val layout = remember(maxWidth, names, density, style) { BottomBarLayout.of(maxWidth, widths(names), widths(short)) }
+        Row(
+            Modifier.padding(horizontal = layout.padding).height(BOTTOM_BAR_HEIGHT).selectableGroup(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RailItems.bottomBar.forEachIndexed { index, item ->
+                BottomBarItem(
+                    item,
+                    name = names[index],
+                    label = if (layout.short) short[index] else names[index],
+                    selected = item.destination == current,
+                    pillWidth = layout.pill,
+                    Modifier.width(layout.cells[index]),
+                ) { onNavigate(item.destination) }
+            }
         }
     }
 }
 
-/** A 24 dp icon in its 64 x 32 dp pill over the label; the whole cell is the target. */
+/**
+ * The bottom bar's cells: as wide as their label or their pill, what is left shared between them. Where
+ * « Téléchargements » does not fit, [short] says « Téléchargés », in a tighter bar.
+ */
+internal data class BottomBarLayout(val short: Boolean, val padding: Dp, val pill: Dp, val cells: List<Dp>) {
+    companion object {
+        fun of(width: Dp, labels: List<Dp>, shortLabels: List<Dp>): BottomBarLayout =
+            fit(width, short = false, padding = 8.dp, pill = 64.dp, labels).takeIf { it.cells.zip(labels).all { (cell, label) -> cell >= label } }
+                ?: fit(width, short = true, padding = 4.dp, pill = 56.dp, shortLabels)
+
+        /** Labels too wide all the same (a very large text) share the bar in proportion, each cut at its end. */
+        private fun fit(width: Dp, short: Boolean, padding: Dp, pill: Dp, labels: List<Dp>): BottomBarLayout {
+            val room = width - padding * 2
+            val needed = labels.map { maxOf(it, pill) }
+            val sum = needed.fold(0.dp) { all, one -> all + one }
+            val cells = if (sum <= room) needed.map { it + (room - sum) / labels.size } else needed.map { it * (room / sum) }
+            return BottomBarLayout(short, padding, pill, cells)
+        }
+    }
+}
+
+/** A 24 dp icon in its 32 dp tall pill over the label; the whole cell is the target. [name] is what TalkBack says. */
 @Composable
-private fun BottomBarItem(item: RailItems.Item, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun BottomBarItem(
+    item: RailItems.Item,
+    name: String,
+    label: String,
+    selected: Boolean,
+    pillWidth: Dp,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (focused) Rb.BUTTON_FOCUS_SCALE else 1f, tween(Rb.FOCUS_MS), label = "bottomBarItem")
-    val label = stringResource(item.label)
     val pill = when {
         focused -> Rb.focus
         selected -> Rb.surfaceRaised
@@ -93,7 +136,7 @@ private fun BottomBarItem(item: RailItems.Item, selected: Boolean, modifier: Mod
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick)
             .clearAndSetSemantics {
-                contentDescription = label
+                contentDescription = name
                 role = Role.Tab
                 this.selected = selected
                 onClick { onClick(); true }
@@ -102,7 +145,7 @@ private fun BottomBarItem(item: RailItems.Item, selected: Boolean, modifier: Mod
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.scale(scale).size(width = 64.dp, height = 32.dp).background(pill, Rb.pillShape),
+            Modifier.scale(scale).size(width = pillWidth, height = 32.dp).background(pill, Rb.pillShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -116,7 +159,7 @@ private fun BottomBarItem(item: RailItems.Item, selected: Boolean, modifier: Mod
                 modifier = Modifier.size(24.dp),
             )
         }
-        Text(label, style = RbType.cardTitle, color = if (selected || focused) Rb.text else Rb.textSecondary, maxLines = 1)
+        Text(label, style = RbType.cardTitle, color = if (selected || focused) Rb.text else Rb.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

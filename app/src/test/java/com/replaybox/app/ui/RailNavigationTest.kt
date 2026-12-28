@@ -20,14 +20,24 @@ class RailNavigationTest {
         assertThat(RailNavigation.stackFor(RailDestination.LIVE)).containsExactly(Screen.Home, Screen.LiveChannels).inOrder()
         assertThat(RailNavigation.stackFor(RailDestination.SEARCH)).containsExactly(Screen.Home, Screen.Search).inOrder()
         assertThat(RailNavigation.stackFor(RailDestination.GENRES)).containsExactly(Screen.Home, Screen.Genres).inOrder()
+        assertThat(RailNavigation.stackFor(RailDestination.DOWNLOADS)).containsExactly(Screen.Home, Screen.Downloads).inOrder()
         assertThat(RailNavigation.stackFor(RailDestination.SETTINGS)).containsExactly(Screen.Home, Screen.Settings).inOrder()
     }
 
     @Test
     fun directSitsRightUnderAccueil() {
-        assertThat(RailDestination.values().toList()).containsExactly(
+        assertThat(RailItems.rail(mobile = false).map { it.destination }).containsExactly(
             RailDestination.HOME, RailDestination.LIVE, RailDestination.GENRES, RailDestination.SEARCH, RailDestination.SETTINGS,
         ).inOrder()
+    }
+
+    @Test
+    fun phoneAndTabletAloneHaveTelechargements() {
+        assertThat(RailItems.rail(mobile = true).map { it.destination }).containsExactly(
+            RailDestination.HOME, RailDestination.LIVE, RailDestination.GENRES, RailDestination.SEARCH, RailDestination.DOWNLOADS, RailDestination.SETTINGS,
+        ).inOrder()
+        assertThat(RailItems.bottomBar.last().destination).isEqualTo(RailDestination.DOWNLOADS)
+        assertThat(RailNavigation.destinationFor(listOf(Screen.Home, Screen.Downloads))).isEqualTo(RailDestination.DOWNLOADS)
     }
 
     @Test
@@ -132,7 +142,7 @@ class RailNavigationTest {
     fun `the bottom bar holds the rail's destinations but Parametres`() {
         assertThat(RailItems.all.map { it.destination }).isEqualTo(RailDestination.values().toList())
         assertThat(RailItems.bottomBar.map { it.destination }).containsExactly(
-            RailDestination.HOME, RailDestination.LIVE, RailDestination.GENRES, RailDestination.SEARCH,
+            RailDestination.HOME, RailDestination.LIVE, RailDestination.GENRES, RailDestination.SEARCH, RailDestination.DOWNLOADS,
         ).inOrder()
     }
 }
