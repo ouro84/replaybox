@@ -7,11 +7,15 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import coil.ImageLoader
 import coil.ImageLoaderFactory
+import com.replaybox.app.download.DownloadCleaner
 import com.replaybox.app.download.Downloads
+import com.replaybox.app.download.KeptFlux
 import com.replaybox.app.download.MediaDownloadQueue
 import com.replaybox.app.download.OfflineLicences
 import com.replaybox.app.image.ImageTimingListener
 import com.replaybox.core.download.DownloadStore
+import kotlinx.coroutines.withContext
+import com.replaybox.core.model.EpisodeId
 import kotlinx.coroutines.MainScope
 import com.replaybox.BuildConfig
 import com.replaybox.app.update.AppUpdater
@@ -143,12 +147,38 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         }
 
         internal val downloads: Downloads by lazy {
-            Downloads(downloadStore, downloadQueue, MainScope(), renew = downloadQueue::renewLicence) { instance.filesDir.usableSpace }
+            val scope = MainScope()
+            Downloads(downloadStore, downloadQueue, scope, renew = downloadQueue::renewLicence) { instance.filesDir.usableSpace }.also { made ->
+                scope.launch {
+                    // Read first: a placeholder list of Profiles would take every Téléchargement away.
+                    withContext(Dispatchers.IO) { profiles.load() }
+                    DownloadCleaner(
+                        downloadStore,
+                        made,
+                        changes = catalog.updates,
+                        watched = { ids -> withContext(Dispatchers.IO) { catalog.finishedAt(ids, profiles.profiles.value.map { it.id }.toSet()) } },
+                        profiles = profiles.profiles.map { all -> all.map { it.id }.toSet() },
+                        playing = playingEpisode,
+                    ).run()
+                }
+            }
         }
 
-        /** The app shows: goes on with the queue. A device that never downloaded has no folder, and builds nothing. */
+        /** The Épisode on the player screen, phone and tablet. */
+        internal val playingEpisode = MutableStateFlow<String?>(null)
+
+        /** A device that never downloaded has no folder: nothing is built for it. */
+        private fun hasDownloads() = File(instance.filesDir, MediaDownloadQueue.FOLDER).exists()
+
+        /** The app shows: goes on with the queue. */
         fun resumeDownloads() {
-            if (File(instance.filesDir, MediaDownloadQueue.FOLDER).exists()) downloads.resumeUnfinished()
+            if (hasDownloads()) downloads.resumeUnfinished()
+        }
+
+        /** What to play instead of the network, when this Épisode is here. */
+        internal suspend fun keptFlux(id: EpisodeId): KeptFlux? {
+            if (!hasDownloads()) return null
+            return downloads.toPlay(id.value)?.source?.let { KeptFlux(it, downloadQueue.files(id.value)) }
         }
 
         /** TF1 sign-in session: token cache + encrypted credential store. */

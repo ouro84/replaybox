@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Where a Téléchargement is. */
 sealed interface DownloadStatus {
@@ -66,7 +67,10 @@ class Downloads internal constructor(
         }
         val ids = wanted.map { it.episodeId }.toSet()
         store.edit { all ->
-            all.map { if (it.episodeId in ids) it.copy(owners = (it.owners + profileId).distinct()) else it } +
+            all.map {
+                if (it.episodeId !in ids || profileId in it.owners) it
+                else it.copy(owners = it.owners + profileId, since = it.since + (profileId to now()))
+            } +
                 new.map { it.copy(owners = listOf(profileId), addedAt = now()) }
         }
         new.forEach { queue.add(it.episodeId) }
@@ -77,7 +81,7 @@ class Downloads internal constructor(
     fun remove(profileId: String, episodeId: String) {
         val owners = (store.get(episodeId) ?: return).owners - profileId
         if (owners.isNotEmpty()) {
-            store.update(episodeId) { it.copy(owners = owners) }
+            store.update(episodeId) { it.copy(owners = owners, since = it.since - profileId) }
         } else {
             store.remove(episodeId)
             queue.remove(episodeId)
@@ -92,6 +96,18 @@ class Downloads internal constructor(
 
     /** « Téléchargements » opens with a network: the licences that end soon are asked again. */
     suspend fun renewLicences() = store.records.value.filter { LicenceRules.due(it, now()) }.forEach { renewLicence(it.episodeId) }
+
+    /**
+     * The file to play instead of the network, or null. A licence that would end during the viewing is asked
+     * again first, for a few seconds at most: without a network the one still valid plays.
+     */
+    suspend fun toPlay(episodeId: String): DownloadRecord? {
+        val record = store.get(episodeId)?.takeIf { it.completedAt != null && it.source != null } ?: return null
+        val end = record.source?.licenceEndsAt ?: return record
+        if (end - now() > VIEWING_MS + (record.durationSeconds ?: 0) * 1000L) return record
+        if (withTimeoutOrNull(LICENCE_WAIT_MS) { renewLicence(episodeId) } == true) return store.get(episodeId)
+        return record.takeIf { !LicenceRules.ended(it, now()) }
+    }
 
     /** False when no new licence came. Never while the Épisode plays: the former licence leaves the device. */
     suspend fun renewLicence(episodeId: String): Boolean = renewing.withLock {
@@ -131,6 +147,10 @@ class Downloads internal constructor(
     private fun weight(record: DownloadRecord) = DownloadSizes.estimate(record.episodeId, record.durationSeconds) ?: 0
 
     internal companion object {
+        /** Pauses included, on top of the Épisode's own length. */
+        private const val VIEWING_MS = 3_600_000L
+        private const val LICENCE_WAIT_MS = 8_000L
+
         /** The queue does not know the Épisode, or takes it for whole when its record does not. */
         private val LOST = setOf(null, Download.STATE_COMPLETED)
         private val UNFINISHED = setOf(Download.STATE_QUEUED, Download.STATE_DOWNLOADING, Download.STATE_RESTARTING)
