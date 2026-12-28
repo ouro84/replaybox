@@ -22,7 +22,8 @@ class HomeNoticesTest {
         sync: SyncProblem? = null,
         oldUpdate: UpdateState = UpdateState.Idle,
         update: UpdateState = UpdateState.Idle,
-    ) = homeNotices(stale, handoff, transferring, syncReconnect, sync, oldUpdate, update)
+        offline: Boolean = false,
+    ) = homeNotices(stale, handoff, transferring, syncReconnect, sync, oldUpdate, update, offline)
 
     @Test
     fun `nothing to say - empty`() {
@@ -47,6 +48,13 @@ class HomeNoticesTest {
             HomeLine.Sync(SyncProblem.DRIVE_FULL),
             HomeLine.AppUpdateChip(appReady),
         ).inOrder()
+    }
+
+    @Test
+    fun `without a network, its chip comes before the updates`() {
+        val notices = notices(stale = stale, update = appReady, offline = true)
+        assertThat(notices.lines).containsExactly(HomeLine.Stale(stale), HomeLine.OfflineChip, HomeLine.AppUpdateChip(appReady)).inOrder()
+        assertThat(notices.chips).isEqualTo(2)
     }
 
     @Test

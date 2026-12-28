@@ -28,6 +28,9 @@
     <string name="player_error_tf1_account">TF1 exige désormais un compte connecté pour ce Programme. Ouvre « Paramètres » dans le menu de gauche de l\u0027accueil pour te connecter.</string>
     <string name="player_error_tf1_account_portrait">TF1 exige désormais un compte connecté pour ce Programme. Ouvre « Paramètres », en haut à droite de l\u0027accueil, pour te connecter.</string>
     <string name="player_error_tf1_content">Ce contenu reste indisponible avec ce compte (droits TF1 ou zone).</string>
+    <string name="offline_title">Pas de réseau</string>
+    <string name="player_offline_not_downloaded">Cet Épisode n\'est pas téléchargé.</string>
+    <string name="player_offline_licence">L\'autorisation de ce Téléchargement est terminée. Il faut du réseau pour la renouveler.</string>
     <string name="player_error_playback">La lecture s\u0027est interrompue.</string>
     <string name="search_unavailable">Recherche indisponible.</string>
     <string name="catalog_unavailable">Catalogue indisponible. Vérifie la connexion.</string>

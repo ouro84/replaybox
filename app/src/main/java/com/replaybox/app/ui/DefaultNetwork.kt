@@ -9,11 +9,13 @@ import android.os.Looper
 /**
  * The network the device uses, told to [onChange] on the main thread between [start] and [stop]:
  * null without one, a new value when it changes. A Wi-Fi without internet still counts as one.
+ * With [withheld], a network Android keeps from this app counts as none.
  */
 internal class DefaultNetwork(
     context: Context,
     private val register: (ConnectivityManager, ConnectivityManager.NetworkCallback, Handler) -> Unit =
         ConnectivityManager::registerDefaultNetworkCallback,
+    private val withheld: Boolean = false,
     private val onChange: (Any?) -> Unit,
 ) {
     private val manager = context.getSystemService(ConnectivityManager::class.java)
@@ -54,6 +56,11 @@ internal class DefaultNetwork(
             if (callback !== this || (current != null && current != network)) return
             current = null
             onChange(null)
+        }
+
+        // Android 10 and later.
+        override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {
+            if (callback === this && withheld && network == current) onChange(if (blocked) null else network)
         }
     }
 

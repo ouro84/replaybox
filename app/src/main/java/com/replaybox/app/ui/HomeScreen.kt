@@ -264,6 +264,7 @@ fun HomeScreen(
     onNavigate: (RailDestination) -> Unit,
     onOpenGenre: (Genre) -> Unit,
     onOpenLive: (LiveChannelId) -> Unit,
+    onOpenDownloads: () -> Unit,
     /** Back from the top of Home: MainActivity asks « Quitter Replaybox ? ». */
     onExitRequest: () -> Unit,
     /** The current Profil for the rail avatar (2 Profils or more), else null. */
@@ -583,6 +584,7 @@ fun HomeScreen(
         sync = syncAlert,
         oldUpdate = oldUpdateState,
         update = updateState,
+        offline = rememberOffline(),
     )
     val chipCount = notices.chips
     val chipsSeen = remember { intArrayOf(chipCount) }
@@ -602,6 +604,7 @@ fun HomeScreen(
                 billboard = billboard,
                 state = state,
                 notices = notices,
+                onOpenDownloads = onOpenDownloads,
                 onFocusButton = { key -> track(key, null) },
                 onPlay = { item -> onPlay(item.episodeId, item.episodeTitle, item.toContext()) },
                 onOpenShow = onOpenShow,
@@ -620,12 +623,13 @@ fun HomeScreen(
                     Modifier
                         .fillMaxWidth()
                         .padding(start = GUTTER, top = Rb.safeTop, end = Rb.safeHorizontal),
-                ) { PanelNotices(notices, Modifier.align(Alignment.TopEnd)) }
+                ) { PanelNotices(notices, onOpenDownloads, Modifier.align(Alignment.TopEnd)) }
                 HomePanel.FULL -> DetailPanel(
                     featured = shown,
                     billboard = billboard.takeIf { mobile || focused == null },
                     state = state,
                     notices = notices,
+                    onOpenDownloads = onOpenDownloads,
                     onFocusButton = { key -> track(key, null) },
                     onPlay = { item -> onPlay(item.episodeId, item.episodeTitle, item.toContext()) },
                     onOpenShow = onOpenShow,
@@ -1034,6 +1038,7 @@ private fun DetailPanel(
     billboard: Billboard?,
     state: HomeUiState,
     notices: HomeNotices,
+    onOpenDownloads: () -> Unit,
     onFocusButton: (String) -> Unit,
     onPlay: (UpNextItem) -> Unit,
     onOpenShow: (ShowId, String) -> Unit,
@@ -1121,7 +1126,7 @@ private fun DetailPanel(
                 }
             }
         }
-        PanelNotices(notices, Modifier.align(Alignment.TopEnd))
+        PanelNotices(notices, onOpenDownloads, Modifier.align(Alignment.TopEnd))
     }
 }
 
@@ -1138,6 +1143,7 @@ private fun PortraitHomeHeader(
     billboard: Billboard?,
     state: HomeUiState,
     notices: HomeNotices,
+    onOpenDownloads: () -> Unit,
     onFocusButton: (String) -> Unit,
     onPlay: (UpNextItem) -> Unit,
     onOpenShow: (ShowId, String) -> Unit,
@@ -1218,7 +1224,7 @@ private fun PortraitHomeHeader(
             }
         }
         if (notices.any) {
-            PanelNotices(notices, Modifier.padding(start = Rb.safeHorizontal, end = Rb.safeHorizontal, top = 14.dp), Alignment.Start)
+            PanelNotices(notices, onOpenDownloads, Modifier.padding(start = Rb.safeHorizontal, end = Rb.safeHorizontal, top = 14.dp), Alignment.Start)
         }
         // With the list's own spacing, 24 dp to the first rail.
         Spacer(Modifier.height(12.dp))
@@ -1238,7 +1244,7 @@ private val BILLBOARD_TEXT = 130.dp
  * panel's title keeps its 540 dp.
  */
 @Composable
-private fun PanelNotices(notices: HomeNotices, modifier: Modifier, align: Alignment.Horizontal = Alignment.End) {
+private fun PanelNotices(notices: HomeNotices, onOpenDownloads: () -> Unit, modifier: Modifier, align: Alignment.Horizontal = Alignment.End) {
     val context = LocalContext.current
     val textAlign = if (align == Alignment.End) TextAlign.End else TextAlign.Start
     Column(modifier, horizontalAlignment = align) {
@@ -1278,6 +1284,7 @@ private fun PanelNotices(notices: HomeNotices, modifier: Modifier, align: Alignm
                 // here with a result, never to com.replaybox; the import then runs again.
                 is HomeLine.OldAppChip -> ActionChip(
                     stringResource(R.string.handoff_old_update_ready),
+                    stringResource(R.string.update_install),
                     gap,
                     onClick = {
                         (context as? MainActivity)?.installOldApp(line.ready.apk)
@@ -1286,8 +1293,15 @@ private fun PanelNotices(notices: HomeNotices, modifier: Modifier, align: Alignm
                 )
                 is HomeLine.AppUpdateChip -> ActionChip(
                     stringResource(R.string.update_ready, line.ready.version.toString()),
+                    stringResource(R.string.update_install),
                     gap,
                     onClick = { UpdateInstaller.install(context, line.ready.apk) },
+                )
+                HomeLine.OfflineChip -> ActionChip(
+                    stringResource(R.string.offline_title),
+                    stringResource(R.string.downloads_see),
+                    gap,
+                    onClick = onOpenDownloads,
                 )
             }
         }
@@ -1320,12 +1334,12 @@ private fun ResumeProgress(item: ResumeItem, inset: Boolean = true) {
 }
 
 /**
- * A chip of the status line: [label], then « Installer » in Medium, 12 dp apart. Focusable, never
+ * A chip of the status line: [label], then [action] in Medium, 12 dp apart. Focusable, never
  * the initial focus; OK or a tap runs [onClick] (DESIGN.md « Status line and chips »). On mobile
  * the tap target reaches 48 real dp in height around the pill, which keeps its look.
  */
 @Composable
-private fun ActionChip(label: String, modifier: Modifier, onClick: () -> Unit) {
+private fun ActionChip(label: String, action: String, modifier: Modifier, onClick: () -> Unit) {
     var isFocused by remember { mutableStateOf(false) }
     // Focus is never shown by color alone (PRODUCT.md): the white fill also lifts.
     val scale by animateFloatAsState(if (isFocused) Rb.BUTTON_FOCUS_SCALE else 1f, tween(Rb.FOCUS_MS), label = "chip")
@@ -1352,7 +1366,7 @@ private fun ActionChip(label: String, modifier: Modifier, onClick: () -> Unit) {
             val color = if (isFocused) Rb.onFocus else Rb.text
             Text(label, style = RbType.meta, color = color)
             Spacer(Modifier.width(12.dp))
-            Text(stringResource(R.string.update_install), style = RbType.meta.copy(fontWeight = RbType.bodyStrong.fontWeight), color = color)
+            Text(action, style = RbType.meta.copy(fontWeight = RbType.bodyStrong.fontWeight), color = color)
         }
     }
 }

@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -98,6 +100,8 @@ internal fun PlayerErrorPanel(
     headline: String = stringResource(R.string.player_error_title),
     /** Under the framed video: its caller sets the margins. */
     framed: Boolean = false,
+    /** Without a network: « Téléchargements » beside « Réessayer ». */
+    onDownloads: (() -> Unit)? = null,
     onRetry: () -> Unit,
 ) {
     val retry = remember { FocusRequester() }
@@ -124,15 +128,27 @@ internal fun PlayerErrorPanel(
             color = Rb.textSecondary,
             modifier = Modifier.padding(top = 12.dp).textWidth(640.dp),
         )
-        Box(Modifier.padding(top = 24.dp)) {
+        Row(Modifier.padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(if (framed) 8.dp else 12.dp)) {
+            val cell = if (framed) Modifier.weight(1f) else Modifier
             PanelButton(
                 label = stringResource(R.string.retry),
                 icon = Icons.Filled.Refresh,
                 requester = retry,
-                modifier = if (framed) Modifier.fillMaxWidth() else Modifier,
+                modifier = cell,
+                primary = onDownloads != null,
                 cell = framed,
                 onClick = onRetry,
             )
+            onDownloads?.let {
+                PanelButton(
+                    label = stringResource(R.string.downloads_title),
+                    icon = null,
+                    requester = remember { FocusRequester() },
+                    modifier = cell,
+                    cell = framed,
+                    onClick = it,
+                )
+            }
         }
     }
 }
