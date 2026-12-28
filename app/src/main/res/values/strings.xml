@@ -30,7 +30,7 @@
     <string name="player_error_tf1_content">Ce contenu reste indisponible avec ce compte (droits TF1 ou zone).</string>
     <string name="offline_title">Pas de réseau</string>
     <string name="player_offline_not_downloaded">Cet Épisode n\'est pas téléchargé.</string>
-    <string name="player_offline_licence">L\'autorisation de ce Téléchargement est terminée. Connecte-toi pour la renouveler.</string>
+    <string name="player_offline_licence">L\'autorisation de ce Téléchargement est terminée. Il faut du réseau pour la renouveler.</string>
     <string name="player_error_playback">La lecture s\u0027est interrompue.</string>
     <string name="search_unavailable">Recherche indisponible.</string>
     <string name="catalog_unavailable">Catalogue indisponible. Vérifie la connexion.</string>
