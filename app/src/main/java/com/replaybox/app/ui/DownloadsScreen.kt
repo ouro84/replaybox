@@ -95,7 +95,11 @@ internal fun DownloadsScreen(state: DownloadsUiState, onPlay: (DownloadRecord) -
     LaunchedEffect(any, offline) {
         // Again each time the app, or the network, comes back on this screen.
         if (any && !offline) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            ReplayboxApplication.downloads.renewLicences(ReplayboxApplication.playingEpisode.value)
+            // Twice: a network that just came may not answer yet. Those renewed are not asked again.
+            repeat(2) { round ->
+                if (round > 0) delay(RENEW_AGAIN_MS)
+                ReplayboxApplication.downloads.renewLicences(ReplayboxApplication.playingEpisode.value)
+            }
         }
     }
 
@@ -318,4 +322,5 @@ private fun DownloadMenu(row: DownloadRow, profileId: String, scope: CoroutineSc
 }
 
 private const val MINUTE_MS = 60_000L
+private const val RENEW_AGAIN_MS = 10_000L
 private const val MORE = "⋮"

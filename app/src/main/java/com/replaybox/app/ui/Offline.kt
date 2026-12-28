@@ -8,6 +8,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.replaybox.R
@@ -15,20 +16,41 @@ import com.replaybox.app.download.DownloadItem
 import com.replaybox.app.download.DownloadStatus
 import com.replaybox.core.download.LicenceRules
 import com.replaybox.core.model.EpisodeId
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
-/** True while the phone or tablet has no network. Never on the box, which has no Téléchargement to offer. */
+/**
+ * True while the phone or tablet has no network. Never on the box, which has no Téléchargement to offer.
+ * A gap of a moment, as between Wi-Fi and mobile data, is not told: nothing flashes, no Épisode suivant is lost.
+ */
 @Composable
 internal fun rememberOffline(): Boolean {
     if (!LocalMobile.current) return false
     val context = LocalContext.current.applicationContext
     var offline by remember { mutableStateOf(Offline.now(context)) }
+    // Not an effect keyed on the network: it would wait for the screen to be drawn, and the screen may be off.
+    val scope = rememberCoroutineScope()
     DisposableEffect(context) {
-        val network = DefaultNetwork(context, withheld = true) { offline = it == null }
+        var gap: Job? = null
+        val network = DefaultNetwork(context, withheld = true) { network ->
+            gap?.cancel()
+            if (network != null) offline = false
+            else if (!offline) gap = scope.launch {
+                delay(GAP_MS)
+                offline = true
+            }
+        }
         network.start()
-        onDispose(network::stop)
+        onDispose {
+            network.stop()
+            gap?.cancel()
+        }
     }
     return offline
 }
+
+private const val GAP_MS = 2_000L
 
 /** What Replaybox says and plays without a network (pure but for [now], tested in OfflineTest). */
 internal object Offline {

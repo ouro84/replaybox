@@ -1,5 +1,8 @@
 package com.replaybox.app.ui
 
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.activity.compose.BackHandler
@@ -119,6 +122,7 @@ fun PlayerScreen(
     // The Téléchargement could not be read: the network then, for as long as this screen lives.
     var fileFailed by remember { mutableStateOf(false) }
     val offline = rememberOffline()
+    val offlineNow by rememberUpdatedState(offline)
     val downloadItems = rememberDownloadItems()
     val profile by ReplayboxApplication.profiles.currentProfile.collectAsState()
     val downloads = remember(downloadItems, profile.id) {
@@ -234,6 +238,12 @@ fun PlayerScreen(
                 attempt += 1
             }
             PipPlayer(PipRules.FAILED) { if (it == PipAction.RETRY) retry() }
+            // The network is back: the message no longer holds.
+            if (current.offline) LaunchedEffect(current) {
+                delay(NETWORK_BACK_MS)
+                snapshotFlow { offlineNow }.first { !it && !Offline.now(context) }
+                retry()
+            }
             val panel: @Composable () -> Unit = { PlayerErrorPanel(
                 title = title,
                 headline = stringResource(if (current.offline) R.string.offline_title else R.string.player_error_title),
@@ -655,6 +665,7 @@ private fun PlayerSurface(
         mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))
     }
     val front = remember { AppFront(mobile) }
+    val shownScope = rememberCoroutineScope()
     DisposableEffect(player, lifecycleOwner) {
         fun pauseHidden() {
             player.pause()
@@ -672,8 +683,14 @@ private fun PlayerSurface(
                 if (failedAt != null && player.playerError != null) {
                     onPlaybackError(failedAt)
                 } else if (endedHidden) {
-                    endedHidden = false
-                    onEnded()
+                    // The screen was off: whether the next Épisode plays depends on the network of now, known once drawn again.
+                    shownScope.launch {
+                        delay(SHOWN_MS)
+                        if (endedHidden) {
+                            endedHidden = false
+                            onEnded()
+                        }
+                    }
                 }
             }
             if (change == false) {
@@ -1116,6 +1133,10 @@ private const val HIDDEN_RETRY_MS = 10_000L
 
 /** How often the playhead is checked against the Épisode suivant window. */
 private const val NEXT_UP_TICK_MS = 250L
+
+/** A network that just came answers after a moment. */
+private const val NETWORK_BACK_MS = 2_000L
+private const val SHOWN_MS = 500L
 
 /** Longest wait for the Profile settings before a Flux starts (they normally load at launch). */
 private const val SETTINGS_WAIT_MS = 3_000L
