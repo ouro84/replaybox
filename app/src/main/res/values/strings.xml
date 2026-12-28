@@ -316,4 +316,10 @@
     <string name="sync_signout_not_revoked">Déconnecté de cet appareil, mais Google n’a pas pu être prévenu. Tu peux retirer l’accès de Replaybox depuis ton compte Google.</string>
     <string name="sync_clear_failed_offline">Pas de réseau : la copie n’a peut-être pas été effacée en entier. Réessaie une fois connecté.</string>
     <string name="sync_clear_failed">Google n’a pas pu effacer la copie. Réessaie plus tard.</string>
+
+    <!-- Téléchargements : notification Android pendant qu’un Épisode arrive -->
+    <string name="download_channel">Téléchargements</string>
+    <string name="download_progress">%1$s · %2$d %%</string>
+    <string name="download_waiting">%1$s · en attente du réseau</string>
+    <string name="download_cancel">Annuler</string>
 </resources>

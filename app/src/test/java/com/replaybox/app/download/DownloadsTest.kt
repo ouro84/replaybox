@@ -1,0 +1,111 @@
+package com.replaybox.app.download
+
+import androidx.media3.exoplayer.offline.Download
+import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.download.DownloadFailure
+import com.replaybox.core.download.DownloadRecord
+import com.replaybox.core.download.DownloadStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+class DownloadsTest {
+    @get:Rule val folder = TemporaryFolder()
+    private val store by lazy { DownloadStore(File(folder.root, "d.json")) }
+    private val asked = mutableListOf<String>()
+    private val queue = object : DownloadQueue {
+        override val states = MutableStateFlow<Map<String, QueueState>?>(emptyMap())
+        override fun add(episodeId: String) { asked += "add $episodeId" }
+        override fun remove(episodeId: String) { asked += "remove $episodeId" }
+        override fun start() { asked += "start" }
+    }
+    private var free = 10_000_000_000L
+    private val downloads by lazy { Downloads(store, queue, CoroutineScope(Dispatchers.Unconfined)) { free } }
+
+    /** One hour of France TV: 450 MB. */
+    private fun episode(id: String) = DownloadRecord("ftv::$id", "s", "P", id, durationSeconds = 3600, owners = emptyList(), addedAt = 1)
+    private fun status(id: String) = runBlocking { downloads.items.first().first { it.record.episodeId == "ftv::$id" }.status }
+
+    @Test fun `a Saison goes to the queue in its order`() {
+        assertThat(downloads.add("foyer", listOf(episode("a"), episode("b")))).isEqualTo(AddResult.Added)
+        assertThat(asked).containsExactly("add ftv::a", "add ftv::b").inOrder()
+        assertThat(store.get("ftv::a")!!.owners).containsExactly("foyer")
+    }
+
+    @Test fun `a second Profile downloads nothing again`() {
+        downloads.add("foyer", listOf(episode("a")))
+        free = 0
+        assertThat(downloads.add("lea", listOf(episode("a")))).isEqualTo(AddResult.Added)
+        downloads.add("lea", listOf(episode("a")))
+        assertThat(asked).containsExactly("add ftv::a")
+        assertThat(store.get("ftv::a")!!.owners).containsExactly("foyer", "lea").inOrder()
+    }
+
+    @Test fun `the file goes with its last owner`() {
+        downloads.add("foyer", listOf(episode("a"))); downloads.add("lea", listOf(episode("a")))
+        downloads.remove("foyer", "ftv::a")
+        assertThat(asked).containsExactly("add ftv::a")
+        downloads.remove("lea", "ftv::a")
+        assertThat(asked.last()).isEqualTo("remove ftv::a")
+        assertThat(store.records.value).isEmpty()
+    }
+
+    @Test fun `no room for all of them, none is added`() {
+        free = 1_399_999_999
+        assertThat(downloads.add("foyer", listOf(episode("a"), episode("b")))).isEqualTo(AddResult.NoRoom(900_000_000, 1_399_999_999))
+        assertThat(asked).isEmpty()
+        assertThat(store.records.value).isEmpty()
+    }
+
+    @Test fun `the queue's own needs are counted, not what is already here`() {
+        downloads.add("foyer", listOf(episode("a")))
+        free = 1_000_000_000
+        assertThat(downloads.add("foyer", listOf(episode("b")))).isInstanceOf(AddResult.NoRoom::class.java)
+        store.update("ftv::a") { it.copy(completedAt = 5) }
+        assertThat(downloads.add("foyer", listOf(episode("b")))).isEqualTo(AddResult.Added)
+    }
+
+    @Test fun `where each one is`() {
+        downloads.add("foyer", listOf(episode("a")))
+        assertThat(status("a")).isEqualTo(DownloadStatus.Waiting)
+        queue.states.value = mapOf("ftv::a" to QueueState(Download.STATE_DOWNLOADING, 45))
+        assertThat(status("a")).isEqualTo(DownloadStatus.Running(45))
+        queue.states.value = mapOf("ftv::a" to QueueState(Download.STATE_FAILED, 45))
+        assertThat(status("a")).isEqualTo(DownloadStatus.Failed(DownloadFailure.NETWORK))
+        store.update("ftv::a") { it.copy(failure = DownloadFailure.SPACE) }
+        assertThat(status("a")).isEqualTo(DownloadStatus.Failed(DownloadFailure.SPACE))
+        store.update("ftv::a") { it.copy(completedAt = 5, failure = null) }
+        assertThat(status("a")).isEqualTo(DownloadStatus.Ready)
+    }
+
+    @Test fun `tried again`() {
+        downloads.add("foyer", listOf(episode("a")))
+        store.update("ftv::a") { it.copy(failure = DownloadFailure.UNAVAILABLE) }
+        downloads.retry("ftv::a"); downloads.retry("ftv::gone")
+        assertThat(asked).containsExactly("add ftv::a", "add ftv::a")
+        assertThat(store.get("ftv::a")!!.failure).isNull()
+    }
+
+    @Test fun `nothing left, no service`() {
+        downloads.resumeUnfinished()
+        assertThat(asked).isEmpty()
+    }
+
+    @Test fun `the next process goes on, and repairs what was cut`() {
+        store.put(episode("queued").copy(owners = listOf("foyer")))
+        store.put(episode("lost").copy(owners = listOf("foyer")))
+        store.put(episode("failed").copy(owners = listOf("foyer"), failure = DownloadFailure.REFUSED))
+        store.put(episode("done").copy(owners = listOf("foyer"), completedAt = 5))
+        queue.states.value = null
+        downloads.resumeUnfinished()
+        assertThat(asked).containsExactly("start")
+        queue.states.value = mapOf("ftv::queued" to QueueState(Download.STATE_QUEUED, 0), "ftv::orphan" to QueueState(Download.STATE_COMPLETED, 100))
+        assertThat(asked).containsExactly("start", "add ftv::lost", "remove ftv::orphan").inOrder()
+    }
+}

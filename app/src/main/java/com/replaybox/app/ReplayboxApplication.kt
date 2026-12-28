@@ -7,7 +7,11 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import coil.ImageLoader
 import coil.ImageLoaderFactory
+import com.replaybox.app.download.Downloads
+import com.replaybox.app.download.MediaDownloadQueue
 import com.replaybox.app.image.ImageTimingListener
+import com.replaybox.core.download.DownloadStore
+import kotlinx.coroutines.MainScope
 import com.replaybox.BuildConfig
 import com.replaybox.app.update.AppUpdater
 import com.replaybox.app.update.AppVersion
@@ -126,6 +130,23 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
          */
         @Volatile
         var pickerDecided = false
+
+        /** The Téléchargements of this device (#62). Phone and tablet only: nothing reads it on the box. */
+        internal val downloadStore: DownloadStore by lazy { DownloadStore(File(instance.filesDir, "downloads.json")) }
+
+        /** Built on the main thread: Media3's manager answers on the thread that made it. */
+        internal val downloadQueue: MediaDownloadQueue by lazy {
+            MediaDownloadQueue(instance, downloadStore, MainScope()) { id -> Providers.resolveEpisode(id.value).stream(id) }
+        }
+
+        internal val downloads: Downloads by lazy {
+            Downloads(downloadStore, downloadQueue, MainScope()) { instance.filesDir.usableSpace }
+        }
+
+        /** The app shows: goes on with the queue. A device that never downloaded has no folder, and builds nothing. */
+        fun resumeDownloads() {
+            if (File(instance.filesDir, MediaDownloadQueue.FOLDER).exists()) downloads.resumeUnfinished()
+        }
 
         /** TF1 sign-in session: token cache + encrypted credential store. */
         val tf1Auth: Tf1Auth by lazy { Tf1Auth(tf1Credentials, appScope) }
