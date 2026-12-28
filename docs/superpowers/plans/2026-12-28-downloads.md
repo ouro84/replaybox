@@ -141,5 +141,19 @@ Téléchargement.
 
 ## Closing
 
-Criterion on the Pixel (Arnaud runs the airplane mode himself: the phone is the PC's network), landscape
-compared before and after, list of what is left to check on the box.
+Checked on the Pixel on 2026-12-28 with the network cut for Replaybox alone (the phone is the PC's
+network, so never the airplane mode): download from the ⋮ menus, « Téléchargements » in portrait and
+landscape, the refusal for lack of room, playback of France TV, Arte, TF1+ and M6+ files, a TF1+ licence
+that is over then renewed, Épisode suivant, and the file gone once its Épisode is watched.
+
+Left for Arnaud, on the Pixel: one France TV Épisode in airplane mode.
+
+Left to check on the box, which must not change:
+- the rail: five destinations, same places, same focus;
+- Accueil: its notices, an update chip, the focus after it goes;
+- the Programme page: the Épisode and Saison menus, without any download action;
+- the dialogs: « Quitter Replaybox ? », marking a Saison;
+- the player: the « Flux indisponible » panel and its one button, Épisode suivant;
+- no download service, no file under `files/downloads`.
+
+Left to check on a tablet or an emulator: the screen, the rail with an avatar, « ta tablette ».
