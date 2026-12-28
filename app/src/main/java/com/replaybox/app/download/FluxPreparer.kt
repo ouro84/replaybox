@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.TrackSelectionOverride
@@ -17,6 +18,7 @@ import com.replaybox.app.ui.TrackKind
 import com.replaybox.app.ui.TrackRef
 import com.replaybox.app.ui.rolesCount
 import com.replaybox.app.ui.toTrackRefs
+import com.replaybox.app.ui.widevineSessions
 import com.replaybox.core.download.DownloadFailure
 import com.replaybox.core.download.DownloadRecord
 import com.replaybox.core.download.DownloadSource
@@ -26,24 +28,50 @@ import java.io.IOException
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutionException
 
-/** Reads the manifest of a Flux and picks what to keep of it ([DownloadTracks]). */
+/** Reads the manifest of a Flux, picks what to keep of it ([DownloadTracks]) and asks for the licence to keep. */
 @OptIn(UnstableApi::class)
-internal class FluxPreparer(private val context: Context, private val http: DataSource.Factory) {
+internal class FluxPreparer(private val context: Context, private val http: DataSource.Factory, private val licences: OfflineLicences) {
 
     /** Blocks the download's thread; Media3 reads the manifest from the main one. */
     fun prepare(stream: Stream, record: DownloadRecord): DownloadSource {
-        // Protected Flux come with their persistent licence (next PR of #62).
-        if (stream.licenseUrl != null) throw FinalDownloadException(DownloadFailure.REFUSED)
+        val (source, protected) = open(stream.manifestUrl, stream.type == StreamType.HLS, http, stream) { helper ->
+            choose(stream, record, helper)
+        }
+        if (stream.licenseUrl == null) return source
+        // Without it the file would play with neither picture nor error.
+        val licence = licences.fetch(stream, protected ?: throw IllegalStateException("protected Flux without drmInitData"))
+        return source.copy(licence = licence.keys, licenceEndsAt = licence.endsAt)
+    }
+
+    /**
+     * Another licence for the file made from [source], as the Provider answers today with [stream].
+     * [files] reads the stored manifest: the keys asked for are those of the file. Blocks.
+     */
+    fun renew(stream: Stream, source: DownloadSource, files: DataSource.Factory): KeptLicence {
+        if (stream.licenseUrl == null) throw IllegalStateException("no longer a protected Flux")
+        val protected = open(source.manifestUrl, source.hls, files, stream) { helper ->
+            (0 until helper.periodCount).flatMap { helper.getTracks(it).groups }
+                .filter { it.type == C.TRACK_TYPE_VIDEO }
+                .flatMap { group -> (0 until group.length).map(group::getTrackFormat) }
+                .filter { it.drmInitData != null }
+                .let { all -> all.filter { it.height <= DownloadTracks.MAX_HEIGHT }.maxByOrNull { it.height } ?: all.firstOrNull() }
+        }
+        return licences.fetch(stream, protected ?: throw IllegalStateException("stored manifest without drmInitData"))
+    }
+
+    private fun <T> open(manifestUrl: String, hls: Boolean, data: DataSource.Factory, stream: Stream, read: (DownloadHelper) -> T): T {
         val main = Handler(Looper.getMainLooper())
-        val answer = CompletableFuture<DownloadSource>()
+        val answer = CompletableFuture<T>()
         var helper: DownloadHelper? = null
         main.post {
             try {
-                helper = DownloadHelper.Factory()
-                    .setDataSourceFactory(http)
-                    .setRenderersFactory(DefaultRenderersFactory(context))
-                    .create(MediaItem.Builder().setUri(stream.manifestUrl).setMimeType(mimeType(stream.type == StreamType.HLS)).build())
-                    .also { it.prepare(callback(stream, record, answer)) }
+                val item = MediaItem.Builder().setUri(manifestUrl).setMimeType(mimeType(hls))
+                val factory = DownloadHelper.Factory().setDataSourceFactory(data).setRenderersFactory(DefaultRenderersFactory(context))
+                if (stream.licenseUrl != null) {
+                    item.setDrmConfiguration(MediaItem.DrmConfiguration.Builder(C.WIDEVINE_UUID).build())
+                    factory.setDrmSessionManager(widevineSessions(stream))
+                }
+                helper = factory.create(item.build()).also { it.prepare(callback(answer, read)) }
             } catch (error: RuntimeException) {
                 answer.completeExceptionally(error)
             }
@@ -57,10 +85,10 @@ internal class FluxPreparer(private val context: Context, private val http: Data
         }
     }
 
-    private fun callback(stream: Stream, record: DownloadRecord, answer: CompletableFuture<DownloadSource>) = object : DownloadHelper.Callback {
+    private fun <T> callback(answer: CompletableFuture<T>, read: (DownloadHelper) -> T) = object : DownloadHelper.Callback {
         override fun onPrepared(helper: DownloadHelper, tracksInfoAvailable: Boolean) {
             try {
-                answer.complete(source(stream, record, helper))
+                answer.complete(read(helper))
             } catch (error: Exception) {
                 answer.completeExceptionally(error)
             }
@@ -71,13 +99,14 @@ internal class FluxPreparer(private val context: Context, private val http: Data
         }
     }
 
-    private fun source(stream: Stream, record: DownloadRecord, helper: DownloadHelper): DownloadSource {
-        var video = false
+    /** What to keep, and a protected picture of it to ask its licence with. */
+    private fun choose(stream: Stream, record: DownloadRecord, helper: DownloadHelper): Pair<DownloadSource, Format?> {
+        val pictures = mutableListOf<Format>()
         for (period in 0 until helper.periodCount) {
             val groups = helper.getTracks(period).groups
             fun format(track: TrackRef) = groups[track.group].getTrackFormat(track.index)
             val kept = DownloadTracks.choose(helper.getTracks(period).toTrackRefs(), rolesCount(record.episodeId), record.description) { format(it).bitrate }
-            video = video || kept.any { it.type == TrackKind.VIDEO }
+            kept.filter { it.type == TrackKind.VIDEO }.mapTo(pictures, ::format)
             helper.clearTrackSelections(period)
             // One selection per track: a single one would keep one track of each kind.
             for (track in kept) {
@@ -89,17 +118,18 @@ internal class FluxPreparer(private val context: Context, private val http: Data
             }
         }
         // No picture this device can decode.
-        if (!video) throw FinalDownloadException(DownloadFailure.UNAVAILABLE)
+        if (pictures.isEmpty()) throw FinalDownloadException(DownloadFailure.UNAVAILABLE)
         val keys = helper.getDownloadRequest(record.episodeId, null).streamKeys
         // No key would mean every track of every quality.
         if (keys.isEmpty()) throw IllegalStateException("no track to keep")
-        return DownloadSource(
+        val source = DownloadSource(
             manifestUrl = stream.manifestUrl,
             hls = stream.type == StreamType.HLS,
             tracks = keys.map { "${it.periodIndex}.${it.groupIndex}.${it.streamIndex}" },
             subtitleUrl = stream.subtitleUrl,
             subtitleLanguage = stream.subtitleLanguage,
         )
+        return source to pictures.firstOrNull { it.drmInitData != null }
     }
 
     companion object {

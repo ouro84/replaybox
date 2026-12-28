@@ -15,6 +15,7 @@ import androidx.media3.exoplayer.drm.MediaDrmCallback
 import androidx.media3.exoplayer.drm.MediaDrmCallbackException
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
+import com.replaybox.core.model.Stream
 import com.replaybox.provider.tf1.Tf1Http
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -108,11 +109,30 @@ internal fun jsonLicenseMediaSourceFactory(
     val http = DefaultHttpDataSource.Factory()
         .setUserAgent(Tf1Http.BROWSER_UA)
         .setAllowCrossProtocolRedirects(true)
-    val licence = HttpMediaDrmCallback(licenseUrl, /* forceDefaultLicenseUrl= */ true, http)
-    headers.forEach { (name, value) -> licence.setKeyRequestProperty(name, value) }
-    val drm = DefaultDrmSessionManager.Builder()
-        .setUuidAndExoMediaDrmProvider(C.WIDEVINE_UUID, FrameworkMediaDrm.DEFAULT_PROVIDER)
-        .build(UnwrappingDrmCallback(licence, responseField))
+    val drm = widevineSessions(licenseUrl, headers, responseField, http)
     return DefaultMediaSourceFactory(DefaultDataSource.Factory(context, http))
         .setDrmSessionManagerProvider { drm }
+}
+
+/** Widevine sessions of a protected [stream], its licences asked from the Provider's own server. */
+@OptIn(UnstableApi::class)
+internal fun widevineSessions(stream: Stream): DefaultDrmSessionManager = widevineSessions(
+    requireNotNull(stream.licenseUrl),
+    stream.licenseHeaders,
+    stream.licenseResponseField,
+    DefaultHttpDataSource.Factory().setUserAgent(Tf1Http.BROWSER_UA).setAllowCrossProtocolRedirects(true),
+)
+
+@OptIn(UnstableApi::class)
+private fun widevineSessions(
+    licenseUrl: String,
+    headers: Map<String, String>,
+    responseField: String?,
+    http: DefaultHttpDataSource.Factory,
+): DefaultDrmSessionManager {
+    val licence = HttpMediaDrmCallback(licenseUrl, /* forceDefaultLicenseUrl= */ true, http)
+    headers.forEach { (name, value) -> licence.setKeyRequestProperty(name, value) }
+    return DefaultDrmSessionManager.Builder()
+        .setUuidAndExoMediaDrmProvider(C.WIDEVINE_UUID, FrameworkMediaDrm.DEFAULT_PROVIDER)
+        .build(UnwrappingDrmCallback(licence, responseField))
 }

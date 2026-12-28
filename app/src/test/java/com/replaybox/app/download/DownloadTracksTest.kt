@@ -33,6 +33,13 @@ class DownloadTracksTest {
         assertThat(choose(audio(1, "fr"), audio(2, "en"), audio(3, "de"))).containsExactly(audio(1, "fr"), audio(2, "en"))
     }
 
+    @Test fun `Arte's original version, and not its clearer speech`() {
+        fun named(group: Int, language: String, label: String) = TrackRef(TrackKind.AUDIO, group, 0, language, label)
+        val french = named(1, "fr", "français"); val german = named(2, "de", "allemand"); val original = named(3, "en", "anglais (VO)")
+        val clearer = named(4, "fr", "français (confort audio)")
+        assertThat(choose(french, german, original, clearer, roles = true) { if (it == clearer) 200 else 100 }).containsExactly(french, original)
+    }
+
     @Test fun `no French at all still has a sound`() {
         assertThat(choose(audio(1, "en"))).containsExactly(audio(1, "en"))
     }

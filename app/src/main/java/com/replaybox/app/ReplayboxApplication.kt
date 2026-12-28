@@ -9,6 +9,7 @@ import coil.ImageLoader
 import coil.ImageLoaderFactory
 import com.replaybox.app.download.Downloads
 import com.replaybox.app.download.MediaDownloadQueue
+import com.replaybox.app.download.OfflineLicences
 import com.replaybox.app.image.ImageTimingListener
 import com.replaybox.core.download.DownloadStore
 import kotlinx.coroutines.MainScope
@@ -132,15 +133,17 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         var pickerDecided = false
 
         /** The Téléchargements of this device (#62). Phone and tablet only: nothing reads it on the box. */
-        internal val downloadStore: DownloadStore by lazy { DownloadStore(File(instance.filesDir, "downloads.json")) }
+        internal val downloadStore: DownloadStore by lazy { DownloadStore(File(instance.filesDir, "downloads.json"), onLicenceGone = { appScope.launch { offlineLicences.drop(it) } }) }
+
+        private val offlineLicences: OfflineLicences by lazy { OfflineLicences() }
 
         /** Built on the main thread: Media3's manager answers on the thread that made it. */
         internal val downloadQueue: MediaDownloadQueue by lazy {
-            MediaDownloadQueue(instance, downloadStore, MainScope()) { id -> Providers.resolveEpisode(id.value).stream(id) }
+            MediaDownloadQueue(instance, downloadStore, MainScope(), offlineLicences) { id -> Providers.resolveEpisode(id.value).stream(id) }
         }
 
         internal val downloads: Downloads by lazy {
-            Downloads(downloadStore, downloadQueue, MainScope()) { instance.filesDir.usableSpace }
+            Downloads(downloadStore, downloadQueue, MainScope(), renew = downloadQueue::renewLicence) { instance.filesDir.usableSpace }
         }
 
         /** The app shows: goes on with the queue. A device that never downloaded has no folder, and builds nothing. */

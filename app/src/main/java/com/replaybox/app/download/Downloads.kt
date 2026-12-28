@@ -6,12 +6,16 @@ import com.replaybox.core.download.DownloadRecord
 import com.replaybox.core.download.DownloadSizes
 import com.replaybox.core.download.DownloadSpace
 import com.replaybox.core.download.DownloadStore
+import com.replaybox.core.download.LicenceRules
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Where a Téléchargement is. */
 sealed interface DownloadStatus {
@@ -37,8 +41,11 @@ class Downloads internal constructor(
     private val queue: DownloadQueue,
     private val scope: CoroutineScope,
     private val now: () -> Long = System::currentTimeMillis,
+    private val renew: suspend (DownloadRecord) -> KeptLicence,
     private val free: () -> Long,
 ) {
+    private val renewing = Mutex()
+
     /** Every Profile's, in the order they were asked for. */
     val items: Flow<List<DownloadItem>> = combine(store.records, queue.states) { records, states ->
         records.map { DownloadItem(it, statusOf(it, states?.get(it.episodeId))) }
@@ -81,6 +88,25 @@ class Downloads internal constructor(
         if (store.get(episodeId) == null) return
         store.update(episodeId) { it.copy(failure = null) }
         queue.add(episodeId)
+    }
+
+    /** « Téléchargements » opens with a network: the licences that end soon are asked again. */
+    suspend fun renewLicences() = store.records.value.filter { LicenceRules.due(it, now()) }.forEach { renewLicence(it.episodeId) }
+
+    /** False when no new licence came. Never while the Épisode plays: the former licence leaves the device. */
+    suspend fun renewLicence(episodeId: String): Boolean = renewing.withLock {
+        val record = store.get(episodeId)?.takeIf { it.source?.licence != null } ?: return false
+        try {
+            val kept = renew(record)
+            store.update(episodeId) { it.copy(source = it.source?.copy(licence = kept.keys, licenceEndsAt = kept.endsAt), failure = null) }
+            true
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            // The file stays: only what the row says changes.
+            DownloadFailures.of(error)?.let { reason -> store.update(episodeId) { it.copy(failure = reason) } }
+            false
+        }
     }
 
     /** The app opens: goes on with what the last process left, and sets right what it did not finish writing. */
