@@ -91,9 +91,10 @@ internal fun DownloadsScreen(state: DownloadsUiState, onPlay: (DownloadRecord) -
     LaunchedEffect(ids, updates, profile.id) { if (ids != null) progress = catalog.episodeProgress(ids) }
     val any = !ids.isNullOrEmpty()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(any) {
-        // Again each time the app comes back on this screen.
-        if (any) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+    val offline = rememberOffline()
+    LaunchedEffect(any, offline) {
+        // Again each time the app, or the network, comes back on this screen.
+        if (any && !offline) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             ReplayboxApplication.downloads.renewLicences(ReplayboxApplication.playingEpisode.value)
         }
     }
