@@ -1192,6 +1192,40 @@ Mesuré pour #62, sans compte, depuis la France. TF1+ et M6+ : voir la licence p
 `rights.begin`/`end` et `restriction`. Ses CGU ne permettent que le téléchargement temporaire (72 h) dans
 l'app officielle (§Provider Arte). En 720p H.264, 1294 kb/s en moyenne : 53 min pèsent environ 510 Mo (calculé).
 
+**Choix d'Arnaud** (2026-12-28), risques acceptés : le Flux en clair de France TV pour tous les Épisodes, y
+compris ceux marqués `downloadable: false` ; Arte, 72 h au plus, hors de ses CGU ; M6+ avec un compte gratuit,
+alors que des sites tiers réservent le téléchargement à l'offre M6+ MAX (pages officielles non lues).
+
+### Essai : lire sans réseau (2026-12-28)
+
+Mesuré sur le Pixel (Android 17), comptes TF1+ et M6+ connectés, avec un APK d'essai jamais fusionné. Un
+Épisode par Provider, 2 min en 720p, téléchargé par le `DownloadManager` de Media3, puis lu depuis le cache
+seul. Le réseau était coupé pour l'app seule (`cmd connectivity set-package-networking-enabled false`) : le
+mode avion n'a pas été essayé.
+
+| Provider | Licence | Lu sans réseau, saut compris | Poids de 2 min |
+|---|---|---|---|
+| France TV | aucune | image, son | 14 Mo |
+| TF1+ (TMC) | persistante, 86 398 s | image, son, sous-titres | 16 Mo |
+| M6+ (M6) | persistante, aucune durée annoncée | image, son, sous-titres | 42 Mo |
+| Arte | aucune | image, son (pas de sous-titres français sur ce titre) | 19 Mo |
+
+Non vérifié : les sous-titres de France TV à la lecture, un Épisode TF1+ sans DRM, la lecture après
+l'expiration des 24 h.
+
+À savoir pour l'implémentation :
+- **Licence** : `DownloadRequest.toMediaItem()` ne la reprend pas. Sans `DrmConfiguration.setKeySetId`, la
+  lecture avance sans image et sans erreur. L'`OfflineLicenseHelper` demande son propre `DrmSessionManager`.
+- **Signature France TV** : le jeton du manifest (`hdnea`) expire en 10 min, celui du chemin, dont héritent
+  les segments, en 5 h 50 de plus. Un Téléchargement interrompu a repris 11 min après avec la même adresse.
+- **Clé de cache** : Media3 donne aux segments DASH leur adresse complète pour clé, jeton compris. Avec une
+  adresse signée de nouveau, tout est retéléchargé : la clé doit perdre la requête et le jeton du chemin, et
+  l'hôte pour M6+ (`*.cdn.bedrock.tech`, serveur donné par la redirection, qui peut changer).
+- **Suppression** : `removeAllDownloads` a laissé 386 Mo sur 487, sans doute les segments rangés sous une
+  ancienne adresse. À revérifier une fois la clé corrigée.
+- **Sous-titres France TV** : langue `qsm` dans le manifest, à choisir en plus de `fr`.
+- La plage demandée à `getDownloadRequest` n'est pas enregistrée : une reprise prend l'Épisode entier.
+
 ## Recherche
 
 Cross-chaînes, dès 1 caractère (recherche locale, pause de 150 ms entre deux touches), fusion des

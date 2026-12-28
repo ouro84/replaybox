@@ -520,11 +520,14 @@ Phone and tablet only: the player goes on in the system's small window over the 
 - **Out.** Back in the app at the same place, Options closed. With the system rotation on, the player follows how the phone is held; under a rotation lock it is as it was left, « Plein écran » included. Closed by its cross, the Épisode waits paused, its Progression saved.
 
 ### Media notification
-Phone and tablet only: Android's own media card, in the shade and on the lock screen, from the first playback on (issue #60). It is the one exception to « no system notification ».
+Phone and tablet only: Android's own media card, in the shade and on the lock screen, from the first playback on (issue #60). It is one of the two exceptions to « no system notification », with the download notification below.
 - **Épisode.** The Épisode's image, the Programme over the Épisode, the position bar, then −10 s, play or pause, +10 s.
 - **Direct.** The Chaîne's logo, the programme over the Chaîne, no position bar, then −10 s, play or pause, and « Revenir au direct » only once late: Android's card has no greyed button.
 - **Tap.** The player, where it is.
 - **Gone** when the player closes, when the video pauses because the app was left, and when the app is swiped from the recent apps.
+
+### Download notification
+Phone and tablet only, while a Téléchargement runs (issue #62): Android asks for it. Silent: the Épisode, its percentage and « Annuler »; a tap opens « Téléchargements ». It leaves with the last Téléchargement: no « Téléchargé », no failure, both are told in the app. Android 13 and later ask the viewer's permission, at the first Téléchargement only; refused, everything still works.
 
 ### Direct player
 The replay player's world, for a Flux with no beginning and no end: same scrim, safe frame, panel buttons, Options, centre glyph, loading ring and captions. What differs follows.
@@ -690,7 +693,7 @@ Phone and tablet follow the system rotation and its lock; the box never leaves l
 
 **Buttons.** 48 dp tall, 8 dp corners, 8 to 12 dp apart, sharing the width equally. The primary (« Reprendre », « Lecture ») rests filled in white with its ink label and play icon, on the billboard and the Programme hero only: with no focus to point at it, the fill does. One white button per screen at most; every other button rests in raised slate. Never amber (One Amber Rule).
 
-**Bottom bar.** Replaces the nav rail: Accueil, Direct, Genres, Recherche, on the slate surface, 72 dp plus the gesture inset. Each item is a 24 dp icon in a 64 x 32 dp pill over its label in Card Title. Selected: raised-slate pill, amber icon, Paper White label. Others: Mist, no pill. A Programme page keeps selected the destination it was opened from. On Paramètres and its pages nothing is lit. Tapping the destination on screen scrolls it back to its top. The bar leaves while the system keyboard is open. It has room for a fifth item, « Téléchargements » (1.4.0). The player and « Qui regarde ? » have no bottom bar. A keyboard's focus turns the pill white with an ink icon, lifted 1.06.
+**Bottom bar.** Replaces the nav rail: Accueil, Direct, Genres, Recherche, on the slate surface, 72 dp plus the gesture inset. Each item is a 24 dp icon in a 64 x 32 dp pill over its label in Card Title. Selected: raised-slate pill, amber icon, Paper White label. Others: Mist, no pill. A Programme page keeps selected the destination it was opened from. On Paramètres and its pages nothing is lit. Tapping the destination on screen scrolls it back to its top. The bar leaves while the system keyboard is open. A fifth item, « Téléchargements », comes last (1.4.0): the cells then take the width of their label, and the label becomes « Téléchargés » where it does not fit. The player and « Qui regarde ? » have no bottom bar. A keyboard's focus turns the pill white with an ink icon, lifted 1.06.
 
 **Paramètres and Profil.** Top right on the four destinations, in 48 dp targets: the gear, then the 36 dp avatar (2 Profils or more, as in the nav rail). Over key art the gear sits on a ground 60 % circle. They share the title's line. The Programme page and the player have the back arrow alone, top left, on the same circle. Paramètres, its pages and « Tout voir » have a bare back arrow before their title, and neither gear nor avatar.
 

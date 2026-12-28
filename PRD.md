@@ -50,7 +50,9 @@ Décision d'Arnaud du 2026-11-13 (grilling des issues #59, #60, #61, #62, #70). 
 entre dans le périmètre sous la forme d'une synchro facultative via le Google Drive de l'utilisateur,
 sans serveur à nous (ADR 0003). Les identifiants des diffuseurs ne quittent jamais l'appareil. Aucune
 fonction ne contourne la politique de licence d'un diffuseur : une fonction qu'un Provider refuse est
-absente pour ses Épisodes.
+absente pour ses Épisodes. Une exception, décidée par Arnaud le 2026-12-28 : le Téléchargement est
+proposé pour tous les Épisodes de France TV, dont le Flux est en clair, même ceux qu'elle marque non
+téléchargeables.
 
 9. En tant que membre du foyer, je veux mon propre Profil (Progression, épingles, sous-titres), pour
    que ce que je regarde seul ne se mélange pas à ce que l'on regarde à deux.
