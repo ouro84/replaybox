@@ -539,6 +539,7 @@ class MainActivity : ComponentActivity() {
         if (!moved) {
             followHandoff()
             ReplayboxApplication.refreshLiveVisibility()
+            if (mobile) ReplayboxApplication.resumeDownloads()
         }
         // The cold start and every return to the foreground read the Synchro's file (ROADMAP 1.1.1).
         ReplayboxApplication.syncOrchestrator.request(SyncTrigger.FOREGROUND)

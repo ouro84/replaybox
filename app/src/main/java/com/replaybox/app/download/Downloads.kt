@@ -1,0 +1,119 @@
+package com.replaybox.app.download
+
+import androidx.media3.exoplayer.offline.Download
+import com.replaybox.core.download.DownloadFailure
+import com.replaybox.core.download.DownloadRecord
+import com.replaybox.core.download.DownloadSizes
+import com.replaybox.core.download.DownloadSpace
+import com.replaybox.core.download.DownloadStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+/** Where a Téléchargement is. */
+sealed interface DownloadStatus {
+    /** Behind another one, or without network. */
+    object Waiting : DownloadStatus
+    data class Running(val percent: Int) : DownloadStatus
+    object Ready : DownloadStatus
+    data class Failed(val reason: DownloadFailure) : DownloadStatus
+}
+
+data class DownloadItem(val record: DownloadRecord, val status: DownloadStatus)
+
+sealed interface AddResult {
+    object Added : AddResult
+
+    /** Nothing was added: [needed] bytes to download, [free] on the device ([DownloadSpace.KEPT_FREE] of them are kept). */
+    data class NoRoom(val needed: Long, val free: Long) : AddResult
+}
+
+/** The Téléchargements of this device (glossary), on phone and tablet. To be used from the main thread. */
+class Downloads internal constructor(
+    private val store: DownloadStore,
+    private val queue: DownloadQueue,
+    private val scope: CoroutineScope,
+    private val now: () -> Long = System::currentTimeMillis,
+    private val free: () -> Long,
+) {
+    /** Every Profile's, in the order they were asked for. */
+    val items: Flow<List<DownloadItem>> = combine(store.records, queue.states) { records, states ->
+        records.map { DownloadItem(it, statusOf(it, states?.get(it.episodeId))) }
+    }
+
+    /**
+     * Puts [wanted] at the end of the queue for [profileId]. An Épisode already here only gets one more
+     * owner. All of them or none: a Saison never stops half-way for lack of room.
+     */
+    fun add(profileId: String, wanted: List<DownloadRecord>): AddResult {
+        val new = wanted.distinctBy { it.episodeId }.filter { store.get(it.episodeId) == null }
+        val needed = new.sumOf(::weight)
+        if (new.isNotEmpty()) {
+            // What the queue still has to download will take its room too.
+            val promised = store.records.value.sumOf(::left)
+            val left = free() - promised
+            if (!DownloadSpace.fits(needed, left)) return AddResult.NoRoom(needed, left.coerceAtLeast(0))
+        }
+        val ids = wanted.map { it.episodeId }.toSet()
+        store.edit { all ->
+            all.map { if (it.episodeId in ids) it.copy(owners = (it.owners + profileId).distinct()) else it } +
+                new.map { it.copy(owners = listOf(profileId), addedAt = now()) }
+        }
+        new.forEach { queue.add(it.episodeId) }
+        return AddResult.Added
+    }
+
+    /** [profileId] no longer wants it; the file goes with its last owner. */
+    fun remove(profileId: String, episodeId: String) {
+        val owners = (store.get(episodeId) ?: return).owners - profileId
+        if (owners.isNotEmpty()) {
+            store.update(episodeId) { it.copy(owners = owners) }
+        } else {
+            store.remove(episodeId)
+            queue.remove(episodeId)
+        }
+    }
+
+    fun retry(episodeId: String) {
+        if (store.get(episodeId) == null) return
+        store.update(episodeId) { it.copy(failure = null) }
+        queue.add(episodeId)
+    }
+
+    /** The app opens: goes on with what the last process left, and sets right what it did not finish writing. */
+    fun resumeUnfinished() {
+        scope.launch {
+            val states = queue.states.filterNotNull().first()
+            val records = store.records.value
+            records.filter { it.completedAt == null && states[it.episodeId]?.state in LOST }.forEach { queue.add(it.episodeId) }
+            states.filter { (id, queued) -> queued.state != Download.STATE_REMOVING && records.none { it.episodeId == id } }.keys.forEach(queue::remove)
+            // Last, and only for something to do: its notification shows.
+            if (states.values.any { it.state in UNFINISHED }) queue.start()
+        }
+    }
+
+    /** What [record] still has to download; nothing for one that failed: it stopped. */
+    private fun left(record: DownloadRecord): Long {
+        val queued = queue.states.value?.get(record.episodeId)
+        if (record.completedAt != null || queued?.state == Download.STATE_FAILED) return 0
+        return weight(record) * (100 - (queued?.percent ?: 0)) / 100
+    }
+
+    private fun weight(record: DownloadRecord) = DownloadSizes.estimate(record.episodeId, record.durationSeconds) ?: 0
+
+    internal companion object {
+        /** The queue does not know the Épisode, or takes it for whole when its record does not. */
+        private val LOST = setOf(null, Download.STATE_COMPLETED)
+        private val UNFINISHED = setOf(Download.STATE_QUEUED, Download.STATE_DOWNLOADING, Download.STATE_RESTARTING)
+
+        fun statusOf(record: DownloadRecord, queued: QueueState?): DownloadStatus = when {
+            record.completedAt != null -> DownloadStatus.Ready
+            queued?.state == Download.STATE_DOWNLOADING -> DownloadStatus.Running(queued.percent)
+            queued?.state == Download.STATE_FAILED -> DownloadStatus.Failed(record.failure ?: DownloadFailure.NETWORK)
+            else -> DownloadStatus.Waiting
+        }
+    }
+}
