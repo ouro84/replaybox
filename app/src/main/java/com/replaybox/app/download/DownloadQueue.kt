@@ -1,6 +1,7 @@
 package com.replaybox.app.download
 
 import android.content.Context
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.util.Log
 import androidx.annotation.OptIn
@@ -40,6 +41,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.Executors
 
 /** How far an Épisode is in the queue: a `Download.STATE_*` and, while it downloads, its percentage. */
@@ -184,6 +186,8 @@ internal class MediaDownloadQueue(
     suspend fun renewLicence(record: DownloadRecord): KeptLicence {
         var kept: KeptLicence? = null
         try {
+            // Said at once: the viewer waits for the file they have, or for the reason it does not play.
+            if (context.getSystemService(ConnectivityManager::class.java).activeNetwork == null) throw IOException("no network")
             return withContext(Dispatchers.IO) {
                 val source = requireNotNull(record.source)
                 val stream = resolve(EpisodeId(record.episodeId))

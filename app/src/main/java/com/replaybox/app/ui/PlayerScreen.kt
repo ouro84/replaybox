@@ -151,6 +151,8 @@ fun PlayerScreen(
             state = PlayerState.Ready(kept.stream, resumeAtMs, kept)
             return
         }
+        // Said at once: a Provider's own attempts would keep the ring turning for 40 s.
+        if (mobile && Offline.now(context)) return failed("")
         var failures = 0
         while (true) {
             try {
@@ -171,7 +173,7 @@ fun PlayerScreen(
             } catch (error: Exception) {
                 failures += 1
                 // A refusal (403, 429) is never replayed without the viewer (SPEC « Provider Arte »).
-                if (failures >= 2 || (error is ArteHttpException && error.isRefusal)) {
+                if (failures >= 2 || (mobile && Offline.now(context)) || (error is ArteHttpException && error.isRefusal)) {
                     val account = error is StreamResolutionException && error.accountOrDrmRequired
                     // Account steps (sign-in, M6+ upfront token) explain themselves in French.
                     val message = when (error) {
