@@ -153,13 +153,19 @@ data class RailMetrics(val item: Dp, val icon: Dp, val width: Dp, val itemsTop: 
      * of [itemsTop], so the destinations sit at the same height with or without it, whatever [gap]
      * the stack uses.
      */
-    fun topPadding(showBack: Boolean, gap: Dp = GAP): Dp = itemsTop - (item + GAP) + if (showBack) 0.dp else item + gap
+    fun topPadding(showBack: Boolean, gap: Dp = GAP, slot: Dp = item): Dp = itemsTop - (item + GAP) + if (showBack) 0.dp else slot + gap
 
     /**
      * Space between the items when [slots] of them (destinations, back slot, avatar) share [room]:
      * [GAP], less when they would not fit. Never below 0: the rail then scrolls (mobile only).
      */
     fun gap(slots: Int, room: Dp): Dp = ((room - item * slots) / (slots - 1)).coerceIn(0.dp, GAP)
+
+    /**
+     * Height of an item when [slots] of them share [room]: [item], or down to five sixths of it (at least
+     * 40 real dp, as wide as ever) when even without a gap they would not fit. Mobile only.
+     */
+    fun slot(slots: Int, room: Dp): Dp = (room / slots).coerceIn(item * 5 / 6, item)
 
     companion object {
         /** Material minimum touch target, in real (unscaled) dp. */

@@ -10,6 +10,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MediaSource
+import com.replaybox.app.download.KeptFlux
 import com.replaybox.core.model.Stream
 import com.replaybox.core.model.StreamType
 
@@ -26,9 +27,11 @@ internal object PlayerSetup {
         mobile: Boolean,
         preferences: PlaybackPreferences,
         liveClock: (() -> Long)? = null,
+        /** The Téléchargement to read instead of the network; [stream] is then its own. */
+        kept: KeptFlux? = null,
         configure: MediaItem.Builder.() -> Unit = {},
     ): ExoPlayer = ExoPlayer.Builder(context)
-        .apply { mediaSourceFactory(context, stream, liveClock)?.let(::setMediaSourceFactory) }
+        .apply { (kept?.mediaSourceFactory() ?: mediaSourceFactory(context, stream, liveClock))?.let(::setMediaSourceFactory) }
         .setSeekBackIncrementMs(SEEK_MS)
         .setSeekForwardIncrementMs(SEEK_MS)
         // Audio focus (a call, another player) pauses playback; unplugged headphones too,
@@ -39,7 +42,7 @@ internal object PlayerSetup {
         .apply { if (mobile) setWakeMode(C.WAKE_MODE_NETWORK) }
         .build()
         .apply {
-            setMediaItem(mediaItem(stream).apply(configure).build())
+            setMediaItem(mediaItem(stream).apply { kept?.configure(this) }.apply(configure).build())
             // Remembered quality cap (Q3, Q8): a ceiling, Auto below it. Subtitles stored
             // off start disabled, so no default text track flashes a cue before the stored
             // choice applies (PlaybackPreferences.startParameters).

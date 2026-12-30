@@ -64,8 +64,13 @@ import androidx.tv.foundation.lazy.list.TvLazyRow
 import androidx.tv.foundation.lazy.list.rememberTvLazyListState
 import androidx.tv.foundation.lazy.list.items
 import com.replaybox.R
+import com.replaybox.app.ReplayboxApplication
+import com.replaybox.app.download.DownloadItem
+import com.replaybox.app.download.DownloadStatus
 import com.replaybox.core.data.HeroTarget
 import com.replaybox.core.data.ProgrammeView
+import com.replaybox.core.download.DownloadFailure
+import com.replaybox.core.download.DownloadSizes
 import com.replaybox.core.model.ChannelShow
 import com.replaybox.core.model.Episode
 import com.replaybox.core.model.EpisodeId
@@ -165,6 +170,7 @@ fun ShowScreen(
      * finds Épisode suivant itself (CatalogStore.nextEpisode).
      */
     onOpenEpisode: (Episode, ProgressContext, Boolean) -> Unit,
+    onOpenDownloads: () -> Unit = {},
 ) {
     val provider = Providers.resolveShow(showId.value)
     val catalog = Providers.catalog
@@ -191,6 +197,13 @@ fun ShowScreen(
     // The Saison whose menu was asked: it opens once its Épisodes are read.
     var seasonMenu by remember { mutableStateOf<SeasonId?>(null) }
     var seasonConfirm by remember { mutableStateOf<SeasonConfirm?>(null) }
+    // « Télécharger la Saison », to confirm; what opened its menu.
+    var seasonDownload by remember { mutableStateOf<String?>(null) }
+    val profile by ReplayboxApplication.profiles.currentProfile.collectAsState()
+    val downloadItems = rememberDownloadItems()
+    /** Those of this Profile alone: one that another downloaded can still be asked for, at no cost. */
+    val downloads = remember(downloadItems, profile.id) { downloadItems.orEmpty().filter { profile.id in it.record.owners }.associateBy { it.record.episodeId } }
+    val requests = rememberDownloadRequests()
 
     LaunchedEffect(programmeId) {
         listed = catalog.listedShow(programmeId, channelIds)
@@ -423,6 +436,7 @@ fun ShowScreen(
                     val row = EpisodeRowContent(
                         episode = episode,
                         progress = progress[episode.id],
+                        download = downloads[episode.id.value]?.status,
                         requester = state.requester(episodeKey(episode)),
                         onFocused = { state.focusedKey = episodeKey(episode) },
                         onClick = { open(episode) },
@@ -454,11 +468,26 @@ fun ShowScreen(
     }
 
     val marks = SeasonMarks.of(list.orEmpty(), progress)
+    val seasonLeft = remember(list, progress, downloadItems, profile.id) {
+        downloadItems?.let { DownloadRows.season(list.orEmpty(), progress, it, profile.id, ReplayboxApplication.downloadStore::isRefused) }
+    }
+
+    fun download(wanted: List<Episode>) {
+        val description = ReplayboxApplication.playbackPreferences.load().audio == AudioKind.DESCRIPTION
+        requests.add(
+            wanted.map { episode ->
+                val number = seasons.orEmpty().firstOrNull { it.id == (episode.seasonId ?: state.selectedSeason) }?.number
+                DownloadRows.record(episode, programmeId, title, number, description)
+            },
+        )
+    }
+    val downloadSeason = stringResource(R.string.download_season)
     val watchSeason = stringResource(R.string.mark_season_watched)
     val unwatchSeason = stringResource(R.string.mark_season_unwatched)
 
     /** What the menu offers for the Saison on the page; each asks to confirm, then focus goes to [from]. */
     fun seasonActions(from: String): List<DialogAction> = listOfNotNull(
+        DialogAction(downloadSeason) { seasonDownload = from }.takeIf { seasonLeft != null },
         DialogAction(watchSeason) { seasonConfirm = SeasonConfirm(watched = true, from) }.takeIf { marks.canMarkWatched },
         DialogAction(unwatchSeason) { seasonConfirm = SeasonConfirm(watched = false, from) }.takeIf { marks.canMarkUnwatched },
     )
@@ -470,12 +499,14 @@ fun ShowScreen(
             marking = null
             focusBack(episodeKey(episode))
         }
+        val removeDownload = stringResource(R.string.download_remove)
         // On the box a single Saison has no pill to hold OK on: its Épisodes' menu marks it too.
         val alone = !LocalMobile.current && seasons?.size == 1 && list.orEmpty().size > 1
         ActionDialog(
             title = episode.title,
             hint = null,
-            actions = listOf(
+            actions = listOfNotNull(
+                downloadItems?.let { downloadAction(episode, it, downloads[episode.id.value], onDownload = { download(listOf(episode)) }, ::close) },
                 DialogAction(stringResource(if (watched) R.string.mark_unwatched else R.string.mark_watched)) {
                     close()
                     scope.launch {
@@ -490,6 +521,10 @@ fun ShowScreen(
                         }
                     }
                 },
+                DialogAction(removeDownload) {
+                    close()
+                    ReplayboxApplication.downloads.remove(profile.id, episode.id.value)
+                }.takeIf { episode.id.value in downloads },
             ) + if (alone) {
                 seasonActions(episodeKey(episode)).map { action ->
                     action.copy(onClick = {
@@ -524,6 +559,29 @@ fun ShowScreen(
         )
     }
 
+    seasonDownload?.let { from ->
+        fun close() {
+            seasonDownload = null
+            focusBack(from)
+        }
+        val name = seasons.orEmpty().firstOrNull { it.id == state.selectedSeason }?.let { seasonName(it, title) } ?: title
+        if (seasonLeft != null) {
+            SeasonDownloadDialog(
+                name,
+                seasonLeft,
+                onConfirm = {
+                    close()
+                    download(seasonLeft.episodes)
+                },
+                onDismiss = { close() },
+            )
+        } else {
+            // Watched elsewhere meanwhile: nothing left to ask for.
+            LaunchedEffect(from) { close() }
+        }
+    }
+    requests.noRoom?.let { NoRoomDialog(it, onOpenDownloads = { requests.noRoom = null; onOpenDownloads() }) { requests.noRoom = null } }
+
     seasonConfirm?.let { confirm ->
         val name = seasons.orEmpty().firstOrNull { it.id == state.selectedSeason }?.let { seasonName(it, title) } ?: title
         val count = if (confirm.watched) marks.toWatch else marks.toForget
@@ -545,6 +603,27 @@ fun ShowScreen(
             ),
             onDismiss = { close() },
         )
+    }
+}
+
+/** « Télécharger » on an Épisode's menu, or another try once it failed ([mine]); null when there is nothing to ask for. */
+@Composable
+private fun downloadAction(episode: Episode, items: List<DownloadItem>, mine: DownloadItem?, onDownload: () -> Unit, close: () -> Unit): DialogAction? {
+    val id = episode.id.value
+    if (mine != null) {
+        val failure = (mine.status as? DownloadStatus.Failed)?.reason
+        if (failure == null || failure == DownloadFailure.REFUSED) return null
+        return DialogAction(stringResource(R.string.download_retry)) {
+            close()
+            ReplayboxApplication.downloads.retry(id)
+        }
+    }
+    if (ReplayboxApplication.downloadStore.isRefused(id)) return null
+    // Already here for another Profile: nothing more to download, no size to tell.
+    val size = if (items.any { it.record.episodeId == id && it.status !is DownloadStatus.Failed }) null else DownloadSizes.estimate(id, episode.durationSeconds)
+    return DialogAction(size?.let { stringResource(R.string.download_sized, sizeText(it)) } ?: stringResource(R.string.download_confirm)) {
+        close()
+        onDownload()
     }
 }
 
@@ -838,21 +917,23 @@ private fun SeasonPill(
 }
 
 /** Row thumbnail width: the Home Reprendre card grown for a list of one per line. */
-private val THUMB_WIDTH = 208.dp
+internal val THUMB_WIDTH = 208.dp
 
 /**
  * Inner inset of the focused row plate: the thumbnail stays at 104 dp while
  * its ring (1.1 lift + 3 dp gap + stroke) keeps >= 10 dp from the plate edge.
  */
-private val ROW_INSET = 32.dp
+internal val ROW_INSET = 32.dp
 
 /** Ring radius (14.5 dp) plus its distance to the plate, so corners stay concentric. */
-private val ROW_SHAPE = RoundedCornerShape(26.dp)
+internal val ROW_SHAPE = RoundedCornerShape(26.dp)
 
 /** What an Épisode row shows and does, whatever its layout. */
 private class EpisodeRowContent(
     val episode: Episode,
     val progress: EpisodeProgress?,
+    /** Its Téléchargement for this Profile. */
+    val download: DownloadStatus?,
     val requester: FocusRequester,
     val onFocused: () -> Unit,
     val onClick: () -> Unit,
@@ -860,7 +941,7 @@ private class EpisodeRowContent(
 )
 
 /** Row thumbnail in portrait, beside the title and the date. */
-private val PORTRAIT_THUMB_WIDTH = 144.dp
+internal val PORTRAIT_THUMB_WIDTH = 144.dp
 
 /**
  * An Épisode on a phone held upright (DESIGN.md « Portrait (mobile) »): the thumbnail beside its
@@ -888,7 +969,7 @@ private fun PortraitEpisodeRow(row: EpisodeRowContent) {
                 }
                 Column(Modifier.weight(1f)) {
                     Text(episode.title, style = RbType.bodyStrong, color = Rb.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    PortraitEpisodeMeta(episode, progress, rowFocused = focused)
+                    PortraitEpisodeMeta(episode, progress, rowFocused = focused, download)
                 }
                 CircleButton(
                     Icons.Filled.MoreVert,
@@ -917,8 +998,8 @@ private fun PortraitEpisodeRow(row: EpisodeRowContent) {
 /** [EpisodeMeta] on as many lines as the narrow column needs. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PortraitEpisodeMeta(episode: Episode, progress: EpisodeProgress?, rowFocused: Boolean) {
-    val line = episodeMetaLine(episode, progress)
+internal fun PortraitEpisodeMeta(episode: Episode, progress: EpisodeProgress?, rowFocused: Boolean, download: DownloadStatus? = null) {
+    val line = episodeMetaLine(episode, progress, withRemaining = download == null)
     val watched = progress?.watched == true
     val badge = rowBadge(episode, progress, Instant.now())
     FlowRow(Modifier.padding(top = 2.dp)) {
@@ -931,6 +1012,7 @@ internal fun PortraitEpisodeMeta(episode: Episode, progress: EpisodeProgress?, r
             }
         }
     }
+    download?.let { DownloadMark(it, remainingOf(progress), Modifier.padding(top = 2.dp)) }
     badge?.let { FreshnessPill(it, modifier = Modifier.padding(top = 4.dp), onRaised = rowFocused) }
 }
 
@@ -991,7 +1073,7 @@ private fun EpisodeRow(row: EpisodeRowContent) {
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                EpisodeMeta(episode, progress, rowFocused = focused)
+                EpisodeMeta(episode, progress, rowFocused = focused, download)
                 episode.synopsis?.takeIf { it.isNotBlank() }?.let {
                     Text(
                         it,
@@ -1023,10 +1105,10 @@ private fun EpisodeRow(row: EpisodeRowContent) {
  * then the freshness pill when the Épisode has one (never on a watched row).
  */
 @Composable
-private fun EpisodeMeta(episode: Episode, progress: EpisodeProgress?, rowFocused: Boolean) {
-    val line = episodeMetaLine(episode, progress)
+private fun EpisodeMeta(episode: Episode, progress: EpisodeProgress?, rowFocused: Boolean, download: DownloadStatus?) {
+    val line = episodeMetaLine(episode, progress, withRemaining = download == null)
     val badge = rowBadge(episode, progress, Instant.now())
-    if (line.isEmpty() && progress?.watched != true && badge == null) return
+    if (line.isEmpty() && progress?.watched != true && badge == null && download == null) return
     Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(line, style = RbType.meta, color = Rb.textSecondary, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
         if (progress?.watched == true) {
@@ -1035,6 +1117,7 @@ private fun EpisodeMeta(episode: Episode, progress: EpisodeProgress?, rowFocused
             Spacer(Modifier.width(4.dp))
             Text(stringResource(R.string.episode_watched), style = RbType.meta, color = Rb.textSecondary)
         }
+        download?.let { DownloadMark(it, remainingOf(progress), Modifier.padding(start = if (line.isEmpty()) 0.dp else 12.dp)) }
         badge?.let {
             // The focused row plate is Raised Slate: the pill steps down to Slate Surface there.
             FreshnessPill(it, modifier = Modifier.padding(start = if (line.isEmpty()) 0.dp else 12.dp), onRaised = rowFocused)
@@ -1042,13 +1125,16 @@ private fun EpisodeMeta(episode: Episode, progress: EpisodeProgress?, rowFocused
     }
 }
 
-/** « 02/11/2026 · 3 min · 34 min restantes »: what is known of the date, duration and time left. */
+/** « 02/11/2026 · 3 min · 34 min restantes »: what is known of the date, duration and time left (the Téléchargement's line has it otherwise). */
 @Composable
-private fun episodeMetaLine(episode: Episode, progress: EpisodeProgress?): String = listOfNotNull(
+private fun episodeMetaLine(episode: Episode, progress: EpisodeProgress?, withRemaining: Boolean = true): String = listOfNotNull(
     episode.broadcastDate,
     episode.durationSeconds?.let { stringResource(R.string.duration_minutes, (it + 59) / 60) },
-    if (progress != null && !progress.watched) remainingText(progress.remainingSeconds) else null,
+    if (withRemaining) remainingOf(progress) else null,
 ).joinToString(" · ")
+
+@Composable
+private fun remainingOf(progress: EpisodeProgress?): String? = if (progress != null && !progress.watched) remainingText(progress.remainingSeconds) else null
 
 @Composable
 private fun EpisodeSkeleton() {

@@ -54,8 +54,9 @@ l'utilisateur, pour les retrouver sur ses autres appareils. La dernière modific
 _Éviter_: backup, cloud, compte Replaybox
 
 **Téléchargement** (code: `Download`):
-Un Épisode stocké sur un téléphone ou une tablette pour être lu sans réseau, ou avec seulement une
-licence demandée au lancement, selon ce que le Provider autorise. Appartient à l'appareil.
+Un Épisode stocké sur un téléphone ou une tablette pour être lu sans réseau, pendant la durée de sa
+licence si son Provider en demande une. Le fichier appartient à l'appareil, jamais synchronisé ; chaque
+Profil a la liste de ceux qu'il a demandés.
 _Éviter_: hors-ligne (désigne aussi le cache catalogue), cache
 
 **Genre** (code: `Genre`):

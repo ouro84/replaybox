@@ -813,6 +813,12 @@ class CatalogStore(
         tick()
     }
 
+    /** When each of [profiles] finished each of [episodeIds], by Épisode id then Profile. */
+    suspend fun finishedAt(episodeIds: List<String>, profiles: Set<String>): Map<String, Map<String, Long>> =
+        profiles.flatMap { dao.progressFor(it, episodeIds) }.filter { it.isWatched }
+            .groupBy { it.episodeId }
+            .mapValues { (_, rows) -> rows.associate { it.profileId to it.updatedAt } }
+
     /** Finished, as ResumePolicy reads it. */
     private val ProgressEntity.isWatched: Boolean
         get() = durationSeconds != null && durationSeconds > 0 && positionSeconds >= durationSeconds * ResumePolicy.FINISHED_RATIO

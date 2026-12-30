@@ -7,7 +7,17 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import coil.ImageLoader
 import coil.ImageLoaderFactory
+import com.replaybox.app.download.DownloadCleaner
+import com.replaybox.app.download.DownloadItem
+import com.replaybox.app.download.Downloads
+import com.replaybox.app.download.KeptFlux
+import com.replaybox.app.download.MediaDownloadQueue
+import com.replaybox.app.download.OfflineLicences
 import com.replaybox.app.image.ImageTimingListener
+import com.replaybox.core.download.DownloadStore
+import kotlinx.coroutines.withContext
+import com.replaybox.core.model.EpisodeId
+import kotlinx.coroutines.MainScope
 import com.replaybox.BuildConfig
 import com.replaybox.app.update.AppUpdater
 import com.replaybox.app.update.AppVersion
@@ -83,7 +93,11 @@ import com.replaybox.app.profile.ProfileSettingsStore
 import com.replaybox.app.ui.Providers
 import com.replaybox.app.ui.SharedPrefsQualityCapStore
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import com.replaybox.provider.arte.ArteLinksStore
 import com.replaybox.provider.arte.ArteBudget
@@ -126,6 +140,59 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
          */
         @Volatile
         var pickerDecided = false
+
+        /** The Téléchargements of this device (#62). Phone and tablet only: nothing reads it on the box. */
+        internal val downloadStore: DownloadStore by lazy { DownloadStore(File(instance.filesDir, "downloads.json"), onLicenceGone = { appScope.launch { offlineLicences.drop(it) } }) }
+
+        private val offlineLicences: OfflineLicences by lazy { OfflineLicences() }
+
+        /** Built on the main thread: Media3's manager answers on the thread that made it. */
+        internal val downloadQueue: MediaDownloadQueue by lazy {
+            MediaDownloadQueue(instance, downloadStore, MainScope(), offlineLicences) { id -> Providers.resolveEpisode(id.value).stream(id) }
+        }
+
+        internal val downloads: Downloads by lazy {
+            val scope = MainScope()
+            Downloads(downloadStore, downloadQueue, scope, renew = downloadQueue::renewLicence) { instance.filesDir.usableSpace }.also { made ->
+                scope.launch {
+                    // Read first: a placeholder list of Profiles would take every Téléchargement away.
+                    withContext(Dispatchers.IO) { profiles.load() }
+                    DownloadCleaner(
+                        downloadStore,
+                        made,
+                        changes = catalog.updates,
+                        watched = { ids -> withContext(Dispatchers.IO) { catalog.finishedAt(ids, profiles.profiles.value.map { it.id }.toSet()) } },
+                        profiles = profiles.profiles.map { all -> all.map { it.id }.toSet() },
+                        playing = playingEpisode,
+                    ).run()
+                }
+            }
+        }
+
+        /** The Épisode on the player screen, phone and tablet. */
+        internal val playingEpisode = MutableStateFlow<String?>(null)
+
+        /** A device that never downloaded has no folder: nothing is built for it. */
+        private fun hasDownloads() = File(instance.filesDir, MediaDownloadQueue.FOLDER).exists()
+
+        /** Every Téléchargement of the device; the queue is not built while there is none. */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        internal val downloadItems: Flow<List<DownloadItem>> by lazy {
+            downloadStore.records.map { it.isEmpty() }.distinctUntilChanged().flatMapLatest { none -> if (none) flowOf(emptyList()) else downloads.items }
+        }
+
+        fun freeSpace(): Long = instance.filesDir.usableSpace
+
+        /** The app shows: goes on with the queue. */
+        fun resumeDownloads() {
+            if (hasDownloads()) downloads.resumeUnfinished()
+        }
+
+        /** What to play instead of the network, when this Épisode is here. */
+        internal suspend fun keptFlux(id: EpisodeId): KeptFlux? {
+            if (!hasDownloads()) return null
+            return downloads.toPlay(id.value)?.source?.let { KeptFlux(it, downloadQueue.files(id.value)) }
+        }
 
         /** TF1 sign-in session: token cache + encrypted credential store. */
         val tf1Auth: Tf1Auth by lazy { Tf1Auth(tf1Credentials, appScope) }

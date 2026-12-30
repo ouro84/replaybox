@@ -8,6 +8,10 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Téléchargements, phone and tablet; no prompt. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Their notification, asked at the first Téléchargement only. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Self-update from the GitHub Releases (SPEC §Auto-update). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
@@ -50,6 +54,12 @@
             android:name="com.replaybox.app.ui.PlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+
+        <!-- The queue of the Téléchargements. No RESTART filter: Android 12+ would refuse the start from the background. -->
+        <service
+            android:name="com.replaybox.app.download.EpisodeDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

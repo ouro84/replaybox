@@ -49,6 +49,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.replaybox.R
 import com.replaybox.core.profile.Profile
@@ -60,7 +61,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextOverflow
 
-enum class RailDestination { HOME, LIVE, GENRES, SEARCH, SETTINGS }
+enum class RailDestination { HOME, LIVE, GENRES, SEARCH, DOWNLOADS, SETTINGS }
 
 /** Where a rail destination lands: always on top of Home, so Back from it returns to Home. */
 object RailNavigation {
@@ -69,6 +70,7 @@ object RailNavigation {
         RailDestination.LIVE -> listOf(Screen.Home, Screen.LiveChannels)
         RailDestination.GENRES -> listOf(Screen.Home, Screen.Genres)
         RailDestination.SEARCH -> listOf(Screen.Home, Screen.Search)
+        RailDestination.DOWNLOADS -> listOf(Screen.Home, Screen.Downloads)
         RailDestination.SETTINGS -> listOf(Screen.Home, Screen.Settings)
     }
 
@@ -91,6 +93,7 @@ object RailNavigation {
                 is Screen.LiveChannels -> RailDestination.LIVE
                 is Screen.Genres, is Screen.GenreGrid -> RailDestination.GENRES
                 is Screen.Search -> RailDestination.SEARCH
+                is Screen.Downloads -> RailDestination.DOWNLOADS
                 is Screen.Settings, is Screen.SubtitleSettings, is Screen.ProviderDetail, is Screen.About,
                 is Screen.Profiles, is Screen.Sync -> RailDestination.SETTINGS
                 // « Nouveau Profil » from the picker belongs to no destination (Home, like a Programme).
@@ -167,15 +170,14 @@ fun NavRail(
     )
     val currentRequester = remember { FocusRequester() }
     val mobile = LocalMobile.current
-    // On a phone the avatar and « Retour » above five destinations need more than the canvas height
-    // with the usual 8 dp: the gap tightens (the targets keep their 48 real dp). The back slot counts
+    val destinations = RailItems.rail(mobile)
+    // On a phone the avatar and « Retour » above six destinations need more than the canvas height
+    // with the usual 8 dp: the gap tightens, then the items lose some height. The back slot counts
     // even when empty (Home), so the destinations never move. A window still too short scrolls.
-    val gap = if (mobile) {
-        val slots = RailDestination.values().size + 1 + if (profile != null) 1 else 0
-        LocalRail.current.gap(slots, canvasHeight() - Rb.safeTop - Rb.safeBottom)
-    } else {
-        RailMetrics.GAP
-    }
+    val slots = destinations.size + 1 + if (profile != null) 1 else 0
+    val room = if (mobile) canvasHeight() - Rb.safeTop - Rb.safeBottom else 0.dp
+    val gap = if (mobile) LocalRail.current.gap(slots, room) else RailMetrics.GAP
+    val height = if (mobile) LocalRail.current.slot(slots, room) else LocalRail.current.item
     Column(
         modifier = modifier
             .fillMaxHeight()
@@ -193,14 +195,14 @@ fun NavRail(
             .mobileVerticalScroll()
             // The back slot comes out of the top padding: the destinations never move.
             .padding(
-                top = Rb.safeTop + LocalRail.current.topPadding(showBack, gap),
+                top = Rb.safeTop + LocalRail.current.topPadding(showBack, gap, height),
                 start = RailMetrics.INSET,
                 end = RailMetrics.INSET,
                 bottom = if (mobile) Rb.safeBottom else 0.dp,
             ),
         verticalArrangement = Arrangement.spacedBy(gap),
     ) {
-        if (profile != null) RailAvatar(profile, expanded, onProfile)
+        if (profile != null) RailAvatar(profile, height, expanded, onProfile)
         if (showBack) {
             val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             // Never selected and never the focus entry: Mist icon on the ground, no pill.
@@ -209,16 +211,18 @@ fun NavRail(
                 label = stringResource(R.string.back),
                 selected = false,
                 expanded = expanded,
+                height = height,
                 modifier = Modifier,
                 onClick = { dispatcher?.onBackPressed() },
             )
         }
-        for ((destination, icon, label) in RailItems.all) {
+        for ((destination, icon, label) in destinations) {
             RailItem(
                 icon = icon,
                 label = stringResource(label),
                 selected = destination == current,
                 expanded = expanded,
+                height = height,
                 modifier = if (destination == current) Modifier.focusRequester(currentRequester) else Modifier,
                 onClick = { onNavigate(destination) },
             )
@@ -235,8 +239,12 @@ internal object RailItems {
         Item(RailDestination.LIVE, LiveIcon, R.string.nav_live),
         Item(RailDestination.GENRES, GenresIcon, R.string.nav_genres),
         Item(RailDestination.SEARCH, Icons.Filled.Search, R.string.nav_search),
+        Item(RailDestination.DOWNLOADS, DownloadIcon, R.string.downloads_title),
         Item(RailDestination.SETTINGS, Icons.Filled.Settings, R.string.nav_settings),
     )
+
+    /** The box downloads nothing. */
+    fun rail(mobile: Boolean) = if (mobile) all else all.filter { it.destination != RailDestination.DOWNLOADS }
 
     /** Portrait: Paramètres sits at the top right instead. */
     val bottomBar = all.filter { it.destination != RailDestination.SETTINGS }
@@ -248,6 +256,7 @@ private fun RailItem(
     label: String,
     selected: Boolean,
     expanded: Boolean,
+    height: Dp,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
@@ -267,7 +276,7 @@ private fun RailItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(LocalRail.current.item)
+            .height(height)
             .scale(scale)
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(onClick)
@@ -304,10 +313,9 @@ private fun RailItem(
  * and the 1.06 lift; expanded, the Profil name follows like a destination label.
  */
 @Composable
-private fun RailAvatar(profile: Profile, expanded: Boolean, onClick: () -> Unit) {
+private fun RailAvatar(profile: Profile, item: Dp, expanded: Boolean, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (focused) Rb.BUTTON_FOCUS_SCALE else 1f, tween(Rb.FOCUS_MS), label = "railAvatar")
-    val item = LocalRail.current.item
     val description = stringResource(R.string.profile_switch, profile.name)
     Row(
         modifier = Modifier

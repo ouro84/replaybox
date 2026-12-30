@@ -390,23 +390,35 @@ inchangée.
 
 Issue #62, grilling du 2026-11-13. Téléphone et tablette seulement.
 
-- **Trois niveaux par Provider**, fixés par le spike de 1.3.0 : hors-ligne complet (licence
-  persistante, ou flux en clair comme France TV et Arte, après mesure des droits affichés par Arte) ; « Téléchargé, connexion requise au lancement »
-  (segments chiffrés, licence de streaming demandée à chaque lecture) ; aucun Téléchargement. Aucune
-  licence n'est contournée.
+- **Les quatre Providers en hors-ligne complet** (grilling et essai du 2026-12-28) : France TV et Arte en
+  clair, TF1+ (24 h) et M6+ avec leur licence persistante. Aucune licence n'est contournée. France TV :
+  tous les Épisodes, même ceux qu'elle marque non téléchargeables. Arte : 72 h au plus.
+- **Licence TF1+ expirée** : le fichier reste, « Connexion requise » ; nouvelle licence demandée à la
+  lecture, et à l'ouverture de « Téléchargements » s'il reste moins de 12 h.
+- **File** : un Téléchargement à la fois, repris après une coupure ; 500 Mo gardés libres, jamais de
+  suppression pour faire de la place. Une Saison entière se télécharge aussi, après confirmation.
+- **Profils** : un seul fichier par Épisode, une liste par Profil qui l'a demandé.
+- **Notification** : autorisation Android demandée au premier Téléchargement ; avancement seul, silencieux.
 - `DownloadService` Media3, stockage privé de l'app, 720p, Wi-Fi et réseau mobile sans confirmation
-  (taille estimée sur le bouton), sous-titres WebVTT France TV téléchargés avec l'Épisode, entrée
-  « Téléchargements » dans le menu mobile.
-- Suppression automatique à l'expiration du replay, ou quand l'Épisode devient « vu » pour le Profil
-  qui l'a téléchargé (en quittant le lecteur ou au passage à l'Épisode suivant).
+  (taille estimée sur le bouton), sous-titres français, pistes française et VO téléchargés avec
+  l'Épisode, entrée « Téléchargements » dans le menu mobile.
+- Suppression automatique à l'expiration du replay, ou quand l'Épisode devient « vu » pour tous les
+  Profils qui l'ont demandé, par la lecture, un marquage ou la Synchro, jamais pendant qu'il est lu. Sans
+  date de fin connue (M6+), il reste jusqu'à « vu ».
+- **Sans réseau** : l'Accueil et son cache, avec une pastille « Pas de réseau » vers « Téléchargements ».
 
-- [ ] Téléchargement France TV (`DownloadService`, sous-titres)
-- [ ] Téléchargement Arte (après mesure de ses droits)
-- [ ] TF1+ et M6+ selon leur niveau
-- [ ] Écran « Téléchargements » et suppression automatique
+- [x] Téléchargement France TV (`DownloadService`, sous-titres)
+- [x] Téléchargement Arte (72 h)
+- [x] Téléchargement TF1+ et M6+, licences persistantes
+- [x] Écran « Téléchargements » et suppression automatique
 
 **Critère** : un Épisode France TV lu en mode avion sur le Pixel ; un Épisode TF1+ ou M6+ lu selon son
 niveau ; un Épisode vu disparaît des Téléchargements.
+
+Vérifié sur le Pixel : le 2026-12-30, avec l'APK de publication, un Épisode de France TV, de TF1+ et de M6+ lus sans
+réseau par Arnaud ; le 2026-12-28, Arte et la suppression automatique, réseau coupé pour Replaybox seul. Vérifié sur la
+box le 2026-12-30, avec le même APK : rien n'y change, aucun Téléchargement proposé. Une vraie tablette n'a pas été
+essayée.
 
 ## Direct, suite (1.5.0)
 

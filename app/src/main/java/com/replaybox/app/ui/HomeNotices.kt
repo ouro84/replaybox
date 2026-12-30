@@ -36,6 +36,9 @@ internal sealed interface HomeLine {
 
     /** « Mise à jour X.Y.Z prête » + « Installer »: focusable. */
     data class AppUpdateChip(val ready: UpdateState.Ready) : HomeLine
+
+    /** « Pas de réseau » + « Voir les Téléchargements »: focusable, phone and tablet only. */
+    object OfflineChip : HomeLine
 }
 
 /** Home's status line, in display order; empty when it shows nothing. */
@@ -44,7 +47,7 @@ internal data class HomeNotices(val lines: List<HomeLine>) {
     val any: Boolean get() = lines.isNotEmpty()
 
     /** How many focusable chips it holds. */
-    val chips: Int get() = lines.count { it is HomeLine.OldAppChip || it is HomeLine.AppUpdateChip }
+    val chips: Int get() = lines.count { it is HomeLine.OldAppChip || it is HomeLine.AppUpdateChip || it is HomeLine.OfflineChip }
 }
 
 /**
@@ -62,6 +65,7 @@ internal fun homeNotices(
     sync: SyncProblem?,
     oldUpdate: UpdateState,
     update: UpdateState,
+    offline: Boolean = false,
 ): HomeNotices {
     val oldChip = if (transferring) null else OldAppUpdate.chip(handoff, oldUpdate)
     val handoffLine = when {
@@ -76,6 +80,7 @@ internal fun homeNotices(
             handoffLine?.let(HomeLine::Handoff),
             HomeLine.SyncReconnect.takeIf { syncReconnect },
             sync?.takeIf { SyncUi.homeText(it) != null }?.let(HomeLine::Sync),
+            HomeLine.OfflineChip.takeIf { offline },
             oldChip?.let(HomeLine::OldAppChip),
             (update as? UpdateState.Ready)?.let(HomeLine::AppUpdateChip),
         ),

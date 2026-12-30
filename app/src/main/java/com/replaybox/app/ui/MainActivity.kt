@@ -57,6 +57,7 @@ import androidx.core.view.WindowCompat
 import com.replaybox.BuildConfig
 import com.replaybox.R
 import com.replaybox.app.ReplayboxApplication
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.replaybox.core.model.Episode
 import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.Genre
@@ -93,6 +94,8 @@ sealed interface Screen {
     /** The « Direct » screen: every Chaîne in Direct. The live player is another entry above it. */
     object LiveChannels : Screen
     object Search : Screen
+    /** « Téléchargements », phone and tablet only. */
+    object Downloads : Screen
     object Genres : Screen
     data class GenreGrid(val genre: Genre) : Screen
     /** Paramètres > Profils. */
@@ -118,6 +121,9 @@ class MainActivity : ComponentActivity() {
 
     /** com.replaybox with the new package installed: only « Replaybox a déménagé » (SPEC « Transfert local »). */
     private var moved = false
+
+    /** The download notification was tapped: « Téléchargements » opens once the screens are there. */
+    private val downloadsAsked = MutableStateFlow(false)
 
     /**
      * Home is the screen on top: a start then may be a Home opening. True before the first
@@ -181,6 +187,8 @@ class MainActivity : ComponentActivity() {
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
             window.decorView.onKeyboardClosed(::applySystemBars)
             pip = PipWindow(this)
+            // A recreated activity still carries the intent it was first opened with.
+            if (savedInstanceState == null) followDownloads(intent)
         }
         setContent { CompositionLocalProvider(LocalMobile provides mobile, LocalPip provides pip) {
             val debugLive = remember { debugLiveChannel(intent) }
@@ -232,6 +240,8 @@ class MainActivity : ComponentActivity() {
             var searchState by remember { mutableStateOf(SearchUiState()) }
             // Back from a Provider page lands on its row.
             val settingsState = remember { SettingsUiState() }
+            // One state per visit of « Téléchargements »: Back from the player finds its scroll.
+            var downloadsState by remember { mutableStateOf(DownloadsUiState()) }
             // One state per visit of Genres: Back from a grid lands on the tile that opened it.
             var genresState by remember { mutableStateOf(GenresUiState()) }
             // One state per opened grid: kept while a Programme opened from it is on top.
@@ -257,17 +267,27 @@ class MainActivity : ComponentActivity() {
                         RailDestination.LIVE -> liveState = LiveChannelsUiState(homeState.live)
                         RailDestination.GENRES -> genresState = GenresUiState(covers = genresState.covers)
                         RailDestination.SEARCH -> searchState = SearchUiState()
+                        RailDestination.DOWNLOADS -> downloadsState = DownloadsUiState()
                         RailDestination.HOME, RailDestination.SETTINGS -> Unit
                     }
                 }
                 backStack.clear()
                 backStack.addAll(next)
             }
+            var exitAsked by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                downloadsAsked.collect { asked ->
+                    if (!asked) return@collect
+                    downloadsAsked.value = false
+                    exitAsked = false
+                    if (picker == PickerOrigin.RAIL) picker = null
+                    navigate(RailDestination.DOWNLOADS)
+                }
+            }
             // Back precedence: this handler pops any screen above Home. With the stack at [Home] it is
             // off, and Home's own handler (always on while Home is composed) scrolls to the top or
             // sets exitAsked. A dialog window takes Back before both.
             BackHandler(enabled = backStack.size > 1) { backStack.removeAt(backStack.lastIndex) }
-            var exitAsked by remember { mutableStateOf(false) }
             val inPip = pip?.active == true
             LaunchedEffect(inPip) { if (inPip) fullScreen.onPip() }
             ReplayboxThemeSurface { WindowLayout(mobile, inPip) {
@@ -311,6 +331,7 @@ class MainActivity : ComponentActivity() {
                             onNavigate = ::navigate,
                             onOpenGenre = ::openGrid,
                             onOpenLive = onOpenLive,
+                            onOpenDownloads = { navigate(RailDestination.DOWNLOADS) },
                             onExitRequest = { exitAsked = true },
                             railProfile = railProfile,
                             onOpenPicker = ::openPicker,
@@ -323,6 +344,7 @@ class MainActivity : ComponentActivity() {
                             onOpenEpisode = { episode, progressContext, autoResume ->
                                 backStack.add(Screen.Player(episode.id, episode.title, progressContext, autoResume))
                             },
+                            onOpenDownloads = { navigate(RailDestination.DOWNLOADS) },
                         )
                         // Keyed by Épisode: Épisode suivant swaps the entry in place, and the
                         // player state (Flux, ExoPlayer) must start over, not stay on the ended one.
@@ -356,6 +378,7 @@ class MainActivity : ComponentActivity() {
                                 // The picture-in-picture window goes with it, or stays on the last image.
                                 onFinished = { if (pip?.active != true || pip?.close() == true) leavePlayer() },
                                 onBack = leavePlayer,
+                                onOpenDownloads = { navigate(RailDestination.DOWNLOADS) },
                                 fullScreen = fullScreen,
                             )
                         }
@@ -410,6 +433,15 @@ class MainActivity : ComponentActivity() {
                                     leave()
                                 },
                                 onGone = leave,
+                            )
+                        }
+                        Screen.Downloads -> DownloadsScreen(state = downloadsState) { record ->
+                            backStack.add(
+                                Screen.Player(
+                                    EpisodeId(record.episodeId),
+                                    record.episodeTitle,
+                                    ProgressContext(ShowId(record.showId), record.showTitle, record.episodeTitle, record.thumbnailUrl),
+                                ),
                             )
                         }
                         Screen.LiveChannels -> LiveChannelsScreen(state = liveState, onOpen = onOpenLive)
@@ -507,6 +539,7 @@ class MainActivity : ComponentActivity() {
                                         RailDestination.LIVE -> liveState.grid.animateScrollToItem(0)
                                         RailDestination.GENRES -> genresState.scroll.animateScrollTo(0)
                                         RailDestination.SEARCH -> searchState.grid.animateScrollToItem(0)
+                                        RailDestination.DOWNLOADS -> downloadsState.list.animateScrollToItem(0)
                                         RailDestination.SETTINGS -> Unit
                                     }
                                 }
@@ -532,6 +565,17 @@ class MainActivity : ComponentActivity() {
     private fun debugLiveChannel(intent: Intent): Screen.Live? =
         if (BuildConfig.DEBUG) intent.getStringExtra("replaybox.live")?.let { Screen.Live(LiveChannelId(it)) } else null
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (mobile && !moved) followDownloads(intent)
+    }
+
+    private fun followDownloads(intent: Intent) {
+        // Brought back by Recents, the intent is the one of an earlier visit.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (intent.getBooleanExtra(EXTRA_DOWNLOADS, false)) downloadsAsked.value = true
+    }
+
     override fun onStart() {
         super.onStart()
         // The new package was installed or uninstalled while this activity was away.
@@ -539,6 +583,7 @@ class MainActivity : ComponentActivity() {
         if (!moved) {
             followHandoff()
             ReplayboxApplication.refreshLiveVisibility()
+            if (mobile) ReplayboxApplication.resumeDownloads()
         }
         // The cold start and every return to the foreground read the Synchro's file (ROADMAP 1.1.1).
         ReplayboxApplication.syncOrchestrator.request(SyncTrigger.FOREGROUND)
@@ -640,6 +685,11 @@ class MainActivity : ComponentActivity() {
     private fun applySystemBars() {
         val configuration = resources.configuration
         window.applySystemBars(upright = DeviceKind.isPortraitWindow(configuration.screenWidthDp, configuration.screenHeightDp))
+    }
+
+    companion object {
+        /** A tap on the download notification. */
+        const val EXTRA_DOWNLOADS = "com.replaybox.DOWNLOADS"
     }
 }
 
