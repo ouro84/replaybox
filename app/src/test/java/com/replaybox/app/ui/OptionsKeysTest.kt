@@ -77,6 +77,20 @@ class OptionsKeysTest {
         assertThat(ok.takes(down = false, repeatCount = 0)).isTrue()
     }
 
+    // ---- Buttons of the dialog, label widths measured on the box ----
+
+    @Test
+    fun `the buttons share a row only when no label is cut`() {
+        val cancel = 62.dp
+        // « Marquer comme non vue », in the confirmation.
+        assertThat(fitsOneRow(listOf(cancel, 201.dp), panel = 440.dp)).isTrue()
+        // « Marquer la Saison comme vue », cut before « vue » on the box.
+        assertThat(fitsOneRow(listOf(cancel, 245.dp), panel = 440.dp)).isFalse()
+        // To the dp: 24 + 20 + 62 + 20 + 12 + 20 + 238 + 20 + 24 = 440.
+        assertThat(fitsOneRow(listOf(cancel, 238.dp), panel = 440.dp)).isTrue()
+        assertThat(fitsOneRow(listOf(cancel, 239.dp), panel = 440.dp)).isFalse()
+    }
+
     // ---- On screen ----
 
     private fun show() = robot.show {
