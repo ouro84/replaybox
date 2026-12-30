@@ -377,8 +377,8 @@ box. Ordre : SDK, portrait, PiP, son écran éteint ; #114 en parallèle.
 Vérifié le 2026-12-30 sur la box (Android TV 11), avec l'APK de publication ou celui de test qui le précède :
 installation par-dessus la 1.2.0 avec les données conservées, démarrage à froid inchangé, Direct et replays France TV, TF1+,
 M6+ et Arte, menus d'un Épisode, d'une Saison et d'une carte « À suivre », et la dernière case ouverte de M4,
-« Épisode suivant annoncé avant la fin », de la Saison 8 à la Saison 9 d'« Un si grand soleil ». Reste à vérifier : l'OK long
-à la télécommande et une Saison marquée sur le Pixel puis vue sur la box après la Synchro.
+« Épisode suivant annoncé avant la fin », de la Saison 8 à la Saison 9 d'« Un si grand soleil ». Une Saison
+marquée vue sur le téléphone l'est aussi sur la box après la Synchro. Reste à vérifier : l'OK long à la télécommande.
 
 **Critère** : sur le Pixel tenu en portrait, on va de l'Accueil à la lecture d'un Épisode, puis au zapping
 du Direct, sans tourner le téléphone, et le plein écran ne coupe pas la lecture ; un Épisode passe en PiP
