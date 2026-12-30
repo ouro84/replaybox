@@ -525,7 +525,7 @@ class CatalogStore(
     }
 
     /**
-     * « Retirer d'À suivre ». An Épisode in progress forgets its playhead; either way the
+     * « Retirer de la liste ». An Épisode in progress forgets its playhead; either way the
      * Épisode is recorded as dismissed for its Programme, so a pinned Programme does not offer
      * that same Épisode again (UpNextPolicy). A newer candidate Épisode shows again.
      */

@@ -92,7 +92,7 @@ data class SyncFavorite(
     val deletedAt: Long? = null,
 )
 
-/** « Retirer d'À suivre » for a Programme. */
+/** « Retirer de la liste » for a Programme. */
 @Serializable
 data class SyncDismissal(
     val showId: String,

@@ -137,7 +137,7 @@ Lecteur complet :
 
 - [x] −10 s / +10 s, recommencer
 - [x] Épisode suivant, avec enchaînement automatique
-- [ ] Épisode suivant annoncé avant la fin, d'une Saison à la suivante
+- [x] Épisode suivant annoncé avant la fin, d'une Saison à la suivante
 - [x] Choix de la piste audio et de la qualité
 - [x] Vitesse de lecture
 
@@ -374,8 +374,11 @@ box. Ordre : SDK, portrait, PiP, son écran éteint ; #114 en parallèle.
 - [x] Player dans un `MediaSessionService`, notification média et son écran éteint
 - [x] Marquer une Saison comme vue ou non vue, et accès visible pour un Épisode
 
-Au même passage sur la box : vérifier la dernière case ouverte de M4, « Épisode suivant annoncé avant la
-fin ».
+Vérifié le 2026-12-30 sur la box (Android TV 11), avec l'APK de publication ou celui de test qui le précède :
+installation par-dessus la 1.2.0 avec les données conservées, démarrage à froid inchangé, Direct et replays France TV, TF1+,
+M6+ et Arte, menus d'un Épisode, d'une Saison et d'une carte « À suivre », et la dernière case ouverte de M4,
+« Épisode suivant annoncé avant la fin », de la Saison 8 à la Saison 9 d'« Un si grand soleil ». Une Saison
+marquée vue sur le téléphone l'est aussi sur la box après la Synchro. L'OK long ouvre le menu à la télécommande.
 
 **Critère** : sur le Pixel tenu en portrait, on va de l'Accueil à la lecture d'un Épisode, puis au zapping
 du Direct, sans tourner le téléphone, et le plein écran ne coupe pas la lecture ; un Épisode passe en PiP

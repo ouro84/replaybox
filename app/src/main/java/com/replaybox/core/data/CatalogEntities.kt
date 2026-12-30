@@ -142,7 +142,7 @@ data class ProgressEntity(
 )
 
 /**
- * « Retirer d'À suivre » (schema v6): the Épisode the viewer took off the Home rail for this
+ * « Retirer de la liste » (schema v6): the Épisode the viewer took off the Home rail for this
  * Programme. The Programme comes back once its candidate Épisode is another one (UpNextPolicy).
  * Per Profile since schema v8, dated ([updatedAt]) with a deletion trace ([deletedAt]) for the Sync.
  */
