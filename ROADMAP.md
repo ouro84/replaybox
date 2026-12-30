@@ -407,13 +407,17 @@ Issue #62, grilling du 2026-11-13. Téléphone et tablette seulement.
   date de fin connue (M6+), il reste jusqu'à « vu ».
 - **Sans réseau** : l'Accueil et son cache, avec une pastille « Pas de réseau » vers « Téléchargements ».
 
-- [ ] Téléchargement France TV (`DownloadService`, sous-titres)
-- [ ] Téléchargement Arte (72 h)
-- [ ] Téléchargement TF1+ et M6+, licences persistantes
-- [ ] Écran « Téléchargements » et suppression automatique
+- [x] Téléchargement France TV (`DownloadService`, sous-titres)
+- [x] Téléchargement Arte (72 h)
+- [x] Téléchargement TF1+ et M6+, licences persistantes
+- [x] Écran « Téléchargements » et suppression automatique
 
 **Critère** : un Épisode France TV lu en mode avion sur le Pixel ; un Épisode TF1+ ou M6+ lu selon son
 niveau ; un Épisode vu disparaît des Téléchargements.
+
+Vérifié sur le Pixel : le 2026-12-30, avec l'APK de publication, un Épisode de France TV, de TF1+ et de M6+ lus sans
+réseau par Arnaud ; le 2026-12-28, Arte et la suppression automatique, réseau coupé pour Replaybox seul. Reste à
+vérifier : la box, où rien ne doit changer. Une vraie tablette n'a pas été essayée.
 
 ## Direct, suite (1.5.0)
 
