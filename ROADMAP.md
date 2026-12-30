@@ -416,8 +416,9 @@ Issue #62, grilling du 2026-11-13. Téléphone et tablette seulement.
 niveau ; un Épisode vu disparaît des Téléchargements.
 
 Vérifié sur le Pixel : le 2026-12-30, avec l'APK de publication, un Épisode de France TV, de TF1+ et de M6+ lus sans
-réseau par Arnaud ; le 2026-12-28, Arte et la suppression automatique, réseau coupé pour Replaybox seul. Reste à
-vérifier : la box, où rien ne doit changer. Une vraie tablette n'a pas été essayée.
+réseau par Arnaud ; le 2026-12-28, Arte et la suppression automatique, réseau coupé pour Replaybox seul. Vérifié sur la
+box le 2026-12-30, avec le même APK : rien n'y change, aucun Téléchargement proposé. Une vraie tablette n'a pas été
+essayée.
 
 ## Direct, suite (1.5.0)
 
