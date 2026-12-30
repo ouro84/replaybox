@@ -23,11 +23,12 @@ Les diffuseurs n'intègrent pas leurs pubs dans les vidéos de replay : c'est le
 - Dans le lecteur du direct, on zappe avec Haut et Bas ou CH+ et CH−, on met en pause et on revient en arrière : jusqu'à 4 heures sur France TV, Arte, TF1, TMC, TFX et TF1 Séries Films, une ou deux minutes ailleurs. « Recommencer » reprend le programme à son début quand il est encore dans ce délai.
 - Un accueil par Chaîne et par Genre, avec en tête le rail « À suivre » (Épisodes en cours et nouveaux Épisodes des Programmes que tu as épinglés).
 - Une recherche sur toutes les Chaînes à la fois, et une grille « Tout voir » par Genre.
-- La reprise de lecture là où tu t'es arrêté, « Marquer comme vu » et l'enchaînement automatique sur l'Épisode suivant.
+- La reprise de lecture là où tu t'es arrêté, « Marquer comme vu » pour un Épisode ou une Saison entière (touche MENU ou OK appuyé longtemps sur la TV, bouton ⋮ sur téléphone et tablette) et l'enchaînement automatique sur l'Épisode suivant.
 - Des badges sur les Épisodes : « Hier soir », « Nouveau », « Plus que N jours » avant expiration.
 - Les sous-titres français activés par défaut, l'audiodescription quand le diffuseur la propose. L'app retient ensuite le dernier choix (activés ou non, et leur type).
 - Un mode dégradé : si un diffuseur ne répond pas, l'app affiche le dernier catalogue connu, avec sa date.
 - La pause automatique quand une autre app prend le son (un appel, une vidéo lancée ailleurs).
+- Sur téléphone et tablette, la vidéo continue dans une petite fenêtre quand tu quittes l'app, et le son continue écran éteint, avec les commandes sur l'écran verrouillé.
 - Sur téléphone et tablette, tout se fait au doigt, en portrait comme en paysage. Un téléphone tenu droit a sa propre mise en page, avec une barre en bas. Dans le lecteur, la vidéo passe en haut, avec les Épisodes de la Saison ou les Chaînes dessous, et « Plein écran » tourne en paysage même si la rotation est verrouillée. Un tap met en pause ou relance la lecture (les contrôles s'affichent à la pause), un double-tap à gauche ou à droite recule ou avance de 10 s, et la barre de lecture se fait glisser. En direct, on change de Chaîne en balayant l'écran vers le haut ou vers le bas. La recherche passe par le clavier du téléphone, et débrancher le casque met la lecture en pause. Sur un téléphone couché, l'écran TV est mis à l'échelle pour tenir en entier ; une tablette garde la mise en page TV, sans les marges prévues pour les téléviseurs.
 
 ## Comptes
