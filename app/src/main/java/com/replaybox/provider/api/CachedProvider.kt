@@ -26,6 +26,10 @@ class CachedProvider(
 
     override val listsRecentOnly: Boolean get() = inner.listsRecentOnly
 
+    override val keepsUnlistedPins: Boolean get() = inner.keepsUnlistedPins
+
+    override fun homeOf(show: ShowId): String = inner.homeOf(show)
+
     override val searchesRemotely: Boolean get() = inner.searchesRemotely
 
     /** The network Provider behind the cache, for forced refreshes. */
