@@ -16,7 +16,7 @@ import com.replaybox.provider.api.UnreachableException
 import kotlinx.serialization.json.JsonObject
 
 /**
- * France TV provider (Chaîne France 2..5, franceinfo, and the page of a region). Anonymous catalogue
+ * France TV provider (Chaîne France 2..5, franceinfo, and the page of a region or of a territory). Anonymous catalogue
  * over yatta; Flux resolved live at k7 + hdfauth signing — no account, no DRM.
  * One instance per Chaîne shares one HTTP layer; seasons/episodes/stream do
  * not depend on the listing Chaîne (SPEC: program_path prefixes are navigation

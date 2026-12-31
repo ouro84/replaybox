@@ -134,7 +134,14 @@ object SyncMerge {
 
     private val pickProfile = pick(SyncProfile.serializer(), { it.updatedAt }, { it.deletedAt != null })
     private val pickSettings = pick(SyncSettings.serializer(), { it.updatedAt }, { false })
-    private val pickRegion = pick(SyncRegion.serializer(), { it.regionAt }, { false })
+
+    /** The region and the territory apart: each has its own date. */
+    private val pickRegion: (SyncRegion, SyncRegion) -> SyncRegion = { a, b ->
+        val later = compareBy<Pair<Long, String?>>({ it.first }, { it.second })
+        val region = maxOf(a.regionAt to a.region, b.regionAt to b.region, later)
+        val territory = maxOf(a.territoryAt to a.territory, b.territoryAt to b.territory, later)
+        SyncRegion(region.second, territory.second, region.first, territory.first)
+    }
     private val pickProgress = pick(SyncProgress.serializer(), { it.updatedAt }, { it.deletedAt != null })
     private val pickFavorite = pick(SyncFavorite.serializer(), { it.updatedAt }, { it.deletedAt != null })
     private val pickDismissal = pick(SyncDismissal.serializer(), { it.updatedAt }, { it.deletedAt != null })
@@ -163,7 +170,8 @@ object SyncMerge {
 fun SyncDocument.newestDate(): Long {
     var newest = newestAt
     for (p in profiles) {
-        newest = maxOf(newest, p.createdAt, p.updatedAt, p.deletedAt ?: 0L, p.settings?.updatedAt ?: 0L, p.region?.regionAt ?: 0L)
+        newest = maxOf(newest, p.createdAt, p.updatedAt, p.deletedAt ?: 0L, p.settings?.updatedAt ?: 0L)
+        p.region?.let { newest = maxOf(newest, it.regionAt, it.territoryAt) }
         p.progress.forEach { newest = maxOf(newest, it.updatedAt, it.deletedAt ?: 0L) }
         p.favorites.forEach { newest = maxOf(newest, it.addedAt, it.updatedAt, it.deletedAt ?: 0L) }
         p.dismissals.forEach { newest = maxOf(newest, it.updatedAt, it.deletedAt ?: 0L) }

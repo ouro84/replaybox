@@ -282,6 +282,8 @@ A pause longer than the 61 s window comes back to the Direct through the existin
 | Any k7 422 is `GEOBLOCKED` | Only a 422 whose body says `code: 2009` | k7 also answers 422 for « no download » (2022): saying « bloqué dans ta zone » there would be false. |
 | Nothing on the wait | The listing waits 3 s at most for k7 | A slow answer on one antenna must not hold all of France TV. |
 | Nothing on the retry or the health | A refusal by country is not asked twice and is not recorded as an outage | It is an answer, as in replay. |
+| Region and territory merged as one unit, one date | One date each (`regionAt`, `territoryAt`) in `profile_regions` and `SyncRegion` | Chosen on two devices between two Syncs, the later one erased the other. Version 9 was not released yet. |
+| Nothing on a pin common to La 1ère | It is read once on its own page, without waiting for the territory's first listing | One request more; its place is right once the listing is read. |
 | Hint: « Depuis l'Hexagone… » | The text of the validated mockup | Arnaud, 2026-12-31. |
 
 ## PR 5 to 7: gated on measures
@@ -349,6 +351,47 @@ Already known, and kept for the addenda:
   - Signing out removes the three Chaînes and keeps BFM TV.
 - [ ] **Step 2:** CI red, implement, CI green, then `health-check` by hand on the branch.
 - [ ] **Step 3: on the emulator, with Arnaud's account typed by him.** The licence is the one part not measured yet: the header and the JSON answer are those of M6+, on the same address. Then 30 min of RMC Story and of BFM TV; RMC Life across a discontinuity; pause and return; BFM TV's `PROGRAM-DATE-TIME`, 17 days ahead, must not break the Direct button nor the playback speed (a failing test first if it does).
+
+## Addendum: PR 6, RMC+ replay (`feat/116-rmc-replay`)
+
+**Status:** draft of 2026-12-31, waits for `rmc_catalogue.py` (run by Arnaud) and for Arnaud's approval. No code before both.
+
+| Subject | Rule |
+|---|---|
+| Account | The one of PR 5. Without it, the catalogue shows and an Épisode says that it needs an RMC+ account, as on M6+. |
+| Listing | The lists of RMC+'s home page, once a day at most. How much of the catalogue they hold: to be measured. |
+| Programme | `page?page_type=fip&page_id=<id>`: tab « Épisodes » gives one rail per Saison, « Replay » one rail without Saison; « Bonus » and « Titres similaires » are left out. A Programme without an episode tab is a film: its `call_to_actions` « regarder » is its only Épisode. |
+| Épisode | `titre`, `etiquette.saison_episode` (« S2 E1 »), `etiquette.duree`, `description`, end of availability in `info_diffusion` or `info_publication` (« Disponible jusqu'au »). |
+| Flux | The `player` answer with the account's token: DASH, Widevine as in PR 5. The French text track, when there is one, through Options. |
+| Advertising | None requested: RMC+ asks for it in a separate call that the app does not make, as for the others. |
+| Downloads | Not in this PR. |
+| Nightly probe | No account in CI: the home page's lists, then one Programme and its Épisodes. |
+
+## Addendum: PR 7, TV5MONDE+ replay (`feat/116-tv5monde-replay`)
+
+**Status:** draft of 2026-12-31, waits for `tv5plus_lecture.py` (run by Arnaud) and for Arnaud's approval. No code before both.
+
+Measured by Claude on 2026-12-31, on `api.tv5mondeplus.com/v1/customer/TV5MONDE/businessunit/TV5MONDEplus` (public, no account, no `/play`; its `robots.txt` answers 403, so it states no rule):
+
+- `content/asset?assetType=TV_SHOW|MOVIE&onlyPublished=true&allowedCountry=FR`: 716 Programmes and 574 films. Pages of 100, about 110 KB each on the wire with `fieldSet=PARTIAL&includeFields=tags`: 14 requests, about 1.5 MB.
+- `content/asset/<id>?includeSeasons=true&includeEpisodes=true`: the Saisons and their Épisodes in one request (12 KB for 6 Épisodes).
+- `content/search/query/<text>?types=TV_SHOW,MOVIE`: the search, one request.
+- Titles, texts and images per language, French always there on the 200 read. Categories in the tags `category_new`. Audio `fr`. Épisodes with up to eight subtitle languages.
+- `publications[]`: dates, countries, `rights.downloadBlocked`, `rights.maxAds` (0 on the Épisode read).
+
+| Subject | Rule |
+|---|---|
+| Account | None. An anonymous session, as on the site. |
+| Listing | `allowedCountry=FR`, once a day at most. |
+| Genres | From `category_new`, by a table like `ArteFamilies`. News programmes go to « Sport et info ». |
+| Search | Local listing first, then the server, as on Arte. |
+| Flux | `entitle`, then the Flux of the answer. Licence header, highest definition and text tracks: to be measured. |
+| Subtitles | French first when the setting asks for them; the seven others in Options. |
+| Downloads | Not in this PR. `downloadBlocked` would have to be obeyed. |
+| Direct to replay | None: TV5MONDE's Direct comes from France TV, whose ids are not those of TV5MONDE+. |
+| Nightly probe | Catalogue only (one page, one Programme): `*/play` is closed to robots on the site, so the probe does not ask for a Flux. |
+
+Both PRs add a chip on Home, an entry in Paramètres and a Santé line with the components that exist: no new screen, no mockup.
 
 ## Before the release
 

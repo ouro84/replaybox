@@ -27,7 +27,8 @@ internal object DownloadFailures {
 
     private fun answer(error: Throwable): DownloadFailure? = when (error) {
         is FinalDownloadException -> error.failure
-        is ContentUnavailableException -> DownloadFailure.UNAVAILABLE
+        is ContentUnavailableException ->
+            if (error.reason == ContentUnavailableException.Reason.GEOBLOCKED) DownloadFailure.BLOCKED else DownloadFailure.UNAVAILABLE
         is ArteHttpException -> DownloadFailure.REFUSED.takeIf { error.isRefusal }
         is AccountException -> when {
             error.failure == AccountFailure.NOT_ALLOWED -> DownloadFailure.REFUSED
@@ -36,7 +37,7 @@ internal object DownloadFailures {
         }
         is StreamResolutionException -> when {
             error.failure.accountOrDrm -> DownloadFailure.ACCOUNT
-            error.failure.geoBlocked -> DownloadFailure.UNAVAILABLE
+            error.failure.geoBlocked -> DownloadFailure.BLOCKED
             else -> null
         }
         else -> null

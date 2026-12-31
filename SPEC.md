@@ -585,7 +585,7 @@ réponse sans `items`, ou sans aucune des Chaînes connues de France TV, est un 
 `LiveCatalog` (`ReplayboxApplication.liveCatalog`) les fusionne par place (`LiveChannel.place`), qui est le
 numéro, sauf pour une région, placée juste après France 3 :
 - **Liste** : gardée sur l'appareil (SharedPreferences `replaybox_live` : id, nom, numéro, logo, et pour une
-  région sa place et son nom court, par source), affichée avant tout réseau. Jamais le programme : il n'est lu qu'en direct.
+  région ou un territoire sa place et son nom court, par source), affichée avant tout réseau. Jamais le programme : il n'est lu qu'en direct.
 - **Programme** : il quitte `channels` à son `endAt`, avec ou sans rafraîchissement. Les attentes sont
   coupées à 5 min : une horloge qui saute ne retient pas un programme fini.
 - **`refresh()`** : au plus un par minute, échecs compris. Les appels simultanés partagent le même
@@ -594,7 +594,7 @@ numéro, sauf pour une région, placée juste après France 3 :
   `refresh(force = true)` ignore la minute et passe après celui en cours (connexion, déconnexion).
 - **`keepFresh()`** : à lancer tant qu'un écran montre le Direct. Rafraîchit tout de suite, puis à la
   première fin de programme, et chaque minute tant qu'un programme manque ou qu'une source échoue. Une
-  région n'a jamais de programme : elle ne relance rien.
+  région ou un territoire n'a jamais de programme : il ne relance rien.
 - **`stream(id)`** : résout un nouveau Flux à chaque appel, rien n'est gardé. Une Chaîne sortie de la
   liste depuis le lancement reste demandée à sa source. Une Chaîne jamais listée, ou oubliée, est demandée
   à chaque source : la sienne la joue ou dit que son compte manque, les autres répondent
@@ -738,7 +738,8 @@ n'est plus lue.
 ### Mon territoire (mesuré le 2026-12-31, issue #116)
 
 Les neuf antennes de La 1ère fonctionnent comme les régions, avec un réglage à part : un Profil peut avoir
-une région et un territoire. Numéro 29, en dernier.
+une région et un territoire. Chacun a sa date dans la Synchro : une région choisie sur la box et un territoire
+choisi sur le téléphone restent tous les deux. Numéro 29, en dernier.
 
 France TV refuse le Direct de sept d'entre elles à un appareil en France hexagonale : k7 répond 422, `code`
 2009, « zone où nous n'avons pas les droits de diffusion ». Mayotte et la Nouvelle-Calédonie passent. Ces
@@ -746,7 +747,10 @@ droits changent : Mayotte était refusée le 2026-12-21. L'app ne les écrit don
 liste, elle demande à k7 l'antenne choisie, et la retire si la réponse est ce refus. Une panne, ou plus de 3 s
 d'attente, la laisse dans la liste.
 
-Ce refus devient `ContentUnavailableException(GEOBLOCKED)`, en Direct comme en replay : « Ce contenu est
+Non mesuré : l'accès depuis l'outre-mer. L'app envoie `country_code=FR` partout. Si k7 suit ce paramètre
+plutôt que l'adresse de l'appareil, il refusera aussi à un habitant de la Guadeloupe sa propre antenne.
+
+Ce refus devient `ContentUnavailableException(GEOBLOCKED)`, en Direct, en replay et pour un Téléchargement : « Ce contenu est
 bloqué dans ta zone. », sans second essai, et sans compter comme une panne. Un autre 422 (2022, « pas de
 téléchargement ») reste une erreur ordinaire. La sonde de nuit d'une antenne refusée est « non vérifiée ».
 Fixtures : `ftv_k7_live_mayotte-1ere.json`, `ftv_k7_live_geoblocked_guadeloupe-1ere.json`.
