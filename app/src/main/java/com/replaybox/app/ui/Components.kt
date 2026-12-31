@@ -1,5 +1,9 @@
 package com.replaybox.app.ui
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.Crossfade
@@ -200,6 +204,21 @@ internal fun PanelButton(
             Spacer(Modifier.width(8.dp))
         }
         Text(label, style = RbType.bodyStrong, color = color, maxLines = 1)
+    }
+}
+
+/**
+ * What a panel button asks of a shared row, as a weight: by the length of its label, so that a long
+ * one holds beside a short one on a 360 dp phone.
+ */
+@OptIn(ExperimentalTextApi::class)
+@Composable
+internal fun labelWeight(label: String, inset: Dp = 12.dp, icon: Boolean = false): Float {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(label, density, inset, icon) {
+        val text = with(density) { measurer.measure(AnnotatedString(label), RbType.bodyStrong, maxLines = 1).size.width.toDp() }
+        (text + inset * 2 + if (icon) 32.dp else 0.dp).value
     }
 }
 

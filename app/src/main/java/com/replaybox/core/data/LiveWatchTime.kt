@@ -24,6 +24,12 @@ class LiveWatchTime {
         seen.merge(Key(profile, channel, programme.startAt), listOf(from..to)) { before, piece -> join(before + piece) }
     }
 
+    private val decided = HashSet<Key>()
+
+    /** « Vu » was settled for this programme, by the viewer or the automatic setting. False when it already was. */
+    fun decided(profile: String, channel: LiveChannelId, programme: LiveProgramme): Boolean =
+        decided.add(Key(profile, channel, programme.startAt))
+
     /** Share of [programme] this Profile watched, 0 to 1. */
     fun ratio(profile: String, channel: LiveChannelId, programme: LiveProgramme): Double {
         val length = programme.endAt - programme.startAt

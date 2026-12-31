@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -248,6 +249,61 @@ internal fun LiveFrameControls(controls: List<LiveControl>, subtitlesOn: Boolean
             controls.map { FrameControl(stringResource(it.label), it.icon(subtitlesOn)) { onControl(it) } }.chunked(2),
         )
     }
+}
+
+/** The replay's word for each state of « vu ». */
+internal val LiveSeen.action: Int
+    get() = when (this) {
+        LiveSeen.WAITING -> R.string.mark_cancel
+        LiveSeen.WATCHED -> R.string.mark_unwatched
+        else -> R.string.mark_watched
+    }
+
+/** « Ce programme », first row of Options on the box and in landscape. */
+@Composable
+internal fun liveOfferRow(offer: LiveOffer, onPin: () -> Unit, onSeen: () -> Unit): OptionRow = OptionRow(
+    title = stringResource(R.string.live_this_programme),
+    chips = listOfNotNull(
+        OptionChip(stringResource(if (offer.pinned) R.string.pin_remove else R.string.pin_add), selected = false, id = "pin", onSelect = onPin),
+        if (offer.seen == LiveSeen.NONE) null else OptionChip(stringResource(offer.seen.action), selected = false, id = "seen", onSelect = onSeen),
+    ),
+    note = if (offer.seen == LiveSeen.WAITING) stringResource(R.string.live_mark_waiting) else offer.target,
+)
+
+/**
+ * The same two actions under the framed controls: they act on the programme, not on playback. The
+ * row and its line keep their height when empty, so the list below never jumps.
+ */
+@Composable
+internal fun LiveFrameOffer(offer: LiveOffer?, onPin: () -> Unit, onSeen: () -> Unit) {
+    Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (offer != null) {
+                OfferButton(stringResource(if (offer.pinned) R.string.pin_remove else R.string.pin_add), onPin)
+                if (offer.seen != LiveSeen.NONE) OfferButton(stringResource(offer.seen.action), onSeen)
+            }
+        }
+        Text(
+            if (offer?.seen == LiveSeen.WAITING) stringResource(R.string.live_mark_waiting_short) else "",
+            style = RbType.meta,
+            color = Rb.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun RowScope.OfferButton(label: String, onClick: () -> Unit) {
+    PanelButton(
+        label = label,
+        icon = null,
+        requester = remember { FocusRequester() },
+        modifier = Modifier.weight(labelWeight(label, inset = 4.dp)),
+        cell = true,
+        inset = 4.dp,
+        onClick = onClick,
+    )
 }
 
 private val CLOCK = DateTimeFormatter.ofPattern("HH:mm")

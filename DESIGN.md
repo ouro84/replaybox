@@ -452,7 +452,7 @@ Duration is rounded up, so 3 min 45 s reads « 4 min ».
 - Back from the list returns to the hero; Back from the hero leaves.
 - Returning from the player focuses the Épisode just watched; after Épisode suivant moved on, the last one played, in its Saison. Opened from the hero, focus returns to the primary.
 
-**States.** Loading shows 3 skeleton rows. An error reads « Impossible de charger les Épisodes. » with a focused « Réessayer ». Empty uses « Aucun Épisode disponible. », or « Ce Programme n'est plus en ligne. » for Arte: no « Réessayer », asking again would change nothing; focus is on « Épingler ».
+**States.** Loading shows 3 skeleton rows. An error reads « Impossible de charger les Épisodes. » with a focused « Réessayer ». Empty uses « Aucun Épisode disponible. », or « Ce Programme n'est plus en ligne. » for Arte: no « Réessayer », asking again would change nothing; focus is on « Ajouter aux Favoris ».
 
 ### Focus targets
 Every D-pad target uses `tvClickable`: one focus node and no Material ripple. `focusable()` + `clickable()` made two nodes, so after OK the visible focus was lost and a grey ripple rectangle appeared.

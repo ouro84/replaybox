@@ -73,6 +73,7 @@ import com.replaybox.core.data.LiveAccount
 import com.replaybox.core.data.LiveCatalog
 import com.replaybox.core.data.LiveMarks
 import com.replaybox.core.data.LiveOutages
+import com.replaybox.core.data.LiveWatchTime
 import com.replaybox.core.data.ProgressRecorder
 import com.replaybox.core.data.ReplayboxDatabase
 import com.replaybox.core.data.RoomCatalogDao
@@ -582,6 +583,9 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         val liveMarks: LiveMarks by lazy {
             LiveMarks(SharedPrefsLiveMarkStore(instance), catalog, Providers.liveMatcher, profiles.profiles, appScope)
         }
+
+        /** While the app lives, whatever the player opened. */
+        val liveWatchTime = LiveWatchTime()
 
         /** On the clock that also dates the live successes in [Providers.liveSources]. */
         private val liveOutages: LiveOutages by lazy { LiveOutages(ciHealth, localHealth, Providers.liveClock::now) }

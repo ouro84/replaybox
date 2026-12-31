@@ -65,8 +65,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * The Direct (SPEC « Lecteur du Direct », DESIGN.md « Direct player »): [channelId] at live, then
  * whatever Chaîne the viewer zaps to. The rules are in LivePlayerModel.kt, Media3 in
- * [LivePlayback]. Writes nothing but the choices made in Options: no Progression, no « vu », no
- * « À suivre », nothing for the Synchro to send.
+ * [LivePlayback]. It writes the choices made in Options, and in the Profile only what the viewer asks
+ * for (issue #110, [LiveReplayModel]): Favoris, « vu ». No Progression, no « À suivre ».
  */
 @Composable
 fun LivePlayerScreen(
@@ -351,6 +351,43 @@ fun LivePlayerScreen(
         )
     }
 
+    // The replay of what is on screen: Favoris and « vu » (issue #110).
+    val replay = remember {
+        LiveReplayModel(
+            Providers.liveMatcher,
+            ReplayboxApplication.catalog,
+            ReplayboxApplication.liveMarks,
+            ReplayboxApplication.liveWatchTime,
+            profile = { ReplayboxApplication.profiles.currentProfile.value.id },
+            scope = scope,
+            writes = ReplayboxApplication.appScope,
+        )
+    }
+    val offer by replay.offer.collectAsState()
+    LaunchedEffect(playback) {
+        val playing = playback ?: return@LaunchedEffect
+        var last: Long? = null
+        while (true) {
+            val now = model.state.value
+            // Between two Chaînes the one before plays on, under the other one's banner.
+            val at = playing.position()?.takeUnless { now.settling }
+            val time = at?.let { it.wallClockMs ?: catalog.now() }
+            if (time != null) {
+                val on = catalog.channels.value.firstOrNull { it.id == now.channel } ?: channel
+                replay.onScreen(
+                    now.channel,
+                    if (at?.wallClockMs != null) LiveProgrammes.at(seen, time) else on.now?.takeIf { time < it.endAt },
+                )
+            }
+            // Screen off, only the sound goes on: nothing is seen.
+            val inSight = playing.isPlaying && !sound.active
+            if (time != null && inSight) last?.let { replay.watched(it, time) }
+            last = time?.takeIf { inSight }
+            delay(1_000)
+        }
+    }
+    LaunchedEffect(settling) { if (settling) replay.onScreen(null, null) }
+
     // The media notification says what plays, screen off included: read here, not from the composition.
     LaunchedEffect(playback) {
         val playing = playback?.takeIf { mobile } ?: return@LaunchedEffect
@@ -373,25 +410,28 @@ fun LivePlayerScreen(
 
     val tracks = playback?.tracks
     // Derived: this screen recomposes when the row changes, not at each position.
+    // Upright, the two actions have their own row under the controls: Options does not repeat them.
+    val hasOptions by rememberUpdatedState(tracks?.hasOptions == true || (tracks != null && offer != null && !framed))
     val controls by remember(seen, tracks) {
         derivedStateOf(structuralEqualityPolicy()) {
             LiveRow.controls(
                 behind = position?.behind == true && !state.settling,
                 canRestart = restartAt() != null,
                 hasSubtitles = tracks?.hasText == true,
-                hasOptions = tracks?.hasOptions == true,
+                hasOptions = hasOptions,
             )
         }
     }
     val subtitleStyle by ReplayboxApplication.subtitleStyle.style.collectAsState()
     val rows = if (tracks != null && optionsOpen) {
-        optionRows(tracks, speed = null, style = subtitleStyle, onStyle = { ReplayboxApplication.subtitleStyle.set(it) }, onSpeed = {})
+        listOfNotNull(offer?.takeUnless { framed }?.let { liveOfferRow(it, replay::togglePin, replay::toggleSeen) }) +
+            optionRows(tracks, speed = null, style = subtitleStyle, onStyle = { ReplayboxApplication.subtitleStyle.set(it) }, onSpeed = {})
     } else {
         emptyList()
     }
 
     fun openOptions() {
-        if (tracks?.hasOptions != true) return
+        if (!hasOptions) return
         controlsVisible = false
         bannerVisible = false
         optionsOpen = true
@@ -656,8 +696,10 @@ fun LivePlayerScreen(
                         } else {
                             LiveFrameHeader { onScreen() }
                             LiveFrameControls(controls, subtitlesOn = tracks?.subtitlesOn == true, onControl = onControl)
+                            LiveFrameOffer(offer, replay::togglePin, replay::toggleSeen)
                         }
                     },
+                    extra = if (failure == null) OFFER_HEIGHT else 0.dp,
                     list = {
                         item(key = "channels") { ListTitle(stringResource(R.string.live_channels)) }
                         items(channels, key = { it.id.value }) { listed ->
@@ -787,6 +829,9 @@ private const val SETTINGS_WAIT_MS = 3_000L
 
 /** Captions lift under the banner, shorter than the controls. */
 private const val CAPTIONS_ABOVE_BANNER = 0.22f
+
+/** The row of the two actions upright, its line and the air above them. */
+private val OFFER_HEIGHT = 88.dp
 
 /** Shortest vertical swipe that changes Chaîne, and the edge left to the system bars. */
 private val SWIPE_MIN = 72.dp

@@ -115,13 +115,13 @@ private fun SubtitlePreview(style: SubtitleStyle, backdrop: String?) {
 
 /** Label column (in portrait, a label line) plus panel buttons; the selected choice carries a check, never colour alone. */
 @Composable
-private fun <T> ChoiceRow(
+internal fun <T> ChoiceRow(
     title: String,
     choices: List<T>,
     selected: T,
     label: @Composable (T) -> String,
     initialFocus: Boolean,
-    onFocused: (T?) -> Unit,
+    onFocused: (T?) -> Unit = {},
     onSelect: (T) -> Unit,
 ) {
     val initial = remember { FocusRequester() }
