@@ -568,6 +568,7 @@ pour les Chaînes qui ne sont pas sur la TNT.
 | L'Équipe (21) | TF1+ `L_L-EQUIPE` | non | DASH clair 1080p | 60 s |
 | TV5MONDE (26, hors TNT) | France TV `c2b61cd9-4923-44e9-820b-b7365734d507` | oui | DASH clair 1080p | 4 h |
 | France 24 (27, hors TNT) | France TV `da9e13f0-42f3-4618-9954-9f5b63e0fe1f` | oui | DASH clair 1080p | 4 h |
+| « Ma région » (28, hors TNT, placée après France 3) | France TV, un id par antenne (`FtvRegions`) | oui | HLS AES-128 1080p ; NoA : DASH clair | 61 s |
 
 Arte et LCP-Public Sénat existent aussi dans TF1+ (`L_ARTE`, `L_LCP-PUBLIC-SENAT`, compte exigé), et
 Arte publie son propre Direct (720p, 30 min, voir Provider Arte) : le Flux de France TV est retenu.
@@ -580,9 +581,10 @@ trois autres avec le compte RMC+) donnent leurs Chaînes et le programme en cour
 de l'API. `LiveProgramme.title` est le Programme, `subtitle` l'Épisode quand il dit autre chose. Une
 réponse sans `items`, ou sans aucune des Chaînes connues de France TV, est un échec, pas un Direct vide.
 
-`LiveCatalog` (`ReplayboxApplication.liveCatalog`) les fusionne par numéro :
-- **Liste** : gardée sur l'appareil (SharedPreferences `replaybox_live` : id, nom, numéro, logo, par
-  source), affichée avant tout réseau. Jamais le programme : il n'est lu qu'en direct.
+`LiveCatalog` (`ReplayboxApplication.liveCatalog`) les fusionne par place (`LiveChannel.place`), qui est le
+numéro, sauf pour une région, placée juste après France 3 :
+- **Liste** : gardée sur l'appareil (SharedPreferences `replaybox_live` : id, nom, numéro, logo, et pour une
+  région sa place et son nom court, par source), affichée avant tout réseau. Jamais le programme : il n'est lu qu'en direct.
 - **Programme** : il quitte `channels` à son `endAt`, avec ou sans rafraîchissement. Les attentes sont
   coupées à 5 min : une horloge qui saute ne retient pas un programme fini.
 - **`refresh()`** : au plus un par minute, échecs compris. Les appels simultanés partagent le même
@@ -590,13 +592,14 @@ réponse sans `items`, ou sans aucune des Chaînes connues de France TV, est un 
   source en échec (son propre timeout compris) garde ses dernières Chaînes, sans programme.
   `refresh(force = true)` ignore la minute et passe après celui en cours (connexion, déconnexion).
 - **`keepFresh()`** : à lancer tant qu'un écran montre le Direct. Rafraîchit tout de suite, puis à la
-  première fin de programme, et chaque minute tant qu'un programme manque ou qu'une source échoue.
+  première fin de programme, et chaque minute tant qu'un programme manque ou qu'une source échoue. Une
+  région n'a jamais de programme : elle ne relance rien.
 - **`stream(id)`** : résout un nouveau Flux à chaque appel, rien n'est gardé. Une Chaîne sortie de la
   liste depuis le lancement reste demandée à sa source. Une Chaîne jamais listée, ou oubliée, est demandée
   à chaque source : la sienne la joue ou dit que son compte manque, les autres répondent
   `UnknownLiveChannelException` sans réseau.
 - **`next(id, step)`** : zapping en boucle ; depuis une Chaîne masquée ou sortie de la liste, ses voisines
-  par numéro de la TNT ; depuis une Chaîne jamais vue, la première en montant, la dernière en descendant.
+  par place ; depuis une Chaîne jamais vue, la première en montant, la dernière en descendant.
 - **`hidden`** : Chaînes retirées de `channels`, donc du zapping (en panne, voir « Santé du Direct » plus
   bas ; vide par défaut).
 - **`forget(ids)`** : retire des Chaînes de la liste et de l'appareil, sans réseau (déconnexion).
@@ -702,6 +705,30 @@ France 24 (mesurée le même jour) : DASH sans DRM, `timeShiftBufferDepth` PT4H,
 sous-titres `fr` et `qsm` comme TV5MONDE, pas d'`UTCTiming`. Son programme en cours peut porter un
 `program_path`. Un seul a été essayé, celui qui passait le 2026-12-31 (`france-24_entr`) :
 `/apps/program/` répond sans aucun Épisode. L'app n'en fait donc pas un lien vers le replay. Fixture : `ftv_k7_live_france-24.json`.
+
+### Ma région (mesuré le 2026-12-31, issue #116)
+
+France TV diffuse les 24 antennes régionales de France 3 et NoA. `generic/directs` n'en liste aucune : leurs
+ids sont dans le code (`FtvRegions`). Cinq d'entre eux ont été trouvés par les pages des journaux locaux.
+Les 25 répondent en anonyme par k7 puis hdfauth, comme les autres Chaînes. Rien ne donne leur programme en
+cours : la carte dit « France 3 · En direct ».
+
+Flux : HLS AES-128, 432 à 1080p, segments de 7,68 s, fenêtre de 61 s, audio `fr`, `qaa` et `qad`,
+sous-titres `fr`. NoA est en DASH sans DRM. La fenêtre est trop courte pour « Recommencer » ; une pause plus longue
+revient au Direct. Fixtures : `ftv_k7_live_france-3-bretagne.json`, `ftv_master_live_france-3-bretagne.m3u8`,
+`ftv_media_live_france-3-bretagne.m3u8`.
+
+Replay : `/apps/channels/<page>`, la même réponse que pour France 3. 13 pages pour 25 antennes : l'Alsace,
+la Lorraine et la Champagne-Ardenne partagent `france-3_grand-est`. 19 à 61 Programmes par page, 208 à 733 Ko.
+Les journaux restent 7 jours. Huit Épisodes essayés (Bretagne et Occitanie), tous sans DRM. Un Programme
+qu'une Chaîne nationale liste aussi reste chez elle. `item.images[]` porte le logo de la page : il sert à la
+carte du Direct, sans requête de plus (`LocalLogos`). Tant que le replay n'a pas été lu, la carte porte le nom
+de l'antenne. Fixture : `ftv_channel_france-3_bretagne.json`.
+
+Le choix (`ProfileRegions`, table `profile_regions`, base en version 9) appartient au Profil et suit la Synchro.
+`RegionLiveFollower` retire l'ancienne antenne et demande la nouvelle à chaque changement : choix, autre
+Profil ou Synchro. Le replay régional est dans Genres, Recherche, Favoris et « À suivre », jamais dans les
+rails de Genre de l'Accueil.
 
 ### Direct TF1+
 
@@ -1589,7 +1616,7 @@ tourne se regroupent en **une** Synchro de plus.
 | Déclencheur | Quand |
 |---|---|
 | Premier plan | `MainActivity.onStart` : démarrage à froid et chaque retour. La première attend la lecture des Profils (donc le transfert local quand il existe). Sautée si une Synchro a abouti dans ce processus il y a moins d'une minute, sans problème depuis, et pendant le parcours de connexion (retour du sélecteur de compte Play services avant que sa réponse n'arrive) : la Connexion demande la sienne. Ce saut dure 2 minutes au plus, si la réponse du sélecteur ne revient jamais. |
-| Écriture locale | Invalidation Room de `profiles`, `profile_settings`, `progress`, `favorites`, `up_next_dismissals` ; 30 s après la dernière. Sautée sans réseau si le document de l'appareil est celui laissé par la dernière Synchro (les écritures de la Synchro elle-même reviennent par là). |
+| Écriture locale | Invalidation Room de `profiles`, `profile_settings`, `profile_regions`, `progress`, `favorites`, `up_next_dismissals` ; 30 s après la dernière. Sautée sans réseau si le document de l'appareil est celui laissé par la dernière Synchro (les écritures de la Synchro elle-même reviennent par là). |
 | Lecteur | Rien tant qu'une vidéo est censée jouer à l'écran (`playWhenReady`, hors fin de vidéo, entre `ON_START` et `ON_STOP`) : elle écrit la Progression toutes les 5 s. Une pause, la fin, Home, la mise en veille ou la sortie du lecteur : une Synchro complète 2 s plus tard (jamais aussitôt : la dernière écriture de Progression passe d'abord), même sans changement ici, ce qui répare une écriture perdue dans une course entre appareils (Drive n'a pas de précondition d'écriture). |
 | Connexion | Juste après « Se connecter avec Google » ou « Se reconnecter » (première connexion : la fusion n'efface rien). Demandée deux fois (le compte qui passe connecté, puis la fin du parcours de connexion ; seulement la seconde quand « Se reconnecter » garde le compte connecté) : **une** Synchro par connexion, reconnue au compteur de connexions de `GoogleAccount` (une déconnexion suivie d'une connexion reste deux connexions même si l'état ne montre que la dernière). La seconde demande est ignorée, même après un échec, qui se reproduirait une seconde plus tard ; sauf après « reconnexion nécessaire », le seul problème qui propose « Se reconnecter ». |
 | Fusion périmée | `Merged.stale` (une écriture locale est arrivée pendant la fusion) : une Synchro 5 s plus tard, 3 fois de suite au plus ; ensuite le déclencheur ordinaire suivant s'en charge. |
@@ -1917,10 +1944,11 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
   les 3 premiers programmes seuls, `seasons` → `episodes` → `stream` jusqu'à l'URL du manifest. Un
   programme disparu laisse la place au suivant. Si tous sont refusés et l'un d'eux géobloqué (le runner
   est aux US), la nuit compte comme non vérifiée : ni OK ni KO, Arte absente du statut public.
-- **Direct** : `NightlyLiveCheck`, un résultat par Chaîne (`LiveProbes.all`, 20 Chaînes), à part des
+- **Direct** : `NightlyLiveCheck`, un résultat par Chaîne (`LiveProbes.all`, 49 Chaînes), à part des
   Providers. Étapes nommées comme les méthodes de `LiveSource` :
   - France TV (9 Chaînes) : `liveChannels` → `liveStream` → `signature`, arrêt à l'URL signée comme en
-    replay, où k7 et hdfauth répondent à un runner US et le CDN non.
+    replay, où k7 et hdfauth répondent à un runner US et le CDN non. Les 25 antennes régionales, absentes
+    de la liste : `liveStream` → `signature`.
   - LCI : `liveChannels` → `liveStream` → `manifest` (GET 200 + `<MPD`). Un refus géographique n'est ni OK
     ni KO : `GEOBLOCKED` dans mediainfo, ou 403/451 du CDN sur le manifest, donnent « non vérifié »
     (`checked: false`). Un `delivery.code` 403 `PERMISSION_DENIED` est un KO. Angle mort accepté : une
