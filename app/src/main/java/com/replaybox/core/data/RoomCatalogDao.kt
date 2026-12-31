@@ -215,10 +215,22 @@ interface RoomRawDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSettings(settings: ProfileSettingsEntity)
 
+    @Query("DELETE FROM profile_regions WHERE profileId = :profileId")
+    suspend fun clearRegionOf(profileId: String)
+
+    @Query("SELECT * FROM profile_regions WHERE profileId = :profileId")
+    suspend fun region(profileId: String): ProfileRegionEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRegion(row: ProfileRegionEntity)
+
     // ---- Sync: every row, deletion traces included, written as given (RoomSyncStore) ----
 
     @Query("SELECT * FROM profile_settings")
     suspend fun allSettings(): List<ProfileSettingsEntity>
+
+    @Query("SELECT * FROM profile_regions")
+    suspend fun allRegions(): List<ProfileRegionEntity>
 
     @Query("SELECT * FROM progress")
     suspend fun allProgress(): List<ProgressEntity>
@@ -494,15 +506,16 @@ class RoomProfileDao(
         raw.clearFavoritesOf(id)
         raw.clearDismissalsOf(id)
         raw.clearSettingsOf(id)
+        raw.clearRegionOf(id)
     }
 
     override suspend fun settings(profileId: String): ProfileSettingsEntity? = raw.settings(profileId)
 
     override suspend fun putSettings(settings: ProfileSettingsEntity) = raw.insertSettings(settings)
 
-    override suspend fun region(profileId: String): ProfileRegionEntity? = null
+    override suspend fun region(profileId: String): ProfileRegionEntity? = raw.region(profileId)
 
-    override suspend fun putRegion(row: ProfileRegionEntity) = Unit
+    override suspend fun putRegion(row: ProfileRegionEntity) = raw.insertRegion(row)
 }
 
 /**

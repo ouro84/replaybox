@@ -7,22 +7,40 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.replaybox.R
 import com.replaybox.app.ReplayboxApplication
+import com.replaybox.core.model.LiveChannelId
+import com.replaybox.provider.francetv.FtvRegions
 import kotlinx.coroutines.launch
 
-/** Paramètres > Direct (DESIGN.md « Settings »): « vu » by hand or automatic, for the current Profile on this device. */
+/** What survives leaving Paramètres > Direct for a page of its own. */
+class LiveSettingsUiState {
+    /** The viewer comes back from « Ma région »: the focus goes to its row. */
+    var fromRegion = false
+}
+
+/**
+ * Paramètres > Direct (DESIGN.md « Settings »): « vu » by hand or automatic, for the current Profile on
+ * this device, then « Ma région », which follows the Profile through the Synchro.
+ */
 @Composable
-fun LiveSettingsScreen() {
+fun LiveSettingsScreen(state: LiveSettingsUiState, onOpenRegion: () -> Unit) {
     val marks = ReplayboxApplication.liveMarks
     val saved by marks.state.collectAsState()
     val profile by ReplayboxApplication.profiles.currentProfile.collectAsState()
+    val choice by ReplayboxApplication.profileRegions.choice.collectAsState()
     val mobile = LocalMobile.current
+    val regionRow = remember { FocusRequester() }
+    val backFromRegion = remember { state.fromRegion.also { state.fromRegion = false } }
+    if (backFromRegion) LaunchedEffect(Unit) { runCatching { regionRow.requestFocus() } }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -36,7 +54,7 @@ fun LiveSettingsScreen() {
             choices = listOf(false, true),
             selected = profile.id in saved.automatic,
             label = { stringResource(if (it) R.string.live_mark_automatic else R.string.live_mark_by_hand) },
-            initialFocus = true,
+            initialFocus = !backFromRegion,
             onSelect = { on -> ReplayboxApplication.appScope.launch { marks.setAutomatic(profile.id, on) } },
         )
         Spacer(Modifier.size(20.dp))
@@ -48,5 +66,17 @@ fun LiveSettingsScreen() {
         for (line in lines) {
             Text(line, style = RbType.body, color = Rb.textSecondary, modifier = Modifier.textWidth(720.dp).padding(bottom = 8.dp))
         }
+        Spacer(Modifier.size(20.dp - ROW_GAP / 2))
+        SettingsRow(
+            title = stringResource(R.string.region_title),
+            summary = choice.region?.let { FtvRegions.of(LiveChannelId(it)) }?.name ?: stringResource(R.string.region_none),
+            requester = regionRow,
+            onClick = {
+                state.fromRegion = true
+                onOpenRegion()
+            },
+        )
+        Spacer(Modifier.size(12.dp - ROW_GAP / 2))
+        Text(stringResource(R.string.region_scope, profile.name), style = RbType.body, color = Rb.textSecondary, modifier = Modifier.textWidth(720.dp))
     }
 }

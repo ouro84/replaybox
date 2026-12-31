@@ -5,6 +5,7 @@ import com.replaybox.app.ReplayboxApplication
 import com.replaybox.core.data.CatalogStore
 import com.replaybox.core.data.LiveMatcher
 import com.replaybox.core.model.Channel
+import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.Show
 import com.replaybox.provider.api.CachedProvider
 import com.replaybox.provider.api.HealthTrackingLiveSource
@@ -19,6 +20,7 @@ import com.replaybox.provider.arte.ArteProvider
 import com.replaybox.provider.francetv.FtvHttp
 import com.replaybox.provider.francetv.FtvParsers
 import com.replaybox.provider.francetv.FtvProvider
+import com.replaybox.provider.francetv.FtvRegions
 import com.replaybox.provider.m6.M6Channels
 import com.replaybox.provider.m6.M6Http
 import com.replaybox.provider.m6.M6Parsers
@@ -29,6 +31,7 @@ import com.replaybox.provider.tf1.Tf1Channels
 import com.replaybox.provider.tf1.Tf1Http
 import com.replaybox.provider.tf1.Tf1Provider
 import com.replaybox.provider.tf1.tf1CatalogueIndex
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * One Provider per Chaîne (glossary), wrapped cache-first (ADR 0002). The
@@ -83,17 +86,40 @@ object Providers {
         if (catalog.listingAt(channelId) == null) return if (channelId == "tf1") null else emptyList()
         return catalog.searchShows(listOf(channelId), query)
     }
+
+    private fun chosenAntennas(): List<FtvRegions.Antenna> = FtvRegions.chosen(ReplayboxApplication.profileRegions.choice.value)
+    private val localPages: () -> List<String> = { chosenAntennas().map { it.page } }
+
     private val ftvSearch: (suspend (String) -> List<Show>) = { query ->
-        ReplayboxApplication.catalog.searchShows(CatalogStore.FTV_CHANNEL_IDS, query)
+        ReplayboxApplication.catalog.searchShows(CatalogStore.FTV_CHANNEL_IDS + localPages(), query)
     }
 
     private val ftv: List<CachedProvider> = listOf(
-        FtvProvider("france-2", Channel("france-2", "France 2"), ftvHttp, ftvSearch),
-        FtvProvider("france-3", Channel("france-3", "France 3"), ftvHttp, ftvSearch),
-        FtvProvider("france-4", Channel("france-4", "France 4"), ftvHttp, ftvSearch),
-        FtvProvider("france-5", Channel("france-5", "France 5"), ftvHttp, ftvSearch),
-        FtvProvider("franceinfo", Channel("franceinfo", "franceinfo"), ftvHttp, ftvSearch),
-    ).map { cached(ProviderGroups.FRANCETV, it) }
+        Channel("france-2", "France 2"),
+        Channel("france-3", "France 3"),
+        Channel("france-4", "France 4"),
+        Channel("france-5", "France 5"),
+        Channel("franceinfo", "franceinfo"),
+    ).map { cached(ProviderGroups.FRANCETV, FtvProvider(it.id, it, ftvHttp, ftvSearch, localPages = localPages)) }
+
+    /** One per antenna chosen since the start: two regions may share a page, never a name. */
+    private val local = ConcurrentHashMap<LiveChannelId, CachedProvider>()
+
+    /** The replay of the current Profile's region, without the Programmes a national Chaîne lists. */
+    private fun localProvider(antenna: FtvRegions.Antenna): Provider = local.getOrPut(antenna.id) {
+        cached(
+            ProviderGroups.FRANCETV,
+            FtvProvider(
+                antenna.page,
+                Channel(antenna.page, antenna.name),
+                ftvHttp,
+                ftvSearch,
+                heldElsewhere = { shows -> ReplayboxApplication.catalog.channelsOf(shows, CatalogStore.FTV_CHANNEL_IDS).keys },
+                localPages = localPages,
+                onLogo = { url -> ReplayboxApplication.keepLocalLogo(antenna.page, url) },
+            ),
+        )
+    }
 
     private val m6Http = M6Http()
     private val rmcHttp = RmcHttp()
@@ -135,12 +161,16 @@ object Providers {
         m6Auth = { ReplayboxApplication.m6Auth },
         rmcAuth = { ReplayboxApplication.rmcAuth },
         accountsReady = { ReplayboxApplication.awaitHandoff() },
+        regions = { ReplayboxApplication.profileRegions.choice.value },
+        regionsReady = { ReplayboxApplication.profileRegions.awaitLoaded() },
+        localLogo = { page -> ReplayboxApplication.localLogos.of(page) },
     ).map { HealthTrackingLiveSource(it, ReplayboxApplication.localHealth, liveClock::now) }
 
     private val alwaysOn: List<Provider> = tf1Group + ftv
 
     /**
-     * Every listed Chaîne; the M6 ones only while an M6+ account is stored. Arte comes last: the
+     * Every listed Chaîne; the region's after the national ones of France TV, for the Profile that chose
+     * it, and the M6 ones only while an M6+ account is stored. Arte comes last: the
      * listings refresh in this order, so a slow Arte delays no other Chaîne. The M6+ account
      * remembers its answer at its first read: a read during the local handoff import would keep
      * a « no account » the import is about to change. Code that can run before the startup gate
@@ -148,11 +178,13 @@ object Providers {
      * waits for the gate (MainActivity's startup lock).
      */
     val all: List<Provider>
-        get() = (if (ReplayboxApplication.m6Auth.hasCredentials()) alwaysOn + m6Group else alwaysOn) + arte
+        get() = alwaysOn + chosenAntennas().map(::localProvider) +
+            (if (ReplayboxApplication.m6Auth.hasCredentials()) m6Group else emptyList()) + arte
 
-    /** [all], once the local handoff import is over (SPEC « Transfert local »). */
+    /** [all], once the local handoff import is over (SPEC « Transfert local ») and the current Profile's region read. */
     suspend fun afterHandoff(): List<Provider> {
         ReplayboxApplication.awaitHandoff()
+        ReplayboxApplication.profileRegions.awaitLoaded()
         return all
     }
 

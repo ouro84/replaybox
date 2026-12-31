@@ -28,9 +28,9 @@ interface SyncStore {
 }
 
 /**
- * [SyncStore] on the Replaybox database (schema v8). [onApplied] runs after a transaction that
+ * [SyncStore] on the Replaybox database (schema v9). [onApplied] runs after a transaction that
  * wrote something, so the app's in-memory state follows (Profiles, the current Profile's
- * settings, the screens keyed on the catalog).
+ * settings and region, the screens keyed on the catalog).
  */
 class RoomSyncStore(
     private val db: ReplayboxDatabase,
@@ -48,7 +48,7 @@ class RoomSyncStore(
      */
     override suspend fun snapshot(): SyncDocument = db.withTransaction {
         raw.markUnedited(Profiles.FOYER_ID, Profiles.PRISTINE_AT)
-        SyncRows.of(raw.profiles(), raw.allSettings(), raw.allProgress(), raw.allFavorites(), raw.allDismissals())
+        SyncRows.of(raw.profiles(), raw.allSettings(), raw.allRegions(), raw.allProgress(), raw.allFavorites(), raw.allDismissals())
     }.toDocument()
 
     override suspend fun apply(changes: LocalChanges): LocalChanges {
@@ -68,6 +68,11 @@ class RoomSyncStore(
                 settings = changes.settings.filter { change ->
                     writeRow(change, known, { it.profileId }, { raw.settings(it.profileId) }, { raw.insertSettings(it) }) {
                         raw.clearSettingsOf(it.profileId)
+                    }
+                },
+                regions = changes.regions.filter { change ->
+                    writeRow(change, known, { it.profileId }, { raw.region(it.profileId) }, { raw.insertRegion(it) }) {
+                        raw.clearRegionOf(it.profileId)
                     }
                 },
                 progress = changes.progress.filter { change ->

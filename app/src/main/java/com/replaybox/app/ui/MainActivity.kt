@@ -92,6 +92,8 @@ sealed interface Screen {
     object About : Screen
     object SubtitleSettings : Screen
     object LiveSettings : Screen
+    /** Paramètres > Direct > « Ma région ». */
+    object Region : Screen
     /** The « Direct » screen: every Chaîne in Direct. The live player is another entry above it. */
     object LiveChannels : Screen
     object Search : Screen
@@ -241,6 +243,7 @@ class MainActivity : ComponentActivity() {
             var searchState by remember { mutableStateOf(SearchUiState()) }
             // Back from a Provider page lands on its row.
             val settingsState = remember { SettingsUiState() }
+            val liveSettingsState = remember { LiveSettingsUiState() }
             // One state per visit of « Téléchargements »: Back from the player finds its scroll.
             var downloadsState by remember { mutableStateOf(DownloadsUiState()) }
             // One state per visit of Genres: Back from a grid lands on the tile that opened it.
@@ -414,7 +417,8 @@ class MainActivity : ComponentActivity() {
                         Screen.Sync -> SyncScreen()
                         Screen.About -> AboutScreen()
                         Screen.SubtitleSettings -> SubtitleSettingsScreen()
-                        Screen.LiveSettings -> LiveSettingsScreen()
+                        Screen.LiveSettings -> LiveSettingsScreen(liveSettingsState, onOpenRegion = { backStack.add(Screen.Region) })
+                        Screen.Region -> RegionScreen(onDone = { if (backStack.last() == Screen.Region) backStack.removeAt(backStack.lastIndex) })
                         is Screen.ProviderDetail -> key(current.groupId) { ProviderScreen(groupId = current.groupId) }
                         Screen.Search -> SearchScreen(
                             state = searchState,

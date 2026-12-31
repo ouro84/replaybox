@@ -102,6 +102,9 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import com.replaybox.core.data.LocalLogos
+import com.replaybox.core.data.RegionLiveFollower
+import com.replaybox.core.profile.ProfileRegions
 import com.replaybox.provider.arte.ArteLinksStore
 import com.replaybox.provider.arte.ArteBudget
 import com.replaybox.provider.arte.SharedPrefsArteLedgerStore
@@ -623,12 +626,26 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
             }
         }
 
+        /** « Ma région » of the current Profile (SPEC « Ma région »): its Chaîne in Direct and its replay. */
+        val profileRegions: ProfileRegions by lazy {
+            ProfileRegions(profileDao, profiles.currentProfile, appScope) { profiles.load() }
+        }
+
+        /** The logos of the regions' pages, for their cards in Direct. */
+        internal val localLogos: LocalLogos by lazy { LocalLogos(instance) }
+
+        /** The replay of a region told its logo: a new one goes to its card. */
+        internal fun keepLocalLogo(page: String, url: String) {
+            if (localLogos.keep(page, url)) appScope.launch { liveCatalog.refresh(force = true) }
+        }
+
         /**
          * Starts the Profile settings load at launch, long before the player reads them
-         * synchronously, and reloads every screen keyed on the catalog when the Profile changes.
+         * synchronously, makes the Direct follow the Profile's region, and reloads every screen keyed on the catalog when the Profile changes.
          */
         private fun startProfiles() {
             profileSettings
+            RegionLiveFollower(profileRegions.choice, { liveCatalog }, appScope, profileRegions::awaitLoaded).start()
             appScope.launch {
                 profiles.currentProfile.map { it.id }.distinctUntilChanged().drop(1).collect { catalog.profileSwitched() }
             }
@@ -639,13 +656,14 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         /**
          * The Sync (ADR 0003) without its transport: the Drive client hands it the remote file and
          * uploads what it returns. After a merge wrote rows, the Profiles, the current Profile's
-         * settings and every screen keyed on the catalog reload.
+         * settings and region, and every screen keyed on the catalog reload.
          */
         val sync: Syncer by lazy {
             Syncer(
                 RoomSyncStore(database, database.rawDao()) {
                     profiles.reload()
                     profileSettings.reload()
+                    profileRegions.reload()
                     catalog.syncApplied()
                     // Pins of the other devices may name Programmes this one never listed.
                     appScope.launch(Dispatchers.IO) {

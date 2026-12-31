@@ -101,6 +101,7 @@ import com.replaybox.core.sync.SyncProblem
 import com.replaybox.provider.arte.ArteProvider
 import com.replaybox.provider.m6.M6Channels
 import com.replaybox.provider.tf1.Tf1Channels
+import com.replaybox.provider.francetv.FtvRegions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -392,7 +393,7 @@ fun HomeScreen(
         } else if (data == null && (top.upNext.isNotEmpty() || top.favorites.isNotEmpty())) {
             data = top.home
         }
-        val loaded = withContext(Dispatchers.IO) { top.copy(genres = catalog.genreRails(top.channelIds)) }
+        val loaded = withContext(Dispatchers.IO) { top.copy(genres = catalog.genreRails(FtvRegions.withoutLocal(top.channelIds))) }
         state.data = loaded.home
         data = loaded.home
     }

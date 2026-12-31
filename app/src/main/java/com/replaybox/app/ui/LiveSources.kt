@@ -1,6 +1,7 @@
 package com.replaybox.app.ui
 
 import com.replaybox.core.account.ProviderAccount
+import com.replaybox.core.profile.RegionChoice
 import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.api.ServerClock
 import com.replaybox.provider.francetv.FtvHttp
@@ -19,7 +20,7 @@ import com.replaybox.provider.tf1.Tf1LiveSource
 /**
  * The Direct of each broadcaster, TF1+'s, M6+'s and RMC+'s with the account of [ProviderGroups] they need.
  * [accountsReady] returns once the local handoff import is over: it may bring an account (see
- * [Providers.all]).
+ * [Providers.all]). [regions] is the current Profile's choice once [regionsReady] has returned.
  */
 internal fun liveSourcesOf(
     ftvHttp: FtvHttp,
@@ -31,13 +32,16 @@ internal fun liveSourcesOf(
     m6Auth: () -> M6Auth,
     rmcAuth: () -> RmcAuth,
     accountsReady: suspend () -> Unit,
+    regions: () -> RegionChoice,
+    regionsReady: suspend () -> Unit,
+    localLogo: (page: String) -> String?,
 ): List<LiveSource> {
     suspend fun signedIn(account: () -> ProviderAccount): Boolean {
         accountsReady()
         return account().hasCredentials()
     }
     return listOf(
-        FtvLiveSource(ProviderGroups.FRANCETV, ftvHttp, clock),
+        FtvLiveSource(ProviderGroups.FRANCETV, ftvHttp, clock, regions, regionsReady, localLogo),
         Tf1LiveSource(
             ProviderGroups.TF1,
             tf1Http,

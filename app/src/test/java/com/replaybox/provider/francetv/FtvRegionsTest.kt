@@ -22,7 +22,7 @@ class FtvRegionsTest {
         val names = FtvRegions.FRANCE_3.map { it.label.name }
 
         assertThat(names).isEqualTo(names.sortedWith(Collator.getInstance(Locale.FRENCH)))
-        assertThat(names).containsAtLeast("Alpes", "Côte d’Azur", "NoA", "Rhône-Alpes").inOrder()
+        assertThat(names).containsAtLeast("Alpes", "Côte d'Azur", "NoA", "Rhône-Alpes").inOrder()
     }
 
     @Test
