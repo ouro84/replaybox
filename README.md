@@ -21,6 +21,8 @@ Les diffuseurs n'intègrent pas leurs pubs dans les vidéos de replay : c'est le
 - Le replay de 16 Chaînes : TF1, TMC, TFX, TF1 Séries Films, LCI, France 2, France 3, France 4, France 5, franceinfo, M6, W9, 6ter, Gulli, les programmes originaux M6+ et Arte.
 - Le direct de 18 Chaînes, avec le programme en cours : les cinq Chaînes de France TV, Arte, LCP, LCI, TF1, TMC, TFX, TF1 Séries Films, NOVO19, L'Équipe, M6, W9, 6ter et Gulli.
 - Dans le lecteur du direct, on zappe avec Haut et Bas ou CH+ et CH−, on met en pause et on revient en arrière : jusqu'à 4 heures sur France TV, Arte, TF1, TMC, TFX et TF1 Séries Films, une ou deux minutes ailleurs. « Recommencer » reprend le programme à son début quand il est encore dans ce délai.
+- Sur la TV, on ouvre une Chaîne en tapant son numéro TNT sur la télécommande, depuis un direct, l'Accueil ou l'écran « Direct ».
+- Depuis un direct, on ajoute le Programme en cours aux Favoris et on marque l'Épisode comme vu, quand l'app le reconnaît avec certitude dans le replay. Un réglage, éteint au départ, le marque tout seul à 80 %.
 - Un accueil par Chaîne et par Genre, avec en tête le rail « À suivre » (Épisodes en cours et nouveaux Épisodes des Programmes que tu as épinglés).
 - Une recherche sur toutes les Chaînes à la fois, et une grille « Tout voir » par Genre.
 - La reprise de lecture là où tu t'es arrêté, « Marquer comme vu » pour un Épisode ou une Saison entière (touche MENU ou OK appuyé longtemps sur la TV, bouton ⋮ sur téléphone et tablette) et l'enchaînement automatique sur l'Épisode suivant.
