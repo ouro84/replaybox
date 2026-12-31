@@ -291,7 +291,7 @@ Already known, and kept for the addenda:
 
 ## Addendum: PR 5, RMC/BFM in Direct (`feat/116-rmc-live`)
 
-**Status:** to be approved by Arnaud before any code.
+**Status:** approved by Arnaud on 2026-12-31, to be done right after France 24. The mockups of the regions follow.
 
 | Subject | Rule |
 |---|---|

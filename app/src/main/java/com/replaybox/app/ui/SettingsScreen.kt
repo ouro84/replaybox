@@ -62,7 +62,7 @@ internal const val SYNC_ROW = "sync"
 
 /**
  * Paramètres: « Sous-titres », « Profils », « Synchronisation », one row per Provider with its Santé
- * badge and account summary (ROADMAP M3 « Paramètres par Provider »), then « À propos ». Eight rows
+ * badge and account summary (ROADMAP M3 « Paramètres par Provider »), then « À propos ». Nine rows
  * overflow the 540 dp canvas, so the list scrolls (focus brings each row into view). The CI file is
  * fetched in the background; the list composes at once from what is in memory.
  */

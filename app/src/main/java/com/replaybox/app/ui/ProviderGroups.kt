@@ -14,7 +14,8 @@ import com.replaybox.provider.tf1.Tf1Live
 /**
  * One broadcaster as Paramètres shows it. [id] is the health-check probe name
  * (SPEC §Health-check: `tf1`, `francetv`, `m6`, `arte`); [account] is null when
- * the Provider needs none. RMC+ has no replay yet: no probe of its own, no [channelIds]. M6+ is always listed, so its account can be added;
+ * the Provider needs none. RMC+ is there for its Direct alone: no replay yet, so no [channelIds] and
+ * no probe of its own. M6+ is always listed, so its account can be added;
  * its Chaînes reach Providers.all only while that account has credentials. An account that also opens
  * Chaînes in Direct comes as a LiveAccount: signing in or out changes the Direct without a restart.
  */
