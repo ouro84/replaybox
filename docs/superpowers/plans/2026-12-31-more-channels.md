@@ -273,7 +273,9 @@ No code, and no detailed task, until the measure is in. Each then gets an addend
 
 Already known, and kept for the addenda:
 
-- BFM TV has a public HLS, 270 to 540p, without an account. It is accepted at 540p unless RMC+ gives better. RMC+'s themed and event channels stay out, like the other FAST channels.
+- BFM TV has a public HLS, 270 to 540p, no key, no DRM, no account, no subtitle track, window 63 s (measured by Arnaud on 2026-12-31). Its `PROGRAM-DATE-TIME` was 17 days ahead: the delay to the Direct cannot be read from it. It is accepted at 540p unless RMC+ gives better.
+- RMC+ pages (`bff.rmcplus.fr/v1/page?page_type=…&page_id=…&model=web`, measured by Arnaud on 2026-12-31) answer without an account: titles, timetable, Programmes, Épisodes, end of availability. Their player is marked `authent: true` for the four Chaînes and the three replay videos read, so the Flux needs a free account. The Flux, its DRM and the sign-in are still unknown.
+- `www.rmcplus.fr/robots.txt` leaves `/direct/` and `/video/` open to ordinary robots: the nightly probe may run. RMC+'s themed and event channels stay out, like the other FAST channels.
 - New groups `rmc` (« RMC+ ») and `tv5monde` (« TV5MONDE+ »): a chip, a Paramètres entry, Santé, an entry in `KNOWN_PROVIDERS` and in `Probes.all`. TV5MONDE's Direct stays with France TV.
 - **A nightly probe is a robot.** On `tv5mondeplus.com`, `*/play` is closed to all of them: the probe stops at the catalogue if the Flux needs such a page. If the app itself cannot get a Flux without it, that goes back to Arnaud before any code. The same check of robots.txt comes before the RMC probe.
 

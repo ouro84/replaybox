@@ -656,7 +656,7 @@ deux cas.
 
 `GET https://api-mobile.yatta.francetv.fr/generic/directs?platform=apps` → 200, `items[]` : 16 directs
 en une requête (53 Ko gzip), programme en cours compris. L'id du Direct est `items[].channel.si_id`, ou
-`items[].partner.si_id` pour un partenaire (Arte, LCP). **`items[].si_id` est celui du programme en
+`items[].partner.si_id` pour un partenaire (Arte, LCP, TV5MONDE). **`items[].si_id` est celui du programme en
 cours**, pas de la Chaîne. Titre : `program.label`, `title`, `episode_title` ; heures :
 `broadcast_begin_date`, `broadcast_end_date` (secondes unix) ; image : `images[]`. Le cache serveur va
 jusqu'à 300 s : un programme fini depuis 90 s était encore listé. Pas de programme suivant. Fixture :
@@ -687,6 +687,11 @@ toute leur diffusion.
 
 Arte (HLS, mesuré le 2026-12-22) : segments de 7,68 s (`TARGETDURATION` 8), 1875 segments soit 4,0 h,
 un seul `PROGRAM-DATE-TIME`, bord de la playlist à environ 7 s de l'heure réelle.
+
+TV5MONDE (DASH sans DRM, mesuré le 2026-12-31) : `timeShiftBufferDepth` PT4H5S, 432 à 1080p, audio `fr`,
+sous-titres `fr` et `qsm`, pas d'`UTCTiming`, plus vieux segment 206. Le programme en cours est dans la
+liste, sans `program` : rien ne le relie au replay. Son numéro, 26, est propre à Replaybox : la Chaîne n'en
+a pas sur la TNT. Fixture : `ftv_k7_live_tv5monde.json`.
 
 ### Direct TF1+
 
@@ -804,7 +809,8 @@ Coupure pub ou changement de Period pendant la lecture, TF1+ comme M6+ : non vé
 - **Zapping** : le bandeau change tout de suite, le Flux est résolu 700 ms après le dernier zap. Une
   résolution remplacée est annulée sans être attendue et sa réponse tardive est ignorée. Un seul
   ExoPlayer à la fois.
-- **Touches numériques** (#102, `LiveDial.kt`) : taper le numéro TNT d'une Chaîne l'ouvre. Mesuré sur la
+- **Touches numériques** (#102, `LiveDial.kt`) : taper le numéro d'une Chaîne l'ouvre : celui de la
+  TNT, ou celui de Replaybox à partir de 26 (TV5MONDE) pour une Chaîne qui n'y est pas. Mesuré sur la
   box le 2026-12-31 avec sa télécommande : `KEYCODE_0` à `KEYCODE_9` arrivent à l'app, appui et
   relâchement, sans que le système les prenne. Le premier chiffre peut venir de l'infrarouge et le
   suivant du Bluetooth, qui se réveille entre les deux.
@@ -1840,9 +1846,9 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
   les 3 premiers programmes seuls, `seasons` → `episodes` → `stream` jusqu'à l'URL du manifest. Un
   programme disparu laisse la place au suivant. Si tous sont refusés et l'un d'eux géobloqué (le runner
   est aux US), la nuit compte comme non vérifiée : ni OK ni KO, Arte absente du statut public.
-- **Direct** : `NightlyLiveCheck`, un résultat par Chaîne (`LiveProbes.all`, 18 Chaînes), à part des
+- **Direct** : `NightlyLiveCheck`, un résultat par Chaîne (`LiveProbes.all`, 19 Chaînes), à part des
   Providers. Étapes nommées comme les méthodes de `LiveSource` :
-  - France TV (7 Chaînes) : `liveChannels` → `liveStream` → `signature`, arrêt à l'URL signée comme en
+  - France TV (8 Chaînes) : `liveChannels` → `liveStream` → `signature`, arrêt à l'URL signée comme en
     replay, où k7 et hdfauth répondent à un runner US et le CDN non.
   - LCI : `liveChannels` → `liveStream` → `manifest` (GET 200 + `<MPD`). Un refus géographique n'est ni OK
     ni KO : `GEOBLOCKED` dans mediainfo, ou 403/451 du CDN sur le manifest, donnent « non vérifié »

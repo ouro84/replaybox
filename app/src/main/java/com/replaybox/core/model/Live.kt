@@ -25,7 +25,10 @@ data class LiveReplay(
     val hasEpisode: Boolean = true,
 )
 
-/** A Chaîne in Direct; [number] is its TNT number, [now] is null when the programme is not known. */
+/**
+ * A Chaîne in Direct; [number] is its TNT number, or Replaybox's own from 26 up for one that is not on
+ * the TNT. [now] is null when the programme is not known.
+ */
 data class LiveChannel(
     val id: LiveChannelId,
     val name: String,
