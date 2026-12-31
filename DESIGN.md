@@ -344,7 +344,7 @@ The first rail of Home, replacing « Reprendre ».
 - **Order:** the most recent event first: last playback for an Épisode in progress, broadcast (else publication) for a new one. The order only changes when the data does, never by algorithm.
 - **OK:** an Épisode in progress resumes at once; a new Épisode plays from the start, both without the Reprendre / Débuter prompt.
 - **Freshness:** each time Home opens, pinned Programmes whose Épisodes are older than 12 h refetch in the background, three at a time. The rail updates in place without moving focus; a failure keeps the cache and shows nothing.
-- **Focus line:** the card keeps its focus when its content changes (one key per Programme, so an Épisode in progress that becomes the next one stays focused); after a dialog action takes the card off, focus returns to the billboard.
+- **Focus line:** the card keeps its focus when its content changes (one key per Programme, so an Épisode in progress that becomes the next one stays focused); after a dialog action takes the card off, focus returns to the billboard. In Favoris and the Genre rails, when the focused card goes (removed on its page, no longer listed), focus moves to the card that took its place, else to the last one; the billboard when the rail is empty.
 
 ### « En direct » rail
 Right under « À suivre », else first. The Chaînes that can be played, in TNT order, never reordered by use. Hidden while no Chaîne is known, and while the skeletons show. It does not need the replay catalogue: with « Catalogue indisponible », it sits under « Réessayer », one DOWN away; « Réessayer » keeps the initial focus, and Back from the row returns to it.
