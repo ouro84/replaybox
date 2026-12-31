@@ -30,6 +30,16 @@ class ArteGuideTest {
     }
 
     @Test
+    fun `a programme Arte puts no video of has no Épisode`() {
+        val slots = ArteParsers.guide(arteFixture("arte_guide_2026-12-28.json"))
+
+        assertThat(slots.filter { !it.hasReplay }.map { it.programId }).contains("093637-000-A")
+        val without = slots.first { !it.hasReplay }
+        assertThat(at(without.startAt.toString())?.hasEpisode).isFalse()
+        assertThat(at("2026-12-28T19:55:00Z")?.hasEpisode).isTrue()
+    }
+
+    @Test
     fun `the night belongs to the day before, until 5 in the morning`() {
         assertThat(at("2026-12-29T03:15:00Z")?.show?.value).isEqualTo("arte:102995-015-A")
         assertThat(at("2026-12-28T04:00:00Z")?.show?.value).isEqualTo("arte:083271-002-A")
