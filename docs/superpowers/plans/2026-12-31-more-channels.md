@@ -267,17 +267,65 @@ No code, and no detailed task, until the measure is in. Each then gets an addend
 
 | PR | What is missing | Who | Stops if |
 |---|---|---|---|
-| 5. RMC/BFM Direct: BFM TV 13, RMC Story 23, RMC Découverte 24, RMC Life 25 | Stream type, DRM, window and account of each | Arnaud runs `rmc_measure.py` | DRM without an open licence, or a paid account |
-| 6. RMC+ replay | Catalogue, Saisons and Épisodes, Flux, DRM, ads | Arnaud runs a second script, written by Claude and tested on a local mock | Same, or SSAI ads |
+| 5. RMC/BFM Direct: BFM TV 13, RMC Story 23, RMC Découverte 24, RMC Life 25 | Nothing: addendum below | | Its addendum is not approved |
+| 6. RMC+ replay | The catalogue in full (Programmes, Saisons, paging) | Claude, from the pages Arnaud saves | Its addendum is not approved |
 | 7. TV5MONDE+ replay | Flux, DRM, account | Arnaud opens a video in his browser and gives the stream type and any licence call | Same |
 
 Already known, and kept for the addenda:
 
 - BFM TV has a public HLS, 270 to 540p, no key, no DRM, no account, no subtitle track, window 63 s (measured by Arnaud on 2026-12-31). Its `PROGRAM-DATE-TIME` was 17 days ahead: the delay to the Direct cannot be read from it. It is accepted at 540p unless RMC+ gives better.
-- RMC+ pages (`bff.rmcplus.fr/v1/page?page_type=…&page_id=…&model=web`, measured by Arnaud on 2026-12-31) answer without an account: titles, timetable, Programmes, Épisodes, end of availability. Their player is marked `authent: true` for the four Chaînes and the three replay videos read, so the Flux needs a free account. The Flux, its DRM and the sign-in are still unknown.
+- RMC+ pages (`bff.rmcplus.fr/v1/page?page_type=…&page_id=…&model=web`, measured by Arnaud on 2026-12-31) answer without an account: titles, timetable, Programmes, Épisodes, end of availability, but no `video`. The player says `authent: true` for the four Chaînes and the three replay videos read: through RMC+, their Flux needs a free account.
+- RMC+ replay, with a free account (Arnaud's browser, 2026-12-31): the page's `player` section, or `/composant/contenu/<id>?source=cms&type=player&model=web`, then carries `video.stream.dash`, `video.stream.hls`, `video.drm.play_token` with its expiry, and `video.drm.widevine.license_server_url` (`lic.drmtoday.com/license-proxy-widevine/cenc/`, the licence service the app already uses for M6+). DASH, 360 to 1080p, audio `fr`, no text track, one Period as long as the Épisode: no stitched ads (they come from a VMAP the player asks for).
+- RMC Story in Direct, same account: the same `player` section with `video.stream.hls` only, and the same `video.drm` (`play_token`, its expiry, the same Widevine licence URL). HLS 1080p, `SAMPLE-AES` with Widevine, PlayReady and FairPlay keys, 63 s window, `live-cdn-rmcstor-rmcbfm-fr-euw1.rmc.bct.nextradiotv.com`. The playlists carry a `bpkio` session: whether the ad breaks are replaced is not known.
+- Sign-in: `connect.rmcbfm.com` (its robots.txt closes nothing; public page and scripts read on 2026-12-31) takes the e-mail and password on one page, no captcha seen. It posts them to `/api/gateway` (`endpoint: sign_in`) and gets Amazon Cognito tokens, a refresh token among them. A `/device` page with a `user_code` exists too: a sign-in by code, made for televisions; how a television asks for its code is not known.
+- Sent from outside that page, the sign-in is refused: 403 `CSRF_ORIGIN_REJECTED` (Arnaud, 2026-12-31). The page has two other ways in, seen in its public scripts: shown inside a mobile app's web view, and the code for televisions (`circuit=ctv`), whose television side is not published.
+- Arnaud's decisions (2026-12-31): RMC+ stays in 1.6.0; not the real sign-in page inside Replaybox; the app may send the `Origin` of RMC+'s page with the user's own e-mail and password, an exception to his rule on protections. DRM and licences stay untouched. Measured the same day with `rmc_connexion.py`: it works, PR 5 and 6 are built on it.
+- With that sign-in (Arnaud, 2026-12-31): Cognito tokens valid 60 min, no challenge asked. `bff.rmcplus.fr` takes the access token as `Authorization: Bearer`; the play token lasts 24 h. The refresh token is refused in `InitiateAuth` (400 `UnsupportedOperationException`); the app does not need it, `AccountSession` signs in again.
+- The four Chaînes through RMC+, all HLS, 540 to 1080p (RMC Life from 360p), no subtitle track. BFM TV: no key, no DRM. The three others: `SAMPLE-AES` with Widevine. Window 63 s, 345 s for RMC Life, which had 3 discontinuities.
+- Replay, three videos: DASH and HLS, 360 to 1080p, Widevine, one Period. Two of them have a French text track.
+- `page?page_type=direct&page_id=bfmtv` gives the programme on air of the 16 Chaînes in one request, without an account: section `epg`, `items[].id_chaine`, `items[].items[]` with `titre`, `debut_programme`, `fin_programme`. `bff.rmcplus.fr` has no robots.txt (404).
+- Masked answers: `~/.replaybox/measures-2026-12-31/rmc/compte/`.
 - `www.rmcplus.fr/robots.txt` leaves `/direct/` and `/video/` open to ordinary robots: the nightly probe may run. RMC+'s themed and event channels stay out, like the other FAST channels.
 - New groups `rmc` (« RMC+ ») and `tv5monde` (« TV5MONDE+ »): a chip, a Paramètres entry, Santé, an entry in `KNOWN_PROVIDERS` and in `Probes.all`. TV5MONDE's Direct stays with France TV.
 - **A nightly probe is a robot.** On `tv5mondeplus.com`, `*/play` is closed to all of them: the probe stops at the catalogue if the Flux needs such a page. If the app itself cannot get a Flux without it, that goes back to Arnaud before any code. The same check of robots.txt comes before the RMC probe.
+
+## Addendum: PR 5, RMC/BFM in Direct (`feat/116-rmc-live`)
+
+**Status:** to be approved by Arnaud before any code.
+
+| Subject | Rule |
+|---|---|
+| Without an account | BFM TV alone, from its public address, 540p. |
+| With a free RMC+ account | The four Chaînes, up to 1080p. |
+| Account | « RMC+ » in Paramètres, the same page as TF1+ and M6+: e-mail and password, encrypted on the device. No new screen, so no mockup. |
+| Sign-in | `Origin: https://connect.rmcbfm.com`, for the sign-in request only. Nothing else is imitated. A new refusal shows an error; no further workaround without Arnaud. |
+| Replay link | None in this PR; it comes with PR 6. |
+| « Recommencer » | Goes away once the start leaves the window (63 s), as on LCI. |
+| Nightly probe | No account in CI: the four are still in the timetable, and BFM TV goes up to its public manifest. |
+
+### Task 8: the RMC+ account
+
+**Files:** create `provider/rmc/RmcAuth.kt`; modify `ReplayboxApplication.kt` (store `rmc`), `ProviderGroups.kt` (`RMC = "rmc"`, « RMC+ », no replay Chaîne yet), `LiveErrors.kt`; test `RmcAuthTest.kt`, `LiveErrorsTest.kt`.
+
+**Produces:** `class RmcAuth(store: StoredCredentials, scope: CoroutineScope, client: OkHttpClient, elapsed: () -> Long, wallClock: () -> Long) : ProviderAccount`, with `suspend fun token(refused: String? = null): String?` over `AccountSession`, like `Tf1Auth`.
+
+- [ ] **Step 1: failing tests.** The request is a POST to `https://connect.rmcbfm.com/api/gateway` with the `Origin` above and `{"endpoint":"sign_in","payload":{"email","password","clientId":"1lof3c1vu7mscui8sfaal9qq2j"},"withRawResponse":true}`; the e-mail is trimmed and lowercased. `AuthenticationResult.AccessToken` is the session, its lifetime read from the token. `__type` (after any `#`): `NotAuthorizedException` and `UserNotFoundException` give `INVALID_CREDENTIALS`; `TooManyRequestsException` and `LimitExceededException` give `ACCOUNT_LOCKED`; any other code, `CSRF_ORIGIN_REJECTED` or a `ChallengeName` included, gives `REJECTED` with that code. No message holds the e-mail, the password or a token.
+- [ ] **Step 2:** CI red, implement, CI green.
+
+### Task 9: the four Chaînes
+
+**Files:** create `provider/rmc/RmcHttp.kt`, `provider/rmc/RmcLiveSource.kt`; modify `LiveSources.kt`, `Providers.kt`, `healthCheck/.../LiveProbes.kt`, `LiveProbesTest.kt`, `SPEC.md`, `CONTEXT.md`; test `RmcLiveSourceTest.kt`, `LiveSourcesTest.kt`. Fixtures from the masked answers: `rmc_direct_page.json`, `rmc_player_bfmtv.json`, `rmc_player_rmc_story.json`, `rmc_player_no_account.json`.
+
+**Consumes:** `RmcAuth.token(refused)`. **Produces:** `class RmcLiveSource(override val groupId: String, http: RmcHttp, signedIn: suspend () -> Boolean, token: suspend (refused: String?) -> String?) : LiveSource`, and `RmcLive.CHANNELS`, `RmcLive.ACCOUNT_IDS` (BFM TV is not one).
+
+- [ ] **Step 1: failing tests.**
+  - `directory`: `bfm-tv` 13, `rmc-story` 23, `rmc-decouverte` 24, `rmc-life` 25. Without an account `liveChannels()` lists BFM TV alone; with one, the four, each with its programme and times, in one request.
+  - `liveStream(bfm-tv)`: without an account the public address, nothing asked to RMC+; with one, `video.stream.hls`, no licence. If RMC+ or the account fails, BFM TV falls back to the public address.
+  - `liveStream(rmc-story)`: HLS, `licenseUrl` from the answer, header `x-dt-auth-token` with `play_token`, `licenseResponseField` `license`. A new player answer for each Flux.
+  - A 401, or an answer without `video`, renews the token once; a second one is an `AccountException` `NOT_ALLOWED`. Without an account: `NOT_SIGNED_IN`, no request.
+  - Signing out removes the three Chaînes and keeps BFM TV.
+- [ ] **Step 2:** CI red, implement, CI green, then `health-check` by hand on the branch.
+- [ ] **Step 3: on the emulator, with Arnaud's account typed by him.** The licence is the one part not measured yet: the header and the JSON answer are those of M6+, on the same address. Then 30 min of RMC Story and of BFM TV; RMC Life across a discontinuity; pause and return; BFM TV's `PROGRAM-DATE-TIME`, 17 days ahead, must not break the Direct button nor the playback speed (a failing test first if it does).
 
 ## Before the release
 
