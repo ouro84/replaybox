@@ -216,8 +216,9 @@ internal fun PanelButton(
 internal fun labelWeight(label: String, inset: Dp = 12.dp, icon: Boolean = false): Float {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    return remember(label, density, inset, icon) {
-        val text = with(density) { measurer.measure(AnnotatedString(label), RbType.bodyStrong, maxLines = 1).size.width.toDp() }
+    val style = RbType.bodyStrong
+    return remember(label, density, style, inset, icon) {
+        val text = with(density) { measurer.measure(AnnotatedString(label), style, maxLines = 1).size.width.toDp() }
         (text + inset * 2 + if (icon) 32.dp else 0.dp).value
     }
 }

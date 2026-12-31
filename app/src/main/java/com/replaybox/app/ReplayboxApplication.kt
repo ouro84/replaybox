@@ -687,7 +687,7 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
             }
         }
 
-        private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        internal val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         /** Subtitle legibility of the current Profile (Paramètres > Sous-titres), observed live by the player. */
         val subtitleStyle: com.replaybox.app.ui.SubtitleStyleStore by lazy {
