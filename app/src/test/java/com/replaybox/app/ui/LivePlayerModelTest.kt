@@ -448,6 +448,18 @@ class LivePlayerModelTest {
     }
 
     @Test
+    fun `the number of the Chaîne just zapped to starts it without the rest of the delay`() = live { model ->
+        model.zap(1)
+        model.hold()
+        model.release()
+        assertThat(model.zapTo(LiveChannelId("france-3"), atOnce = true)).isFalse()
+        runCurrent()
+        assertThat(model.ready.channel.value).isEqualTo("france-3")
+        advanceTimeBy(5_000)
+        assertThat(resolved).containsExactly("france-2", "france-3").inOrder()
+    }
+
+    @Test
     fun `a held zap waits, then goes on`() = live { model ->
         model.zap(1)
         advanceTimeBy(300)

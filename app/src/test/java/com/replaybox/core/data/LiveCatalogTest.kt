@@ -613,7 +613,9 @@ class LiveCatalogTest {
     }
 
     @Test
-    fun `without its account a Chaîne says which one, hidden or not`() = live { catalog ->
+    fun `without its account a Chaîne says which one, still listed or hidden`() = live { catalog ->
+        catalog.refresh()
+        assertThat(catalog.ids()).contains("lci")
         tf1.signedOut = setOf(LiveChannelId("lci"))
         for (hidden in listOf(emptySet(), setOf(LiveChannelId("lci")))) {
             catalog.hidden = hidden
@@ -624,6 +626,15 @@ class LiveCatalogTest {
 
         tf1.offersError = IOException("encrypted store")
         assertThat(catalog.byNumber(15)).isInstanceOf(LiveNumber.AccountNeeded::class.java)
+    }
+
+    @Test
+    fun `from a Chaîne opened by its number and never listed, a zap goes to its neighbours`() = live { catalog ->
+        tf1.answer = emptyList()
+        catalog.refresh()
+
+        assertThat(catalog.next(LiveChannelId("lci"), 1).id.value).isEqualTo("franceinfo")
+        assertThat(catalog.next(LiveChannelId("lci"), -1).id.value).isEqualTo("france-2")
     }
 
     private companion object {
