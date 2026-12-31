@@ -127,7 +127,8 @@ class LiveCatalog(
         val channel = numbered(number) ?: return LiveNumber.Unknown
         val source = sources.firstOrNull { source -> source.directory.any { it.id == channel.id } }
         // Listed Chaînes too: a sign-out takes a moment to reach the list.
-        if (source != null && !offers(source, channel.id)) return LiveNumber.AccountNeeded(channel, source.groupId)
+        // On [io]: an account may have to be decrypted.
+        if (source != null && !withContext(io) { offers(source, channel.id) }) return LiveNumber.AccountNeeded(channel, source.groupId)
         return LiveNumber.Open(channel)
     }
 
@@ -220,7 +221,7 @@ class LiveCatalog(
         val index = all.indexOfFirst { it.id == id }
         if (index >= 0) return all[Math.floorMod(index + step, all.size)]
         // Its place in the list, between two Chaînes: one step up is the Chaîne that now holds it.
-        val number = synchronized(this) { numbers[id] } ?: 0
+        val number = synchronized(this) { numbers[id] } ?: named(id)?.number ?: 0
         val place = all.count { it.number < number }
         return all[Math.floorMod(if (step > 0) place + step - 1 else place + step, all.size)]
     }

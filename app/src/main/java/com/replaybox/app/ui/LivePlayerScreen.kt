@@ -527,11 +527,16 @@ fun LivePlayerScreen(
 
     val rootFocus = remember { FocusRequester() }
     val rowFocus = remember { FocusRequester() }
-    // The number typed takes the place of the control row, and its focus.
-    LaunchedEffect(controlsVisible, optionsOpen, failure, dialled != null) {
+    // Down cleared the number typed: the row it goes to comes back with the next frame.
+    var rowAsked by remember { mutableStateOf(false) }
+    // The number typed takes the place of the control row, and its focus. Framed, it takes nothing.
+    LaunchedEffect(controlsVisible, optionsOpen, failure, dialled != null && !framed) {
         withFrameNanos { }
+        val toRow = rowAsked
+        rowAsked = false
         // Options focuses its selected chip, the error panel its button.
         if (optionsOpen || failure != null) return@LaunchedEffect
+        if (toRow && runCatching { rowFocus.requestFocus() }.isSuccess) return@LaunchedEffect
         runCatching { rootFocus.requestFocus() }
     }
     // « Revenir au direct » leaves the row once pressed: no button has focus, OK pauses again.
@@ -590,9 +595,10 @@ fun LivePlayerScreen(
             .onPreviewKeyEvent { event ->
                 val native = event.nativeKeyEvent
                 val focus = keyFocus()
+                val covered = dial.state.value != null
                 if (dial.onKey(native.keyCode, event.type == KeyEventType.KeyDown, native.repeatCount, LiveKeys.takesDigits(focus))) {
-                    // Its button leaves with the control row: no key may fall in between.
-                    if (focus == LiveKeys.Focus.ROW && !framed) runCatching { rootFocus.requestFocus() }
+                    // Its button leaves with the control row: no key may fall in between. A lone 0 shows nothing.
+                    if (focus == LiveKeys.Focus.ROW && !framed && dial.state.value != null) runCatching { rootFocus.requestFocus() }
                     return@onPreviewKeyEvent true
                 }
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent LiveKeys.isChannelKey(native.keyCode)
@@ -607,7 +613,7 @@ fun LivePlayerScreen(
                     LiveKeys.Action.SEEK_BACK -> { if (!settling) { seekBack(); showControls() }; true }
                     LiveKeys.Action.SEEK_FORWARD -> { if (!settling) { seekForward(); showControls() }; true }
                     LiveKeys.Action.PLAY_PAUSE -> { if (!settling) { playback?.togglePlayPause(); showControls() }; true }
-                    LiveKeys.Action.ENTER_ROW -> { runCatching { rowFocus.requestFocus() }; true }
+                    LiveKeys.Action.ENTER_ROW -> { if (covered && !framed) rowAsked = true else runCatching { rowFocus.requestFocus() }; true }
                     LiveKeys.Action.LEAVE_ROW -> { runCatching { rootFocus.requestFocus() }; true }
                     LiveKeys.Action.TOGGLE_SUBTITLES -> (tracks?.hasText == true).also { if (it) tracks?.toggleSubtitles() }
                     LiveKeys.Action.OPTIONS -> { if (optionsOpen) closeOptions() else if (!settling) openOptions(); true }
