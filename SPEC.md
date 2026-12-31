@@ -908,7 +908,7 @@ heure de début. Jamais le titre seul. Le Programme et l'Épisode se jugent sép
 | Arte | guide d'Arte, à la même minute : 51 diffusions sur 60 | `programId` du guide | sûr |
 | M6, W9, 6ter, Gulli | `program.id` ; 374 diffusions sur 491 ont un Programme avec des vidéos | `video_id`, sinon l'heure | sûr en première diffusion |
 | TF1, TMC, TFX, TF1 Séries Films, LCI | `program.id` et `program.slug`, 16 créneaux sur 20 | heure de début | Programme sûr, Épisode partiel |
-| franceinfo | `program_path` | `si_id` ; le fil info n'arrive jamais | partiel |
+| franceinfo | `program_path` | `si_id` ; « Le fil info après-midi » arrive vers 20 h 20 (relu le 2026-12-31), même id non vérifié | partiel |
 | LCP, NOVO19, L'Équipe | pas de Provider, ou `program` nul | | impossible |
 
 - **France TV** : `items[].si_id` de `/generic/directs` est l'id de l'Épisode du replay. `type: unitaire`
@@ -949,7 +949,7 @@ l'écran : une pause n'ajoute rien, un passage revu compte une fois, les morceau
 vit avec l'app et n'est écrit nulle part. Seuil : 80 % de la durée du créneau.
 Le guide peut déplacer un programme pendant sa diffusion (France 4, le 2026-12-31 : 15:33 – 16:05 devenu
 15:38 – 16:10) : le temps suivi se garde par Chaîne, et un programme se reconnaît à son heure de début ou à
-l'identifiant de son Épisode.
+l'identifiant de son Épisode. Il le nomme aussi parfois plusieurs minutes après son début : ce temps compte aussi.
 
 ### Géographie
 
