@@ -5,6 +5,8 @@ import com.replaybox.core.account.AccountFailure
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
+import com.replaybox.core.model.LiveReplay
+import com.replaybox.core.model.ShowId
 import com.replaybox.core.model.Stream
 import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.api.ServerClock
@@ -140,7 +142,9 @@ object Tf1Live {
         val episode = text(slot, "title")
         val title = text(slot, "decoration", "programLabel") ?: episode ?: return null
         val image = image(Tf1Json.obj(slot, "decoration", "thumbnailLarge"))
-        return LiveProgramme(title, episode?.takeIf { it != title }, startAt, endAt, image)
+        // The slot's own `id` is no video's: only its broadcast time tells the Épisode.
+        val replay = text(slot, "program", "slug")?.let { LiveReplay(ShowId(it)) }
+        return LiveProgramme(title, episode?.takeIf { it != title }, startAt, endAt, image, replay)
     }
 
     private fun text(slot: JsonObject?, vararg path: String): String? =

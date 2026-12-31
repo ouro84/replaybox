@@ -51,6 +51,15 @@ interface Provider {
     /** One Programme read from its own page, for a pin that no listing holds; null when it is gone or the Chaîne cannot. */
     suspend fun show(id: ShowId): Show? = null
 
+    /** Whether both ids name one Programme, however the Direct and the catalogue file it. */
+    fun isSameShow(a: ShowId, b: ShowId): Boolean = a == b
+
+    /**
+     * The id under which the page of [show] opens, for a Programme on air that no listing holds; null
+     * when it has no page, or when only a listing could tell. One request at most.
+     */
+    suspend fun unlistedId(show: ShowId): ShowId? = null
+
     suspend fun seasons(show: ShowId): List<Season>
 
     suspend fun episodes(season: SeasonId?): List<Episode>

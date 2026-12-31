@@ -9,6 +9,8 @@ import com.replaybox.core.google.fixture
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
+import com.replaybox.core.model.LiveReplay
+import com.replaybox.core.model.ShowId
 import com.replaybox.core.model.StreamType
 import com.replaybox.provider.api.ServerClock
 import com.replaybox.provider.api.UnknownLiveChannelException
@@ -59,6 +61,21 @@ class Tf1LiveSourceTest {
             .isEqualTo("sha256:a66d183a3fcb4cdae0f50b2e24b1bd6a2d42cc3e692bf77a91b0c6f90ef38525")
         assertThat(url.queryParameter("variables"))
             .isEqualTo("""{"offset":0,"limit":200,"ofChannelTypes":["TV","PARTNER"]}""")
+    }
+
+    /** Recorded on 2026-12-28 at 21:21 UTC with the `program` that `tf1_lives.json` lost to trimming. */
+    @Test
+    fun `the Programme on air is the one of the replay, none for a partner`() {
+        now = millis("2026-12-28T21:21:00Z")
+        fun replay(streamId: String) = blocking {
+            http.enqueue(200, "tf1_lives_programs.json")
+            only(streamId).liveChannels().single().now?.replay
+        }
+
+        assertThat(replay("L_TMC")).isEqualTo(LiveReplay(ShowId("red-one")))
+        assertThat(replay("L_LCI")).isEqualTo(LiveReplay(ShowId("rochebin-soir")))
+        assertThat(replay("L_TF1")).isNull()
+        assertThat(replay("L_NOVO19")).isNull()
     }
 
     @Test

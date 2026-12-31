@@ -43,6 +43,11 @@ class M6Provider(
         return if (genre == null) shows else shows.filter { genre in it.genres }
     }
 
+    /** The Direct does not tell the service a Programme is filed under: « NCIS », on W9, is in `m6replay`. */
+    override fun isSameShow(a: ShowId, b: ShowId): Boolean =
+        a.value.startsWith(M6Parsers.ID_PREFIX) && b.value.startsWith(M6Parsers.ID_PREFIX) &&
+            M6Parsers.showParts(a).second == M6Parsers.showParts(b).second
+
     override suspend fun seasons(show: ShowId): List<Season> = M6Parsers.seasons(show, loadVideos(show))
 
     override suspend fun episodes(season: SeasonId?): List<Episode> {

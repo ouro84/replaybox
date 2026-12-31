@@ -220,7 +220,14 @@ class FakeProvider(
     private val showResult: Show? = null,
     /** [knownTitle] by Programme id. */
     private val titles: Map<String, String> = emptyMap(),
+    private val sameShow: (ShowId, ShowId) -> Boolean = { a, b -> a == b },
+    /** [unlistedId] by the id on air. */
+    private val unlisted: Map<String, String> = emptyMap(),
 ) : Provider {
+
+    override fun isSameShow(a: ShowId, b: ShowId) = sameShow(a, b)
+
+    override suspend fun unlistedId(show: ShowId) = unlisted[show.value]?.let(::ShowId)
 
     var showCalls = 0
 

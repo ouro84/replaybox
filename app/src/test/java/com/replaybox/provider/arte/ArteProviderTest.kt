@@ -649,4 +649,23 @@ class ArteProviderTest {
         blocking { provider.seasons(ShowId("arte:RC-8")) }
         assertThat(store.load().parents.keys).containsExactly("2")
     }
+
+    // ---- Direct ----
+
+    @Test
+    fun `an Épisode on air leads to its collection, asked once`() {
+        arte.on("/programs/126166-001-A/", arteFixture("arte_program_parents.json"))
+        val provider = provider()
+
+        repeat(2) {
+            assertThat(blocking { provider.unlistedId(ShowId("arte:126166-001-A")) }).isEqualTo(ShowId("arte:RC-028049"))
+        }
+        assertThat(arte.urls).hasSize(1)
+        assertThat(blocking { provider.knownTitle(ShowId("arte:RC-028049")) }).isEqualTo("Westend Girl")
+    }
+
+    @Test
+    fun `a programme on air without a page leads nowhere`() {
+        assertThat(blocking { provider().unlistedId(ShowId("arte:999999-000-A")) }).isNull()
+    }
 }

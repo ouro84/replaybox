@@ -11,6 +11,18 @@ data class LiveProgramme(
     val startAt: Long,
     val endAt: Long,
     val imageUrl: String?,
+    val replay: LiveReplay? = null,
+)
+
+/**
+ * What is on air in the ids of the replay, as the broadcaster itself gives them: never guessed from
+ * a title (SPEC « Du Direct au replay »). [episode] is null when it only names the Programme.
+ */
+data class LiveReplay(
+    val show: ShowId,
+    val episode: EpisodeId? = null,
+    /** False when the broadcaster says that this programme gets no Épisode. */
+    val hasEpisode: Boolean = true,
 )
 
 /** A Chaîne in Direct; [number] is its TNT number, [now] is null when the programme is not known. */

@@ -94,6 +94,9 @@ data class ArtePage(
     val imageUrl: String? = null,
 )
 
+/** A programme of the TV guide and when Arte broadcasts it. */
+data class ArteSlot(val programId: String, val startAt: Instant)
+
 /** What a Programme page needs: every playable Épisode of a collection, or the lone programme. */
 class ArteProgramme private constructor(val title: String, val kind: String?, val items: List<ArteItem>) {
 
@@ -136,6 +139,15 @@ object ArteParsers {
         items = FtvJson.objects(FtvJson.array(json, "data")).mapNotNull(::item),
         next = FtvJson.string(json, "pagination", "links", "next"),
     )
+
+    /** The TV guide of one day. A programme without a broadcast time is left out. */
+    fun guide(text: String): List<ArteSlot> =
+        FtvJson.objects(FtvJson.array(FtvJson.parse(text), "zones"))
+            .flatMap { FtvJson.objects(FtvJson.array(it, "content", "data")) }
+            .mapNotNull { item ->
+                val id = FtvJson.string(item, "programId")?.takeIf(ArteHttp::isId) ?: return@mapNotNull null
+                instant(FtvJson.string(item, "availability", "upcomingDate"))?.let { ArteSlot(id, it) }
+            }
 
     fun page(text: String): ArtePage {
         val root = FtvJson.parse(text)

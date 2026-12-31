@@ -249,6 +249,18 @@ class ArteProvider(
         ArteFamilies.fromPage(arteId, links().collections[arteId], programme)
     }
 
+    /** The programme's own page says, once, which collection it belongs to. */
+    override suspend fun unlistedId(show: ShowId): ShowId? = withContext(Dispatchers.IO + BackgroundWork) {
+        val id = ArteParsers.arteId(show)
+        val answer = links().parents[id.substringBefore('-')]
+        if (answer == null || clock() - answer.askedAt >= ArteLinks.ASK_AGAIN_MS) {
+            val page = orNullIfMissing { http.program(id) } ?: return@withContext null
+            answer(id, collectionOf(page, id))
+            save()
+        }
+        currentId(show)
+    }
+
     /** The collection of a family listed, pinned or synced before Arte named it. */
     override suspend fun currentId(show: ShowId): ShowId {
         val id = ArteParsers.arteId(show)

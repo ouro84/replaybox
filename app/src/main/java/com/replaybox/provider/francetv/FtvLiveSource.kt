@@ -1,8 +1,10 @@
 package com.replaybox.provider.francetv
 
+import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
+import com.replaybox.core.model.LiveReplay
 import com.replaybox.core.model.Stream
 import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.api.ServerClock
@@ -47,7 +49,7 @@ internal object FtvLive {
     )
 
     /**
-     * The [CHANNELS] on air. The item's own `si_id` is the programme's, never read here. Finding none
+     * The [CHANNELS] on air. The item's own `si_id` is the programme's ([replay]), never the Chaîne's. Finding none
      * of them means that the answer changed, not that France TV went off air: a failure.
      */
     fun channels(root: JsonObject): List<LiveChannel> {
@@ -69,7 +71,18 @@ internal object FtvLive {
         val endAt = FtvJson.long(item, "broadcast_end_date") ?: return null
         val title = text(item, "program", "label") ?: text(item, "title") ?: return null
         val subtitle = (text(item, "episode_title") ?: text(item, "title"))?.takeIf { it != title }
-        return LiveProgramme(title, subtitle, startAt * 1000, endAt * 1000, image(item, "vignette_16x9", IMAGE_WIDTH))
+        return LiveProgramme(title, subtitle, startAt * 1000, endAt * 1000, image(item, "vignette_16x9", IMAGE_WIDTH), replay(item))
+    }
+
+    /**
+     * The item's `si_id` is the Épisode's own in the replay. A film or a lone documentary has no
+     * `program`, hence no page in the app; nor does a partner's programme, which is not France TV's.
+     */
+    private fun replay(item: JsonObject): LiveReplay? {
+        if (FtvJson.obj(item, "channel") == null) return null
+        val path = text(item, "program", "program_path") ?: return null
+        val episode = text(item, "si_id")?.let { EpisodeId(FtvParsers.ID_PREFIX + it) }
+        return LiveReplay(FtvParsers.showIdFromPath(path), episode, hasEpisode = episode != null)
     }
 
     /** Display text, null when absent or blank. FtvJson.text alone reads a JSON `null` as « null ». */

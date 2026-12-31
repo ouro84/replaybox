@@ -35,6 +35,9 @@ class FtvProvider(
         return if (genre == null) shows else shows.filter { genre in it.genres }
     }
 
+    /** Every `program_path` has its page, listed or not (SPEC « Du Direct au replay »). */
+    override suspend fun unlistedId(show: ShowId): ShowId = show
+
     override suspend fun seasons(show: ShowId): List<Season> {
         val detail = programDetail(FtvParsers.programPath(show))
         return FtvParsers.seasonsFromProgram(detail, show)
