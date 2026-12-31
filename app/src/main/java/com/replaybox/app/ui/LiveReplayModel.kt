@@ -61,9 +61,9 @@ internal class LiveReplayModel(
     /** To call as often as wanted: only a change asks anything. */
     fun onScreen(channel: LiveChannelId?, programme: LiveProgramme?) {
         val before = this.programme
-        val same = channel == this.channel && programme?.startAt == before?.startAt
+        val same = channel == this.channel && (programme?.startAt == before?.startAt || sameEpisode(programme, before))
         if (same && programme?.replay == before?.replay) {
-            // The guide may correct the end.
+            // The guide may correct the times.
             this.programme = programme
             return
         }
@@ -74,6 +74,9 @@ internal class LiveReplayModel(
         if (channel == null || programme == null) return
         following = scope.launch { follow(channel, programme) }
     }
+
+    private fun sameEpisode(one: LiveProgramme?, other: LiveProgramme?): Boolean =
+        one?.replay?.episode.let { it != null && it == other?.replay?.episode }
 
     private fun forget() {
         match = null
@@ -143,7 +146,7 @@ internal class LiveReplayModel(
         val on = programme ?: return
         val id = profile()
         // The viewer decided: the automatic setting leaves this programme alone.
-        channel?.let { time.decided(id, it, on) }
+        channel?.let { time.decided(id, it, on, airing.episode) }
         when (shown.value?.seen) {
             LiveSeen.UNWATCHED -> mark(id, on)
             LiveSeen.WAITING -> writes.launch { marks.cancel(id, airing) }
@@ -157,10 +160,10 @@ internal class LiveReplayModel(
         val channel = channel ?: return
         val on = programme ?: return
         val id = profile()
-        time.watched(id, channel, on, fromMs, toMs)
+        time.watched(id, channel, fromMs, toMs)
         if (id !in marks.state.value.automatic || shown.value?.seen != LiveSeen.UNWATCHED) return
         if (time.ratio(id, channel, on) < LiveWatchTime.WATCHED_RATIO) return
-        if (time.decided(id, channel, on)) mark(id, on)
+        if (time.decided(id, channel, on, match?.airing?.episode)) mark(id, on)
     }
 
     private fun mark(profile: String, on: LiveProgramme) {

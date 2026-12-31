@@ -1,40 +1,44 @@
 package com.replaybox.core.data
 
+import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
 
 /**
  * How much of each programme each Profile really watched in Direct, kept while the app lives and never
  * written. By the time of the stream on screen: a pause adds nothing, a passage seen twice counts
- * once, and the pieces before and after a zap add up. Main thread.
+ * once, and the pieces before and after a zap add up. Kept by Chaîne, not by programme: a guide that
+ * moves the times of what is on air loses nothing. Main thread.
  */
 class LiveWatchTime {
-    private data class Key(val profile: String, val channel: LiveChannelId, val startAt: Long)
-
     /** Sorted, apart from each other. */
-    private val seen = HashMap<Key, List<LongRange>>()
+    private val seen = HashMap<Pair<String, LiveChannelId>, List<LongRange>>()
 
     /** The image went from [fromMs] to [toMs], both the stream's own time (epoch ms), while playing. */
-    fun watched(profile: String, channel: LiveChannelId, programme: LiveProgramme, fromMs: Long, toMs: Long) {
+    fun watched(profile: String, channel: LiveChannelId, fromMs: Long, toMs: Long) {
         // A longer step is a jump (+10 s, « Revenir au direct »), a negative one goes back.
         if (toMs - fromMs !in 1..LONGEST_STEP_MS) return
-        val from = maxOf(fromMs, programme.startAt)
-        val to = minOf(toMs, programme.endAt)
-        if (from >= to) return
-        seen.merge(Key(profile, channel, programme.startAt), listOf(from..to)) { before, piece -> join(before + piece) }
+        seen.merge(profile to channel, listOf(fromMs..toMs)) { before, piece -> join(before + piece) }
     }
 
-    private val decided = HashSet<Key>()
+    /** One programme, by its [startAt] or by its [episode]: the guide may move the first. */
+    private data class Decided(val profile: String, val channel: LiveChannelId, val startAt: Long?, val episode: EpisodeId?)
+
+    private val decided = HashSet<Decided>()
 
     /** « Vu » was settled for this programme, by the viewer or the automatic setting. False when it already was. */
-    fun decided(profile: String, channel: LiveChannelId, programme: LiveProgramme): Boolean =
-        decided.add(Key(profile, channel, programme.startAt))
+    fun decided(profile: String, channel: LiveChannelId, programme: LiveProgramme, episode: EpisodeId?): Boolean {
+        val byStart = decided.add(Decided(profile, channel, programme.startAt, null))
+        val byEpisode = episode == null || decided.add(Decided(profile, channel, null, episode))
+        return byStart && byEpisode
+    }
 
     /** Share of [programme] this Profile watched, 0 to 1. */
     fun ratio(profile: String, channel: LiveChannelId, programme: LiveProgramme): Double {
         val length = programme.endAt - programme.startAt
         if (length <= 0) return 0.0
-        val watched = seen[Key(profile, channel, programme.startAt)].orEmpty().sumOf { it.last - it.first }
+        val watched = seen[profile to channel].orEmpty()
+            .sumOf { (minOf(it.last, programme.endAt) - maxOf(it.first, programme.startAt)).coerceAtLeast(0) }
         return (watched.toDouble() / length).coerceIn(0.0, 1.0)
     }
 

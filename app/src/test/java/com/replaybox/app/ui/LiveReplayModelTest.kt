@@ -11,6 +11,7 @@ import com.replaybox.core.data.LiveMatcher
 import com.replaybox.core.data.LiveWatchTime
 import com.replaybox.core.data.episode
 import com.replaybox.core.data.show
+import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
 import com.replaybox.core.model.LiveReplay
@@ -175,6 +176,32 @@ class LiveReplayModelTest {
         model.watchSeconds(90, 91)
         runCurrent()
         assertThat(model.offer.value!!.seen).isEqualTo(LiveSeen.WATCHED)
+    }
+
+    @Test
+    fun `a guide that moves the programme on air loses neither the time watched nor the mark`() = runTest {
+        // France 4 on 2026-12-31: « 15:33 – 16:05 » became « 15:38 – 16:10 » while on air.
+        val named = onAir.copy(replay = LiveReplay(ShowId("s"), EpisodeId("later")))
+        val moved = named.copy(startAt = startAt + 10_000, endAt = endAt + 10_000)
+        val model = model(inReplay = false)
+        marks.setAutomatic("anna", true)
+        model.onScreen(channel, named)
+        runCurrent()
+        model.watchSeconds(0, 60)
+
+        model.onScreen(channel, moved)
+        assertThat(model.offer.value!!.seen).isEqualTo(LiveSeen.UNWATCHED)
+        model.watchSeconds(60, 91)
+        runCurrent()
+        assertThat(model.offer.value!!.seen).isEqualTo(LiveSeen.WAITING)
+
+        // Cancelled by hand, it stays so when the guide moves back.
+        model.toggleSeen()
+        model.onScreen(channel, named)
+        runCurrent()
+        model.watchSeconds(91, 95)
+        runCurrent()
+        assertThat(model.offer.value!!.seen).isEqualTo(LiveSeen.UNWATCHED)
     }
 
     @Test
