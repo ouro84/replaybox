@@ -920,7 +920,9 @@ heure de début. Jamais le titre seul. Le Programme et l'Épisode se jugent sép
   Noël », 28 décembre).
 - **Listes de France TV** : elles ne portent que 239 Programmes. Environ la moitié des Programmes diffusés
   n'y sont pas (« Meurtres au paradis »). `/apps/program/meta/<program_path>?platform=apps` donne leur nom,
-  leur description et leurs images.
+  leur description et leurs images : un Favori hors des listes est lu là, une fois, et reste tant qu'il est
+  épinglé (`Provider.keepsUnlistedPins`), après une Synchro aussi. Un chemin inconnu répond 500 (mesuré le
+  2026-12-31), comme une panne : après un échec, l'app attend une heure.
 - **Arte** : la réponse de France TV n'a aucun id d'Arte.
   `GET https://api.arte.tv/api/emac/v4/fr/web/pages/TV_GUIDE/?day=AAAA-MM-JJ` (environ 11 Ko) donne
   `programId`, `availability.upcomingDate` (début de diffusion) et `availability.hasVideoStreams`. Les

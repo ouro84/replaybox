@@ -211,6 +211,9 @@ class FakeProvider(
     private val streamError: Exception? = null,
     override val listingMaxAgeMs: Long = 0,
     override val listsRecentOnly: Boolean = false,
+    override val keepsUnlistedPins: Boolean = listsRecentOnly,
+    /** [homeOf] by Programme id; this Chaîne for the others. */
+    private val homes: Map<String, String> = emptyMap(),
     override val searchesRemotely: Boolean = false,
     private val complete: Boolean = true,
     /** What [refineListing] gives, when the test wants one. */
@@ -230,6 +233,8 @@ class FakeProvider(
     override suspend fun unlistedId(show: ShowId) = unlisted[show.value]?.let(::ShowId)
 
     var showCalls = 0
+
+    override fun homeOf(show: ShowId): String = homes[show.value] ?: channel.id
 
     override suspend fun listing() = com.replaybox.provider.api.Listing(shows(null), complete)
 

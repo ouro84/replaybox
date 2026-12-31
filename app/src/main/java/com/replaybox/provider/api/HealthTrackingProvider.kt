@@ -35,6 +35,10 @@ class HealthTrackingProvider(
 
     override val listsRecentOnly: Boolean get() = inner.listsRecentOnly
 
+    override val keepsUnlistedPins: Boolean get() = inner.keepsUnlistedPins
+
+    override fun homeOf(show: ShowId): String = inner.homeOf(show)
+
     override val searchesRemotely: Boolean get() = inner.searchesRemotely
 
     override suspend fun shows(genre: Genre?): List<Show> =
