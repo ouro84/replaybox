@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 9,
-    "identityHash": "cbca53036f84bbeddcfbd0a52864e8f7",
+    "identityHash": "db5c60be9dc9ebba12078eb1d073537f",
     "entities": [
       {
         "tableName": "shows",
@@ -572,7 +572,7 @@
       },
       {
         "tableName": "profile_regions",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`profileId` TEXT NOT NULL, `region` TEXT, `territory` TEXT, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`profileId`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`profileId` TEXT NOT NULL, `region` TEXT, `territory` TEXT, `regionAt` INTEGER NOT NULL, `territoryAt` INTEGER NOT NULL, PRIMARY KEY(`profileId`))",
         "fields": [
           {
             "fieldPath": "profileId",
@@ -593,8 +593,14 @@
             "notNull": false
           },
           {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
+            "fieldPath": "regionAt",
+            "columnName": "regionAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "territoryAt",
+            "columnName": "territoryAt",
             "affinity": "INTEGER",
             "notNull": true
           }
@@ -612,7 +618,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'cbca53036f84bbeddcfbd0a52864e8f7')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'db5c60be9dc9ebba12078eb1d073537f')"
     ]
   }
 }

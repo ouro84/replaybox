@@ -22,7 +22,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.io.IOException
 
-/** A new region, or a switch of Profile, over the real [LiveCatalog]. */
+/** A new region or territory, or a switch of Profile, over the real [LiveCatalog]. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RegionLiveFollowerTest {
 
@@ -38,14 +38,17 @@ class RegionLiveFollowerTest {
         private fun chosen() = choice.value.region?.let {
             LiveChannel(LiveChannelId(it), it, 28, logoUrl = null, now = null, place = 3, antenna = LiveAntenna("France 3", it))
         }
+        private fun territory() = choice.value.territory?.let {
+            LiveChannel(LiveChannelId(it), it, 29, logoUrl = null, now = null, place = 29, antenna = LiveAntenna("La 1ère", it))
+        }
         override suspend fun liveChannels(): List<LiveChannel> {
             listings++
-            val answer = listOfNotNull(LiveChannel(LiveChannelId("france-3"), "France 3", 3, null, null), chosen())
+            val answer = listOfNotNull(territory(), LiveChannel(LiveChannelId("france-3"), "France 3", 3, null, null), chosen())
             gate?.await()
             if (offline) throw IOException("offline")
             return answer
         }
-        override suspend fun offers(channel: LiveChannelId) = channel.value == "france-3" || channel.value == choice.value.region
+        override suspend fun offers(channel: LiveChannelId) = channel.value in setOf("france-3", choice.value.region, choice.value.territory)
         override suspend fun liveStream(channel: LiveChannelId): Stream = error("not played here")
     }
     private val store = object : LiveChannelStore {
@@ -85,6 +88,26 @@ class RegionLiveFollowerTest {
             choice.value = RegionChoice()
             runCurrent()
             assertThat(catalog.ids()).containsExactly("france-3")
+        }
+    }
+
+    @Test
+    fun `another territory takes the place of the first, last in the list, and the region stays`() {
+        choice.value = RegionChoice("france-3-bretagne", "la1ere-mayotte")
+        ready.complete(Unit)
+        live { catalog ->
+            catalog.refresh()
+            assertThat(catalog.ids()).containsExactly("france-3", "france-3-bretagne", "la1ere-mayotte").inOrder()
+
+            choice.value = RegionChoice("france-3-bretagne", "la1ere-guadeloupe")
+            runCurrent()
+            assertThat(catalog.ids()).containsExactly("france-3", "france-3-bretagne", "la1ere-guadeloupe").inOrder()
+
+            // Offline: only the follower can take it away.
+            offline = true
+            choice.value = RegionChoice("france-3-bretagne")
+            runCurrent()
+            assertThat(catalog.ids()).containsExactly("france-3", "france-3-bretagne").inOrder()
         }
     }
 

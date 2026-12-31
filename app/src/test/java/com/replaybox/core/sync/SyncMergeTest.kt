@@ -360,10 +360,27 @@ class SyncMergeTest {
     }
 
     @Test
+    fun `a region chosen on one device and a territory on another are both kept`() {
+        fun foyer(region: SyncRegion) = SyncDocument(profiles = listOf(SyncProfile("foyer", "Foyer", 1, 1, 5, region = region)))
+        val box = foyer(SyncRegion("france-3-bretagne", null, regionAt = 10))
+        val phone = foyer(SyncRegion(null, "la1ere-mayotte", territoryAt = 20))
+
+        for (merged in listOf(SyncMerge.merge(box, phone, NOW), SyncMerge.merge(phone, box, NOW)).map { it.merged }) {
+            assertThat(merged.profile("foyer").region).isEqualTo(SyncRegion("france-3-bretagne", "la1ere-mayotte", 10, 20))
+        }
+        // « Aucun », chosen later, takes the territory away and leaves the region.
+        val none = foyer(SyncRegion(null, null, territoryAt = 30))
+        assertThat(SyncMerge.merge(SyncMerge.merge(box, phone, NOW).merged, none, NOW).merged.profile("foyer").region)
+            .isEqualTo(SyncRegion("france-3-bretagne", null, 10, 30))
+    }
+
+    @Test
     fun `a region counts in the household's newest date`() {
         val document = SyncDocument(profiles = listOf(SyncProfile("foyer", "Foyer", 1, 1, 5, region = SyncRegion("noa", null, 70))))
 
         assertThat(document.newestDate()).isEqualTo(70)
+        val territory = SyncProfile("foyer", "Foyer", 1, 1, 5, region = SyncRegion(null, "la1ere-mayotte", territoryAt = 80))
+        assertThat(SyncDocument(profiles = listOf(territory)).newestDate()).isEqualTo(80)
     }
 
     private fun merge(local: String, remote: String?): MergeResult =

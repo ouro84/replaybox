@@ -289,6 +289,11 @@ class FtvLiveSourceTest {
         assertThat(source.offers(bretagne)).isTrue()
         assertThat(source.offers(LiveChannelId("france-3-alsace"))).isFalse()
         assertThat(source.offers(LiveChannelId("france-2"))).isTrue()
+
+        chosen = RegionChoice(territory = "la1ere-mayotte")
+        val later = FtvLiveSource("francetv", FtvHttp(http.client), clock, { chosen })
+        assertThat(later.offers(LiveChannelId("la1ere-mayotte"))).isTrue()
+        assertThat(later.offers(LiveChannelId("la1ere-guadeloupe"))).isFalse()
     }
 
     @Test

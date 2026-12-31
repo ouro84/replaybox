@@ -199,12 +199,14 @@ data class ProfileSettingsEntity(
 
 /**
  * « Ma région » and « Mon territoire » of one Profile (schema v9): the ids of their Chaînes in
- * Direct, null for « Aucune ». No row means that the Profile never chose.
+ * Direct, null for « Aucune ». Each has its date, 0 when the Profile never chose it: the Sync merges
+ * them apart. No row means neither.
  */
 @Entity(tableName = "profile_regions")
 data class ProfileRegionEntity(
     @PrimaryKey val profileId: String,
     val region: String?,
     val territory: String?,
-    val updatedAt: Long,
+    val regionAt: Long,
+    val territoryAt: Long,
 )

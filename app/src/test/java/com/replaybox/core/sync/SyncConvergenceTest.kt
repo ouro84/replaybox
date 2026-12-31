@@ -72,7 +72,12 @@ class SyncConvergenceTest {
                         null
                     },
                     region = if (deletedAt == null && random.nextBoolean()) {
-                        SyncRegion(listOf("france-3-bretagne", "noa", null).random(random), null, date())
+                        SyncRegion(
+                            listOf("france-3-bretagne", "noa", null).random(random),
+                            listOf("la1ere-mayotte", "la1ere-guyane", null).random(random),
+                            date(),
+                            date(),
+                        )
                     } else {
                         null
                     },

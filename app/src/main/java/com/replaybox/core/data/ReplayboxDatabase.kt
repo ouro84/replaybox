@@ -199,7 +199,7 @@ abstract class ReplayboxDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS `profile_regions` (`profileId` TEXT NOT NULL, `region` TEXT, " +
-                        "`territory` TEXT, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`profileId`))",
+                        "`territory` TEXT, `regionAt` INTEGER NOT NULL, `territoryAt` INTEGER NOT NULL, PRIMARY KEY(`profileId`))",
                 )
             }
         }

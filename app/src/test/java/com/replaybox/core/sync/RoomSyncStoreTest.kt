@@ -300,7 +300,7 @@ class RoomSyncStoreTest {
     @Test
     fun `a region arriving from elsewhere is stored, unless this device chose since`() = runBlocking<Unit> {
         profiles.putProfile(ProfileEntity("foyer", "Foyer", 2, createdAt = 10, updatedAt = 10))
-        val bretagne = ProfileRegionEntity("foyer", "france-3-bretagne", null, 42)
+        val bretagne = ProfileRegionEntity("foyer", "france-3-bretagne", null, 42, 0)
         val remote = store.snapshot().let { local ->
             local.copy(profiles = local.profiles.map { it.copy(region = SyncRegion("france-3-bretagne", null, 42)) })
         }
@@ -311,7 +311,7 @@ class RoomSyncStoreTest {
         assertThat(store.snapshot().profile("foyer").region).isEqualTo(SyncRegion("france-3-bretagne", null, 42))
 
         // Chosen on this device between the snapshot and the apply.
-        val alsace = bretagne.copy(region = "france-3-alsace", updatedAt = 60)
+        val alsace = bretagne.copy(region = "france-3-alsace", regionAt = 60)
         val late = SyncMerge.merge(
             store.snapshot(),
             remote.copy(profiles = remote.profiles.map { it.copy(region = SyncRegion("noa", null, 50)) }),
@@ -326,7 +326,7 @@ class RoomSyncStoreTest {
     fun `a deleted Profile keeps no region, here or elsewhere`() = runBlocking<Unit> {
         for (id in listOf("foyer", "anna")) {
             profiles.putProfile(ProfileEntity(id, id, 2, createdAt = 10, updatedAt = 10))
-            profiles.putRegion(ProfileRegionEntity(id, "france-3-bretagne", null, 42))
+            profiles.putRegion(ProfileRegionEntity(id, "france-3-bretagne", null, 42, 0))
         }
         val local = store.snapshot()
         assertThat(local.profile("foyer").region).isNotNull()

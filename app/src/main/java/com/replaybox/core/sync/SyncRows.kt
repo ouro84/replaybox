@@ -42,7 +42,7 @@ data class SyncRows(
                     settings = settingsOf[p.id]?.let {
                         SyncSettings(it.subtitlesOn, it.subtitleKind, it.subtitleSize, it.subtitleBackground, it.audio, it.updatedAt)
                     },
-                    region = regionOf[p.id]?.let { SyncRegion(it.region, it.territory, it.updatedAt) },
+                    region = regionOf[p.id]?.let { SyncRegion(it.region, it.territory, it.regionAt, it.territoryAt) },
                     progress = progressOf[p.id].orEmpty().map {
                         SyncProgress(
                             it.episodeId, it.positionSeconds, it.durationSeconds, it.updatedAt,
@@ -92,7 +92,7 @@ fun SyncDocument.toRows(): SyncRows {
                 p.id, it.subtitlesOn, it.subtitleKind, it.subtitleSize, it.subtitleBackground, it.audio, it.updatedAt,
             )
         }
-        p.region?.let { regionRows += ProfileRegionEntity(p.id, it.region, it.territory, it.updatedAt) }
+        p.region?.let { regionRows += ProfileRegionEntity(p.id, it.region, it.territory, it.regionAt, it.territoryAt) }
         p.progress.mapTo(progressRows) {
             ProgressEntity(
                 p.id, it.episodeId, it.positionSeconds, it.durationSeconds, it.updatedAt,

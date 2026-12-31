@@ -18,7 +18,7 @@ class ProfileRegions(
     private val stored = ProfileValue(
         empty = RegionChoice(),
         read = { id -> dao.region(id)?.let { RegionChoice(it.region, it.territory) } ?: RegionChoice() },
-        write = { id, choice, at -> dao.putRegion(ProfileRegionEntity(id, choice.region, choice.territory, at)) },
+        write = { id, choice, at -> dao.putRegion(ProfileRegionEntity(id, choice.region, choice.territory, at, at)) },
         currentProfile = currentProfile,
         scope = scope,
         clock = clock,
