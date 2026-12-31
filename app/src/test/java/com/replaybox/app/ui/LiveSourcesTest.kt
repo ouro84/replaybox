@@ -195,6 +195,22 @@ class LiveSourcesTest {
     }
 
     @Test
+    fun `a refused RMC+ password is sent once, and BFM TV plays all the same`() {
+        ready.complete(Unit)
+        rmcStore.pair = someone
+        rmcLogin.enqueueBody(400, """{"__type":"NotAuthorizedException","message":"Incorrect username or password."}""")
+        val catalog = catalog()
+        for (id in RmcLive.ACCOUNT_IDS) {
+            val error = assertThrows(AccountException::class.java) { runBlocking { catalog.stream(id) } }
+            assertThat(error.failure).isEqualTo(AccountFailure.INVALID_CREDENTIALS)
+        }
+
+        assertThat(runBlocking { catalog.stream(LiveChannelId("bfm-tv")) }.manifestUrl).contains("live-cdn-stream-euw1.bfmtv")
+        assertThat(rmcLogin.requests).hasSize(1)
+        assertThat(rmc.requests).isEmpty()
+    }
+
+    @Test
     fun `an M6 sign-in refused for an unknown reason is sent once and counts for one Chaine`() {
         ready.complete(Unit)
         m6Store.pair = someone

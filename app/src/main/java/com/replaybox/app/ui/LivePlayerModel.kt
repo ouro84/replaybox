@@ -281,6 +281,8 @@ object LiveProgrammes {
         seen.lastOrNull { wallClockMs >= it.startAt && wallClockMs < it.endAt }
             ?: seen.maxByOrNull { it.startAt }?.takeIf { it.startAt - wallClockMs in 0..GUIDE_LEAD_MS }
 
+    fun guideTime(wallClockMs: Long?, nowMs: Long): Long? = wallClockMs
+
     /** Share of [programme] elapsed at [atMs], 0 to 1. */
     fun ratio(programme: LiveProgramme, atMs: Long): Float {
         val length = programme.endAt - programme.startAt

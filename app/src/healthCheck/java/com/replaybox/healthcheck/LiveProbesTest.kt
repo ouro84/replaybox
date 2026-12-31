@@ -1,6 +1,7 @@
 package com.replaybox.healthcheck
 
 import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.google.FakeHttp
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.Stream
@@ -14,6 +15,7 @@ import com.replaybox.provider.tf1.Tf1Live
 import com.replaybox.provider.tf1.Tf1Parsers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.IOException
 
@@ -109,6 +111,18 @@ class LiveProbesTest {
             assertThat(failure { LiveProbes.listing(Steps("x", false), lci, listed) }?.step).isEqualTo("liveChannels")
         }
         assertThat(source.listings).isEqualTo(2)
+    }
+
+    @Test
+    fun `an HLS manifest is a playlist, not a page`() {
+        val http = FakeHttp()
+        http.enqueueBody(200, "#EXTM3U\n#EXT-X-VERSION:6\n")
+        Manifests.checkHls("https://cdn.example/master.m3u8", http.client)
+
+        http.enqueueBody(200, "<html>")
+        assertThrows(IllegalStateException::class.java) { Manifests.checkHls("https://cdn.example/master.m3u8", http.client) }
+        http.enqueueBody(403, "")
+        assertThrows(ManifestHttpException::class.java) { Manifests.checkHls("https://cdn.example/master.m3u8", http.client) }
     }
 
     @Test

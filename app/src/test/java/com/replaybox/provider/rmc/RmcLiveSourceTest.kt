@@ -9,9 +9,16 @@ import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.Stream
 import com.replaybox.core.model.StreamType
 import com.replaybox.provider.api.UnknownLiveChannelException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.OkHttpClient
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.io.IOException
 import java.time.Instant
 
 /** Fixtures of 2026-12-31, trimmed: the timetable page (no account), the player with and without one. */
@@ -130,6 +137,51 @@ class RmcLiveSourceTest {
         assertThat(stream("bfm-tv").manifestUrl).isEqualTo(publicBfm)
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `BFM TV does not wait long for a slow account`() = runTest {
+        val slow = RmcLiveSource("rmc", RmcHttp(http.client), signedIn = { true }, token = { awaitCancellation() }, now = { now })
+
+        assertThat(slow.liveStream(LiveChannelId("bfm-tv")).manifestUrl).isEqualTo(publicBfm)
+        assertThat(testScheduler.currentTime).isAtMost(5_000)
+    }
+
+    @Test(timeout = 20_000)
+    fun `a request in progress ends with its caller`() = runBlocking<Unit> {
+        val hanging = OkHttpClient.Builder().addInterceptor { chain ->
+            while (!chain.call().isCanceled()) Thread.sleep(5)
+            throw IOException("Canceled")
+        }.build()
+
+        assertThat(withTimeoutOrNull(100) { RmcHttp(hanging).timetable() }).isNull()
+    }
+
+    @Test
+    fun `leaving BFM TV gives no Flux at all`() {
+        val left = RmcLiveSource("rmc", RmcHttp(http.client), signedIn = { true }, token = { throw CancellationException("left") }, now = { now })
+
+        assertThrows(CancellationException::class.java) { runBlocking { left.liveStream(LiveChannelId("bfm-tv")) } }
+    }
+
+    @Test
+    fun `an account that cannot be read leaves BFM TV there`() = runBlocking<Unit> {
+        val broken = RmcLiveSource("rmc", RmcHttp(http.client), signedIn = { error("store") }, token = { error("store") }, now = { now })
+        http.enqueue(200, "rmc_direct_page.json")
+
+        assertThat(broken.liveChannels().map { it.id.value }).containsExactly("bfm-tv")
+        assertThat(broken.liveStream(LiveChannelId("bfm-tv")).manifestUrl).isEqualTo(publicBfm)
+    }
+
+    @Test
+    fun `an answer that is not JSON never tells its play token`() {
+        tokens += "a"
+        http.enqueueBody(200, """{"video":{"drm":{"play_token":"secret-play-token" oops""")
+
+        val error = assertThrows(RmcHttpException::class.java) { stream("rmc-story") }
+
+        assertThat(generateSequence<Throwable>(error) { it.cause }.joinToString { it.toString() }).doesNotContain("secret")
+    }
+
     @Test
     fun `RMC Story comes with its licence, read anew for each Flux`() {
         tokens += "a"
@@ -152,12 +204,16 @@ class RmcLiveSourceTest {
 
     @Test
     fun `a refused token is renewed once`() {
-        tokens += listOf("old", "new")
-        http.enqueueBody(401, "{}")
-        http.enqueue(200, "rmc_player_rmc_story.json")
+        for (code in listOf(401, 403)) {
+            tokens.clear()
+            tokens += listOf("old", "new")
+            http.requests.clear()
+            http.enqueueBody(code, "{}")
+            http.enqueue(200, "rmc_player_rmc_story.json")
 
-        assertThat(stream("rmc-story").type).isEqualTo(StreamType.HLS)
-        assertThat(http.requests.map { it.authorization }).containsExactly("Bearer old", "Bearer new").inOrder()
+            assertThat(stream("rmc-story").type).isEqualTo(StreamType.HLS)
+            assertThat(http.requests.map { it.authorization }).containsExactly("Bearer old", "Bearer new").inOrder()
+        }
     }
 
     @Test

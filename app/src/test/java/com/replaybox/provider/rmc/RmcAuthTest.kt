@@ -15,6 +15,7 @@ import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.io.IOException
 
 /** The RMC+ sign-in, over the answers of 2026-12-31 (SPEC « Compte RMC+ »): names only, no real token. */
 class RmcAuthTest {
@@ -55,7 +56,7 @@ class RmcAuthTest {
             ),
         )
         assertThat(auth.token()).isEqualTo(token)
-        assertThat(auth.hasCredentials()).isTrue()
+        assertThat(store.pair).isEqualTo("someone@example.test" to "pw-123456")
         assertThat(http.requests).hasSize(1)
     }
 
@@ -110,9 +111,22 @@ class RmcAuthTest {
 
     @Test
     fun `an unusable answer is the service's fault`() {
-        for ((code, body) in listOf(502 to "<html>", 200 to "{}", 200 to "[]")) {
+        for ((code, body) in listOf(502 to "<html>", 200 to "{}", 200 to "[]", 500 to """{"__type":"InternalErrorException"}""")) {
             assertThat(refusal(code, body).failure).isEqualTo(AccountFailure.SERVICE)
         }
+    }
+
+    @Test
+    fun `without network nothing is stored, and the next try asks again`() = runBlocking<Unit> {
+        http.enqueueOffline()
+        assertThrows(IOException::class.java) { runBlocking { auth.signIn("someone@example.test", "pw-123456") } }
+        assertThat(store.pair).isNull()
+
+        store.pair = "someone@example.test" to "pw-123456"
+        http.enqueueOffline()
+        assertThrows(IOException::class.java) { runBlocking { auth.token() } }
+        val token = accept("a")
+        assertThat(auth.token()).isEqualTo(token)
     }
 
     @Test

@@ -338,6 +338,19 @@ class LiveWindowTest {
     }
 
     @Test
+    fun `a stream clock days away from the guide is not believed`() {
+        val now = 1_798_753_200_000
+        val hour = 3_600_000L
+        // BFM TV, measured on 2026-12-31.
+        assertThat(LiveProgrammes.guideTime(now + 17 * 24 * hour, now)).isNull()
+        assertThat(LiveProgrammes.guideTime(now - 17 * 24 * hour, now)).isNull()
+        // Four hours back in the window, or a little ahead.
+        assertThat(LiveProgrammes.guideTime(now - 4 * hour, now)).isEqualTo(now - 4 * hour)
+        assertThat(LiveProgrammes.guideTime(now + 30_000, now)).isEqualTo(now + 30_000)
+        assertThat(LiveProgrammes.guideTime(null, now)).isNull()
+    }
+
+    @Test
     fun `an updated programme replaces itself`() {
         val film = programme("Film", 100_000, 900_000)
         assertThat(LiveProgrammes.add(listOf(film), film.copy(endAt = 950_000))).containsExactly(film.copy(endAt = 950_000))
