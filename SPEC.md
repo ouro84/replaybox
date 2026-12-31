@@ -894,6 +894,49 @@ Coupure pub ou changement de Period pendant la lecture, TF1+ comme M6+ : non vé
   Flux, les choix du Profil et ceux faits dans Options s'appliquent à nouveau, jamais un repli. Une
   langue sans préférence (allemand sur Arte) survit à une relance du Flux, pas à un changement de Chaîne.
 
+### Du Direct au replay (mesuré le 2026-12-28, issue #110)
+
+Requêtes anonymes, aucune vidéo. Grilles complètes du 21 et du 28 décembre, relues le 28 et le 29. Ces
+règles ne sont pas encore codées.
+
+**Rapprochement sûr** : l'identifiant du diffuseur, ou le même Programme par son identifiant et la même
+heure de début. Jamais le titre seul. Le Programme et l'Épisode se jugent séparément.
+
+| Diffuseur | Programme | Épisode | Conclusion |
+|---|---|---|---|
+| France 2, 3, 4, 5 | `program.program_path`, présent sur 464 diffusions sur 488 | `si_id` | sûr |
+| Arte | guide d'Arte, à la même minute : 51 diffusions sur 60 | `programId` du guide | sûr |
+| M6, W9, 6ter, Gulli | `program.id` ; 374 diffusions sur 491 ont un Programme avec des vidéos | `video_id`, sinon l'heure | sûr en première diffusion |
+| TF1, TMC, TFX, TF1 Séries Films, LCI | `program.id` et `program.slug`, 16 créneaux sur 20 | heure de début | Programme sûr, Épisode partiel |
+| franceinfo | `program_path` | `si_id` ; le fil info n'arrive jamais | partiel |
+| LCP, NOVO19, L'Équipe | pas de Provider, ou `program` nul | | impossible |
+
+- **France TV** : `items[].si_id` de `/generic/directs` est l'id de l'Épisode du replay. `type: unitaire`
+  (film, documentaire isolé) a `program` nul : aucune fiche. Une rediffusion a son propre `si_id`, souvent
+  jamais mis en ligne : elle ne coche pas l'Épisode d'origine. Mise en ligne à la fin de la diffusion
+  (médianes de −5 à +6 min sur 9 émissions), parfois plusieurs jours avant (« Un si grand soleil »). `begin_date` donne
+  cette date quand elle est connue. Sept jours après, k7 répond pour 19 diffusions sur 35 de France 2,
+  12 sur 60 de France 3 et 13 sur 71 de France 5. Un Épisode peut se lire sans être sur sa fiche (« Le meurtre de
+  Noël », 28 décembre).
+- **Listes de France TV** : elles ne portent que 239 Programmes. Environ la moitié des Programmes diffusés
+  n'y sont pas (« Meurtres au paradis »). `/apps/program/meta/<program_path>?platform=apps` donne leur nom,
+  leur description et leurs images.
+- **Arte** : la réponse de France TV n'a aucun id d'Arte.
+  `GET https://api.arte.tv/api/emac/v4/fr/web/pages/TV_GUIDE/?day=AAAA-MM-JJ` (environ 11 Ko) donne
+  `programId`, `availability.upcomingDate` (début de diffusion) et `availability.hasVideoStreams`. Les
+  heures sont égales à la minute, sans titre contradictoire. Les 9 absents sont surtout des programmes de
+  nuit et des pauses. À lire une fois par jour, seulement quand Arte est ouverte en Direct.
+- **M6+** : `video_id` (`clip_…`) est le plus souvent nul pendant la diffusion et arrive ensuite. La même
+  diffusion se retrouve dans `programs/{id}/videos` par `clips[0].product.first_diffusion`, égal à
+  `diffusion_start_date` : 66 diffusions retrouvées sur 12 Programmes, aucune contradiction avec le
+  `video_id` venu plus tard. Le JT de 19 h 45 y était vers 22 h 50. Les rediffusions n'ont en général pas
+  de vidéo. Le service du Programme peut différer de la Chaîne : « NCIS », diffusé sur W9, est rangé sous
+  `m6replay`. Il se lit dans l'Index, jamais dans le Direct (72 diffusions sur 374).
+- **TF1+** : `now` et `next` portent `program.id` et `program.slug`, que la fixture élaguée avait perdus ;
+  les 16 sont ceux du replay. `now.id` n'est jamais l'id de la vidéo. Une première diffusion a dans le
+  replay une `date` égale à `startAt`, à la seconde (« Red One », « Rochebin Soir ») ; les rediffusions et
+  les films anciens, non. Publication dès le début, ou environ 42 min après pour les JT.
+
 ### Géographie
 
 Depuis un runner GitHub, le CDN de France TV répond 403 (mesuré en replay) et M6 restreint à la France

@@ -416,7 +416,7 @@ The same world as Home, one level down. Verified on the Bbox (2026-11-06).
 - Title in Display (stepping to Display Compact on two lines), then « Chaîne · Genre » in Body Strong Mist, then a synopsis of up to 3 lines in Body Mist.
 - Two panel buttons:
   - the primary, with the play icon, follows a cascade: « Reprendre » on the newest unfinished Épisode of this Programme; else « Lecture » on the next unwatched Épisode after the last watched one (95 % or marked watched), across Saisons in their number order; else « Lecture » on the first Épisode of the first Saison for a series, the newest Épisode for a magazine;
-  - the secondary is « Épingler » / « Épinglé », with no icon.
+  - the secondary is « Ajouter aux Favoris » / « Retirer des Favoris », with no icon: the words of the Direct and of the « Favoris » rail (issue #110; « Épingler » / « Épinglé » until 1.4.0).
 - 14 dp below the buttons, a line names what the primary plays: a 120 dp progress bar plus « Épisode · 3 min restantes », or « S2 E4 · Titre » with the numbers the Chaîne gives (the title alone when it already carries them or one is missing).
 - Initial focus goes to the primary.
 
@@ -542,7 +542,11 @@ The replay player's world, for a Flux with no beginning and no end: same scrim, 
 - **Keys, controls shown.** Up and Down navigate and never zap: Down enters the row, Up leaves it. CH+ and CH− zap whatever is shown, Options included, and bring the banner back alone.
 - **Zapping.** The Flux starts 700 ms after the last zap; the Chaîne before plays on until then, and back on it nothing restarts. A held key steps about three times a second.
 - **Touch (mobile).** As in replay (tap, double-tap, back arrow), plus a vertical swipe on the video: up for the next Chaîne, down for the one before. At least 72 dp, twice as vertical as sideways, and not begun within 40 dp of the top or bottom edge, where the system bars answer. TalkBack has « Chaîne suivante » and « Chaîne précédente » as actions of the video.
-- **Options.** The replay panel without Vitesse.
+- **Options.** The replay panel without Vitesse. When the programme on screen is safely matched with the replay (SPEC « Du Direct au replay »), a first row « Ce programme » comes above Audio (issue #110, mockups validated on 2026-12-31).
+  - « Ajouter aux Favoris » as soon as the Programme is known, « Marquer comme vu » when the Épisode is too. Once done, « Retirer des Favoris » and « Marquer comme non vu » take their place under the same focus.
+  - Under them, 6 dp below, one Meta Mist line names the target: « Un si grand soleil · Épisode du mardi 29 décembre 2026 ». Late, it is the programme on screen, not the one on air.
+  - An Épisode not in replay yet: the button turns to « Annuler le marquage » and the line to « L'Épisode sera marqué comme vu à son arrivée en replay. ».
+  - The row has the panel's initial focus. Nothing matched: no row, no message, and the focus starts on Audio as before.
 - **Captions.** They lift 22 % of their height over the banner, 34 % over the controls, 62 % over Options.
 - **Flux indisponible.** The replay panel, titled with the Chaîne; its line adds « Haut et Bas changent de Chaîne. » (mobile: « Balaie vers le haut ou le bas pour changer de Chaîne. »). « Réessayer » has the focus; Up, Down, CH+, CH− and the swipe still zap. It replaces the controls and Options: one Back leaves the player.
 - **Connexion perdue.** The same panel when the network is the cause: « Connexion perdue » in place of « Flux indisponible », then « Le Direct reprend dès que le réseau revient. ». After 10 minutes of attempts it promises nothing more: « Appuie sur « Réessayer » quand le réseau est revenu. ». The line on changing Chaîne follows when the device still has a network, since one broadcaster alone may be out of reach; without one another Chaîne would not help, but the keys still zap. The Direct asks again by itself behind it (SPEC « Lecteur du Direct »): the panel and the focus on « Réessayer » do not move, no loading ring shows, and the first image replaces it, with the banner (paused: with the controls).
@@ -586,7 +590,7 @@ Every screen's initial focus, Back target and focus on return, checked on the Bb
 | Player error (code) | « Réessayer » | Leaves the player | — |
 | Direct, banner or nothing shown (code) | No button (OK pauses; Up/Down zap) | Leaves the player | Same Chaîne, at live, after Home or standby |
 | Direct controls (code) | No button (OK plays or pauses; Down: « −10 s ») | Hides the controls | — |
-| Direct Options (code) | Selected choice of the first row | Back to the controls | — |
+| Direct Options (code) | « Ajouter aux Favoris » (or « Retirer des Favoris »); without that row, the selected choice of the first one | Back to the controls | — |
 | Direct error (code) | « Réessayer » (Up/Down zap) | Leaves the player | — |
 | Search | Key « A » | From the results: last key; from the keyboard: leaves | Query, filters, scroll and the focused key or poster |
 | Paramètres | First row (Sous-titres) | Home | The row that opened the page |
@@ -596,6 +600,7 @@ Every screen's initial focus, Back target and focus on return, checked on the Bb
 | Name entry | Key « A » | Leaves without saving (picker on « + », or the Profils page) | — |
 | Delete confirm | « Annuler » | Closes, focus on the row | The Profil row below the deleted one, else the one above |
 | Sous-titres | Saved size | Paramètres | — |
+| Direct (Paramètres) | Saved choice | Paramètres, on « Direct » | — |
 | Synchronisation | First button: « Se connecter avec Google », « Synchroniser maintenant » or « Se reconnecter »; none without Play services | Paramètres, on « Synchronisation » | Back from the account picker: the page's first button for its new state |
 | Clear confirm (code) | « Annuler » | Closes, focus on « Effacer les données synchronisées » | « Effacer les données synchronisées » |
 | Provider page | « Se connecter » | Paramètres | — |
@@ -606,16 +611,18 @@ Every screen's initial focus, Back target and focus on return, checked on the Bb
 ### Paramètres
 Verified on the Bbox (2026-11-07). One list, one level of pages; Back from a page lands on the row that opened it.
 
-**List.** Title « Paramètres » in Display Compact at 104 dp, then 600 dp rows, 12 dp apart, in this order: « Sous-titres », « Profils », « Synchronisation », the Providers (TF1+, France TV, M6+, Arte), then « À propos ». Five 72 dp rows end on the 27 dp bottom safe edge, so the eight rows scroll, on the box too: focus brings each row into view, and each row keeps half the gap above and below inside its focus target so the ring never touches the edge.
+**List.** Title « Paramètres » in Display Compact at 104 dp, then 600 dp rows, 12 dp apart, in this order: « Sous-titres », « Direct », « Profils », « Synchronisation », the Providers (TF1+, France TV, M6+, Arte), then « À propos ». Five 72 dp rows end on the 27 dp bottom safe edge, so the nine rows scroll, on the box too: focus brings each row into view, and each row keeps half the gap above and below inside its focus target so the ring never touches the edge.
 - **Row:** slate-surface plate with 10 dp corners, 24 x 12 dp padding. Title in Rail Title, one summary line in Meta Mist (ellipsis after one line). Provider rows end with the Santé badge, 16 dp after the text.
 - **Focus:** raised-slate plate plus the white ring 3 dp outside (`focusRing`), no scale, since rows are wide.
-- **Summaries:** « Grand · fond semi-opaque » for « Sous-titres »; « <Profil actuel> · 3 Profils » for « Profils »; « Désactivée », the Google e-mail (« Activée » without one), « <e-mail> · en pause », « Indisponible sur cet appareil », or in Soft Coral « Reconnexion nécessaire » / « <e-mail> · à vérifier » (a problem the user must act on; offline is not one) for « Synchronisation »; « Connecté : <e-mail> », « Non connecté » or « Sans compte » for a Provider; « Version 0.4.0 » for « À propos », or « Version 0.4.0 · mise à jour 0.5.0 prête » once one is downloaded.
+- **Summaries:** « Grand · fond semi-opaque » for « Sous-titres »; « « Vu » à la main » or « « Vu » automatique » for « Direct »; « <Profil actuel> · 3 Profils » for « Profils »; « Désactivée », the Google e-mail (« Activée » without one), « <e-mail> · en pause », « Indisponible sur cet appareil », or in Soft Coral « Reconnexion nécessaire » / « <e-mail> · à vérifier » (a problem the user must act on; offline is not one) for « Synchronisation »; « Connecté : <e-mail> », « Non connecté » or « Sans compte » for a Provider; « Version 0.4.0 » for « À propos », or « Version 0.4.0 · mise à jour 0.5.0 prête » once one is downloaded.
 - **Initial focus:** the first row; after Back, the row that opened the page.
 
 **Sous-titres.** Title in Display Compact, a 400 x 225 dp preview (10 dp corners), then two choice rows 14 dp apart: « Taille du texte » (Normal, Grand, Très grand) and « Fond du texte » (Contour, Semi-opaque, Opaque). Each row is a 180 dp Body Strong Mist label plus panel buttons; the saved choice carries a check, never colour alone. Initial focus: the saved size.
 - **Preview:** the player's own Media3 SubtitleView over the key art of the latest Épisode in progress (a slate gradient without one), showing a two-line cue. It follows the focused choice; OK saves at once and the player follows live, even mid-Épisode.
 - **Values:** text 5.33 %, 6.66 % and 8 % of the video height (Media3 default, x1.25, x1.5); band Night Ground at 70 % or 100 %; Contour draws a Night Ground outline with no band. Text is Paper White. Default: Grand on a semi-opaque band.
 - **Override:** the setting replaces the system caption style and the colours and font sizes embedded in the cues (`setApplyEmbeddedStyles(false)`), so every Provider looks alike; cue positions are kept. Arte places its cues on the last lines of the picture, so its caption area ends on the bottom safe edge (5 %) and the text keeps its size.
+
+**Direct.** (Issue #110.) Title in Display Compact, one choice row like those of « Sous-titres »: « Marquer comme vu », « À la main » (default) and « Automatique », the saved one with a check and the initial focus. Below, in Body Mist, 720 dp wide at most: « En automatique, un Épisode passe en « Vu » quand tu en as suivi 80 % en Direct. Les pauses ne comptent pas. », then « Ce choix vaut pour le Profil <nom>, sur cet appareil. ». Phone and tablet say « Les pauses et le son écran éteint ne comptent pas. » and add « Un Épisode vu efface son Téléchargement. ». Automatic marking shows no message in the player.
 
 **Santé badge.** A 12 dp dot plus a Body Strong label, never color alone: filled Paper White « Fonctionne », filled Soft Coral « En panne », hollow Mist ring « État inconnu ». Shown in Paramètres only (list and Provider page), never on Home.
 
@@ -720,7 +727,7 @@ Phone and tablet follow the system rotation and its lock; the box never leaves l
 
 **Key art scrim.** Ground 50 % under the status bar, gone at 30 % of the height. Then from 56 dp above the title, whatever its lines: 72 % at the title, 92 % halfway, 100 % at the lower edge. The title keeps 7:1 over a white image.
 
-**Programme page.** Key art 270 dp tall under the same scrim, then title, « Chaîne · Genre », synopsis (3 lines), « Reprendre » and « Épinglé », and the line that names what the primary plays. Then the Saison pills in one row that scrolls sideways, with the Saison's ⋮ button fixed at its right end. Each Épisode is a 144 x 81 dp thumbnail beside its title and date, with its own ⋮ button, over a synopsis of 2 lines. A watched one says « Vu » with a check, never by its bar alone.
+**Programme page.** Key art 270 dp tall under the same scrim, then title, « Chaîne · Genre », synopsis (3 lines), « Reprendre » and « Retirer des Favoris », and the line that names what the primary plays. Then the Saison pills in one row that scrolls sideways, with the Saison's ⋮ button fixed at its right end. Each Épisode is a 144 x 81 dp thumbnail beside its title and date, with its own ⋮ button, over a synopsis of 2 lines. A watched one says « Vu » with a check, never by its bar alone.
 
 **⋮ button.** Mist icon in a 48 dp target, named for TalkBack (« Options de Compagnon », « Options de la Saison 4 »). On an Épisode it opens the options dialog that MENU or a long press opens; on the Saison, « Marquer la Saison comme vue » or « non vue », with a confirmation (issue #114). One per Épisode row and one for the selected Saison, never on a card.
 
@@ -732,7 +739,7 @@ Phone and tablet follow the system rotation and its lock; the box never leaves l
 
 **Plein écran.** Turns the player to landscape even when the system rotation is locked, without interrupting playback. The landscape player rules then apply. Back or the arrow returns to portrait first, once no overlay is open; so does standing the phone up again, when the system rotates by itself. Under a rotation lock, only Back and the arrow do. Épisode suivant stays in full screen; with none, the player closes and the app follows the phone again. Landscape reached by turning the phone has no such step: Back leaves the player.
 
-**Lecteur du Direct.** Same frame. The TNT number (28 sp, tabular), the logo and « En direct » or the delay on one line, then the programme, « Chaîne · Épisode », and the programme bar between its hours: Paper White, never amber. The controls follow the rules of the Direct player, two per row. Below, « Chaînes » lists the others in TNT order, the one playing on a raised-slate plate; a tap zaps, with the 700 ms pause of any zap. The vertical swipe on the video still zaps, from anywhere on it: the framed video touches no edge of the screen. The controls keep room for two rows from the start, so the list does not jump when the Flux comes. A failure takes their place and leaves the Chaînes below.
+**Lecteur du Direct.** Same frame. The TNT number (28 sp, tabular), the logo and « En direct » or the delay on one line, then the programme, « Chaîne · Épisode », and the programme bar between its hours: Paper White, never amber. The controls follow the rules of the Direct player, two per row. Below, « Chaînes » lists the others in TNT order, the one playing on a raised-slate plate; a tap zaps, with the 700 ms pause of any zap. The vertical swipe on the video still zaps, from anywhere on it: the framed video touches no edge of the screen. The controls keep room for two rows from the start, so the list does not jump when the Flux comes. A failure takes their place and leaves the Chaînes below. « Ajouter aux Favoris » and « Marquer comme vu » (issue #110) make one more row, 16 dp under the controls, since they act on the programme and not on playback. The two share the width by their labels, so that « Marquer comme non vu » holds on a 360 dp phone. The waiting line, « Sera marqué comme vu à son arrivée en replay. », sits 4 dp below in Meta Mist. The row and its line keep their height when empty: a programme that is not matched only leaves more air above « Chaînes ». Options does not repeat them in portrait.
 
 **Recherche.** The title, then a 56 dp raised-slate field that opens the system keyboard, as mobile already does in landscape. Then the two chip rows, which run to both edges of the screen and stay while the keyboard is open, the best result (176 dp key art beside its title and « Épisodes »; with « Reprendre » too, both share the line below), and the grid, three posters per row, 12 dp apart, 20 dp between rows. No button is white here.
 

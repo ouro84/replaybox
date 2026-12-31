@@ -26,8 +26,9 @@ _Éviter_: vidéo, contenu, clip
 
 **Direct** (code: `Live`):
 Ce qui passe à l'antenne d'une Chaîne en ce moment, lu tel que diffusé, pubs comprises. Le programme
-en cours n'est pas un Épisode : il n'a ni Progression ni « vu ». Seule la dernière Chaîne regardée en
-Direct est retenue, par Profil et sur l'appareil.
+en cours n'est pas un Épisode : il n'a pas de Progression. Quand son rapprochement avec le replay est
+sûr, il mène au Programme, à mettre en Favoris, et à l'Épisode, à marquer « vu » (issue #110). Sinon,
+seule la dernière Chaîne regardée en Direct est retenue, par Profil et sur l'appareil.
 _Éviter_: live (en UI), antenne, TV en direct
 
 **Flux** (code: `Stream`):
