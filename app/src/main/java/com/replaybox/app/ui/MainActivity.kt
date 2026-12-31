@@ -316,8 +316,13 @@ class MainActivity : ComponentActivity() {
                         null
                     },
                 ) {
-                // One Box for every screen: the mobile rail draws over any of them.
-                Box(Modifier.weight(1f).fillMaxWidth()) {
+                // One Box for every screen: the mobile rail draws over any of them, and so does a TNT number.
+                LiveDialHost(
+                    enabled = dialsFrom(current, covered = startupPending || pickerVisible),
+                    live = if (current is Screen.LiveChannels) liveState.live else homeState.live,
+                    onOpen = onOpenLive,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                ) {
                     // From the rail the picker replaces the screen (each screen restores its focus
                     // when it comes back), so no focus is left underneath for a D-pad move to find.
                     // At a cold start Home stays underneath to load, focus-locked.
