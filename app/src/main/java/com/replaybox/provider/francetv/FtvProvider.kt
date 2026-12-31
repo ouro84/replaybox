@@ -53,6 +53,9 @@ class FtvProvider(
         throw UnreachableException("Connexion à France TV impossible.", error)
     }
 
+    /** Every `program_path` has its page, listed or not (SPEC « Du Direct au replay »). */
+    override suspend fun unlistedId(show: ShowId): ShowId = show
+
     override suspend fun seasons(show: ShowId): List<Season> {
         val detail = programDetail(FtvParsers.programPath(show))
         return FtvParsers.seasonsFromProgram(detail, show)

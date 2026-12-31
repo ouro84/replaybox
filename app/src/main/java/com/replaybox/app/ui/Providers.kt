@@ -3,6 +3,7 @@ package com.replaybox.app.ui
 import android.os.SystemClock
 import com.replaybox.app.ReplayboxApplication
 import com.replaybox.core.data.CatalogStore
+import com.replaybox.core.data.LiveMatcher
 import com.replaybox.core.model.Channel
 import com.replaybox.core.model.Show
 import com.replaybox.provider.api.CachedProvider
@@ -11,6 +12,7 @@ import com.replaybox.provider.api.HealthTrackingProvider
 import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.api.Provider
 import com.replaybox.provider.api.ServerClock
+import com.replaybox.provider.arte.ArteGuide
 import com.replaybox.provider.arte.ArteHttp
 import com.replaybox.provider.arte.ArteParsers
 import com.replaybox.provider.arte.ArteProvider
@@ -111,8 +113,10 @@ object Providers {
         )
     }
 
+    private val arteHttp by lazy { ArteHttp(budget = ReplayboxApplication.arteBudget) }
+
     private val arte: CachedProvider by lazy {
-        cached(ProviderGroups.ARTE, ArteProvider(ArteHttp(budget = ReplayboxApplication.arteBudget), ReplayboxApplication.arteLinks))
+        cached(ProviderGroups.ARTE, ArteProvider(arteHttp, ReplayboxApplication.arteLinks))
     }
 
     /** Read by the live sources, through ReplayboxApplication.liveCatalog for everyone else. */
@@ -162,6 +166,17 @@ object Providers {
     }
 
     fun resolveEpisode(id: String): Provider = resolveShow(id)
+
+    /** From what is on air to its Programme and Épisode in the replay (issue #110). */
+    val liveMatcher: LiveMatcher by lazy {
+        val arteGuide = ArteGuide(arteHttp)
+        LiveMatcher(
+            ReplayboxApplication.catalog,
+            channelIds = { all.map { it.channel.id } },
+            providerFor = { resolveShow(it.value) },
+            guide = { channel, programme -> if (channel.value == ArteProvider.CHANNEL_ID) arteGuide.replayAt(programme.startAt) else null },
+        )
+    }
 }
 
 /** The ProviderGroups id behind a namespaced Programme, Saison or Épisode id ([Providers.resolveShow]). */

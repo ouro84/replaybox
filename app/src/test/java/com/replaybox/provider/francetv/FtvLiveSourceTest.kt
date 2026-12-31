@@ -8,6 +8,8 @@ import com.replaybox.core.model.Channel
 import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
+import com.replaybox.core.model.LiveReplay
+import com.replaybox.core.model.ShowId
 import com.replaybox.core.model.StreamType
 import com.replaybox.provider.api.ServerClock
 import com.replaybox.provider.api.UnknownLiveChannelException
@@ -53,7 +55,23 @@ class FtvLiveSourceTest {
                 startAt = 1797889385_000,
                 endAt = 1797894724_000,
                 imageUrl = "https://medias.france.tv/JX_h6qKJjgebPTS9wQtrKT-hqBg/2500x1406/filters:quality(85)/n/u/a/phpwosaun.jpg",
+                replay = LiveReplay(ShowId("ftv::france-2_meurtres-au-paradis"), EpisodeId("ftv::33983445-c5d4-4524-b82f-25e34fc03a6a")),
             ),
+        )
+    }
+
+    @Test
+    fun `a film, a partner and what has no Programme have nothing in the replay`() {
+        val replays = channels().associate { it.id.value to it.now?.replay?.show?.value }
+
+        assertThat(replays).containsExactly(
+            "france-2", "ftv::france-2_meurtres-au-paradis",
+            "france-3", null,
+            "france-4", null,
+            "france-5", "ftv::france-5_science-grand-format",
+            "arte", null,
+            "lcp", null,
+            "franceinfo", "ftv::franceinfo_le-23h",
         )
     }
 

@@ -1,0 +1,553 @@
+{
+ "code": "TV_GUIDE",
+ "type": "guide",
+ "zones": [
+  {
+   "code": "listing_TV_GUIDE",
+   "content": {
+    "data": [
+     {
+      "programId": "083271-002-A",
+      "title": "Cuisines des terroirs",
+      "subtitle": "L’île de Tenerife, Espagne",
+      "duration": 1568,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2026-12-31T04:00:00Z",
+       "label": "Disponible du 27/12/2026 au 30/12/2026",
+       "start": "2026-12-27T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T04:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": null
+      }
+     },
+     {
+      "programId": "085373-001-F",
+      "title": "Nature, le retour du sauvage",
+      "subtitle": "Allemagne, la métamorphose de la Lusace",
+      "duration": 3120,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2027-01-04T04:00:00Z",
+       "label": "Disponible du 21/12/2026 au 03/01/2027",
+       "start": "2026-12-21T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T04:25:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 7
+      }
+     },
+     {
+      "programId": "090569-001-A",
+      "title": "Les îles irlandaises, avant-postes de l'océan",
+      "subtitle": "Un hiver atlantique",
+      "duration": 2580,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2026-12-28T06:04:39Z",
+       "label": null,
+       "start": "2026-12-28T05:21:39Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T05:20:00Z",
+       "hasVideoStreams": false,
+       "remainingDays": 0
+      }
+     },
+     {
+      "programId": "090569-002-A",
+      "title": "Les îles irlandaises, avant-postes de l'océan",
+      "subtitle": "Un été atlantique",
+      "duration": 2579,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2026-12-28T06:48:53Z",
+       "label": null,
+       "start": "2026-12-28T06:05:54Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T06:05:00Z",
+       "hasVideoStreams": false,
+       "remainingDays": 0
+      }
+     },
+     {
+      "programId": "128029-001-A",
+      "title": "Voyage gourmand",
+      "subtitle": "Les gourmandises de Noël",
+      "duration": 1801,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2027-02-25T04:00:00Z",
+       "label": "Disponible du 26/11/2026 au 24/02/2027",
+       "start": "2026-11-26T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T06:50:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 59
+      }
+     },
+     {
+      "programId": "120086-058-A",
+      "title": "Invitation au voyage",
+      "subtitle": "Galice / Transylvanie / Biarritz",
+      "duration": 2730,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2027-02-16T04:00:00Z",
+       "label": "Disponible du 18/12/2026 au 15/02/2027",
+       "start": "2026-12-18T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T07:20:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 50
+      }
+     },
+     {
+      "programId": "120083-066-A",
+      "title": "Invitation au voyage",
+      "subtitle": "Jamaïque",
+      "duration": 2712,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2027-03-28T03:00:00Z",
+       "label": "Disponible du 19/12/2026 au 27/03/2027",
+       "start": "2026-12-19T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T08:05:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 90
+      }
+     },
+     {
+      "programId": "128026-000-A",
+      "title": "Saint-Pierre de Rome",
+      "subtitle": "Le plus grand chantier de la Renaissance",
+      "duration": 5394,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2027-02-05T04:00:00Z",
+       "label": "Disponible du 07/11/2026 au 04/02/2027",
+       "start": "2026-11-07T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T08:55:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 39
+      }
+     },
+     {
+      "programId": "088411-000-A",
+      "title": "Vatican, la cité qui voulait devenir éternelle",
+      "subtitle": null,
+      "duration": 5451,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2027-01-27T04:00:00Z",
+       "label": "Disponible du 07/11/2026 au 26/01/2027",
+       "start": "2026-11-07T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T10:25:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 30
+      }
+     },
+     {
+      "programId": "127400-003-A",
+      "title": "ARTE Regards",
+      "subtitle": "L’habitat coopératif contre la solitude",
+      "duration": 1815,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2027-12-26T04:00:00Z",
+       "label": "Disponible du 26/12/2026 au 25/12/2027",
+       "start": "2026-12-26T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T12:00:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 363
+      }
+     },
+     {
+      "programId": "109066-000-A",
+      "title": "Les amours d'Anaïs",
+      "subtitle": null,
+      "duration": 5550,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2026-12-30T04:00:00Z",
+       "label": "Disponible du 16/12/2026 au 29/12/2026",
+       "start": "2026-12-16T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T12:35:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 2
+      }
+     },
+     {
+      "programId": "093637-000-A",
+      "title": "Cinquante nuances de requins",
+      "subtitle": null,
+      "duration": 2588,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2026-12-28T14:53:01Z",
+       "label": null,
+       "start": "2026-12-28T14:09:53Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T14:10:00Z",
+       "hasVideoStreams": false,
+       "remainingDays": 0
+      }
+     },
+     {
+      "programId": "114174-001-A",
+      "title": "Méditerranée - Mes plongées secrètes (1/2)",
+      "subtitle": null,
+      "duration": 2589,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2027-02-05T04:00:00Z",
+       "label": "Disponible du 21/12/2026 au 04/02/2027",
+       "start": "2026-12-21T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T14:55:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 39
+      }
+     },
+     {
+      "programId": "114174-002-A",
+      "title": "Méditerranée - Mes plongées secrètes (2/2)",
+      "subtitle": null,
+      "duration": 2580,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2027-02-05T04:00:00Z",
+       "label": "Disponible du 21/12/2026 au 04/02/2027",
+       "start": "2026-12-21T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T15:40:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 39
+      }
+     },
+     {
+      "programId": "120086-082-A",
+      "title": "Invitation au voyage",
+      "subtitle": "L'Écosse de Shakespeare / Toulouse / Suisse",
+      "duration": 2714,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2027-03-25T04:00:00Z",
+       "label": "Disponible du 21/12/2026 au 24/03/2027",
+       "start": "2026-12-21T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T16:25:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 87
+      }
+     },
+     {
+      "programId": "120086-081-A",
+      "title": "Invitation au voyage",
+      "subtitle": "Le Midi d'Albert Dubout / Portugal / Royaume-Uni",
+      "duration": 2680,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2027-03-28T03:00:00Z",
+       "label": "Disponible du 21/12/2026 au 27/03/2027",
+       "start": "2026-12-21T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T17:10:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 90
+      }
+     },
+     {
+      "programId": "119582-057-A",
+      "title": "Voyage en cuisine",
+      "subtitle": "Bologne : les tagliatelles al ragù",
+      "duration": 1793,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2028-03-13T04:00:00Z",
+       "label": "Disponible du 18/12/2026 au 12/03/2028",
+       "start": "2026-12-18T11:42:50Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T17:55:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 441
+      }
+     },
+     {
+      "programId": "127395-091-A",
+      "title": "Le dessous des images",
+      "subtitle": "Crue au Népal : d'où vient notre fascination morbide ?",
+      "duration": 616,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2031-10-07T03:00:00Z",
+       "label": "Disponible du 13/10/2026 au 06/10/2031",
+       "start": "2026-10-13T03:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T18:30:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 1744
+      }
+     },
+     {
+      "programId": "129042-259-A",
+      "title": "ARTE Journal - 28/12/2026",
+      "subtitle": "Frappes américaines sur Cuba",
+      "duration": 1201,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2026-12-30T18:45:00Z",
+       "label": "Disponible du 28/12/2026 au 30/12/2026",
+       "start": "2026-12-28T18:45:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T18:45:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": null
+      }
+     },
+     {
+      "programId": "125543-021-A",
+      "title": "28 minutes",
+      "subtitle": "Climat : Jean-Marc Jancovici et Agnès Ledig (28/12/2026)",
+      "duration": 2751,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2027-03-28T18:05:00Z",
+       "label": "Disponible du 28/12/2026 au 28/03/2027",
+       "start": "2026-12-28T19:05:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T19:05:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 90
+      }
+     },
+     {
+      "programId": "106684-022-A",
+      "title": "50 nuances de Grecs",
+      "subtitle": "Grecs Side Story",
+      "duration": 185,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2028-01-04T04:00:00Z",
+       "label": "Disponible du 25/12/2026 au 03/01/2028",
+       "start": "2026-12-25T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T19:50:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 372
+      }
+     },
+     {
+      "programId": "041219-000-A",
+      "title": "Le mystère de la chambre jaune",
+      "subtitle": null,
+      "duration": 6853,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2026-12-28T21:53:24Z",
+       "label": null,
+       "start": "2026-12-28T19:59:11Z",
+       "type": "LIVESTREAM_TV",
+       "upcomingDate": "2026-12-28T19:55:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 26
+      }
+     },
+     {
+      "programId": "128744-000-A",
+      "title": "Blake Edwards et Julie Andrews, une vie en cinémascope",
+      "subtitle": null,
+      "duration": 3606,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2027-03-28T03:00:00Z",
+       "label": "Disponible du 23/12/2026 au 27/03/2027",
+       "start": "2026-12-23T10:35:11Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T21:55:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 90
+      }
+     },
+     {
+      "programId": "124789-000-A",
+      "title": "Romy et Magda Schneider : mère, fille, rivales ?",
+      "subtitle": null,
+      "duration": 3112,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2027-03-28T03:00:00Z",
+       "label": "Disponible du 28/12/2026 au 27/03/2027",
+       "start": "2026-12-28T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T22:55:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 90
+      }
+     },
+     {
+      "programId": "116759-000-A",
+      "title": "Johan Inger : Un lac des cygnes",
+      "subtitle": "Ballet de l’Opéra de Dresde",
+      "duration": 6407,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2027-03-28T03:00:00Z",
+       "label": "Disponible du 28/12/2026 au 27/03/2027",
+       "start": "2026-12-28T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-28T23:50:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 90
+      }
+     },
+     {
+      "programId": "104425-000-A",
+      "title": "Invisibles - Les travailleurs de l‘Europe de l’Est",
+      "subtitle": null,
+      "duration": 5718,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2027-01-27T04:00:00Z",
+       "label": "Disponible du 21/12/2026 au 26/01/2027",
+       "start": "2026-12-21T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-29T01:40:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 30
+      }
+     },
+     {
+      "programId": "102995-015-A",
+      "title": "Cuisines des terroirs",
+      "subtitle": "La Lettonie",
+      "duration": 1560,
+      "kind": {
+       "code": "SHOW",
+       "isCollection": false,
+       "label": "Programme"
+      },
+      "availability": {
+       "end": "2027-01-27T04:00:00Z",
+       "label": "Disponible du 27/12/2026 au 26/01/2027",
+       "start": "2026-12-27T04:00:00Z",
+       "type": "VOD",
+       "upcomingDate": "2026-12-29T03:15:00Z",
+       "hasVideoStreams": true,
+       "remainingDays": 30
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

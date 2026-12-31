@@ -19,6 +19,7 @@ import okhttp3.Response
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Proxy
+import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
 import kotlin.coroutines.resume
@@ -68,6 +69,9 @@ class ArteHttp(
     suspend fun collection(id: String): ArtePage = parsed(get("$EMAC/collections/${checked(id)}/"), ArteParsers::page)
 
     suspend fun program(id: String): ArtePage = parsed(get("$EMAC/programs/${checked(id)}/"), ArteParsers::page)
+
+    /** What Arte broadcasts on [day], from 5 in the morning to the next one's. */
+    suspend fun guide(day: LocalDate): List<ArteSlot> = parsed(get("$EMAC/pages/TV_GUIDE/?day=$day"), ArteParsers::guide)
 
     /** The next page of a zone, from its own `pagination.links.next`; null when it leaves the API. */
     suspend fun next(link: String): ArteContent? =

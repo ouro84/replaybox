@@ -412,6 +412,34 @@ class CatalogStore(
 
     fun unreachableChannels(): Set<String> = unreachable.toSet()
 
+    /** The Programme listed as [id] on [channelIds], else the first one that [isIt]. Cache only. */
+    suspend fun listedShow(channelIds: List<String>, id: ShowId, isIt: (ShowId) -> Boolean): Show? {
+        var other: Show? = null
+        for (channel in channelIds) {
+            for (show in listing(channel)) {
+                if (show.id == id) return show
+                if (other == null && isIt(show.id)) other = show
+            }
+        }
+        return other
+    }
+
+    /**
+     * The only Épisode of [show] that [isIt], from the cache, then from the network unless the whole
+     * page of the Programme was read less than [maxAgeMs] ago. Null when there is none, or several.
+     * Always [BackgroundWork]: it is never what the viewer waits for.
+     */
+    suspend fun findEpisode(provider: Provider, show: ShowId, maxAgeMs: Long, isIt: (Episode) -> Boolean): Episode? {
+        suspend fun cached() = dao.seasons(show.value).flatMap { dao.episodes(it.id.value) }.filter(isIt).distinctBy { it.id }
+        val known = cached()
+        if (known.isNotEmpty()) return known.singleOrNull()
+        // A Saison never opened on the Programme page has no date: the page was not read whole.
+        val readAt = (listOf(show.value) + dao.seasons(show.value).map { it.id.value }).map { dao.programAt(it) }
+        if (readAt.all { it != null && clock() - it in 0 until maxAgeMs }) return null
+        withContext(BackgroundWork) { readProgramme(provider.network(), show) }
+        return cached().singleOrNull()
+    }
+
     /** Freshness of a Chaîne listing, for the dated degraded-mode banner. */
     suspend fun listingAt(channelId: String): Long? = dao.listingAt(channelId)
 

@@ -54,6 +54,10 @@ class HealthTrackingProvider(
 
     override suspend fun show(id: ShowId): Show? = inner.show(id)
 
+    override fun isSameShow(a: ShowId, b: ShowId): Boolean = inner.isSameShow(a, b)
+
+    override suspend fun unlistedId(show: ShowId): ShowId? = inner.unlistedId(show)
+
     override suspend fun seasons(show: ShowId): List<Season> = inner.seasons(show)
 
     override suspend fun episodes(season: SeasonId?): List<Episode> = inner.episodes(season)
