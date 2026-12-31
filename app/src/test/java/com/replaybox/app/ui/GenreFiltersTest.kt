@@ -29,6 +29,15 @@ class GenreFiltersTest {
     }
 
     @Test
+    fun `the France TV chip keeps the listed region with the national Chaînes`() {
+        val franceTv = ProviderGroup("francetv", "France TV", ProviderGroups.FTV_CHANNEL_IDS, account = null)
+
+        fun chip(listed: List<String>) = GenreFilters.available(listOf(franceTv), listed).first { it.groupId == "francetv" }.channelIds
+        assertThat(chip(listOf("tf1", "france-3", "france-3_bretagne"))).containsExactly("france-3", "france-3_bretagne").inOrder()
+        assertThat(chip(listOf("tf1", "france-3"))).containsExactly("france-3")
+    }
+
+    @Test
     fun aRememberedGroupThatIsGoneFallsBackToTout() {
         val filters = GenreFilters.available(groups, listOf("tf1", "france-2"))
         assertThat(GenreFilters.selected(filters, "m6").groupId).isNull()

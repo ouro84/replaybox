@@ -1,0 +1,1749 @@
+{
+ "label": "Bretagne",
+ "item": {
+  "id": 14271,
+  "label": "Bretagne",
+  "type": "region",
+  "channel_path": "france-3_bretagne",
+  "channel_url": "bretagne",
+  "images": [
+   {
+    "type": "background_16x9",
+    "urls": {
+     "w:1024": "https://medias.france.tv/Ag0hMfpfVi3lIH1TWUOyQDQmKUY/1024x576/filters:quality(85)/y/z/q/phpisiqzy.jpg"
+    }
+   },
+   {
+    "type": "logo",
+    "urls": {
+     "w:0": "https://medias.france.tv/cpxk1sQ3Nyb9FL-7ld442YiRkrA/0x0/filters:quality(85)/y/l/x/phpbyvxly.png",
+     "w:150": "https://medias.france.tv/tUZOx2mBQINUp1txC3yKl0fc15Y/150x0/filters:quality(85)/y/l/x/phpbyvxly.png",
+     "w:300": "https://medias.france.tv/i6JodtZXo7m85HSB5mbfE_9hmPw/300x0/filters:quality(85)/y/l/x/phpbyvxly.png",
+     "w:450": "https://medias.france.tv/q7S6yDT3VS8k6qzJX4WTzS_xJaw/450x0/filters:quality(85)/y/l/x/phpbyvxly.png",
+     "w:1024": "https://medias.france.tv/WbCGe9EqA9iq7o00sW32uB1bsVU/1024x0/filters:quality(85)/y/l/x/phpbyvxly.png"
+    }
+   },
+   {
+    "type": "vignette_16x9",
+    "urls": {
+     "w:1024": "https://medias.france.tv/b5NlwhMN7iB4DBylDMqO3hS570M/1024x576/filters:quality(85)/z/2/g/phpi3mg2z.jpg"
+    }
+   }
+  ]
+ },
+ "collections": [
+  {
+   "label": "La sélection du moment",
+   "type": "mise_en_avant",
+   "items": [
+    {
+     "id": 9131248,
+     "type": "integrale",
+     "title": "La voix du large",
+     "episode_title": "La voix du large",
+     "si_id": "6f4bae91-75dc-4432-b32b-e67251a737bd",
+     "begin_date": 1796903700,
+     "description": "<p>Depuis une trentaine d'années, Serge Herbin est l'infatigable narrateur de la course au large française. Sans jamais ",
+     "category": {
+      "label": "Société",
+      "url_complete": "societe"
+     },
+     "sub_categories": [
+      {
+       "label": "Écologie",
+       "url_complete": "societe_ecologie"
+      },
+      {
+       "label": "Documentaires environnement",
+       "url_complete": "documentaires_documentaires-environnement"
+      }
+     ],
+     "program": {
+      "label": "Littoral",
+      "program_path": "france-3_bretagne_littoral"
+     },
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/FSP4JAcU2MXekv9_Dx1p_8AVv-4/1024x576/filters:quality(85)/9/0/a/0c58f6ab780f4587bb3159e6e51e6a09.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/LEeq-WxfZLBb0ChNvnVXzYizRwo/1024x1365/filters:quality(85)/9/a/d/64468e8b1a3d4824836940d1c3b11da9.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 9132928,
+     "type": "integrale",
+     "title": "Europe : l'agriculture sacrifiée ?  ",
+     "episode_title": "Europe : l'agriculture sacrifiée ?",
+     "si_id": "6f8c7a6e-0d80-4590-a1dd-18567681d322",
+     "begin_date": 1796984760,
+     "description": "<p>\"Pas un euro de moins\". C'est la position de la France et des syndicats agricoles pour défendre le budget de la PAC, ",
+     "category": {
+      "label": "Info",
+      "url_complete": "info"
+     },
+     "sub_categories": [
+      {
+       "label": "Émission politique",
+       "url_complete": "info_emission-politique"
+      }
+     ],
+     "program": {
+      "label": "Dimanche en politique - Bretagne",
+      "program_path": "france-3_bretagne_dimanche-en-politique-bretagne"
+     },
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/l7uW0zekwjPQgH6c17NWaDYHdB4/1024x576/filters:quality(85)/7/5/d/7e4a3bfc5f9642d0aba31ec199492d57.jpg"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/hCs153RnPIEIG2BA-6WWDx1toQk/1024x576/filters:quality(85)/3/e/8/b67bc215dba84378ba48556cf018e8e3.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/x6po_HDHBebQ79uUb0VGSIrWplw/1024x1365/filters:quality(85)/a/0/c/eeab11e34045479185e55667783b9c0a.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 9122263,
+     "type": "integrale",
+     "title": "La Bretagne dans la peau",
+     "episode_title": "La Bretagne dans la peau",
+     "si_id": "09a0c3aa-8f5a-47bd-bbc9-21923d1c7f6a",
+     "begin_date": 1796334900,
+     "description": "Le tatouage est bien plus qu'un simple ornement corporel : c'est une langue silencieuse, un héritage, une rébellion. Des",
+     "category": {
+      "label": "Documentaires",
+      "url_complete": "documentaires"
+     },
+     "sub_categories": [
+      {
+       "label": "Documentaires société",
+       "url_complete": "documentaires_documentaires-societe"
+      },
+      {
+       "label": "Documentaires voyage",
+       "url_complete": "documentaires_documentaires-voyage"
+      }
+     ],
+     "program": {
+      "label": "La France en Vrai - Bretagne",
+      "program_path": "france-3_bretagne_la-france-en-vrai-bretagne"
+     },
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/6h40qMgZxC_FG9jKcvwM1286uuk/1024x576/filters:quality(85)/0/d/c/aceae7cf039f4365acf6289baa696cd0.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/5aCIqgdYqt7kWxivhZWnALAnAw0/1024x1365/filters:quality(85)/b/1/d/41f010aed03f41d194c88e04bf0fcd1b.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 9221824,
+     "type": "integrale",
+     "title": "\"Le lundi, c'est Rauzy\" - Rennes surclasse Monaco (4-2), merci Sébastien Tambouret et bienvenue Walid Regragui !",
+     "episode_title": "\"Le lundi, c'est Rauzy\" - Rennes surclasse Monaco (4-2), merci Sébastien Tambouret et bienvenue Walid Regragui !",
+     "si_id": "3305d978-2d25-4508-9478-6481b7609c7c",
+     "begin_date": 1797352560,
+     "description": "<p>Pour le dernier match sur le banc de l'équipe première de l'habituel entraîneur de la réserve Sébastien Tambouret, le",
+     "category": {
+      "label": "Sport",
+      "url_complete": "sport"
+     },
+     "sub_categories": [
+      {
+       "label": "Football",
+       "url_complete": "sport_football"
+      }
+     ],
+     "program": {
+      "label": "Le lundi, c'est Rauzy",
+      "program_path": "sport_le-lundi-c-est-rauzy"
+     },
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/uPTX7_OKceADeitex-5HPCaadr4/1024x576/filters:quality(85)/1/7/4/0c4612adf00845cbbdb40fd053475471.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/eVA5yneFS7qIt11aD01ggWh9dMU/1024x1365/filters:quality(85)/b/e/e/68a7aa5a80e74307b61e2131c4b74eeb.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 9102764,
+     "type": "unitaire",
+     "title": "2H14",
+     "episode_title": "2H14",
+     "si_id": "cd5fc675-ddb3-44ed-9684-5db9470cd448",
+     "begin_date": 1795041780,
+     "description": "<p>Cinq adolescents de 16, 17, 18 ans, un prof un peu déprimé, des parents dépassés…</p><p>À travers 2h14, le réalisateu",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Psk9I3e4GNnvhtQDfDUiAT9SKtY/1024x576/filters:quality(85)/c/1/a/6fe29df7181f444ba31321dd47c87a1c.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/TyYWZWx0LnpxFqplU1sbPuv3uV0/1024x1365/filters:quality(85)/9/5/3/fef0c45bdc6f4f60a7abc021bdb62359.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 9201481,
+     "type": "integrale",
+     "title": "La belle rencontre avec Akim, président et fondateur du bar-restaurant associatif le Ty Colibri",
+     "episode_title": "La belle rencontre avec Akim, président et fondateur du bar-restaurant associatif le Ty Colibri",
+     "si_id": "b262997b-db82-4336-90ab-88de5549caf9",
+     "begin_date": 1797116400,
+     "description": "<p>Akim est président et fondateur du bar-restaurant associatif le Ty Colibri, situé dans le quartier prioritaire de Mén",
+     "category": {
+      "label": "Info",
+      "url_complete": "info"
+     },
+     "program": {
+      "label": "La belle rencontre",
+      "program_path": "france-3_bretagne_mon-album-breton"
+     },
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/LiWx6YcJ-rrlup6Bh76x0gjXj_o/1024x576/filters:quality(85)/5/3/0/758a6a5ebd2f4ffdbd7cebb88b8bb035.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/iz94tY9v5fjFw-JVoundWOXY_JU/1024x1365/filters:quality(85)/4/7/9/3d939f030c4e495ba3683b70a1590974.jpg"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Tous les JT",
+   "type": "playlist_program",
+   "items": [
+    {
+     "id": 44928,
+     "label": "ICI 19/20 - Bretagne",
+     "type": "program",
+     "program_path": "france-3_bretagne_ici-19-20-bretagne",
+     "synopsis": null,
+     "description": "Votre journal télévisé : retrouvez le JT du jour ICI 19/20 Bretagne par les équipes de France 3 Bretagne ",
+     "category": {
+      "label": "Info",
+      "url_complete": "info"
+     },
+     "sub_categories": [
+      {
+       "label": "JT",
+       "url_complete": "info/jt"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/0FP-6OLhS6ZYvrDZyDfwPVWwAw8/1024x576/filters:quality(85)/g/n/n/phptxtnng.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/3-GmOgp2vNhndAt9fI5ks8r8B1U/1024x576/filters:quality(85)/y/5/o/phpdqfo5y.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/SUu7CmuKmLW-N0YH0toOYgOAgjY/1024x1365/filters:quality(85)/o/5/n/php3oen5o.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 44931,
+     "label": "ICI 19/20 - Iroise",
+     "type": "program",
+     "program_path": "france-3_bretagne_ici-19-20-iroise",
+     "synopsis": "ICI 19/20 - Iroise : toute l'information du Finistère.",
+     "description": "ICI 19/20 - Iroise : toute l'information du Finistère.",
+     "category": {
+      "label": "Info",
+      "url_complete": "info"
+     },
+     "sub_categories": [
+      {
+       "label": "JT",
+       "url_complete": "info/jt"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/andsxzBF5HgewAVWxg4SrtuOLHA/1024x576/filters:quality(85)/o/b/2/phpddu2bo.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/okUaLInADBMOwoJEPjj5A5tklPE/1024x576/filters:quality(85)/y/s/v/phpcu3vsy.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/fYqUMMeAYnWp0EtkntElUezVVm8/1024x1365/filters:quality(85)/y/e/o/phpiovoey.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 44937,
+     "label": "ICI 12/13 - Bretagne",
+     "type": "program",
+     "program_path": "france-3_bretagne_ici-12-13-bretagne",
+     "synopsis": null,
+     "description": "",
+     "category": {
+      "label": "Info",
+      "url_complete": "info"
+     },
+     "sub_categories": [
+      {
+       "label": "JT",
+       "url_complete": "info/jt"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/6m-Oksn3XGVo9xTQGGUSqjxHkOg/1024x576/filters:quality(85)/h/g/m/phpskqmgh.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/eRJY3_TuFTmpTrM_Keb4ccOYovY/1024x576/filters:quality(85)/y/k/h/phpeuohky.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/I_leDH9b8d5noqfibGIKs1TzfrI/1024x1365/filters:quality(85)/3/c/7/phpsum7c3.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 45288,
+     "label": "ICI 12/13 - An Taol Lagad",
+     "type": "program",
+     "program_path": "france-3_bretagne_ici-12-13-an-taol-lagad",
+     "synopsis": null,
+     "description": "Votre journal télévisé : retrouvez le JT du jour ICI 12/13 An Taol Lagad par les équipes de France 3 Bretagne ",
+     "category": {
+      "label": "Info",
+      "url_complete": "info"
+     },
+     "sub_categories": [
+      {
+       "label": "JT",
+       "url_complete": "info/jt"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/N269y4LnXFegroEBpbbigr3mQj4/1024x576/filters:quality(85)/k/s/o/phpgf9osk.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/-B32hkmcRR_xZvZU9FLkWHKT0t0/1024x576/filters:quality(85)/0/l/z/phpjcuzl0.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/q-yE6RtogsRYRErXox-Ztl4ji8A/1024x1365/filters:quality(85)/k/x/5/phpyhg5xk.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 65948,
+     "label": "On vous emmène ici",
+     "type": "program",
+     "program_path": "france-3_on-vous-emmene-ici",
+     "synopsis": "Une invitation à un voyage immersif au cœur d'un site exceptionnel, mêlant histoire, culture, nature et émotion. Du lund",
+     "description": "Une production par les rédactions régionales de France 3 Présenté en alternance par Raphaëlle Tavernier et Grégoire Bous",
+     "category": {
+      "label": "Info",
+      "url_complete": "info"
+     },
+     "sub_categories": [
+      {
+       "label": "JT",
+       "url_complete": "info/jt"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/hP6RG4shn_F8Sv-Xv-b_PxXKPd0/1024x576/filters:quality(85)/x/9/i/phporpi9x.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/PCDS2DnVzWFcp_dDaeoyIohHc2A/0x0/filters:quality(85)/i/p/w/phpnvcwpi.png",
+        "w:150": "https://medias.france.tv/GhzY0FOrwSCPkAV5Ej4z-GPEI8A/150x0/filters:quality(85)/i/p/w/phpnvcwpi.png",
+        "w:300": "https://medias.france.tv/XGxP0DF_LOlShSdqBrneCOiOrAA/300x0/filters:quality(85)/i/p/w/phpnvcwpi.png",
+        "w:450": "https://medias.france.tv/DBM9xXT3DplB9HD3nhUKL-idqzU/450x0/filters:quality(85)/i/p/w/phpnvcwpi.png",
+        "w:1024": "https://medias.france.tv/lHYgH4Evi-WRUletmfRAEubJ1IY/1024x0/filters:quality(85)/i/p/w/phpnvcwpi.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/SmiElp1G7oQkO1d9zJ8aPgejlIY/1024x576/filters:quality(85)/c/f/7/phpvzy7fc.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/oOeDtLyQehC8Smf_7-gJdpCUEEM/1024x1365/filters:quality(85)/c/j/p/phpudkpjc.jpg"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Route du Rhum",
+   "type": "playlist_mixed",
+   "items": [
+    {
+     "id": 40525,
+     "label": "Route du Rhum 2026",
+     "type": "event",
+     "description": "Retrouvez tous nos contenus vidéo grâce aux directs, replays et extraits sur france.tv",
+     "category": {
+      "label": "Sport",
+      "url_complete": "sport"
+     },
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Zpe-oCXwx5Xanxxtu3G8laJjEhk/1024x576/filters:quality(85)/p/q/3/phphzk3qp.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/M81Rnh2UuLZWXjRl0YJi0SQNU44/0x0/filters:quality(85)/u/l/s/phpctwslu.png",
+        "w:150": "https://medias.france.tv/bStSNXNT_COElvNkf4d11iUgzxg/150x0/filters:quality(85)/u/l/s/phpctwslu.png",
+        "w:300": "https://medias.france.tv/CJZ0A6D66XDOnT1BB7LawaVW-Ss/300x0/filters:quality(85)/u/l/s/phpctwslu.png",
+        "w:450": "https://medias.france.tv/279y5MQ0HJbobZ7ZFI2bnxMxLsU/450x0/filters:quality(85)/u/l/s/phpctwslu.png",
+        "w:1024": "https://medias.france.tv/wIfkwRXRwGoBYAreKlxQ41wKOfI/1024x0/filters:quality(85)/u/l/s/phpctwslu.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/60CqDHhijPQfCn-zx2ICsoXJzBE/1024x576/filters:quality(85)/a/w/c/phpccvcwa.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/ND7RI0a91EdZqbP0ki6-ddi7xqI/1024x1365/filters:quality(85)/j/8/l/php6l2l8j.jpg"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Vos magazines d'info et société",
+   "type": "playlist_program",
+   "items": [
+    {
+     "id": 15143,
+     "label": "Dimanche en politique - Bretagne",
+     "type": "program",
+     "program_path": "france-3_bretagne_dimanche-en-politique-bretagne",
+     "synopsis": "Magazine de débats autour de questions d’actu et de faits de société, en Bretagne. Robin Durand invite des personnalités",
+     "description": "Magazine de débats autour de questions d’actu et de faits de société, en Bretagne. Robin Durand invite des personnalités",
+     "category": {
+      "label": "Info",
+      "url_complete": "info"
+     },
+     "sub_categories": [
+      {
+       "label": "Émission politique",
+       "url_complete": "info/emission-politique"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Ycf1S2EaZvZSrXXj8E30AQtuQEY/1024x576/filters:quality(85)/z/3/v/php60nv3z.png"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/CiUulqckrJuw9chaL5JohiskMbA/0x0/filters:quality(85)/b/c/u/phpix2ucb.png",
+        "w:150": "https://medias.france.tv/A0c431YfDR5EpI5-7i1Dk7IPZqw/150x0/filters:quality(85)/b/c/u/phpix2ucb.png",
+        "w:300": "https://medias.france.tv/FBHYy_KWN8dSYhp3BJZPrSwhqyY/300x0/filters:quality(85)/b/c/u/phpix2ucb.png",
+        "w:450": "https://medias.france.tv/Jdc_f0ajHnKUE7ViqGn-bR4YhRo/450x0/filters:quality(85)/b/c/u/phpix2ucb.png",
+        "w:1024": "https://medias.france.tv/6afdyjiOe4wbyAQGW10a9ARGWVk/1024x0/filters:quality(85)/b/c/u/phpix2ucb.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/GMb0IaoU1q8O71tyJEgkPAi0uZk/1024x576/filters:quality(85)/s/p/s/phpgzisps.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/tbN-ASep6dKp2ilCAPAXCXAJJA8/1024x1365/filters:quality(85)/t/m/a/phpjv7amt.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 26633,
+     "label": "Enquêtes de Région - Bretagne",
+     "type": "program",
+     "program_path": "france-3_bretagne_enquetes-de-region-bretagne",
+     "synopsis": "Reportages de terrain, invités, expertises et débats rythment cette émission et répondent à des questions de société lié",
+     "description": "Reportages de terrain, invités, expertises et débats rythment cette émission et répondent à des questions de société lié",
+     "category": {
+      "label": "Info",
+      "url_complete": "info"
+     },
+     "sub_categories": [
+      {
+       "label": "Magazines d'actualité",
+       "url_complete": "societe/magazine-d-actualites"
+      },
+      {
+       "label": "Décryptage & investigation",
+       "url_complete": "info/decryptage-et-investigation"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/oFIEmvbLF9rNsiXIYKWYvqekhTg/1024x576/filters:quality(85)/o/j/w/phpeoswjo.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/FumJov6MYWtOg_cOwEGITbBGf_k/0x0/filters:quality(85)/z/b/s/php7q8sbz.png",
+        "w:150": "https://medias.france.tv/_Nd9OzS2GJ8hG6y7avwMfok_qLA/150x0/filters:quality(85)/z/b/s/php7q8sbz.png",
+        "w:300": "https://medias.france.tv/agr2Rjn9HqtVQDM66EuIlhoidgQ/300x0/filters:quality(85)/z/b/s/php7q8sbz.png",
+        "w:450": "https://medias.france.tv/skRXJlawxTZVKJH4o-YKYpNOfes/450x0/filters:quality(85)/z/b/s/php7q8sbz.png",
+        "w:1024": "https://medias.france.tv/Ajh6jpGZBJX7RAEpZR5begfAWSg/1024x0/filters:quality(85)/z/b/s/php7q8sbz.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/tjv-NgrTKAA4rQJ_0yAzd363VkY/1024x576/filters:quality(85)/n/z/3/phpqff3zn.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/0bd6Uk9j0Pavqwa7Bw1wwP3s5K8/1024x1365/filters:quality(85)/c/o/c/phpcxwcoc.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 41950,
+     "label": "La belle rencontre",
+     "type": "program",
+     "program_path": "france-3_bretagne_mon-album-breton",
+     "synopsis": "Chaque dimanche dans ICI 19/20, un ou une bretonne nous livre ses confidences sur sa vie et sa Bretagne.",
+     "description": "Chaque dimanche dans ICI 19/20, un ou une bretonne nous livre ses confidences sur sa vie et sa Bretagne.",
+     "category": {
+      "label": "Info",
+      "url_complete": "info"
+     },
+     "sub_categories": [
+      {
+       "label": "Émissions culturelles",
+       "url_complete": "spectacles-et-culture/emissions-culturelles"
+      },
+      {
+       "label": "Émissions de divertissement",
+       "url_complete": "jeux-et-divertissements/emissions-de-divertissement"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/yqKVRKa8GjmXsU3IPv1db6Hbxes/1024x576/filters:quality(85)/c/f/l/phprj3lfc.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/791WcWbzI_x7RfjFInw3dW9JMmo/1024x576/filters:quality(85)/n/2/t/phpwgbt2n.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/VoD2uLhng0z47vOYufygzzZ6cu8/1024x1365/filters:quality(85)/x/d/m/phpwt0mdx.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Vos documentaires",
+   "type": "playlist_mixed",
+   "items": [
+    {
+     "id": 9122263,
+     "type": "integrale",
+     "title": "La Bretagne dans la peau",
+     "episode_title": "La Bretagne dans la peau",
+     "si_id": "09a0c3aa-8f5a-47bd-bbc9-21923d1c7f6a",
+     "begin_date": 1796334900,
+     "description": "Le tatouage est bien plus qu'un simple ornement corporel : c'est une langue silencieuse, un héritage, une rébellion. Des",
+     "category": {
+      "label": "Documentaires",
+      "url_complete": "documentaires"
+     },
+     "sub_categories": [
+      {
+       "label": "Documentaires société",
+       "url_complete": "documentaires_documentaires-societe"
+      },
+      {
+       "label": "Documentaires voyage",
+       "url_complete": "documentaires_documentaires-voyage"
+      }
+     ],
+     "program": {
+      "label": "La France en Vrai - Bretagne",
+      "program_path": "france-3_bretagne_la-france-en-vrai-bretagne"
+     },
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/6h40qMgZxC_FG9jKcvwM1286uuk/1024x576/filters:quality(85)/0/d/c/aceae7cf039f4365acf6289baa696cd0.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/5aCIqgdYqt7kWxivhZWnALAnAw0/1024x1365/filters:quality(85)/b/1/d/41f010aed03f41d194c88e04bf0fcd1b.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 9007570,
+     "type": "integrale",
+     "title": "Un terrain d'entente",
+     "episode_title": "Un terrain d'entente",
+     "si_id": "04e0450c-89e7-41f5-818d-992b39b3be26",
+     "begin_date": 1793915400,
+     "description": "Aux abords d'un terrain de football se vit une rencontre inattendue entre deux mondes que rien n'aurait à priori rassemb",
+     "category": {
+      "label": "Documentaires",
+      "url_complete": "documentaires"
+     },
+     "sub_categories": [
+      {
+       "label": "Documentaires société",
+       "url_complete": "documentaires_documentaires-societe"
+      },
+      {
+       "label": "Documentaires société",
+       "url_complete": "societe_documentaires-societe"
+      }
+     ],
+     "program": {
+      "label": "La France en Vrai - Bretagne",
+      "program_path": "france-3_bretagne_la-france-en-vrai-bretagne"
+     },
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/poweMloSe871Sz9tHtZQ8RcXZVI/1024x576/filters:quality(85)/x/b/8/phptcz8bx.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/jmEpAp1mOIPNM5uA7CM8sUYO4HQ/1024x1365/filters:quality(85)/w/8/u/php2fru8w.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 8928075,
+     "type": "integrale",
+     "title": "La disparue de Belle-Ile",
+     "episode_title": "La disparue de Belle-Ile",
+     "si_id": "59b0d78f-3db7-44bc-a718-267318e02463",
+     "begin_date": 1792097700,
+     "description": "<p>C'est une disparition méconnue du grand public qui fait encore frissonner Belle-Ile-en-Mer. </p><p>En 1978, Danielle ",
+     "category": {
+      "label": "Documentaires",
+      "url_complete": "documentaires"
+     },
+     "sub_categories": [
+      {
+       "label": "Documentaires société",
+       "url_complete": "documentaires_documentaires-societe"
+      },
+      {
+       "label": "Documentaires société",
+       "url_complete": "societe_documentaires-societe"
+      }
+     ],
+     "program": {
+      "label": "La France en Vrai - Bretagne",
+      "program_path": "france-3_bretagne_la-france-en-vrai-bretagne"
+     },
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/ETyPknsSNLxviZKsnv9RPDfKSJ0/1024x576/filters:quality(85)/n/p/b/phpzxbbpn.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/wFhg2gCmzWsKAmGJQc14vvu-mCc/1024x1365/filters:quality(85)/n/n/8/php9sn8nn.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 14625,
+     "label": "La France en Vrai - Bretagne",
+     "type": "program",
+     "program_path": "france-3_bretagne_la-france-en-vrai-bretagne",
+     "synopsis": "Documentaires sans tabou sur des sujets qui nous interpellent en Bretagne. C’est le défi des réalisateurs sélectionnés p",
+     "description": "Documentaires sans tabou sur des sujets qui nous interpellent en Bretagne. C’est le défi des réalisateurs sélectionnés p",
+     "category": {
+      "label": "Documentaires",
+      "url_complete": "documentaires"
+     },
+     "sub_categories": [
+      {
+       "label": "Documentaires société",
+       "url_complete": "documentaires/documentaires-societe"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/DYne44QBApR2TqLsBmr9QfwL4Ds/1024x576/filters:quality(85)/o/o/v/phpdvgvoo.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/Ze2Fbzcc5EKLzGfSIsBKvbovG2M/0x0/filters:quality(85)/e/i/c/phpzotcie.png",
+        "w:150": "https://medias.france.tv/UC3uz1gO40LGS9gt2bT3R_lM7AI/150x0/filters:quality(85)/e/i/c/phpzotcie.png",
+        "w:300": "https://medias.france.tv/c6u1p6sc5EUQkyTwS61wr0d7Y1M/300x0/filters:quality(85)/e/i/c/phpzotcie.png",
+        "w:450": "https://medias.france.tv/w2WtIbo-4pkLJ5g4wutHlqluBpo/450x0/filters:quality(85)/e/i/c/phpzotcie.png",
+        "w:1024": "https://medias.france.tv/WvB1aOZ4K3nCmaHKYisxWXQ4z8A/1024x0/filters:quality(85)/e/i/c/phpzotcie.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/nXmoqYssVtNqyaHuFKIpyjSrg8A/1024x576/filters:quality(85)/t/a/j/phpvvujat.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/vi_YqAInAU6oaQJdJKXg-ukOD6A/1024x1365/filters:quality(85)/t/q/w/phpm8qwqt.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Vos magazines culture",
+   "type": "playlist_mixed",
+   "items": [
+    {
+     "id": 9102764,
+     "type": "unitaire",
+     "title": "2H14",
+     "episode_title": "2H14",
+     "si_id": "cd5fc675-ddb3-44ed-9684-5db9470cd448",
+     "begin_date": 1795041780,
+     "description": "<p>Cinq adolescents de 16, 17, 18 ans, un prof un peu déprimé, des parents dépassés…</p><p>À travers 2h14, le réalisateu",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Psk9I3e4GNnvhtQDfDUiAT9SKtY/1024x576/filters:quality(85)/c/1/a/6fe29df7181f444ba31321dd47c87a1c.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/TyYWZWx0LnpxFqplU1sbPuv3uV0/1024x1365/filters:quality(85)/9/5/3/fef0c45bdc6f4f60a7abc021bdb62359.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 16019,
+     "label": "Le grand baZH.art",
+     "type": "program",
+     "program_path": "france-3_bretagne_le-grand-bazh-art",
+     "synopsis": "Magazine breton des arts et de la culture, le Grand BaZHart vous fait découvrir un lieu, et des artistes qui font la ric",
+     "description": "Magazine breton des arts et de la culture, le Grand BaZHart vous fait découvrir un lieu, et des artistes qui font la ric",
+     "category": {
+      "label": "Arts & spectacles",
+      "url_complete": "spectacles-et-culture"
+     },
+     "sub_categories": [
+      {
+       "label": "Magazines d'actualité",
+       "url_complete": "societe/magazine-d-actualites"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/OPH_C7wgOoYZG5lh4JGNXuEIFWA/1024x576/filters:quality(85)/p/t/a/phpoffatp.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/gXt50R4TOkcIUubnaon2Osvxrw8/0x0/filters:quality(85)/t/j/j/phpsbljjt.jpg",
+        "w:150": "https://medias.france.tv/aVRfJNZIczSPa3eezl2Mw3dCwrU/150x0/filters:quality(85)/t/j/j/phpsbljjt.jpg",
+        "w:300": "https://medias.france.tv/1bm9TxlLSCxuWXCdgK57ypoml4Q/300x0/filters:quality(85)/t/j/j/phpsbljjt.jpg",
+        "w:450": "https://medias.france.tv/AjbU91IdBgAOa37xXR3heNrNaiA/450x0/filters:quality(85)/t/j/j/phpsbljjt.jpg",
+        "w:1024": "https://medias.france.tv/zHREJgvxluREx1NHOetX0yqN1fc/1024x0/filters:quality(85)/t/j/j/phpsbljjt.jpg"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/6vWvgvVK1thh3mB9nFJSaXG8X9Y/1024x576/filters:quality(85)/s/2/i/phpshni2s.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/q3J_VW4PkyIPqKPcGHmy4gFE1BE/1024x1365/filters:quality(85)/a/t/n/phpyylnta.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 65990,
+     "label": "Plage aux spectacles - Bretagne",
+     "type": "program",
+     "program_path": "france-3_bretagne_plage-aux-spectacles-bretagne",
+     "synopsis": "Théâtre, danse, opéra, musique classique, jazz, rock, chansons françaises, musiques urbaines : le spectacle occupe toute",
+     "description": "Théâtre, danse, opéra, musique classique, jazz, rock, chansons françaises, musiques urbaines : le spectacle occupe toute",
+     "category": {
+      "label": "Divertissement",
+      "url_complete": "jeux-et-divertissements"
+     },
+     "sub_categories": [
+      {
+       "label": "Émissions de divertissement",
+       "url_complete": "jeux-et-divertissements/emissions-de-divertissement"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/yuBmUZbWsUzSnKvWrYrgBaG8U10/1024x576/filters:quality(85)/x/k/h/phpxqihkx.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/M2VHuI8BH7dPEPHP4Ge3h01SbH8/0x0/filters:quality(85)/j/t/2/phpbg12tj.jpg",
+        "w:150": "https://medias.france.tv/5S-FmmwAJk2kEMQQarZh662xcyo/150x0/filters:quality(85)/j/t/2/phpbg12tj.jpg",
+        "w:300": "https://medias.france.tv/oLbFhFbNFkVNdO8ZlZp9-l4cOAI/300x0/filters:quality(85)/j/t/2/phpbg12tj.jpg",
+        "w:450": "https://medias.france.tv/bn_6XxiDzC7dKeRVHJ3XLMvrSPo/450x0/filters:quality(85)/j/t/2/phpbg12tj.jpg",
+        "w:1024": "https://medias.france.tv/R7zQ4KevVuYH9YMXa57GkVM6Nmc/1024x0/filters:quality(85)/j/t/2/phpbg12tj.jpg"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/U7-tgGUIQ2qMfwWS_hZvtlU-zDY/1024x576/filters:quality(85)/h/m/9/phpjms9mh.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/ohsk3U-hjdJ8RM9goqRj-62w6wA/1024x1365/filters:quality(85)/q/3/4/phpf6l43q.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 45276,
+     "label": "Spectacles en Bretagne",
+     "type": "program",
+     "program_path": "france-3_bretagne_spectacles-en-bretagne",
+     "synopsis": null,
+     "description": "La Bretagne, terre de concerts, de festivals, et de culture en tous genres, se donne en spectacle.",
+     "category": {
+      "label": "Documentaires",
+      "url_complete": "documentaires"
+     },
+     "sub_categories": [
+      {
+       "label": "Opéra, musique classique",
+       "url_complete": "spectacles-et-culture/opera-musique-classique"
+      },
+      {
+       "label": "Musique pop, rock, electro",
+       "url_complete": "spectacles-et-culture/musique-pop-rock-electro"
+      },
+      {
+       "label": "Magazines d'actualité",
+       "url_complete": "societe/magazine-d-actualites"
+      },
+      {
+       "label": "Théâtre et danse",
+       "url_complete": "spectacles-et-culture/theatre-et-danse"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/16vBM_zSqZlw4uCKu7Ltvly3_os/1024x576/filters:quality(85)/p/t/y/phpqh6ytp.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/wau2OtJdxa5Ziw-kjXSD7hMUgDI/1024x576/filters:quality(85)/n/s/3/phpmqj3sn.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/ftLlw7Mk6x6Fuk6zRuejZU4Z1UM/1024x1365/filters:quality(85)/a/u/0/phpxxk0ua.jpg"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Vos programmes 100% web",
+   "type": "playlist_program",
+   "items": [
+    {
+     "id": 17253,
+     "label": "Emissions spéciales : les événements en Bretagne",
+     "type": "program",
+     "program_path": "france-3_bretagne_emissions-speciales-les-evenements-en-bretagne",
+     "synopsis": null,
+     "description": "Courses cyclistes, Kreizh Breizh Elites, Course au large, événements traditionnels... suivez ces évènements en replay su",
+     "category": {
+      "label": "Info",
+      "url_complete": "info"
+     },
+     "sub_categories": [
+      {
+       "label": "Documentaires environnement",
+       "url_complete": "documentaires/documentaires-environnement"
+      },
+      {
+       "label": "Autres sports",
+       "url_complete": "sport/autres-sports"
+      },
+      {
+       "label": "Cyclisme",
+       "url_complete": "sport/cyclisme"
+      },
+      {
+       "label": "Émissions culturelles",
+       "url_complete": "spectacles-et-culture/emissions-culturelles"
+      },
+      {
+       "label": "Spectacles humour",
+       "url_complete": "spectacles-et-culture/spectacles-humour"
+      },
+      {
+       "label": "Humour",
+       "url_complete": "jeux-et-divertissements/humour"
+      },
+      {
+       "label": "Écologie",
+       "url_complete": "societe/ecologie"
+      },
+      {
+       "label": "Émissions de divertissement",
+       "url_complete": "jeux-et-divertissements/emissions-de-divertissement"
+      },
+      {
+       "label": "Magazines d'actualité",
+       "url_complete": "societe/magazine-d-actualites"
+      },
+      {
+       "label": "Théâtre et danse",
+       "url_complete": "spectacles-et-culture/theatre-et-danse"
+      },
+      {
+       "label": "Décryptage & investigation",
+       "url_complete": "info/decryptage-et-investigation"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/HBIL0B5jOBHkQ56a1FWqzWChyYI/1024x576/filters:quality(85)/b/q/q/php4zdqqb.jpg"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/cYidvwcx7U0pPWWHByOZBewxhTM/1024x576/filters:quality(85)/x/x/f/php7czfxx.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/TWflE4POMsqewkmeuW6m6_vpF60/1024x1365/filters:quality(85)/q/m/l/phpm6klmq.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 70679,
+     "label": "Le lundi, c'est Rauzy",
+     "type": "program",
+     "program_path": "sport_le-lundi-c-est-rauzy",
+     "synopsis": "Toute l'actu du Stade rennais désormais en vidéo ! Du décryptage, du débat, des jeux et la vie du club, Le lundi, c'est ",
+     "description": "",
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/bO9CExlrmLu8Io9BglizZ00u1ZE/1024x576/filters:quality(85)/f/w/j/php8yyjwf.jpg"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/29r0IXNVzqmMOIUsqHsxph1p6is/1024x576/filters:quality(85)/9/x/m/phpyntmx9.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Nn6QxE3_H5pR_YzZzMd_ghfPed4/1024x1365/filters:quality(85)/f/y/e/phppdneyf.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 12401,
+     "label": "Festival interceltique de Lorient",
+     "type": "program",
+     "program_path": "france-3_festival-interceltique-de-lorient",
+     "synopsis": null,
+     "description": "",
+     "category": {
+      "label": "Info",
+      "url_complete": "info"
+     },
+     "sub_categories": [
+      {
+       "label": "Émissions culturelles",
+       "url_complete": "spectacles-et-culture/emissions-culturelles"
+      },
+      {
+       "label": "Émissions de divertissement",
+       "url_complete": "jeux-et-divertissements/emissions-de-divertissement"
+      },
+      {
+       "label": "Magazines d'actualité",
+       "url_complete": "societe/magazine-d-actualites"
+      },
+      {
+       "label": "Théâtre et danse",
+       "url_complete": "spectacles-et-culture/theatre-et-danse"
+      },
+      {
+       "label": "JT",
+       "url_complete": "info/jt"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/BmlnV-bDD9uI_6d16e6JQW1-XxM/1024x576/filters:quality(85)/r/t/g/phpsg9gtr.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/kXfcMbD0_1JhIkk3L4Wa7cgWGps/0x0/filters:quality(85)/m/t/0/phpxgr0tm.png",
+        "w:150": "https://medias.france.tv/Kh7ZTPmZJdHAxz2MiBgMKpKkU9Q/150x0/filters:quality(85)/m/t/0/phpxgr0tm.png",
+        "w:300": "https://medias.france.tv/h_dMO2k54XzrAIV2CWa36fMR8bk/300x0/filters:quality(85)/m/t/0/phpxgr0tm.png",
+        "w:450": "https://medias.france.tv/yf3lUaZrxlxPJ729UTkdnC9zp5o/450x0/filters:quality(85)/m/t/0/phpxgr0tm.png",
+        "w:1024": "https://medias.france.tv/tZAXd0HTNZPsG4RgZ8-pFd9ty4o/1024x0/filters:quality(85)/m/t/0/phpxgr0tm.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/bz0xWlW4NUORUPG1ZFDRfvKbBi4/1024x576/filters:quality(85)/e/2/m/phpms3m2e.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/O2eo48_-dGUXlM0L_N91Sjq5bQk/1024x1365/filters:quality(85)/g/s/w/phpk8hwsg.jpg"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Vos magazines découverte et art de vivre",
+   "type": "playlist_program",
+   "items": [
+    {
+     "id": 15121,
+     "label": "Littoral",
+     "type": "program",
+     "program_path": "france-3_bretagne_littoral",
+     "synopsis": "Littoral, le magazine des gens de mer, vous invite à une navigation riche en voyages, découvertes, et rencontres entre c",
+     "description": "Littoral, le magazine des gens de mer, vous invite à une navigation riche en voyages, découvertes, et rencontres entre c",
+     "category": {
+      "label": "Documentaires",
+      "url_complete": "documentaires"
+     },
+     "sub_categories": [
+      {
+       "label": "Documentaires environnement",
+       "url_complete": "documentaires/documentaires-environnement"
+      },
+      {
+       "label": "Autres sports",
+       "url_complete": "sport/autres-sports"
+      },
+      {
+       "label": "Écologie",
+       "url_complete": "societe/ecologie"
+      },
+      {
+       "label": "Documentaires voyage",
+       "url_complete": "documentaires/documentaires-voyage"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/fc0jeImRPHJeW-QHYzUekmr4Imc/1024x576/filters:quality(85)/y/o/c/php39icoy.png"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/6OTj9ka83DSM9w11sHk7LLMZT3w/0x0/filters:quality(85)/d/s/p/phpdigpsd.png",
+        "w:150": "https://medias.france.tv/JhtrtM8S1XegyFmQvhtloAvzbjo/150x0/filters:quality(85)/d/s/p/phpdigpsd.png",
+        "w:300": "https://medias.france.tv/DAlSPXGIreiNi6OMdI90L76nobk/300x0/filters:quality(85)/d/s/p/phpdigpsd.png",
+        "w:450": "https://medias.france.tv/CQlYbuJom_pCOzFISEa8FyDbfQo/450x0/filters:quality(85)/d/s/p/phpdigpsd.png",
+        "w:1024": "https://medias.france.tv/oZsHoyhEiBuLm7jgU76F5Bu8_fc/1024x0/filters:quality(85)/d/s/p/phpdigpsd.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/VXCQ9C4F0QBy-B8yANw4vnrFA50/1024x576/filters:quality(85)/8/i/i/php3nyii8.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/kwE_5sDdbGZEztB0k9qrX9O4VrE/1024x1365/filters:quality(85)/x/i/r/phponrrix.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 42772,
+     "label": "Homard et cordon bleu",
+     "type": "program",
+     "program_path": "france-3_bretagne_homard-et-cordon-bleu",
+     "synopsis": "Chaque semaine le chef étoilé rennais Sylvain Guillemot part à la rencontre d’inconnus à travers la Bretagne. Il s’invit",
+     "description": "Chaque semaine le chef étoilé rennais Sylvain Guillemot part à la rencontre d’inconnus à travers la Bretagne. Il s’invit",
+     "category": {
+      "label": "Divertissement",
+      "url_complete": "jeux-et-divertissements"
+     },
+     "sub_categories": [
+      {
+       "label": "Lifestyle",
+       "url_complete": "jeux-et-divertissements/lifestyle"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/BpiRlBIs2brH-H8YjOPuhW4M5mI/1024x576/filters:quality(85)/5/z/x/php6tkxz5.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/l_hVx49m5sDww-l5-H3cHDtnvCM/0x0/filters:quality(85)/w/k/q/phpozhqkw.png",
+        "w:150": "https://medias.france.tv/MVibXkLY4nIYRNB9oMR1lBqwl7o/150x0/filters:quality(85)/w/k/q/phpozhqkw.png",
+        "w:300": "https://medias.france.tv/xe0KS6oYyp9fXhwOWNDNansRDEQ/300x0/filters:quality(85)/w/k/q/phpozhqkw.png",
+        "w:450": "https://medias.france.tv/NteB7fjJ0JeD0sCjXTbs9rw8fWo/450x0/filters:quality(85)/w/k/q/phpozhqkw.png",
+        "w:1024": "https://medias.france.tv/pTqtbose1X2EKBhNXB1O0V11FG0/1024x0/filters:quality(85)/w/k/q/phpozhqkw.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/wKHWUciKvNXQNYR53JWEqHmRQ7E/1024x576/filters:quality(85)/1/u/c/php8ajcu1.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/jDLiU-lMxLLql_FF5XJJHb6dWjE/1024x1365/filters:quality(85)/f/e/l/phpg3llef.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Vos émissions en langue bretonne",
+   "type": "playlist_program",
+   "items": [
+    {
+     "id": 25263,
+     "label": "12/13 An Taol Lagad",
+     "type": "program",
+     "program_path": "france-3_bretagne_12-13-an-taol-lagad",
+     "synopsis": null,
+     "description": "",
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/TXHIZJmymB7s87cNUT0R0k7h8CI/1024x576/filters:quality(85)/1/d/l/phpnqvld1.jpg"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/_lUGadgAptL_UoYDh1suwqOYpRc/1024x576/filters:quality(85)/m/t/g/phpcobgtm.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/cUAKRGOvzTu9R6P40v-9NOq9d_M/1024x1365/filters:quality(85)/d/o/a/php5pfaod.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 15387,
+     "label": "Bali Breizh Bretagne",
+     "type": "program",
+     "program_path": "france-3_bretagne_bali-breizh",
+     "synopsis": "",
+     "description": "",
+     "category": {
+      "label": "Divertissement",
+      "url_complete": "jeux-et-divertissements"
+     },
+     "sub_categories": [
+      {
+       "label": "Émissions culturelles",
+       "url_complete": "spectacles-et-culture/emissions-culturelles"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/quHpSOu7Zz8uVmVWMAqbuxwaMWk/1024x576/filters:quality(85)/5/w/d/phpydgdw5.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/SyWomTnqHctDIbc9MNQITjO_GQQ/0x0/filters:quality(85)/c/l/k/phpymfklc.png",
+        "w:150": "https://medias.france.tv/sxdfc1O_gr94H6yMEKSWPZ9uvNA/150x0/filters:quality(85)/c/l/k/phpymfklc.png",
+        "w:300": "https://medias.france.tv/7xGfoRq6uxyd-uVQFNV5m0Kmlz0/300x0/filters:quality(85)/c/l/k/phpymfklc.png",
+        "w:450": "https://medias.france.tv/3e5ukIB6Vt4o1Nx60uKh4w5qG8E/450x0/filters:quality(85)/c/l/k/phpymfklc.png",
+        "w:1024": "https://medias.france.tv/9_ujE-IuvXVV577YuBdyLWNJzAc/1024x0/filters:quality(85)/c/l/k/phpymfklc.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/XJwfF-biIVUEYyrjGcC_CjG-gm8/1024x576/filters:quality(85)/p/f/2/php9yr2fp.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/5g22aBY-5_BoutS9GRGcs8pJ_w8/1024x1365/filters:quality(85)/q/t/i/phplmwitq.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 90552,
+     "label": "Evel just",
+     "type": "program",
+     "program_path": "france-3_bretagne_evel-just",
+     "synopsis": "Evel-Just, littéralement \"Bien sûr\" en breton, est un magazine spécial jeunesse présenté par Azenor Kallag et Tangi Meri",
+     "description": "Evel-Just, littéralement \"Bien sûr\" en breton, est un magazine spécial jeunesse présenté par Azenor Kallag et Tangi Meri",
+     "category": {
+      "label": "Info",
+      "url_complete": "info"
+     },
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/-aiWQ7S-ycr1Fj-zkSbS5kOI-_s/1024x576/filters:quality(85)/w/t/8/phpbtf8tw.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/dTrD1kUd9GB1brmMmF_QWqwzsw4/0x0/filters:quality(85)/l/0/f/phphxpf0l.png",
+        "w:150": "https://medias.france.tv/Y_wJlG1N_ZB2luvhc1bjWDU5MnU/150x0/filters:quality(85)/l/0/f/phphxpf0l.png",
+        "w:300": "https://medias.france.tv/Q3DrsDUgKTIuQNrukrWJqTKsSjE/300x0/filters:quality(85)/l/0/f/phphxpf0l.png",
+        "w:450": "https://medias.france.tv/Igjf0P8WYWoG6RjJUPVgbHcTwOs/450x0/filters:quality(85)/l/0/f/phphxpf0l.png",
+        "w:1024": "https://medias.france.tv/cTmxqkSdwZkEIbKmX5ftruGlWOc/1024x0/filters:quality(85)/l/0/f/phphxpf0l.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/BNVLaLKj1H2aMAtSPSvMPLDWoHo/1024x576/filters:quality(85)/g/d/p/phpplzpdg.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Y81-UlfZ2qJP_JKvn7Hl_9RQ6Cw/1024x1365/filters:quality(85)/z/g/p/phphcppgz.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 27045,
+     "label": "Filmoù Bevaat",
+     "type": "program",
+     "program_path": "france-3_bretagne_filmou-bevaat",
+     "synopsis": null,
+     "description": "",
+     "category": {
+      "label": "Enfants",
+      "url_complete": "enfants"
+     },
+     "sub_categories": [
+      {
+       "label": "Films TV",
+       "url_complete": "series-et-fictions/films-tv"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/ChVbp9BGDwAKmUZuveYd606Hc2E/1024x576/filters:quality(85)/o/x/z/phpskgzxo.png"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/jOe4OH9UnPW_HMERyS-QBFf2MbM/0x0/filters:quality(85)/u/5/e/phpypne5u.png",
+        "w:150": "https://medias.france.tv/O-7p0M_cQfyAmzBIrO0V62iZfh8/150x0/filters:quality(85)/u/5/e/phpypne5u.png",
+        "w:300": "https://medias.france.tv/VAHryNjRRcMqnkbB7VMKd9qsPLw/300x0/filters:quality(85)/u/5/e/phpypne5u.png",
+        "w:450": "https://medias.france.tv/IwSxWJ3-W67kQnf0HTUCfxhmAHE/450x0/filters:quality(85)/u/5/e/phpypne5u.png",
+        "w:1024": "https://medias.france.tv/ikF62UJh0qfOK3wwOTtgYn1Tt7g/1024x0/filters:quality(85)/u/5/e/phpypne5u.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/wp2TUTp1sXrcBOqQGjZz67EPWNU/1024x576/filters:quality(85)/i/v/1/phpm7g1vi.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/9J2vmn8Jo-RmNHosXnlr5q9wqvI/1024x1365/filters:quality(85)/n/f/3/phpnxw3fn.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 40435,
+     "label": "Koumoul",
+     "type": "program",
+     "program_path": "france-3_bretagne_koumoul",
+     "synopsis": "Nicole Colic est morte assassinée le 1er novembre 1974. Depuis, sur son nuage stationné au-dessus de Ploulédan, elle att",
+     "description": "Nicole Colic est morte assassinée le 1er novembre 1974. Depuis, sur son nuage stationné au-dessus de Ploulédan, elle att",
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/kgSHvrb3X4cfy5UyfSfZd3zew0k/1024x576/filters:quality(85)/p/f/s/phpzsisfp.jpg"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/9tKRKNhl2zQhO9JoPUrKp7NiVDI/1024x576/filters:quality(85)/a/b/e/780a64d6a9fd43d4b36f78f196009dacdbb949bf5128287f7b7512bd8dd72eba.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/1OHfUwga9wR7DXU0uqbQx_x8jhg/1024x1365/filters:quality(85)/p/c/t/phpjeytcp.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Spectacles en Bretagne",
+   "type": "playlist_program",
+   "items": [
+    {
+     "id": 45276,
+     "label": "Spectacles en Bretagne",
+     "type": "program",
+     "program_path": "france-3_bretagne_spectacles-en-bretagne",
+     "synopsis": null,
+     "description": "La Bretagne, terre de concerts, de festivals, et de culture en tous genres, se donne en spectacle.",
+     "category": {
+      "label": "Documentaires",
+      "url_complete": "documentaires"
+     },
+     "sub_categories": [
+      {
+       "label": "Opéra, musique classique",
+       "url_complete": "spectacles-et-culture/opera-musique-classique"
+      },
+      {
+       "label": "Musique pop, rock, electro",
+       "url_complete": "spectacles-et-culture/musique-pop-rock-electro"
+      },
+      {
+       "label": "Magazines d'actualité",
+       "url_complete": "societe/magazine-d-actualites"
+      },
+      {
+       "label": "Théâtre et danse",
+       "url_complete": "spectacles-et-culture/theatre-et-danse"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/16vBM_zSqZlw4uCKu7Ltvly3_os/1024x576/filters:quality(85)/p/t/y/phpqh6ytp.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/wau2OtJdxa5Ziw-kjXSD7hMUgDI/1024x576/filters:quality(85)/n/s/3/phpmqj3sn.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/TMkyLJhq12NEbkpOXV-tkpS65lE/1024x1365/filters:quality(85)/l/p/s/phpnu5spl.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 65990,
+     "label": "Plage aux spectacles - Bretagne",
+     "type": "program",
+     "program_path": "france-3_bretagne_plage-aux-spectacles-bretagne",
+     "synopsis": "Théâtre, danse, opéra, musique classique, jazz, rock, chansons françaises, musiques urbaines : le spectacle occupe toute",
+     "description": "Théâtre, danse, opéra, musique classique, jazz, rock, chansons françaises, musiques urbaines : le spectacle occupe toute",
+     "category": {
+      "label": "Divertissement",
+      "url_complete": "jeux-et-divertissements"
+     },
+     "sub_categories": [
+      {
+       "label": "Émissions de divertissement",
+       "url_complete": "jeux-et-divertissements/emissions-de-divertissement"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/yuBmUZbWsUzSnKvWrYrgBaG8U10/1024x576/filters:quality(85)/x/k/h/phpxqihkx.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/M2VHuI8BH7dPEPHP4Ge3h01SbH8/0x0/filters:quality(85)/j/t/2/phpbg12tj.jpg",
+        "w:150": "https://medias.france.tv/5S-FmmwAJk2kEMQQarZh662xcyo/150x0/filters:quality(85)/j/t/2/phpbg12tj.jpg",
+        "w:300": "https://medias.france.tv/oLbFhFbNFkVNdO8ZlZp9-l4cOAI/300x0/filters:quality(85)/j/t/2/phpbg12tj.jpg",
+        "w:450": "https://medias.france.tv/bn_6XxiDzC7dKeRVHJ3XLMvrSPo/450x0/filters:quality(85)/j/t/2/phpbg12tj.jpg",
+        "w:1024": "https://medias.france.tv/R7zQ4KevVuYH9YMXa57GkVM6Nmc/1024x0/filters:quality(85)/j/t/2/phpbg12tj.jpg"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/U7-tgGUIQ2qMfwWS_hZvtlU-zDY/1024x576/filters:quality(85)/h/m/9/phpjms9mh.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/ohsk3U-hjdJ8RM9goqRj-62w6wA/1024x1365/filters:quality(85)/q/3/4/phpf6l43q.jpg"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Vos matinales",
+   "type": "playlist_program",
+   "items": [
+    {
+     "id": 69737,
+     "label": "ICI Matin - Bretagne",
+     "type": "program",
+     "program_path": "france-3_bretagne_ici-matin-bretagne",
+     "synopsis": null,
+     "description": "",
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/vWPOJzCQYQ_L_oPJu1N_EWCG-j4/1024x576/filters:quality(85)/x/x/q/phpwevqxx.jpg"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/aFq7LdCtW86syX8M0YQ2eqq6OG4/1024x576/filters:quality(85)/3/j/j/php3gcjj3.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/6hmziaRGQ-qMrZtioNxoQRilbN0/1024x1365/filters:quality(85)/q/c/b/php8tybcq.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 68339,
+     "label": "ICI Matin - Armorique",
+     "type": "program",
+     "program_path": "france-3_bretagne_ici-matin-armorique",
+     "synopsis": "Retrouvez \"ICI Matin Armorique\", le rendez-vous d'informations locales. Une offre inédite de proximité à la fois à l'éco",
+     "description": "Retrouvez \"ICI Matin Armorique\", le rendez-vous d'informations locales. Une offre inédite de proximité à la fois à l'éco",
+     "category": {
+      "label": "Info",
+      "url_complete": "info"
+     },
+     "sub_categories": [
+      {
+       "label": "JT",
+       "url_complete": "info/jt"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/s4RsIQV7GR86mS3I87mPsZ7ED1o/1024x576/filters:quality(85)/w/p/e/phpx89epw.jpg"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/qBro4ardvlfqY7amc2acrCX2viA/1024x576/filters:quality(85)/d/s/g/phpzxjgsd.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/LbjdFaEIpCFWI724tORRRQ1oaXA/1024x1365/filters:quality(85)/n/1/d/php8pvd1n.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Vos magazines et évènements sportifs",
+   "type": "playlist_mixed",
+   "items": [
+    {
+     "id": 70679,
+     "label": "Le lundi, c'est Rauzy",
+     "type": "program",
+     "program_path": "sport_le-lundi-c-est-rauzy",
+     "synopsis": "Toute l'actu du Stade rennais désormais en vidéo ! Du décryptage, du débat, des jeux et la vie du club, Le lundi, c'est ",
+     "description": "",
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/bO9CExlrmLu8Io9BglizZ00u1ZE/1024x576/filters:quality(85)/f/w/j/php8yyjwf.jpg"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/29r0IXNVzqmMOIUsqHsxph1p6is/1024x576/filters:quality(85)/9/x/m/phpyntmx9.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Nn6QxE3_H5pR_YzZzMd_ghfPed4/1024x1365/filters:quality(85)/f/y/e/phppdneyf.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 8706255,
+     "type": "integrale",
+     "title": "REPLAY. Revivez le Rolex Grand Prix de Dinard du Jumping International de Dinard",
+     "episode_title": "REPLAY. Revivez le Rolex Grand Prix de Dinard du Jumping International de Dinard",
+     "si_id": "52660b90-a86b-4788-94c7-b19f88e800cd",
+     "begin_date": 1785673819,
+     "description": "<p><span style=\"color: rgb(15, 15, 15); font-family: Roboto, Arial, sans-serif; font-size: 16px; font-style: normal; fon",
+     "category": {
+      "label": "Sport",
+      "url_complete": "sport"
+     },
+     "program": {
+      "label": "Emissions spéciales : les événements en Bretagne",
+      "program_path": "france-3_bretagne_emissions-speciales-les-evenements-en-bretagne"
+     },
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/y8AeP_EmjCNzuIkEBzSLkjqEuws/1024x576/filters:quality(85)/o/k/p/phpc7xpko.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/7ST65uQA2PYBrU2qH3Ee_N9aZgY/1024x1365/filters:quality(85)/l/m/m/phpwhxmml.png"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

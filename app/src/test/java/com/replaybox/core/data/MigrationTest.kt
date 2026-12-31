@@ -84,6 +84,31 @@ class MigrationTest {
     }
 
     @Test
+    fun `v8 to v9 adds the regions and keeps every row`() {
+        helper.createDatabase(db, 8).use { v8 ->
+            v8.execSQL("INSERT INTO profiles (id, name, colorIndex, createdAt, updatedAt) VALUES ('foyer', 'Foyer', 2, 10, 20)")
+            v8.execSQL("INSERT INTO progress (profileId, episodeId, positionSeconds, updatedAt) VALUES ('foyer', 'e1', 754, 1000)")
+            v8.execSQL("INSERT INTO favorites (profileId, showId, addedAt, updatedAt) VALUES ('foyer', 's1', 500, 500)")
+            v8.execSQL(
+                "INSERT INTO profile_settings (profileId, subtitlesOn, subtitleKind, subtitleSize, subtitleBackground, updatedAt) " +
+                    "VALUES ('foyer', 1, 'FRENCH', 'LARGE', 'SEMI', 30)",
+            )
+        }
+
+        val v9 = helper.runMigrationsAndValidate(db, 9, true, *ReplayboxDatabase.MIGRATIONS)
+
+        assertThat(v9.rows("SELECT id, name, colorIndex, createdAt, updatedAt FROM profiles"))
+            .containsExactly(listOf("foyer", "Foyer", 2L, 10L, 20L))
+        assertThat(v9.rows("SELECT profileId, episodeId, positionSeconds, updatedAt FROM progress"))
+            .containsExactly(listOf("foyer", "e1", 754L, 1000L))
+        assertThat(v9.rows("SELECT profileId, showId, addedAt FROM favorites")).containsExactly(listOf("foyer", "s1", 500L))
+        assertThat(v9.rows("SELECT profileId, subtitleSize, updatedAt FROM profile_settings"))
+            .containsExactly(listOf("foyer", "LARGE", 30L))
+        assertThat(v9.rows("SELECT * FROM profile_regions")).isEmpty()
+        v9.close()
+    }
+
+    @Test
     fun `the migrated database opens in Room and reads as the Foyer profile`() {
         helper.createDatabase(db, 7).use { v7 ->
             v7.execSQL(
@@ -122,14 +147,14 @@ class MigrationTest {
             v1.version = 1
         }
 
-        val v8 = helper.runMigrationsAndValidate(db, 8, true, *ReplayboxDatabase.MIGRATIONS)
+        val current = helper.runMigrationsAndValidate(db, 9, true, *ReplayboxDatabase.MIGRATIONS)
 
-        assertThat(v8.rows("SELECT profileId, episodeId, positionSeconds, showId, deletedAt FROM progress"))
+        assertThat(current.rows("SELECT profileId, episodeId, positionSeconds, showId, deletedAt FROM progress"))
             .containsExactly(listOf("foyer", "e1", 754L, null, null))
-        assertThat(v8.rows("SELECT profileId, showId, updatedAt FROM favorites"))
+        assertThat(current.rows("SELECT profileId, showId, updatedAt FROM favorites"))
             .containsExactly(listOf("foyer", "s1", 500L))
-        assertThat(v8.rows("SELECT id FROM profiles")).containsExactly(listOf("foyer"))
-        v8.close()
+        assertThat(current.rows("SELECT id FROM profiles")).containsExactly(listOf("foyer"))
+        current.close()
     }
 
     private companion object {

@@ -89,6 +89,9 @@ internal class LivePlacement(private val focus: LiveFocus) {
 internal fun liveCardTitle(channel: LiveChannel): String =
     if (channel.number > 0) "${channel.number} · ${channel.name}" else channel.name
 
+/** The second line of a card: the programme, else [onAir] (« En direct »). */
+internal fun liveCardLine(channel: LiveChannel, onAir: String): String = channel.now?.title ?: onAir
+
 /** « 20:55 – 22:40 ». */
 internal fun hours(programme: LiveProgramme): String = "${clockTime(programme.startAt)} – ${clockTime(programme.endAt)}"
 

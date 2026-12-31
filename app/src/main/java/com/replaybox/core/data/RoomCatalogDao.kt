@@ -499,6 +499,10 @@ class RoomProfileDao(
     override suspend fun settings(profileId: String): ProfileSettingsEntity? = raw.settings(profileId)
 
     override suspend fun putSettings(settings: ProfileSettingsEntity) = raw.insertSettings(settings)
+
+    override suspend fun region(profileId: String): ProfileRegionEntity? = null
+
+    override suspend fun putRegion(row: ProfileRegionEntity) = Unit
 }
 
 /**

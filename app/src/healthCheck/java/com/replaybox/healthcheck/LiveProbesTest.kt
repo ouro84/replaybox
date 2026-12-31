@@ -8,6 +8,7 @@ import com.replaybox.core.model.Stream
 import com.replaybox.core.model.StreamType
 import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.francetv.FtvLive
+import com.replaybox.provider.francetv.FtvRegions
 import com.replaybox.provider.m6.M6Live
 import com.replaybox.provider.rmc.RmcLive
 import com.replaybox.provider.tf1.StreamResolutionException
@@ -151,13 +152,21 @@ class LiveProbesTest {
     }
 
     @Test
+    fun `every region of France 3 has its probe`() {
+        val probes = LiveProbes.all.filter { it.group == "francetv" }
+
+        assertThat(probes.map { it.id }).containsAtLeast("live-france-3-bretagne", "live-noa")
+        assertThat(probes.first { it.id == "live-france-3-bretagne" }.label).isEqualTo("Direct — France 3 Bretagne")
+    }
+
+    @Test
     fun `one probe per Chaine, each with its own file`() {
         val ids = LiveProbes.all.map { it.id }
         assertThat(ids).containsNoDuplicates()
         assertThat(ids).containsAtLeast("live-france-2", "live-arte", "live-lcp", "live-lci", "live-tf1", "live-m6")
         // The app's own lists: a Chaîne added there is probed too.
         val known = FtvLive.CHANNELS.map { it.id } + Tf1Live.channels(signedIn = true).map { it.id } + M6Live.CHANNELS.map { it.id } +
-            RmcLive.CHANNELS.map { it.id }
+            RmcLive.CHANNELS.map { it.id } + FtvRegions.FRANCE_3.map { it.id }
         assertThat(LiveProbes.all.map { it.channel }).containsExactlyElementsIn(known)
     }
 }

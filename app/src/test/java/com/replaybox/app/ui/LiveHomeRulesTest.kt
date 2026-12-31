@@ -1,6 +1,7 @@
 package com.replaybox.app.ui
 
 import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.model.LiveAntenna
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
@@ -153,6 +154,20 @@ class LiveHomeRulesTest {
         val channel = LiveChannel(france2, "France 2", number = 2, logoUrl = null, now = null)
         assertThat(liveCardTitle(channel)).isEqualTo("2 · France 2")
         assertThat(liveCardTitle(channel.copy(number = 0))).isEqualTo("France 2")
+    }
+
+    @Test
+    fun `a region's card has its short name, then France 3 in Direct`() {
+        val region = LiveChannel(
+            LiveChannelId("france-3-bretagne"), "France 3 Bretagne", 28, null, null, place = 3, antenna = LiveAntenna("France 3", "Bretagne"),
+        )
+        assertThat(liveCardTitle(region)).isEqualTo("28 · Bretagne")
+        assertThat(liveCardLine(region, onAir = "En direct")).isEqualTo("France 3 · En direct")
+        assertThat(liveFeatured(region, onAir = "En direct")).isEqualTo(Featured("France 3 Bretagne", "En direct", null, null))
+
+        val national = LiveChannel(france2, "France 2", 2, null, now = null)
+        assertThat(liveCardLine(national, onAir = "En direct")).isEqualTo("En direct")
+        assertThat(liveCardLine(national.copy(now = programme), onAir = "En direct")).isEqualTo("Journal 20h00")
     }
 
     @Test

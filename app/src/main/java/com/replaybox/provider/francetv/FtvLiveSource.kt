@@ -6,6 +6,7 @@ import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
 import com.replaybox.core.model.LiveReplay
 import com.replaybox.core.model.Stream
+import com.replaybox.core.profile.RegionChoice
 import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.api.ServerClock
 import com.replaybox.provider.api.UnknownLiveChannelException
@@ -20,6 +21,10 @@ class FtvLiveSource(
     override val groupId: String,
     private val http: FtvHttp,
     private val clock: ServerClock,
+    private val choice: () -> RegionChoice = { RegionChoice() },
+    private val choiceReady: suspend () -> Unit = {},
+    /** The logo of a local page, once its replay listing gave it. */
+    private val localLogo: (page: String) -> String? = { null },
 ) : LiveSource {
 
     private val flux = FtvFluxResolver(http)

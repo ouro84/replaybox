@@ -2,6 +2,7 @@ package com.replaybox.core.sync
 
 import com.replaybox.core.data.FavoriteEntity
 import com.replaybox.core.data.ProfileEntity
+import com.replaybox.core.data.ProfileRegionEntity
 import com.replaybox.core.data.ProfileSettingsEntity
 import com.replaybox.core.data.ProgressEntity
 import com.replaybox.core.data.UpNextDismissalEntity
@@ -17,6 +18,7 @@ data class RowKey(val profileId: String, val id: String)
 data class SyncRows(
     val profiles: Map<String, ProfileEntity> = emptyMap(),
     val settings: Map<String, ProfileSettingsEntity> = emptyMap(),
+    val regions: Map<String, ProfileRegionEntity> = emptyMap(),
     val progress: Map<RowKey, ProgressEntity> = emptyMap(),
     val favorites: Map<RowKey, FavoriteEntity> = emptyMap(),
     val dismissals: Map<RowKey, UpNextDismissalEntity> = emptyMap(),
@@ -64,6 +66,7 @@ data class SyncRows(
         ) = SyncRows(
             profiles.associateBy { it.id },
             settings.associateBy { it.profileId },
+            emptyMap(),
             progress.associateBy { RowKey(it.profileId, it.episodeId) },
             favorites.associateBy { RowKey(it.profileId, it.showId) },
             dismissals.associateBy { RowKey(it.profileId, it.showId) },

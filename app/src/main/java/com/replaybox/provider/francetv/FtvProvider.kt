@@ -27,6 +27,12 @@ class FtvProvider(
     override val channel: Channel,
     private val http: FtvHttp = FtvHttp(),
     private val localSearch: (suspend (String) -> List<Show>)? = null,
+    /** Among the Programmes given, those that a Chaîne listed before this one already has. */
+    private val heldElsewhere: suspend (List<ShowId>) -> Set<ShowId> = { emptySet() },
+    /** The local pages listed now: the replay of the chosen region (FtvRegions). */
+    private val localPages: () -> List<String> = { emptyList() },
+    /** The Chaîne's logo, read on its listing. */
+    private val onLogo: (String) -> Unit = {},
 ) : Provider {
 
     private val flux = FtvFluxResolver(http)

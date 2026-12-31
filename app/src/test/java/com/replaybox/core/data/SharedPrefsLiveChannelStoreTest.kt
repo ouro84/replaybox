@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.model.LiveAntenna
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
@@ -28,6 +29,18 @@ class SharedPrefsLiveChannelStoreTest {
 
         assertThat(SharedPrefsLiveChannelStore(context).read()).isEqualTo(mapOf("francetv" to listOf(arte, lcp)))
         assertThat(prefs.all.values.single() as String).doesNotContain("Dean Martin")
+    }
+
+    @Test
+    fun `a region keeps its place and its short name, a list from 1_5_0 still reads`() {
+        val region = LiveChannel(
+            LiveChannelId("france-3-bretagne"), "France 3 Bretagne", 28, null, null, place = 3, antenna = LiveAntenna("France 3", "Bretagne"),
+        )
+        store.write(mapOf("francetv" to listOf(region)))
+        assertThat(store.read()).isEqualTo(mapOf("francetv" to listOf(region)))
+
+        prefs.edit().putString("channels", """{"francetv":[{"id":"arte","name":"Arte","number":7,"logo":"https://logo.example/arte.png"}]}""").commit()
+        assertThat(store.read()).isEqualTo(mapOf("francetv" to listOf(arte)))
     }
 
     @Test

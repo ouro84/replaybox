@@ -327,6 +327,45 @@ class SyncMergeTest {
         assertThat(again.changes.isEmpty).isTrue()
     }
 
+    @Test
+    fun `a device on 1_5_0 does not erase the region`() {
+        fun foyer(region: SyncRegion?, settingsAt: Long) = SyncDocument(
+            profiles = listOf(
+                SyncProfile("foyer", "Foyer", 1, 1, 5, settings = SyncSettings(true, "FRENCH", "LARGE", "SEMI", null, settingsAt), region = region),
+            ),
+        )
+        val here = foyer(SyncRegion("france-3-bretagne", null, 10), settingsAt = 6)
+
+        // The older device renamed nothing, changed its subtitles later, and wrote no region.
+        val result = SyncMerge.merge(here, foyer(region = null, settingsAt = 20), NOW)
+
+        assertThat(result.merged.profile("foyer").region).isEqualTo(SyncRegion("france-3-bretagne", null, 10))
+        assertThat(result.merged.profile("foyer").settings?.updatedAt).isEqualTo(20)
+        assertThat(result.changes.regions).isEmpty()
+        assertThat(result.rewriteRemote).isTrue()
+        assertThat(SyncMerge.merge(here, result.merged, NOW).rewriteRemote).isFalse()
+    }
+
+    @Test
+    fun `the later region wins, no region included, whoever edited the Profile last`() {
+        fun foyer(updatedAt: Long, region: SyncRegion) =
+            SyncDocument(profiles = listOf(SyncProfile("foyer", "Foyer", 1, 1, updatedAt, region = region)))
+        val bretagne = foyer(updatedAt = 30, SyncRegion("france-3-bretagne", null, 10))
+        val none = foyer(updatedAt = 5, SyncRegion(null, null, 20))
+
+        for (merged in listOf(SyncMerge.merge(bretagne, none, NOW), SyncMerge.merge(none, bretagne, NOW)).map { it.merged }) {
+            assertThat(merged.profile("foyer").region).isEqualTo(SyncRegion(null, null, 20))
+            assertThat(merged.profile("foyer").updatedAt).isEqualTo(30)
+        }
+    }
+
+    @Test
+    fun `a region counts in the household's newest date`() {
+        val document = SyncDocument(profiles = listOf(SyncProfile("foyer", "Foyer", 1, 1, 5, region = SyncRegion("noa", null, 70))))
+
+        assertThat(document.newestDate()).isEqualTo(70)
+    }
+
     private fun merge(local: String, remote: String?): MergeResult =
         SyncMerge.merge(fixture(local), remote?.let(::fixture), NOW)
 

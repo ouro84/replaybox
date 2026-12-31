@@ -2,6 +2,7 @@ package com.replaybox.core.sync
 
 import com.replaybox.core.data.FavoriteEntity
 import com.replaybox.core.data.ProfileEntity
+import com.replaybox.core.data.ProfileRegionEntity
 import com.replaybox.core.data.ProfileSettingsEntity
 import com.replaybox.core.data.ProgressEntity
 import com.replaybox.core.data.UpNextDismissalEntity
@@ -21,6 +22,7 @@ data class LocalChanges(
     val progress: List<Change<ProgressEntity>> = emptyList(),
     val favorites: List<Change<FavoriteEntity>> = emptyList(),
     val dismissals: List<Change<UpNextDismissalEntity>> = emptyList(),
+    val regions: List<Change<ProfileRegionEntity>> = emptyList(),
 ) {
     val isEmpty: Boolean
         get() = profiles.isEmpty() && settings.isEmpty() && progress.isEmpty() && favorites.isEmpty() && dismissals.isEmpty()

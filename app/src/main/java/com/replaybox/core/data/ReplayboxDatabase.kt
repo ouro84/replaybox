@@ -20,8 +20,9 @@ import kotlin.random.Random
         UpNextDismissalEntity::class,
         ProfileEntity::class,
         ProfileSettingsEntity::class,
+        ProfileRegionEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 abstract class ReplayboxDatabase : RoomDatabase() {

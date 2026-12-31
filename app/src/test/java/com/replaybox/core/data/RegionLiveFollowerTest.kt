@@ -1,0 +1,115 @@
+package com.replaybox.core.data
+
+import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.model.LiveAntenna
+import com.replaybox.core.model.LiveChannel
+import com.replaybox.core.model.LiveChannelId
+import com.replaybox.core.model.Stream
+import com.replaybox.core.profile.RegionChoice
+import com.replaybox.provider.api.LiveSource
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+import java.io.IOException
+
+/** A new region, or a switch of Profile, over the real [LiveCatalog]. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class RegionLiveFollowerTest {
+
+    private val choice = MutableStateFlow(RegionChoice())
+    private val ready = CompletableDeferred<Unit>()
+    private var offline = false
+    private var listings = 0
+
+    private val source = object : LiveSource {
+        override val groupId = "francetv"
+        private fun chosen() = choice.value.region?.let {
+            LiveChannel(LiveChannelId(it), it, 28, logoUrl = null, now = null, place = 3, antenna = LiveAntenna("France 3", it))
+        }
+        override suspend fun liveChannels(): List<LiveChannel> {
+            listings++
+            if (offline) throw IOException("offline")
+            return listOfNotNull(LiveChannel(LiveChannelId("france-3"), "France 3", 3, null, null), chosen())
+        }
+        override suspend fun offers(channel: LiveChannelId) = channel.value == "france-3" || channel.value == choice.value.region
+        override suspend fun liveStream(channel: LiveChannelId): Stream = error("not played here")
+    }
+    private val store = object : LiveChannelStore {
+        var saved: Map<String, List<LiveChannel>> = emptyMap()
+        override fun read() = saved
+        override fun write(channels: Map<String, List<LiveChannel>>) {
+            saved = channels
+        }
+    }
+
+    private fun live(body: suspend TestScope.(LiveCatalog) -> Unit) = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val background = CoroutineScope(dispatcher + Job())
+        try {
+            val catalog = LiveCatalog(listOf(source), store, background, { currentTime }, { currentTime }, dispatcher)
+            RegionLiveFollower(choice, { catalog }, background, ready::await).start()
+            body(catalog)
+        } finally {
+            background.cancel()
+        }
+    }
+
+    private fun LiveCatalog.ids() = channels.value.map { it.id.value }
+
+    @Test
+    fun `another region takes the place of the first, within the minute of the last refresh`() {
+        choice.value = RegionChoice("france-3-bretagne")
+        ready.complete(Unit)
+        live { catalog ->
+            catalog.refresh()
+            assertThat(catalog.ids()).containsExactly("france-3", "france-3-bretagne").inOrder()
+
+            choice.value = RegionChoice("france-3-alsace")
+            runCurrent()
+            assertThat(catalog.ids()).containsExactly("france-3", "france-3-alsace").inOrder()
+
+            choice.value = RegionChoice()
+            runCurrent()
+            assertThat(catalog.ids()).containsExactly("france-3")
+        }
+    }
+
+    @Test
+    fun `the old region leaves the list and the device, offline too`() {
+        choice.value = RegionChoice("france-3-bretagne")
+        ready.complete(Unit)
+        live { catalog ->
+            catalog.refresh()
+            offline = true
+
+            choice.value = RegionChoice()
+            runCurrent()
+
+            assertThat(catalog.ids()).containsExactly("france-3")
+            assertThat(store.saved.getValue("francetv").map { it.id.value }).containsExactly("france-3")
+        }
+    }
+
+    @Test
+    fun `reading the choice at launch asks nothing, nor does the same choice again`() = live { catalog ->
+        runCurrent()
+        choice.value = RegionChoice("france-3-bretagne")
+        ready.complete(Unit)
+        runCurrent()
+        assertThat(listings).isEqualTo(0)
+
+        catalog.refresh()
+        choice.value = RegionChoice("france-3-bretagne")
+        runCurrent()
+        assertThat(listings).isEqualTo(1)
+    }
+}
