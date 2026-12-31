@@ -727,8 +727,12 @@ de l'antenne. Fixture : `ftv_channel_france-3_bretagne.json`.
 
 Le choix (`ProfileRegions`, table `profile_regions`, base en version 9) appartient au Profil et suit la Synchro.
 `RegionLiveFollower` retire l'ancienne antenne et demande la nouvelle à chaque changement : choix, autre
-Profil ou Synchro. Le replay régional est dans Genres, Recherche, Favoris et « À suivre », jamais dans les
-rails de Genre de l'Accueil.
+Profil ou Synchro. Il lit aussi le replay de la région, sans attendre l'Accueil. Cette page est relue ensuite au plus toutes les
+15 min. Le replay régional est dans Genres, Recherche, Favoris et « À suivre », jamais dans les rails de Genre
+de l'Accueil. Ce qu'un Profil a mis en Favoris ou commencé reste dans Favoris et « À suivre » quand il
+change de région, sous le nom « France 3 ». Une épingle venue de la Synchro, d'une région jamais choisie ici,
+est lue une fois sur sa page (`readMissingPins`, `unlisted`). La Santé ne compte pas l'échec d'une page qui
+n'est plus lue.
 
 ### Direct TF1+
 

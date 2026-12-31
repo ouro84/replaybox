@@ -641,11 +641,12 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
 
         /**
          * Starts the Profile settings load at launch, long before the player reads them
-         * synchronously, makes the Direct follow the Profile's region, and reloads every screen keyed on the catalog when the Profile changes.
+         * synchronously, makes the Direct and the replay follow the Profile's region, and reloads every
+         * screen keyed on the catalog when the Profile changes.
          */
         private fun startProfiles() {
             profileSettings
-            RegionLiveFollower(profileRegions.choice, { liveCatalog }, appScope, profileRegions::awaitLoaded).start()
+            RegionLiveFollower(profileRegions.choice, { liveCatalog }, appScope, profileRegions::awaitLoaded) { Providers.refreshReplay(it) }.start()
             appScope.launch {
                 profiles.currentProfile.map { it.id }.distinctUntilChanged().drop(1).collect { catalog.profileSwitched() }
             }
@@ -667,7 +668,10 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
                     catalog.syncApplied()
                     // Pins of the other devices may name Programmes this one never listed.
                     appScope.launch(Dispatchers.IO) {
-                        runCatching { catalog.adoptHousehold(Providers.afterHandoff().map { it.channel.id }) { Providers.resolveShow(it.value) } }
+                        runCatching {
+                            val listed = Providers.afterHandoff().map { it.channel.id }
+                            catalog.adoptHousehold(listed, Providers.unlistedPages()) { Providers.resolveShow(it.value) }
+                        }
                     }
                 },
             )

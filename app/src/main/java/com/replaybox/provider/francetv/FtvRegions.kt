@@ -47,10 +47,13 @@ object FtvRegions {
     val PAGES: Set<String> = FRANCE_3.map { it.page }.toSet()
 
     /** The caption of a [PAGES] entry that is not listed now: its network, true of every antenna that shares it. */
-    val PAGE_NAMES: Map<String, String> = emptyMap()
+    val PAGE_NAMES: Map<String, String> = FRANCE_3.associate { it.page to it.label.network }
 
     /** The Chaînes that Recherche reads for France TV. */
-    fun searched(choice: RegionChoice): List<String> = CatalogStore.FTV_CHANNEL_IDS
+    fun searched(choice: RegionChoice): List<String> = CatalogStore.FTV_CHANNEL_IDS + chosen(choice).map { it.page }
+
+    /** [channelIds] and every page: what the household pinned or began in a region stays, chosen or not. */
+    fun withEveryPage(channelIds: List<String>): List<String> = (channelIds + PAGES).distinct()
 
     const val REGION_NUMBER = 28
 

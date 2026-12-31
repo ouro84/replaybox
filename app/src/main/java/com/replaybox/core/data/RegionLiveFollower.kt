@@ -8,7 +8,8 @@ import kotlinx.coroutines.launch
 
 /**
  * The Direct follows the region and the territory of the current Profile: on a new choice, a switch
- * of Profile or a Sync, the former antennas leave the list at once and the new ones are asked for.
+ * of Profile or a Sync, the former antennas leave the list at once and the new ones are asked for, their
+ * replay too.
  * Nothing before [ready] returns: the first listing reads the choice itself.
  */
 class RegionLiveFollower(
@@ -30,6 +31,8 @@ class RegionLiveFollower(
                 catalog().forget(gone)
                 // On its own: a slow listing must not keep the next choice waiting.
                 scope.launch { catalog().refresh(force = true) }
+                // Genres and Recherche have it without a visit to Home.
+                scope.launch { replay(next) }
             }
         }
     }

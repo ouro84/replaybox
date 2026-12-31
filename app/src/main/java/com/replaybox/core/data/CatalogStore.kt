@@ -277,10 +277,14 @@ class CatalogStore(
     }
 
     /** After a Sync: what the other devices saved, made to show here ([followHousehold], [readMissingPins]). */
-    suspend fun adoptHousehold(channelIds: List<String>, providerFor: (ShowId) -> Provider): Unit = withContext(BackgroundWork) {
+    suspend fun adoptHousehold(
+        channelIds: List<String>,
+        unlisted: Set<String> = emptySet(),
+        providerFor: (ShowId) -> Provider,
+    ): Unit = withContext(BackgroundWork) {
         val profile = profile()
         followHousehold(providerFor)
-        readMissingPins(profile, channelIds, providerFor)
+        readMissingPins(profile, channelIds, unlisted, providerFor)
     }
 
     /** Pins and Progress another device saved under an older id move. No request. */
@@ -299,22 +303,29 @@ class CatalogStore(
 
     /**
      * A pinned Programme that no listing holds, on a Chaîne that [Provider.keepsUnlistedPins], is
-     * read once from its own page, or it would never show. Answers the ones found.
+     * read once from its own page, or it would never show. Answers the ones found. [unlisted]: Chaînes
+     * whose pins show too, though nothing reads their listing now (the regions not chosen).
      */
     private suspend fun readMissingPins(
         profile: String,
         channelIds: List<String>,
+        unlisted: Set<String>,
         providerFor: (ShowId) -> Provider,
         cutOff: CutOff = CutOff(),
     ): Set<ShowId> = missingPinsLock.withLock {
         val found = LinkedHashSet<ShowId>()
         val pins = dao.favoriteIds(profile)
-        val listed = listedByIds(pins, channelIds).keys
+        val listed = listedByIds(pins, channelIds + unlisted).keys
         for (id in pins.filter { it !in listed }.map(::ShowId)) {
             val provider = providerFor(id)
             val channel = provider.homeOf(id)
+            if (!provider.keepsUnlistedPins) continue
             // Before the first listing, wait for it: it usually holds the pin.
-            if (!provider.keepsUnlistedPins || channel !in channelIds || dao.listingAt(channel) == null) continue
+            if (channel in channelIds) {
+                if (dao.listingAt(channel) == null) continue
+            } else if (channel !in unlisted) {
+                continue
+            }
             if (provider in cutOff || restingPins[id]?.let { clock() < it } == true) continue
             cutOff.tryRead(provider) { pinnedPage(provider, id) }?.let {
                 // Kept with its Genres where a pin that left the listing keeps them ([withHousehold]).
@@ -631,8 +642,8 @@ class CatalogStore(
     }
 
     /**
-     * Background refresh of the pinned Programmes listed on [channelIds] (ROADMAP §M4), when
-     * Home opens: each one whose Saisons cache is older than [TTL_MS] (or absent) refetches
+     * Background refresh of the pinned Programmes listed on [channelIds], or kept on [unlisted]
+     * (ROADMAP §M4), when Home opens: each one whose Saisons cache is older than [TTL_MS] (or absent) refetches
      * its Saisons and every Saison's Épisodes from the network side of [providerFor] (one
      * crawl per Programme, ProgrammeMemo), [parallelism] Programmes at a time, one store tick
      * per Programme. The ones read longest ago go first, so that a Chaîne whose calls are capped
@@ -651,9 +662,9 @@ class CatalogStore(
         val profile = profile()
         followHousehold(providerFor)
         val cutOff = CutOff()
-        val refreshed = refreshStale(favoriteChannelShows(profile, channelIds).map { it.show.id }, providerFor, parallelism, cutOff)
+        val refreshed = refreshStale(favoriteChannelShows(profile, channelIds + unlisted).map { it.show.id }, providerFor, parallelism, cutOff)
         // Their page is in their Provider's memory by now.
-        refreshed + refreshStale(readMissingPins(profile, channelIds, providerFor, cutOff), providerFor, parallelism, cutOff)
+        refreshed + refreshStale(readMissingPins(profile, channelIds, unlisted, providerFor, cutOff), providerFor, parallelism, cutOff)
     }
 
     private suspend fun refreshStale(

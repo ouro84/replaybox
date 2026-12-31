@@ -290,18 +290,19 @@ fun HomeScreen(
     var focused by remember { mutableStateOf<Featured?>(null) }
     var removing by remember { mutableStateOf<UpNextItem?>(null) }
     val scope = rememberCoroutineScope()
-    // Read once per visit: Providers.all follows the M6+ account (Paramètres), and Home
-    // leaves composition while Paramètres is open. Read off the main thread: the first read
+    // Read once per visit, and again when a Sync brings another region: Providers.all follows the M6+
+    // account (Paramètres) too, and Home leaves composition while Paramètres is open. Read off the main thread: the first read
     // builds every Provider and opens the encrypted M6+ store (~350 ms on the Bbox).
     var providers by remember { mutableStateOf<List<Provider>?>(null) }
     // After the local handoff: the M6+ account remembers whether it has credentials at its first read.
-    LaunchedEffect(Unit) {
+    val regions by ReplayboxApplication.profileRegions.choice.collectAsState()
+    LaunchedEffect(regions) {
         providers = withContext(Dispatchers.IO) { Providers.afterHandoff() }
         // After the Providers: its Chaînes come from the device, then from the network, and no rail
         // of Home ever waits for them.
         if (state.live == null) state.live = readyLiveCatalog()
     }
-    val channelNames = remember(providers) { providers?.associate { it.channel.id to it.channel.name }.orEmpty() }
+    val channelNames = remember(providers) { providers?.let(Providers::channelNames).orEmpty() }
     // Network work waits for the cached Home to be on screen (ADR 0002, Home first): on the
     // Bbox its writes used to hold up the first Home read by seconds.
     val homeShown = providers != null && data != null
@@ -418,7 +419,9 @@ fun HomeScreen(
         val providers = providers ?: return@LaunchedEffect
         if (!homeShown) return@LaunchedEffect
         withContext(Dispatchers.IO) {
-            runCatching { catalog.refreshPinned(providers.map { it.channel.id }, { Providers.resolveShow(it.value) }) }
+            runCatching {
+                catalog.refreshPinned(providers.map { it.channel.id }, { Providers.resolveShow(it.value) }, unlisted = Providers.unlistedPages())
+            }
         }
     }
     // « Vu » set in Direct, waiting for the replay: also when the app comes back to a Home left open.
@@ -839,8 +842,8 @@ private suspend fun loadHomeTop(catalog: CatalogStore): HomeTop {
     val channelIds = Providers.afterHandoff().map { it.channel.id }
     return HomeTop(
         channelIds = channelIds,
-        upNext = catalog.upNext(channelIds),
-        favorites = catalog.favoriteChannelShows(channelIds),
+        upNext = catalog.upNext(FtvRegions.withEveryPage(channelIds)),
+        favorites = catalog.favoriteChannelShows(FtvRegions.withEveryPage(channelIds)),
         stale = staleNotice(
             listingAts = channelIds.associateWith { catalog.listingAt(it) },
             unreachable = catalog.unreachableChannels(),
