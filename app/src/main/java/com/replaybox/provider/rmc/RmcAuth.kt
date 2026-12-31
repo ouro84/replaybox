@@ -76,6 +76,8 @@ class RmcAuth(
     }
 
     private fun refusal(status: Int, answer: JsonElement): AccountException {
+        // Its own failure, whatever it says: the account has nothing to do with it.
+        if (status >= 500) return unusable(status)
         val code = (M6Parsers.str(answer, "__type")?.substringAfterLast('#') ?: M6Parsers.str(answer, "error") ?: M6Parsers.str(answer, "ChallengeName"))
             ?.takeIf { CODE.matches(it) } ?: return unusable(status)
         val failure = when {

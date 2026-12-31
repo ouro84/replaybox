@@ -281,7 +281,11 @@ object LiveProgrammes {
         seen.lastOrNull { wallClockMs >= it.startAt && wallClockMs < it.endAt }
             ?: seen.maxByOrNull { it.startAt }?.takeIf { it.startAt - wallClockMs in 0..GUIDE_LEAD_MS }
 
-    fun guideTime(wallClockMs: Long?, nowMs: Long): Long? = wallClockMs
+    /**
+     * The stream's own time, when it can be compared with a programme's: null without one, or when it
+     * is days away from [nowMs] (BFM TV's was 17 days ahead, SPEC « Direct RMC/BFM »).
+     */
+    fun guideTime(wallClockMs: Long?, nowMs: Long): Long? = wallClockMs?.takeIf { abs(it - nowMs) <= SANE_CLOCK_MS }
 
     /** Share of [programme] elapsed at [atMs], 0 to 1. */
     fun ratio(programme: LiveProgramme, atMs: Long): Float {
@@ -291,6 +295,9 @@ object LiveProgrammes {
     }
 
     private const val GUIDE_LEAD_MS = 120_000L
+
+    /** Longer than any window: a viewer may be hours late. */
+    private const val SANE_CLOCK_MS = 24 * 3_600_000L
 }
 
 /** The Flux of the Direct player. */

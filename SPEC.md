@@ -824,6 +824,7 @@ Cognito :
 | `NotAuthorizedException`, `UserNotFoundException` | `INVALID_CREDENTIALS` |
 | `NotAuthorizedException` avec « attempts exceeded », `TooManyRequestsException`, `LimitExceededException` | `ACCOUNT_LOCKED` |
 | autre | `REJECTED`, avec le code |
+| HTTP 5xx, quel que soit le code | `SERVICE` |
 
 ### Direct RMC/BFM
 
@@ -833,7 +834,7 @@ Cognito :
 section `epg` porte 16 Chaînes de RMC+, dont les quatre gardées (`bfmtv`, `rmc_story`, `rmc_decouverte`,
 `rmc_life`) : logo (`header.foreground_image`), puis le programme en cours et les suivants (`titre`,
 `debut_programme`, `fin_programme` en UTC, `programme_image`). Le programme affiché est celui de l'heure
-du Direct. Pas de sous-titre d'Épisode, ni de lien vers le replay pour l'instant.
+du Direct, dans la liste comme dans le lecteur. Pas de sous-titre d'Épisode, ni de lien vers le replay pour l'instant.
 
 **Flux**, avec le compte :
 `GET https://bff.rmcplus.fr/v1/composant/contenu/{code}?source=cms&type=player&model=web`, avec
@@ -851,9 +852,15 @@ neuve à chaque Flux. Fixtures : `rmc_direct_page.json`, `rmc_player_*.json` (je
 
 - **Sans compte**, BFM TV se lit à son adresse publique
   (`https://live-cdn-stream-euw1.bfmtv.bct.nextradiotv.com/master.m3u8`), sans rien demander à RMC+. Avec
-  un compte, elle y revient si RMC+ ou la connexion échoue.
+  un compte, elle y revient si RMC+ ou la connexion échoue, ou ne répond pas en 5 s.
+- Un 401, un 403 ou une réponse sans `video` renouvelle le jeton, une fois. Limite connue : si RMC+
+  déplaçait `video`, l'app le prendrait pour un compte sans droit, sans rien noter dans la Santé, et la
+  sonde de nuit, sans compte, ne le verrait pas.
 - Aucune piste de sous-titres. « Recommencer » disparaît dès que le début sort de la fenêtre.
-- `PROGRAM-DATE-TIME` de BFM TV est en avance de 17 jours.
+- `PROGRAM-DATE-TIME` de BFM TV est en avance de 17 jours : à plus de 24 h de l'heure du Direct, l'heure du
+  Flux ne sert plus à trouver le programme (`LiveProgrammes.guideTime`), la grille la remplace.
+  « Recommencer » n'apparaît donc jamais sur BFM TV. Le retard, la pause et « Revenir au direct » n'utilisent
+  que des écarts, et ne changent pas.
 - `connect.rmcbfm.com/robots.txt` autorise tout ; `bff.rmcplus.fr` n'en a pas (404).
 - **Non vérifié** : la licence dans le lecteur, et la lecture sur un appareil.
 

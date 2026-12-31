@@ -300,7 +300,7 @@ Already known, and kept for the addenda:
 | Account | « RMC+ » in Paramètres, the same page as TF1+ and M6+: e-mail and password, encrypted on the device. No new screen, so no mockup. |
 | Sign-in | `Origin: https://connect.rmcbfm.com`, for the sign-in request only. Nothing else is imitated. A new refusal shows an error; no further workaround without Arnaud. |
 | Replay link | None in this PR; it comes with PR 6. |
-| « Recommencer » | Goes away once the start leaves the window (63 s), as on LCI. |
+| « Recommencer » | Goes away once the start leaves the window (63 s), as on LCI. Never on BFM TV, whose stream clock is 17 days ahead. |
 | Nightly probe | No account in CI: the four are still in the timetable, and BFM TV goes up to its public manifest. |
 
 ### Task 8: the RMC+ account
@@ -309,20 +309,20 @@ Already known, and kept for the addenda:
 
 **Produces:** `class RmcAuth(store: StoredCredentials, scope: CoroutineScope, client: OkHttpClient, elapsed: () -> Long, wallClock: () -> Long) : ProviderAccount`, with `suspend fun token(refused: String? = null): String?` over `AccountSession`, like `Tf1Auth`.
 
-- [ ] **Step 1: failing tests.** The request is a POST to `https://connect.rmcbfm.com/api/gateway` with the `Origin` above and `{"endpoint":"sign_in","payload":{"email","password","clientId":"1lof3c1vu7mscui8sfaal9qq2j"},"withRawResponse":true}`; the e-mail is trimmed and lowercased. `AuthenticationResult.AccessToken` is the session, its lifetime read from the token. `__type` (after any `#`): `NotAuthorizedException` and `UserNotFoundException` give `INVALID_CREDENTIALS`; `TooManyRequestsException` and `LimitExceededException` give `ACCOUNT_LOCKED`; any other code, `CSRF_ORIGIN_REJECTED` or a `ChallengeName` included, gives `REJECTED` with that code. No message holds the e-mail, the password or a token.
+- [ ] **Step 1: failing tests.** The request is a POST to `https://connect.rmcbfm.com/api/gateway` with the `Origin` above and `{"endpoint":"sign_in","payload":{"email","password","clientId":"1lof3c1vu7mscui8sfaal9qq2j"},"withRawResponse":true}`; the e-mail is trimmed and lowercased. `AuthenticationResult.AccessToken` is the session, its lifetime read from the token. `__type` (after any `#`): `NotAuthorizedException` and `UserNotFoundException` give `INVALID_CREDENTIALS`; `TooManyRequestsException` and `LimitExceededException` give `ACCOUNT_LOCKED`; any other code, `CSRF_ORIGIN_REJECTED` or a `ChallengeName` included, gives `REJECTED` with that code; an HTTP 5xx is `SERVICE`. No message holds the e-mail, the password or a token.
 - [ ] **Step 2:** CI red, implement, CI green.
 
 ### Task 9: the four Chaînes
 
-**Files:** create `provider/rmc/RmcHttp.kt`, `provider/rmc/RmcLiveSource.kt`; modify `LiveSources.kt`, `Providers.kt`, `healthCheck/.../LiveProbes.kt`, `LiveProbesTest.kt`, `SPEC.md`, `CONTEXT.md`; test `RmcLiveSourceTest.kt`, `LiveSourcesTest.kt`. Fixtures from the masked answers: `rmc_direct_page.json`, `rmc_player_bfmtv.json`, `rmc_player_rmc_story.json`, `rmc_player_no_account.json`.
+**Files:** create `provider/rmc/RmcHttp.kt`, `provider/rmc/RmcLiveSource.kt`; modify `LiveSources.kt`, `Providers.kt`, `healthCheck/.../LiveProbes.kt`, `LiveProbesTest.kt`, `SPEC.md`, `DESIGN.md`; test `RmcLiveSourceTest.kt`, `LiveSourcesTest.kt`. Fixtures from the masked answers: `rmc_direct_page.json`, `rmc_player_bfmtv.json`, `rmc_player_rmc_story.json`, `rmc_player_no_account.json`.
 
 **Consumes:** `RmcAuth.token(refused)`. **Produces:** `class RmcLiveSource(override val groupId: String, http: RmcHttp, signedIn: suspend () -> Boolean, token: suspend (refused: String?) -> String?) : LiveSource`, and `RmcLive.CHANNELS`, `RmcLive.ACCOUNT_IDS` (BFM TV is not one).
 
 - [ ] **Step 1: failing tests.**
   - `directory`: `bfm-tv` 13, `rmc-story` 23, `rmc-decouverte` 24, `rmc-life` 25. Without an account `liveChannels()` lists BFM TV alone; with one, the four, each with its programme and times, in one request.
-  - `liveStream(bfm-tv)`: without an account the public address, nothing asked to RMC+; with one, `video.stream.hls`, no licence. If RMC+ or the account fails, BFM TV falls back to the public address.
+  - `liveStream(bfm-tv)`: without an account the public address, nothing asked to RMC+; with one, `video.stream.hls`, no licence. If RMC+ or the account fails, BFM TV falls back to the public address, after 5 s at most.
   - `liveStream(rmc-story)`: HLS, `licenseUrl` from the answer, header `x-dt-auth-token` with `play_token`, `licenseResponseField` `license`. A new player answer for each Flux.
-  - A 401, or an answer without `video`, renews the token once; a second one is an `AccountException` `NOT_ALLOWED`. Without an account: `NOT_SIGNED_IN`, no request.
+  - A 401, a 403, or an answer without `video`, renews the token once; a second one is an `AccountException` `NOT_ALLOWED`. Without an account: `NOT_SIGNED_IN`, no request.
   - Signing out removes the three Chaînes and keeps BFM TV.
 - [ ] **Step 2:** CI red, implement, CI green, then `health-check` by hand on the branch.
 - [ ] **Step 3: on the emulator, with Arnaud's account typed by him.** The licence is the one part not measured yet: the header and the JSON answer are those of M6+, on the same address. Then 30 min of RMC Story and of BFM TV; RMC Life across a discontinuity; pause and return; BFM TV's `PROGRAM-DATE-TIME`, 17 days ahead, must not break the Direct button nor the playback speed (a failing test first if it does).
