@@ -38,6 +38,9 @@ class LiveErrorsTest {
             .isEqualTo("Cette Chaîne reste indisponible avec ce compte (droits TF1+ ou zone).")
         assertThat(text("m6", account(AccountFailure.ACCOUNT_LOCKED))).startsWith("Compte M6+ bloqué un moment")
         assertThat(text("m6", account(AccountFailure.SERVICE))).startsWith("M6+ ne répond pas comme prévu")
+        assertThat(text("rmc-story", account(AccountFailure.NOT_SIGNED_IN))).startsWith("RMC+ exige un compte connecté pour cette Chaîne.")
+        assertThat(text("rmc-life", account(AccountFailure.REJECTED, "CSRF_ORIGIN_REJECTED")))
+            .isEqualTo("RMC+ a refusé la connexion (code CSRF_ORIGIN_REJECTED).")
     }
 
     @Test
@@ -52,7 +55,7 @@ class LiveErrorsTest {
         assertThat(text("france-2", IOException("HTTP 503"))).isEqualTo("Cette Chaîne ne répond pas pour l'instant.")
         assertThat(text("m6", null)).isEqualTo("La lecture s'est interrompue.")
         // France TV has no account to blame.
-        for (channel in listOf("france-2", "arte")) {
+        for (channel in listOf("france-2", "arte", "bfm-tv")) {
             assertThat(text(channel, refused("PERMISSION_DENIED"), signedIn = false)).isEqualTo("Cette Chaîne ne répond pas pour l'instant.")
         }
     }

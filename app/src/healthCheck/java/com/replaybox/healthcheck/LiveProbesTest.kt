@@ -8,6 +8,7 @@ import com.replaybox.core.model.StreamType
 import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.francetv.FtvLive
 import com.replaybox.provider.m6.M6Live
+import com.replaybox.provider.rmc.RmcLive
 import com.replaybox.provider.tf1.StreamResolutionException
 import com.replaybox.provider.tf1.Tf1Live
 import com.replaybox.provider.tf1.Tf1Parsers
@@ -141,7 +142,8 @@ class LiveProbesTest {
         assertThat(ids).containsNoDuplicates()
         assertThat(ids).containsAtLeast("live-france-2", "live-arte", "live-lcp", "live-lci", "live-tf1", "live-m6")
         // The app's own lists: a Chaîne added there is probed too.
-        val known = FtvLive.CHANNELS.map { it.id } + Tf1Live.channels(signedIn = true).map { it.id } + M6Live.CHANNELS.map { it.id }
+        val known = FtvLive.CHANNELS.map { it.id } + Tf1Live.channels(signedIn = true).map { it.id } + M6Live.CHANNELS.map { it.id } +
+            RmcLive.CHANNELS.map { it.id }
         assertThat(LiveProbes.all.map { it.channel }).containsExactlyElementsIn(known)
     }
 }

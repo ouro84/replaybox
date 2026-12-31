@@ -1,0 +1,31 @@
+{
+ "id": "rmc_story",
+ "endpoint": "/composant/contenu/rmc_story?source=cms&type=player",
+ "titre": "LE GRAND BÊTISIER",
+ "type": "player",
+ "video": {
+  "id": "hpHNDYBDE5uzNjt0l5SAi_cDqeEtyaAQ",
+  "stream": {
+   "hls": "https://live-cdn-rmcstor-rmcbfm-fr-euw1.rmc.bct.nextradiotv.com/master.m3u8"
+  },
+  "is_live": true,
+  "duration": 3600,
+  "drm": {
+   "play_token": "MASKED",
+   "play_token_expires_at": 1798839927,
+   "widevine": {
+    "license_server_url": "https://lic.drmtoday.com/license-proxy-widevine/cenc/"
+   },
+   "playready": {
+    "license_server_url": "https://lic.drmtoday.com/license-proxy-headerauth/drmtoday/RightsManager.asmx"
+   },
+   "fairplay": {
+    "license_server_url": "https://lic.drmtoday.com/license-server-fairplay/",
+    "certificate_url": "https://lic.drmtoday.com/license-server-fairplay/cert/4caf59ef-b2c9-4eae-a377-095fcd735b19"
+   }
+  },
+  "debut_live": "2026-12-31T21:14:01.000+01:00",
+  "fin_live": "2026-12-31T23:44:05.000+01:00"
+ },
+ "authent": true
+}

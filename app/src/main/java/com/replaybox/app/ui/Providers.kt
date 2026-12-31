@@ -24,6 +24,7 @@ import com.replaybox.provider.m6.M6Http
 import com.replaybox.provider.m6.M6Parsers
 import com.replaybox.provider.m6.M6Provider
 import com.replaybox.provider.m6.m6CatalogueIndex
+import com.replaybox.provider.rmc.RmcHttp
 import com.replaybox.provider.tf1.Tf1Channels
 import com.replaybox.provider.tf1.Tf1Http
 import com.replaybox.provider.tf1.Tf1Provider
@@ -95,6 +96,7 @@ object Providers {
     ).map { cached(ProviderGroups.FRANCETV, it) }
 
     private val m6Http = M6Http()
+    private val rmcHttp = RmcHttp()
     private val m6Index = m6CatalogueIndex(m6Http)
 
     /** M6 search is local only (decision Q17): no remote fallback before the first Index. */
@@ -127,9 +129,11 @@ object Providers {
         ftvHttp,
         tf1Http,
         m6Http,
+        rmcHttp,
         liveClock,
         tf1Auth = { ReplayboxApplication.tf1Auth },
         m6Auth = { ReplayboxApplication.m6Auth },
+        rmcAuth = { ReplayboxApplication.rmcAuth },
         accountsReady = { ReplayboxApplication.awaitHandoff() },
     ).map { HealthTrackingLiveSource(it, ReplayboxApplication.localHealth, liveClock::now) }
 
