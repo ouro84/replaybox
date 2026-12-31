@@ -50,7 +50,7 @@ object FtvParsers {
 
     /** The Programme of a meta answer (`/apps/program/meta/<path>`), shaped like a listing item; null without a name. */
     fun showFromMeta(root: JsonObject, id: ShowId): Show? =
-        showFrom(root, programPath(id), recencyAt = null).takeIf { it.title.isNotBlank() }
+        if (FtvJson.string(root, "label").isNullOrBlank()) null else showFrom(root, programPath(id), recencyAt = null)
 
     private fun showFrom(item: JsonObject, path: String, recencyAt: Long?) = Show(
         id = showIdFromPath(path),

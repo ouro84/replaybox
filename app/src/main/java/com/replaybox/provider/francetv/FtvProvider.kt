@@ -12,6 +12,7 @@ import com.replaybox.core.model.ShowId
 import com.replaybox.core.model.Stream
 import com.replaybox.provider.api.Provider
 import com.replaybox.provider.api.ProgrammeMemo
+import com.replaybox.provider.api.UnreachableException
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -46,7 +47,10 @@ class FtvProvider(
     override suspend fun show(id: ShowId): Show? = try {
         FtvParsers.showFromMeta(http.programMeta(FtvParsers.programPath(id)), id)
     } catch (error: FtvHttpException) {
+        // Measured: an unknown path answers 500, like an outage. Only a 404 says it for sure.
         if (error.code == 404) null else throw error
+    } catch (error: java.io.IOException) {
+        throw UnreachableException("Connexion à France TV impossible.", error)
     }
 
     override suspend fun seasons(show: ShowId): List<Season> {

@@ -62,6 +62,12 @@ class FtvProgramMetaTest {
     }
 
     @Test
+    fun `a page without a name is no Programme`() {
+        val nameless = kotlinx.serialization.json.Json.parseToJsonElement("""{"label":null}""") as kotlinx.serialization.json.JsonObject
+        assertThat(FtvParsers.showFromMeta(nameless, ShowId("ftv::x"))).isNull()
+    }
+
+    @Test
     fun `a path names its Chaine, else the first one takes it`() {
         val provider = FtvProvider("france-2", Channel("france-2", "France 2"))
 

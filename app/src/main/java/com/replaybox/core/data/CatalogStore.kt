@@ -82,9 +82,13 @@ class CatalogStore(
         val fresh = dao.listingAt(channel)?.let { clock() - it < TTL_MS } == true
         if (!fresh) {
             try {
-                val fetched = withHousehold(provider, provider.listing())
-                dao.putListing(channel, fetched, clock())
-                forget(channel)
+                val listing = provider.listing()
+                val fetched = listingWrites.withLock {
+                    withHousehold(provider, listing).also {
+                        dao.putListing(channel, it, clock())
+                        forget(channel)
+                    }
+                }
                 tick()
                 return filter(fetched.map(Genres::canonical), genre)
             } catch (error: Exception) {
@@ -194,8 +198,10 @@ class CatalogStore(
 
     private suspend fun store(source: Provider, listing: Listing) {
         followMoves(source)
-        dao.putListing(source.channel.id, withHousehold(source, listing), clock())
-        forget(source.channel.id)
+        listingWrites.withLock {
+            dao.putListing(source.channel.id, withHousehold(source, listing), clock())
+            forget(source.channel.id)
+        }
         tick()
     }
 
@@ -288,8 +294,8 @@ class CatalogStore(
     /** One reader at a time: a Sync during a visit to Home finds the pins the visit read. */
     private val missingPinsLock = Mutex()
 
-    /** Pins whose Chaîne said it has no page any more, and when: not asked again at each visit to Home. */
-    private val gonePins = HashMap<ShowId, Long>()
+    /** Pins whose page is gone or failed, and until when to leave them alone: a visit to Home does not ask each time. */
+    private val restingPins = HashMap<ShowId, Long>()
 
     /**
      * A pinned Programme that no listing holds, on a Chaîne that [Provider.keepsUnlistedPins], is
@@ -309,15 +315,30 @@ class CatalogStore(
             val channel = provider.homeOf(id)
             // Before the first listing, wait for it: it usually holds the pin.
             if (!provider.keepsUnlistedPins || channel !in channelIds || dao.listingAt(channel) == null) continue
-            if (provider in cutOff || gonePins[id]?.let { clock() - it in 0 until TTL_MS } == true) continue
-            cutOff.tryRead(provider) { provider.network().show(id).also { if (it == null) gonePins[id] = clock() } }?.let {
-                remember(channel, it)
+            if (provider in cutOff || restingPins[id]?.let { clock() < it } == true) continue
+            cutOff.tryRead(provider) { pinnedPage(provider, id) }?.let {
+                // Kept with its Genres where a pin that left the listing keeps them ([withHousehold]).
+                remember(channel, it, keepGenres = !provider.listsRecentOnly)
                 // Its page may just have told that it goes by another id.
                 found += currentShow(provider, id)
                 tick()
             }
         }
         found
+    }
+
+    /** Without a network nothing was asked: the next visit may try again. */
+    private suspend fun pinnedPage(provider: Provider, id: ShowId): Show? {
+        val page = try {
+            provider.network().show(id)
+        } catch (error: Exception) {
+            if (error !is kotlinx.coroutines.CancellationException && error !is UnreachableException) {
+                restingPins[id] = clock() + FAILED_PIN_MS
+            }
+            throw error
+        }
+        if (page == null) restingPins[id] = clock() + TTL_MS
+        return page
     }
 
     private suspend fun isRecentEnough(provider: Provider): Boolean {
@@ -373,11 +394,14 @@ class CatalogStore(
      * does not list now: opening a result must not put it at the front of its Home rail. No
      * tick: nothing on screen changes yet.
      */
-    suspend fun remember(channelId: String, show: Show) {
-        if (listing(channelId).any { it.id == show.id }) return
-        dao.addShow(channelId, show.copy(genres = emptySet()), clock())
+    suspend fun remember(channelId: String, show: Show, keepGenres: Boolean = false): Unit = listingWrites.withLock {
+        if (listing(channelId).any { it.id == show.id }) return@withLock
+        dao.addShow(channelId, if (keepGenres) show else show.copy(genres = emptySet()), clock())
         forget(channelId)
     }
+
+    /** A refresh replaces a whole listing: a row added since it read the old one would be lost. */
+    private val listingWrites = Mutex()
 
     /**
      * Chaînes whose latest listing refresh in this process failed (ADR 0002: only these are
@@ -1076,6 +1100,9 @@ class CatalogStore(
 
     companion object {
         const val TTL_MS: Long = 12 * 60 * 60 * 1000
+
+        /** A pin whose page answered with an error is asked again after this. */
+        const val FAILED_PIN_MS: Long = 60 * 60 * 1000
 
         /** Cap of the Home "Reprendre" rail. */
         const val RESUME_LIMIT = 20

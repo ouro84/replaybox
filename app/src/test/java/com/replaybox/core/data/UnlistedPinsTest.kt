@@ -8,6 +8,7 @@ import com.replaybox.core.model.ProgressContext
 import com.replaybox.core.model.Show
 import com.replaybox.core.model.ShowId
 import com.replaybox.core.profile.Profiles
+import com.replaybox.provider.api.UnreachableException
 import org.junit.Test
 import java.io.IOException
 
@@ -72,18 +73,52 @@ class UnlistedPinsTest {
     }
 
     @Test
-    fun `a page that failed is asked again at the next visit`() = blocking<Unit> {
+    fun `without a network one pin is tried, and the next visit asks again`() = blocking<Unit> {
         pin("m")
-        var down = true
-        val france2 = object : com.replaybox.provider.api.Provider by chaine("france-2", show("a", "A")) {
-            override suspend fun show(id: ShowId): Show = if (down) throw IOException("down") else show("m", "Meurtres")
-        }
+        pin("n")
+        var error: Exception? = UnreachableException("down")
+        var asked = 0
+        val france2 = failing({ asked++ }) { error }
         catalog.refreshListings(listOf(france2))
         catalog.refreshPinned(ids, { france2 })
         assertThat(favorites()).isEmpty()
+        assertThat(asked).isEqualTo(1)
 
-        down = false
+        error = null
         catalog.refreshPinned(ids, { france2 })
-        assertThat(favorites()).containsExactly("Meurtres" to "france-2")
+        assertThat(favorites()).hasSize(2)
     }
+
+    @Test
+    fun `a page that answers with an error is left alone for an hour, and holds up no other pin`() = blocking<Unit> {
+        pin("m")
+        pin("n")
+        var asked = 0
+        val france2 = failing({ asked++ }) { IOException("HTTP 500") }
+        catalog.refreshListings(listOf(france2))
+        repeat(3) { catalog.refreshPinned(ids, { france2 }) }
+        assertThat(asked).isEqualTo(2)
+
+        now += CatalogStore.FAILED_PIN_MS
+        catalog.refreshPinned(ids, { france2 })
+        assertThat(asked).isEqualTo(4)
+    }
+
+    @Test
+    fun `a pin read from its page keeps its Genres`() = blocking<Unit> {
+        pin("m")
+        val france2 = chaine("france-2", show("a", "A"), page = show("m", "Meurtres", Genre.SERIES))
+        catalog.refreshListings(listOf(france2))
+        catalog.refreshPinned(ids, { france2 })
+        assertThat(dao.shows("france-2").single { it.id.value == "m" }.genres).containsExactly(Genre.SERIES)
+    }
+
+    private fun failing(onAsk: () -> Unit, error: () -> Exception?) =
+        object : com.replaybox.provider.api.Provider by chaine("france-2", show("a", "A")) {
+            override suspend fun show(id: ShowId): Show {
+                onAsk()
+                error()?.let { throw it }
+                return show(id.value, id.value)
+            }
+        }
 }
