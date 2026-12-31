@@ -158,9 +158,10 @@ internal class LiveReplayModel(
     /** The image went from [fromMs] to [toMs], the stream's own time, while playing in sight. */
     fun watched(fromMs: Long, toMs: Long) {
         val channel = channel ?: return
-        val on = programme ?: return
         val id = profile()
+        // Even without a programme: the guide often names it some minutes after it began.
         time.watched(id, channel, fromMs, toMs)
+        val on = programme ?: return
         if (id !in marks.state.value.automatic || shown.value?.seen != LiveSeen.UNWATCHED) return
         if (time.ratio(id, channel, on) < LiveWatchTime.WATCHED_RATIO) return
         if (time.decided(id, channel, on, match?.airing?.episode)) mark(id, on)
