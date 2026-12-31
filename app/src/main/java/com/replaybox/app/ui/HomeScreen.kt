@@ -420,6 +420,10 @@ fun HomeScreen(
             runCatching { catalog.refreshPinned(providers.map { it.channel.id }, { Providers.resolveShow(it.value) }) }
         }
     }
+    // « Vu » set in Direct, waiting for the replay: also when the app comes back to a Home left open.
+    LaunchedEffect(starts, homeShown) {
+        if (homeShown) ReplayboxApplication.liveMarks.applyArrived()
+    }
 
     // « En direct »: a visible Home keeps it fresh, once its own rails are on screen.
     val live = state.live

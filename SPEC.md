@@ -939,6 +939,15 @@ heure de début. Jamais le titre seul. Le Programme et l'Épisode se jugent sép
   replay une `date` égale à `startAt`, à la seconde (« Red One », « Rochebin Soir ») ; les rediffusions et
   les films anciens, non. Publication dès le début, ou environ 42 min après pour les JT.
 
+**« Vu » depuis le Direct** (`LiveMarks`, `LiveWatchTime`). Un Épisode déjà en replay est marqué tout de suite.
+Sinon la marque attend sur l'appareil (SharedPreferences `replaybox_live_marks`, jamais dans la Synchro). À
+l'ouverture de l'Accueil, après la fin du programme, l'app relit la page du Programme, au plus une fois par heure.
+Quand l'Épisode arrive, il est marqué à la date où la personne l'a demandé, et rejoint alors la Synchro ; une
+Progression écrite depuis l'emporte. Au bout de 7 jours, la marque est oubliée. Le même fichier garde le
+réglage automatique de chaque Profil, coupé par défaut. Le temps suivi se compte sur l'heure du flux à
+l'écran : une pause n'ajoute rien, un passage revu compte une fois, les morceaux s'ajoutent après un zap. Il
+vit avec l'app et n'est écrit nulle part. Seuil : 80 % de la durée du créneau.
+
 ### Géographie
 
 Depuis un runner GitHub, le CDN de France TV répond 403 (mesuré en replay) et M6 restreint à la France

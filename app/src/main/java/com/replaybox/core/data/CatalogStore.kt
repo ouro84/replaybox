@@ -817,6 +817,20 @@ class CatalogStore(
         tick()
     }
 
+    /**
+     * [markWatched] for an Épisode watched in Direct by [profileId] at [at], maybe days ago:
+     * what happened to its Progression since then wins, « Marquer comme non vu » included.
+     */
+    suspend fun markWatchedInDirect(profileId: String, episode: Episode, showId: ShowId, showTitle: String, at: Long) {
+        if (!isLiveProfile(profileId)) return
+        if ((dao.progressChangedAt(profileId, episode.id.value) ?: Long.MIN_VALUE) > at) return
+        val previous = dao.progress(profileId, episode.id.value)
+        val duration = episode.durationSeconds ?: previous?.durationSeconds
+        val context = ProgressContext(showId, showTitle, episode.title, episode.thumbnailUrl)
+        dao.putProgress(watchedRow(profileId, episode.id, duration, previous, context, at))
+        tick()
+    }
+
     private fun watchedRow(
         profile: String,
         episodeId: EpisodeId,

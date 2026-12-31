@@ -441,6 +441,9 @@ class RoomCatalogDao(
     override suspend fun progress(profileId: String, episodeId: String): ProgressEntity? =
         raw.progress(profileId, episodeId)
 
+    override suspend fun progressChangedAt(profileId: String, episodeId: String): Long? =
+        raw.progressRow(profileId, episodeId)?.updatedAt
+
     override suspend fun unfinishedProgress(profileId: String, limit: Int): List<ProgressEntity> =
         raw.unfinishedProgress(profileId, ResumePolicy.MIN_POSITION_SECONDS, ResumePolicy.FINISHED_RATIO, limit)
 

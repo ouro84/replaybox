@@ -145,6 +145,9 @@ class FakeCatalogDao : CatalogDao {
     override suspend fun progress(profileId: String, episodeId: String): ProgressEntity? =
         progressRows[profileId to episodeId]?.takeIf { it.deletedAt == null }
 
+    override suspend fun progressChangedAt(profileId: String, episodeId: String): Long? =
+        progressRows[profileId to episodeId]?.updatedAt
+
     override suspend fun putProgress(rows: List<ProgressEntity>) {
         progressWrites++
         for (row in rows) progressRows[row.profileId to row.episodeId] = row.copy(deletedAt = null)
