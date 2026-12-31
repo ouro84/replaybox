@@ -288,9 +288,12 @@ class CatalogStore(
     /** One reader at a time: a Sync during a visit to Home finds the pins the visit read. */
     private val missingPinsLock = Mutex()
 
+    /** Pins whose Chaîne said it has no page any more, and when: not asked again at each visit to Home. */
+    private val gonePins = HashMap<ShowId, Long>()
+
     /**
-     * A pinned Programme of a [Provider.listsRecentOnly] Chaîne that no listing holds is read once
-     * from its own page, or it would never show. Answers the ones found.
+     * A pinned Programme that no listing holds, on a Chaîne that [Provider.keepsUnlistedPins], is
+     * read once from its own page, or it would never show. Answers the ones found.
      */
     private suspend fun readMissingPins(
         profile: String,
@@ -303,11 +306,11 @@ class CatalogStore(
         val listed = listedByIds(pins, channelIds).keys
         for (id in pins.filter { it !in listed }.map(::ShowId)) {
             val provider = providerFor(id)
-            val channel = provider.channel.id
+            val channel = provider.homeOf(id)
             // Before the first listing, wait for it: it usually holds the pin.
-            if (!provider.listsRecentOnly || channel !in channelIds || dao.listingAt(channel) == null) continue
-            if (provider in cutOff) continue
-            cutOff.tryRead(provider) { provider.network().show(id) }?.let {
+            if (!provider.keepsUnlistedPins || channel !in channelIds || dao.listingAt(channel) == null) continue
+            if (provider in cutOff || gonePins[id]?.let { clock() - it in 0 until TTL_MS } == true) continue
+            cutOff.tryRead(provider) { provider.network().show(id).also { if (it == null) gonePins[id] = clock() } }?.let {
                 remember(channel, it)
                 // Its page may just have told that it goes by another id.
                 found += currentShow(provider, id)
@@ -331,13 +334,21 @@ class CatalogStore(
      * no Genre: the rails and grids show what the Chaîne lists now, so an Arte family pinned
      * before its collection was known never sits there beside that collection.
      *
+     * A Chaîne that only [Provider.keepsUnlistedPins] keeps its pins, and them alone. They keep their
+     * Genres: another of its Chaînes may list the same Programme, and both share them.
+     *
      * After an incomplete listing, everything listed before stays as it was: a Programme is never
      * dropped because its page failed. The next complete one sorts them out.
      */
     private suspend fun withHousehold(provider: Provider, listing: Listing): List<Show> {
         val fetched = listing.shows
-        if (!provider.listsRecentOnly && listing.complete) return fetched
-        val kept = if (provider.listsRecentOnly) dao.householdShowIds(since = clock() - HOUSEHOLD_KEEP_MS) else emptySet()
+        if (!provider.keepsUnlistedPins && listing.complete) return fetched
+        val kept = when {
+            provider.listsRecentOnly -> dao.householdShowIds(since = clock() - HOUSEHOLD_KEEP_MS)
+            // No Progression is that recent: the pins alone.
+            provider.keepsUnlistedPins -> dao.householdShowIds(since = Long.MAX_VALUE)
+            else -> emptySet()
+        }
         val listed = fetched.mapTo(HashSet()) { it.id }
         val before = dao.shows(provider.channel.id)
             .map { show ->
@@ -349,7 +360,7 @@ class CatalogStore(
         return fetched + before.mapNotNull { show ->
             when {
                 !listing.complete -> show
-                show.id.value in kept -> show.copy(genres = emptySet())
+                show.id.value in kept -> if (provider.listsRecentOnly) show.copy(genres = emptySet()) else show
                 else -> null
             }
         }

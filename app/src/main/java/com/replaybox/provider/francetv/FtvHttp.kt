@@ -13,7 +13,7 @@ import java.io.FilterInputStream
 import java.io.InputStream
 import java.util.concurrent.TimeUnit
 
-class FtvHttpException(message: String) : Exception(message)
+class FtvHttpException(message: String, val code: Int? = null) : Exception(message)
 
 /**
  * HTTP layer of the France TV provider (SPEC §Provider France TV).
@@ -52,6 +52,9 @@ open class FtvHttp(
 
     fun programMetaUrl(programPath: String): String = "$YATTA/apps/program/meta/$programPath?platform=apps"
 
+    /** A Programme without its videos (12 KB): name, texts, images and categories. */
+    suspend fun programMeta(programPath: String): JsonObject = get(programMetaUrl(programPath))
+
     /** Every live channel with its current programme, in one request (SPEC « Direct France TV »). */
     suspend fun directs(onHeaders: (Headers) -> Unit = {}): JsonObject =
         get("$YATTA/generic/directs?platform=apps", onHeaders)
@@ -80,7 +83,7 @@ open class FtvHttp(
         return client.newCall(request).execute().use { response ->
             val body = response.body
             if (!response.isSuccessful || body == null) {
-                throw FtvHttpException("HTTP ${response.code} for $url")
+                throw FtvHttpException("HTTP ${response.code} for $url", response.code)
             }
             onHeaders(response.headers)
             // -1 when unknown (chunked, or gzip that OkHttp decompresses transparently).

@@ -28,6 +28,12 @@ interface Provider {
      */
     val listsRecentOnly: Boolean get() = false
 
+    /** True when a Programme may have its page ([show]) and be in no listing: a pin on it then shows all the same. */
+    val keepsUnlistedPins: Boolean get() = listsRecentOnly
+
+    /** The Chaîne whose listing takes [show] when none has it. */
+    fun homeOf(show: ShowId): String = channel.id
+
     /** True when [search] asks the Chaîne's server: Search shows the local answers without waiting for it. */
     val searchesRemotely: Boolean get() = false
 

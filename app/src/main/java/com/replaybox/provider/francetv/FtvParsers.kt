@@ -42,23 +42,28 @@ object FtvParsers {
             for (item in FtvJson.objects(collection["items"])) {
                 val path = FtvJson.str(item, "program_path") ?: continue
                 if (byPath.containsKey(path)) continue
-                byPath[path] = Show(
-                    id = showIdFromPath(path),
-                    title = FtvJson.str(item, "label") ?: "",
-                    posterUrl = posterFrom(item),
-                    synopsis = FtvJson.text(item, "synopsis") ?: FtvJson.text(item, "description"),
-                    genres = FtvGenres.map(
-                        FtvJson.str(item, "category", "url_complete"),
-                        FtvJson.objects(item["sub_categories"])
-                            .mapNotNull { FtvJson.str(it, "url_complete") },
-                    ),
-                    backdropUrl = imageOf(item, "background_16x9", "vignette_16x9"),
-                    recencyAt = featured[path],
-                )
+                byPath[path] = showFrom(item, path, featured[path])
             }
         }
         return byPath.values.toList()
     }
+
+    /** The Programme of a meta answer (`/apps/program/meta/<path>`), shaped like a listing item; null without a name. */
+    fun showFromMeta(root: JsonObject, id: ShowId): Show? =
+        showFrom(root, programPath(id), recencyAt = null).takeIf { it.title.isNotBlank() }
+
+    private fun showFrom(item: JsonObject, path: String, recencyAt: Long?) = Show(
+        id = showIdFromPath(path),
+        title = FtvJson.str(item, "label") ?: "",
+        posterUrl = posterFrom(item),
+        synopsis = FtvJson.text(item, "synopsis") ?: FtvJson.text(item, "description"),
+        genres = FtvGenres.map(
+            FtvJson.str(item, "category", "url_complete"),
+            FtvJson.objects(item["sub_categories"]).mapNotNull { FtvJson.str(it, "url_complete") },
+        ),
+        backdropUrl = imageOf(item, "background_16x9", "vignette_16x9"),
+        recencyAt = recencyAt,
+    )
 
     /**
      * Show.recencyAt from a Chaîne page (SPEC §Provider France TV, measured 2026-11-07):
