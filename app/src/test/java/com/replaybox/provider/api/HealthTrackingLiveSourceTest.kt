@@ -38,6 +38,7 @@ class HealthTrackingLiveSourceTest {
     private val tracked = HealthTrackingLiveSource(
         object : LiveSource {
             override val groupId = "francetv"
+            override val directory = listOf(LiveChannel(LiveChannelId("arte"), "Arte", 7, null, null))
             override suspend fun liveChannels(): List<LiveChannel> = error?.let { throw it } ?: emptyList()
             override suspend fun liveStream(channel: LiveChannelId): Stream {
                 withContext(NonCancellable) { gate?.await() }
@@ -139,5 +140,10 @@ class HealthTrackingLiveSourceTest {
         assertThrows(IOException::class.java) { blocking { tracked.liveChannels() } }
 
         assertThat(store.readLive(arte)).isEqualTo(LiveHealth(null, null))
+    }
+
+    @Test
+    fun `the directory is the source's own`() {
+        assertThat(tracked.directory.map { it.number }).containsExactly(7)
     }
 }

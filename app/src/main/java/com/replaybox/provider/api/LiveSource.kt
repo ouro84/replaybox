@@ -15,6 +15,12 @@ interface LiveSource {
     /** ProviderGroups id; one source per group. */
     val groupId: String
 
+    /**
+     * Every Chaîne this source can carry, whatever the account, the listing or the hour: name and TNT
+     * number alone, neither logo nor programme. No network.
+     */
+    val directory: List<LiveChannel> get() = emptyList()
+
     /** Playable Chaînes only, with their current programme. */
     suspend fun liveChannels(): List<LiveChannel>
 

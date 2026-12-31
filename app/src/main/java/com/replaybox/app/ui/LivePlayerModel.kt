@@ -51,6 +51,8 @@ object LiveKeys {
         Focus.HIDDEN, Focus.ERROR -> Back.LEAVE
     }
 
+    fun takesDigits(focus: Focus): Boolean = false
+
     fun isChannelKey(keyCode: Int): Boolean =
         keyCode == KeyEvent.KEYCODE_CHANNEL_UP || keyCode == KeyEvent.KEYCODE_CHANNEL_DOWN
 
@@ -442,7 +444,7 @@ class LivePlayerModel(
     }
 
     /** To the Chaîne [to], chosen in the list: the same pause before its Flux as a [zap]. False when it is on already. */
-    fun zapTo(to: LiveChannelId): Boolean {
+    fun zapTo(to: LiveChannelId, atOnce: Boolean = false): Boolean {
         val from = state.value
         if (!started || to == from.channel) return false
         settling?.cancel()
@@ -456,6 +458,10 @@ class LivePlayerModel(
         }
         return true
     }
+
+    fun hold() = Unit
+
+    fun release() = Unit
 
     fun retry() {
         failures = 0

@@ -56,6 +56,12 @@ class LiveKeysTest {
     }
 
     @Test
+    fun `digits count wherever CH+ does, except in Options`() {
+        assertThat(Focus.values().filter(LiveKeys::takesDigits))
+            .containsExactly(Focus.HIDDEN, Focus.CONTROLS, Focus.ROW, Focus.ERROR)
+    }
+
+    @Test
     fun `Back and the media keys are left alone`() {
         for (key in listOf(KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)) {
             assertThat(actions(key).toSet()).containsExactly(Action.NONE)

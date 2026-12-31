@@ -108,6 +108,14 @@ class LiveCatalog(
         false
     }
 
+    val tntNumbers: Set<Int> get() = emptySet()
+
+    fun named(id: LiveChannelId): LiveChannel? = null
+
+    fun numbered(number: Int): LiveChannel? = null
+
+    suspend fun byNumber(number: Int): LiveNumber = LiveNumber.Unknown
+
     /** The time to compare with a programme's: the device clock, corrected when it is wrong. */
     fun now(): Long = clock()
 
