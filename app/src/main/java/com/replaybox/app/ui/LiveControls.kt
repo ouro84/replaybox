@@ -243,8 +243,9 @@ internal fun LiveFrameHeader(onScreen: () -> LiveOnScreen) {
 /** The [controls] of the moment under the framed video, two per row on a phone. */
 @Composable
 internal fun LiveFrameControls(controls: List<LiveControl>, subtitlesOn: Boolean, onControl: (LiveControl) -> Unit) {
-    // Two rows of room from the start: the usual four come with the Flux, and the list must not jump.
-    Box(Modifier.padding(top = 10.dp).heightIn(min = 108.dp)) {
+    // Room for the usual four from the start (two rows on a phone, one on a tablet): they come with
+    // the Flux, and the list must not jump.
+    Box(Modifier.padding(top = 10.dp).heightIn(min = if (isPortraitLayout) 108.dp else 52.dp)) {
         FrameControlRows(
             controls.map { FrameControl(stringResource(it.label), it.icon(subtitlesOn)) { onControl(it) } }.chunked(2),
         )
