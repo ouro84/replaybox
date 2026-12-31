@@ -438,7 +438,7 @@ Issues #102 et #110, grillings du 2026-12-23 et, pour #110, du 2026-12-29.
     du programme regardés. Un Épisode pas encore en replay est retenu 7 jours.
   - Un Favori absent des listes de France TV reste visible, sur tous les appareils.
 
-- [ ] Mesure des touches 0 à 9 sur la box, puis zapping par numéro
+- [x] Mesure des touches 0 à 9 sur la box, puis zapping par numéro
 - [x] Rapprochement du Direct avec le replay, consigné au `SPEC.md` par diffuseur
 - [x] Favoris et « vu » depuis le lecteur du Direct
 
@@ -454,7 +454,8 @@ France 4 suivi en partie dans la fenêtre réduite. Tablette : sur émulateur se
 
 Vérifié le 2026-12-31 pour #102 sur la box, avec un build de publication encore numéroté 1.4.0 et des touches envoyées par
 adb : 1 puis 5 ouvre LCI depuis un Direct, l'Accueil et l'écran Direct ; 1 seul, 3, 13, OK, Retour et les chiffres
-sous Options font ce que dit le `SPEC.md`. Reste le même essai avec la télécommande.
+sous Options font ce que dit le `SPEC.md`. Le même jour, Arnaud a validé
+les touches numériques avec la télécommande, depuis les trois endroits.
 
 ## Plus de Chaînes (1.6.0)
 
