@@ -205,6 +205,20 @@ class LiveReplayModelTest {
     }
 
     @Test
+    fun `what was watched before the guide knew the programme counts`() = runTest {
+        // France 4 on 2026-12-31: the guide named « 16:27 – 16:41 » some minutes after it had begun.
+        val model = model()
+        marks.setAutomatic("anna", true)
+        model.onScreen(channel, null)
+        model.watchSeconds(0, 30)
+        model.onScreen(channel, onAir)
+        runCurrent()
+        model.watchSeconds(30, 81)
+        runCurrent()
+        assertThat(model.offer.value!!.seen).isEqualTo(LiveSeen.WATCHED)
+    }
+
+    @Test
     fun `under 80 percent nothing is marked`() = runTest {
         val model = model()
         marks.setAutomatic("anna", true)
