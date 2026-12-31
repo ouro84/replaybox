@@ -17,7 +17,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.time.Instant
 
-/** Fixtures recorded on 2026-12-21: `generic/directs` (with and without the Chaîne images), k7; TV5MONDE's k7 on 2026-12-31. */
+/** Fixtures recorded on 2026-12-21: `generic/directs` (with and without the Chaîne images), k7; those of TV5MONDE and France 24 on 2026-12-31. */
 class FtvLiveSourceTest {
 
     private val http = FakeHttp()
@@ -42,6 +42,7 @@ class FtvLiveSourceTest {
             Triple("lcp", "LCP-Public Sénat", 8),
             Triple("franceinfo", "franceinfo", 16),
             Triple("tv5monde", "TV5MONDE", 26),
+            Triple("france-24", "France 24", 27),
         ).inOrder()
         assertThat(http.requests.single().url.toString())
             .isEqualTo("https://api-mobile.yatta.francetv.fr/generic/directs?platform=apps")
@@ -74,6 +75,7 @@ class FtvLiveSourceTest {
             "lcp", null,
             "franceinfo", "ftv::franceinfo_le-23h",
             "tv5monde", null,
+            "france-24", null,
         )
     }
 
@@ -169,6 +171,26 @@ class FtvLiveSourceTest {
         val now = blocking { source.liveChannels() }.single().now
         assertThat(now?.title).isEqualTo("64 minutes")
         assertThat(now?.replay).isNull()
+    }
+
+    @Test
+    fun `France 24 has its programme on air, with no link to the replay`() {
+        val now = channels().single { it.id.value == "france-24" }.now
+
+        assertThat(now?.title).isEqualTo("Billet retour")
+        assertThat(now?.subtitle).isEqualTo("Émission du lundi 21 décembre 2026")
+        assertThat(now?.startAt).isEqualTo(1797891000_000)
+        assertThat(now?.endAt).isEqualTo(1797892200_000)
+        assertThat(now?.replay).isNull()
+    }
+
+    @Test
+    fun `France 24 is DASH, under the partner id`() = blocking<Unit> {
+        http.enqueue(200, "ftv_k7_live_france-24.json")
+        http.enqueueBody(200, """{"url":"https://cdn.example/france-24.mpd"}""")
+
+        assertThat(source.liveStream(LiveChannelId("france-24")).type).isEqualTo(StreamType.DASH)
+        assertThat(http.requests[0].url.encodedPath).isEqualTo("/videos/da9e13f0-42f3-4618-9954-9f5b63e0fe1f")
     }
 
     @Test

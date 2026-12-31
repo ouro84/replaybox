@@ -214,7 +214,7 @@ class LiveSourcesTest {
         assertThat(sources.flatMap { it.directory }.associate { it.number to it.name }).containsExactly(
             1, "TF1", 2, "France 2", 3, "France 3", 4, "France 4", 5, "France 5", 6, "M6", 7, "Arte",
             8, "LCP-Public Sénat", 9, "W9", 10, "TMC", 11, "TFX", 12, "Gulli", 15, "LCI", 16, "franceinfo",
-            19, "NOVO19", 20, "TF1 Séries Films", 21, "L'Équipe", 22, "6ter", 26, "TV5MONDE",
+            19, "NOVO19", 20, "TF1 Séries Films", 21, "L'Équipe", 22, "6ter", 26, "TV5MONDE", 27, "France 24",
         )
     }
 }
