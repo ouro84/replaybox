@@ -819,6 +819,9 @@ Coupure pub ou changement de Period pendant la lecture, TF1+ comme M6+ : non vé
   - Depuis une Chaîne absente de la liste, Haut et Bas vont à ses voisines par numéro.
   - Un zap encore en attente est retenu pendant la frappe et reprend si elle n'ouvre rien. Options
     ouvertes, les chiffres ne font rien.
+  - Sur l'Accueil et l'écran « Direct » (`LiveDialHost`), mêmes règles : les touches y sont lues avant
+    celles de l'écran, donc OK ouvre le numéro et jamais la carte sélectionnée. Ailleurs, sous « Qui
+    regarde ? » ou une boîte de dialogue, les chiffres ne font rien. Un écran quitté efface le numéro.
 - **Chaîne réellement lue** : `onChannelPlaying(id)` est appelé à la première image de chaque Flux, jamais
   pour une Chaîne seulement traversée.
 - **Position** : heure du flux = début de fenêtre du manifest + position. L'horloge de l'appareil ne sert

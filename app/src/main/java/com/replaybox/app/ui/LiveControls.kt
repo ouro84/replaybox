@@ -98,6 +98,8 @@ internal fun LiveDialOverlay(
     dial: LiveDialState,
     now: () -> Long,
     modifier: Modifier = Modifier,
+    /** Over cards and titles, not a video: the ground is opaque behind the text. */
+    overPage: Boolean = false,
     /** The broadcaster of a ProviderGroups id. */
     accountName: (String) -> String = { ProviderGroups.byId(it)?.name ?: it },
 ) {
@@ -107,7 +109,7 @@ internal fun LiveDialOverlay(
     Column(
         modifier
             .fillMaxWidth()
-            .background(bannerScrim)
+            .background(if (overPage) pageScrim else bannerScrim)
             .padding(top = 72.dp)
             .padding(start = Rb.safeHorizontal, end = Rb.safeHorizontal, bottom = Rb.safeBottom),
     ) {
@@ -166,6 +168,8 @@ private fun DialNumber(number: Int, more: Boolean) {
 
 private val bannerScrim =
     Brush.verticalGradient(0f to Color.Transparent, 0.35f to Rb.ground.copy(alpha = 0.7f), 1f to Rb.ground.copy(alpha = 0.92f))
+
+private val pageScrim = Brush.verticalGradient(0f to Color.Transparent, 0.32f to Rb.ground)
 
 @Composable
 private fun LiveStatus(onScreen: () -> LiveOnScreen) {

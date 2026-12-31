@@ -18,6 +18,7 @@ internal class FakeLiveSource(
     var gate: CompletableDeferred<Unit>? = null,
 ) : LiveSource {
     var requests = 0
+    override val directory: List<LiveChannel> = channels.map { it.copy(now = null) }
 
     override suspend fun liveChannels(): List<LiveChannel> {
         requests++
