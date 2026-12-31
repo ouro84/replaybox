@@ -541,12 +541,12 @@ fun LivePlayerScreen(
     LaunchedEffect(subtitleStyle, smallVideo, pipHeight) {
         viewRef.value?.subtitleView?.applyStyle(subtitleStyle, smallVideo = smallVideo, pipHeightDp = pipHeight)
     }
-    LaunchedEffect(controlsVisible, optionsOpen, bannerVisible, framed, inPip) {
+    LaunchedEffect(controlsVisible, optionsOpen, offer != null, bannerVisible, framed, inPip) {
         viewRef.value?.liftCaptions(
             when {
                 // Nothing over the framed video, nor in the window.
                 framed || inPip -> 0f
-                optionsOpen -> CAPTIONS_ABOVE_OPTIONS
+                optionsOpen -> if (offer != null) CAPTIONS_ABOVE_LIVE_OFFER else CAPTIONS_ABOVE_OPTIONS
                 controlsVisible -> CAPTIONS_ABOVE_CONTROLS
                 bannerVisible -> CAPTIONS_ABOVE_BANNER
                 else -> 0f

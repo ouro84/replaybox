@@ -248,14 +248,14 @@ fun ShowScreen(
         view = computed
     }
     LaunchedEffect(seasons, state.selectedSeason, attempt) {
-        // A Programme without Saisons lists its Épisodes under a null Saison.
         val loadedSeasons = seasons ?: return@LaunchedEffect
         if (loadedSeasons.isNotEmpty() && state.selectedSeason == null) return@LaunchedEffect
         episodes = null
         failed = false
         val season = state.selectedSeason
         try {
-            val loaded = provider.episodes(season)
+            // Without a Saison there is nothing in replay, as for one just added from the Direct: not an error.
+            val loaded = if (loadedSeasons.isEmpty()) emptyList() else provider.episodes(season)
             // Progression first, then the rows: they never paint without bars.
             progress = catalog.episodeProgress(loaded.map { it.id })
             episodes = loaded
