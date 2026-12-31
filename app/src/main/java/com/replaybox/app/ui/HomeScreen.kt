@@ -492,6 +492,12 @@ fun HomeScreen(
         focused = null
         refocus++
     }
+    OnFocusedCardGone(state.focusedKey, current, hasFocus = { homeHasFocus }) { next ->
+        // The panel keeps what it shows until the next card says otherwise; the billboard needs it free.
+        if (next == null) focused = null
+        state.focusedKey = next
+        refocus++
+    }
     // The one effect that places the focus: after « Réessayer » ([homeFocusRun]), and when
     // « Catalogue indisponible » comes or goes.
     val focusRun = homeFocusRun(current, billboard != null, refocus, retries = refreshRun, focusLocked)
@@ -719,7 +725,7 @@ fun HomeScreen(
                         item(key = RAIL_FAVORITES) {
                             Rail(title = stringResource(R.string.favorites_row), rowState = state.row("favorites")) {
                                 items(current.favorites, key = { it.show.id.value }) { entry ->
-                                    val key = "fav:${entry.show.id.value}"
+                                    val key = favoriteKey(entry)
                                     PosterCard(
                                         entry = entry,
                                         requester = state.requester(key),
@@ -734,7 +740,7 @@ fun HomeScreen(
                         val genre = rail.genre
                         Rail(title = genre.genreLabel(), rowState = state.row(genre.name)) {
                             items(rail.shows, key = { it.show.id.value }) { entry ->
-                                val key = "genre:${genre.name}:${entry.show.id.value}"
+                                val key = genreKey(genre, entry)
                                 PosterCard(
                                     entry = entry,
                                     requester = state.requester(key),
@@ -911,8 +917,8 @@ internal fun homeAtTop(focusKey: String?, hasBillboard: Boolean, topCard: String
 private fun firstCardKey(data: HomeData, live: String?): String? =
     data.upNext.firstOrNull()?.let(::upNextKey)
         ?: live
-        ?: data.favorites.firstOrNull()?.let { "fav:${it.show.id.value}" }
-        ?: data.genres.firstOrNull()?.let { rail -> "genre:${rail.genre.name}:${rail.shows.first().show.id.value}" }
+        ?: data.favorites.firstOrNull()?.let(::favoriteKey)
+        ?: data.genres.firstOrNull()?.let { rail -> genreKey(rail.genre, rail.shows.first()) }
 
 /** The LazyColumn item keys of Home's catalogue rails, in order ([withLiveRail] adds « En direct »). */
 private fun railKeys(data: HomeData): List<String> = listOfNotNull(
@@ -985,6 +991,54 @@ private fun seeAllKey(genre: Genre): String = "more:${genre.name}"
 
 /** Home focus key of an « À suivre » card: one card per Programme, whichever Épisode it offers. */
 private fun upNextKey(item: UpNextItem): String = "upnext:${item.showId.value}"
+
+private fun favoriteKey(entry: ChannelShow): String = "fav:${entry.show.id.value}"
+
+private fun genreKey(genre: Genre, entry: ChannelShow): String = "genre:${genre.name}:${entry.show.id.value}"
+
+/** The focus keys of each catalogue rail's cards, in order, by the rail's LazyColumn item key ([railOf]). */
+internal fun railCards(data: HomeData): Map<String, List<String>> = buildMap {
+    put(RAIL_UP_NEXT, data.upNext.map(::upNextKey))
+    put(RAIL_FAVORITES, data.favorites.map(::favoriteKey))
+    for (rail in data.genres) {
+        put("rail:${rail.genre.name}", rail.shows.map { genreKey(rail.genre, it) } + listOfNotNull(seeAllKey(rail.genre).takeIf { rail.hasMore }))
+    }
+}
+
+/**
+ * The card that took the place of [gone] in its rail, or the last one; null for the billboard: an empty
+ * rail, or « À suivre », which the billboard follows (DESIGN.md).
+ */
+internal fun cardInPlaceOf(gone: String, before: Map<String, List<String>>, after: Map<String, List<String>>): String? {
+    val rail = railOf(gone)?.takeIf { it != RAIL_UP_NEXT } ?: return null
+    val at = before[rail].orEmpty().indexOf(gone)
+    val cards = after[rail].orEmpty()
+    return if (at < 0) null else cards.getOrNull(at) ?: cards.lastOrNull()
+}
+
+/**
+ * Calls [onGone] when the card of [focusKey] leaves its catalogue rail and takes the focus with it
+ * ([hasFocus] is then false), with the card to focus instead ([cardInPlaceOf]). Home comes back with the
+ * [data] it had: a Favori removed on its page has the focus again, then goes when the catalogue is read.
+ * « En direct » has its own rule ([OnFocusedLiveGone]).
+ */
+@Composable
+internal fun OnFocusedCardGone(focusKey: String?, data: HomeData?, hasFocus: () -> Boolean, onGone: (String?) -> Unit) {
+    val cards = remember(data) { data?.let(::railCards) }
+    val rail = railOf(focusKey)?.takeIf { it != RAIL_LIVE }
+    val gone = cards != null && rail != null && focusKey !in cards[rail].orEmpty()
+    val before = remember { arrayOf(emptyMap<String, List<String>>()) }
+    val latest by rememberUpdatedState(onGone)
+    LaunchedEffect(cards, gone) {
+        if (cards == null) return@LaunchedEffect
+        if (!gone || focusKey == null) {
+            before[0] = cards
+            return@LaunchedEffect
+        }
+        withFrameNanos { }
+        if (!hasFocus()) latest(cardInPlaceOf(focusKey, before[0], cards))
+    }
+}
 
 private fun UpNextItem.toContext() = ProgressContext(showId, showTitle, episodeTitle, thumbnailUrl)
 
