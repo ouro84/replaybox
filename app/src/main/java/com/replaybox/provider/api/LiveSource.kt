@@ -9,7 +9,7 @@ class UnknownLiveChannelException(channel: LiveChannelId) : IllegalArgumentExcep
 
 /**
  * The Direct of one broadcaster, beside its [Provider] (glossary). A Chaîne may come from another
- * broadcaster's Direct: Arte and LCP-Public Sénat are France TV's.
+ * broadcaster's Direct: Arte, LCP-Public Sénat and TV5MONDE are France TV's.
  */
 interface LiveSource {
     /** ProviderGroups id; one source per group. */

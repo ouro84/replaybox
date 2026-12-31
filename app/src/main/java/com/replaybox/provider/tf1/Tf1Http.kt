@@ -117,7 +117,7 @@ open class Tf1Http(private val client: OkHttpClient = defaultClient()) {
         put("slug", slug)
     }
 
-    /** `DIGITAL` (themed channels) and `EVENT` are left out: Replaybox shows TNT Chaînes only. */
+    /** `DIGITAL` (themed channels) and `EVENT` are left out: of TF1+, Replaybox shows the TNT Chaînes only. */
     private fun livesVariables(): JsonObject = buildJsonObject {
         put("offset", 0)
         put("limit", 200)

@@ -14,7 +14,7 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The Direct of France TV, anonymous (SPEC « Direct France TV »): its own Chaînes and those of its
- * partners Arte and LCP-Public Sénat. The Flux goes through k7 and hdfauth as in replay.
+ * partners Arte, LCP-Public Sénat and TV5MONDE. The Flux goes through k7 and hdfauth as in replay.
  */
 class FtvLiveSource(
     override val groupId: String,
@@ -48,6 +48,7 @@ internal object FtvLive {
         Known(LiveChannelId("arte"), "Arte", 7, "7e3d129e-9c17-4d49-a25e-5e913ba91e35"),
         Known(LiveChannelId("lcp"), "LCP-Public Sénat", 8, "733d60e7-914f-40ed-b296-0ddbc4b6d414"),
         Known(LiveChannelId("franceinfo"), "franceinfo", 16, "35be22fb-1569-43ff-857c-99bf81defa2e"),
+        Known(LiveChannelId("tv5monde"), "TV5MONDE", 26, "c2b61cd9-4923-44e9-820b-b7365734d507"),
     )
 
     /**

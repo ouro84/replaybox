@@ -459,13 +459,18 @@ les touches numériques avec la télécommande, depuis les trois endroits.
 
 ## Plus de Chaînes (1.6.0)
 
-Issue #116, grilling du 2026-12-23. D'abord la TNT manquante (RMC BFM Play, CNews, CStar, T18), puis
-France 3 régions, La 1ère, TV5MONDE et France 24. Chaque diffuseur commence par une mesure au `SPEC.md`
+Issue #116, grillings du 2026-12-23 et du 2026-12-31. Chaque diffuseur commence par une mesure au `SPEC.md`
 et se juge séparément : celui qui ne remplit pas les critères du `PRD.md` sort du jalon sans le retarder.
+La version attend les autres, replays compris. CNews, CStar et T18 sont sortis le 2026-12-31 : leur seul
+direct officiel ouvert est sur Dailymotion, qui réserve son flux.
 
-- [ ] Mesures au `SPEC.md`, un diffuseur à la fois
-- [ ] TNT manquante
-- [ ] France 3 régions, La 1ère, TV5MONDE, France 24
+- [ ] TV5MONDE en Direct
+- [ ] France 24 en Direct
+- [ ] France 3 régions, Direct et replay : une région par Profil
+- [ ] La 1ère, Direct et replay : un territoire par Profil
+- [ ] RMC/BFM en Direct
+- [ ] Replay de RMC+
+- [ ] Replay de TV5MONDE+
 
 **Critère** : au moins deux nouveaux diffuseurs tiennent 30 min de lecture sur la box, avec leur sonde CI
 de nuit.

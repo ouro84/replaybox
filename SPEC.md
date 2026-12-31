@@ -547,7 +547,8 @@ Au démarrage à froid, toutes les images (toutes Chaînes) mettent 1 à 2,2 s, 
 Jalon 1.2.0 (#89, #90). Tout ce qui suit est mesuré en **anonyme** depuis la France le 2026-12-21, de
 22:35 à 22:52 UTC, sauf mention « non vérifié ». Les Chaînes qui demandent un compte sont mesurées le
 2026-12-22, avec des comptes gratuits, sur la box (Bouygtel4K, Android 11) et un Pixel 7 (Android 17).
-Les numéros de la TNT ne viennent d'aucune API : ils sont dans le code.
+Les numéros ne viennent d'aucune API : ils sont dans le code. À partir de 26, ce sont ceux de Replaybox,
+pour les Chaînes qui ne sont pas sur la TNT.
 
 | Chaîne (TNT) | Diffuseur, id | Sans compte | Format | Fenêtre |
 |---|---|---|---|---|
@@ -563,15 +564,16 @@ Les numéros de la TNT ne viennent d'aucune API : ils sont dans le code.
 | franceinfo (16) | France TV `35be22fb-1569-43ff-857c-99bf81defa2e` | oui | DASH clair 1080p | 4 h |
 | NOVO19 (19) | TF1+ `L_NOVO19` | non | DASH clair 1080p | 60 s |
 | L'Équipe (21) | TF1+ `L_L-EQUIPE` | non | DASH clair 1080p | 60 s |
+| TV5MONDE (26, hors TNT) | France TV `c2b61cd9-4923-44e9-820b-b7365734d507` | oui | DASH clair 1080p | 4 h |
 
 Arte et LCP-Public Sénat existent aussi dans TF1+ (`L_ARTE`, `L_LCP-PUBLIC-SENAT`, compte exigé), et
 Arte publie son propre Direct (720p, 30 min, voir Provider Arte) : le Flux de France TV est retenu.
 
 ### Sources et LiveCatalog
 
-`FtvLiveSource` (France 2 à 5, Arte, LCP-Public Sénat, franceinfo), `Tf1LiveSource` (LCI, et six autres
+`FtvLiveSource` (France 2 à 5, Arte, LCP-Public Sénat, franceinfo, TV5MONDE), `Tf1LiveSource` (LCI, et six autres
 avec le compte TF1+) et `M6LiveSource` (quatre, toutes avec le compte M6+) donnent leurs Chaînes et le
-programme en cours. Id, nom et numéro de la TNT sont dans le code ; logo, programme et image viennent
+programme en cours. Id, nom et numéro sont dans le code ; logo, programme et image viennent
 de l'API. `LiveProgramme.title` est le Programme, `subtitle` l'Épisode quand il dit autre chose. Une
 réponse sans `items`, ou sans aucune des Chaînes connues de France TV, est un échec, pas un Direct vide.
 
@@ -656,7 +658,7 @@ deux cas.
 
 `GET https://api-mobile.yatta.francetv.fr/generic/directs?platform=apps` → 200, `items[]` : 16 directs
 en une requête (53 Ko gzip), programme en cours compris. L'id du Direct est `items[].channel.si_id`, ou
-`items[].partner.si_id` pour un partenaire (Arte, LCP). **`items[].si_id` est celui du programme en
+`items[].partner.si_id` pour un partenaire (Arte, LCP, TV5MONDE). **`items[].si_id` est celui du programme en
 cours**, pas de la Chaîne. Titre : `program.label`, `title`, `episode_title` ; heures :
 `broadcast_begin_date`, `broadcast_end_date` (secondes unix) ; image : `images[]`. Le cache serveur va
 jusqu'à 300 s : un programme fini depuis 90 s était encore listé. Pas de programme suivant. Fixture :
@@ -687,6 +689,11 @@ toute leur diffusion.
 
 Arte (HLS, mesuré le 2026-12-22) : segments de 7,68 s (`TARGETDURATION` 8), 1875 segments soit 4,0 h,
 un seul `PROGRAM-DATE-TIME`, bord de la playlist à environ 7 s de l'heure réelle.
+
+TV5MONDE (DASH sans DRM, mesuré le 2026-12-31) : `timeShiftBufferDepth` PT4H5S, 432 à 1080p, audio `fr`,
+sous-titres `fr` (rôle `subtitle`) et `qsm` (`caption`, sourds et malentendants), pas d'`UTCTiming`, plus
+vieux segment 206. Le programme en cours est dans la liste ; comme celui de tout partenaire, il ne mène à
+aucun Programme du replay. Fixture : `ftv_k7_live_tv5monde.json`.
 
 ### Direct TF1+
 
@@ -804,7 +811,8 @@ Coupure pub ou changement de Period pendant la lecture, TF1+ comme M6+ : non vé
 - **Zapping** : le bandeau change tout de suite, le Flux est résolu 700 ms après le dernier zap. Une
   résolution remplacée est annulée sans être attendue et sa réponse tardive est ignorée. Un seul
   ExoPlayer à la fois.
-- **Touches numériques** (#102, `LiveDial.kt`) : taper le numéro TNT d'une Chaîne l'ouvre. Mesuré sur la
+- **Touches numériques** (#102, `LiveDial.kt`) : taper le numéro d'une Chaîne l'ouvre : celui de la
+  TNT, ou celui de Replaybox à partir de 26 (TV5MONDE) pour une Chaîne qui n'y est pas. Mesuré sur la
   box le 2026-12-31 avec sa télécommande : `KEYCODE_0` à `KEYCODE_9` arrivent à l'app, appui et
   relâchement, sans que le système les prenne. Le premier chiffre peut venir de l'infrarouge et le
   suivant du Bluetooth, qui se réveille entre les deux.
@@ -927,7 +935,7 @@ heure de début. Jamais le titre seul. Le Programme et l'Épisode se jugent sép
 | M6, W9, 6ter, Gulli | `program.id` ; 374 diffusions sur 491 ont un Programme avec des vidéos | `video_id`, sinon l'heure | sûr en première diffusion |
 | TF1, TMC, TFX, TF1 Séries Films, LCI | `program.id` et `program.slug`, 16 créneaux sur 20 | heure de début | Programme sûr, Épisode partiel |
 | franceinfo | `program_path` | `si_id` ; « Le fil info après-midi » arrive vers 20 h 20 (relu le 2026-12-31), même id non vérifié | partiel |
-| LCP, NOVO19, L'Équipe | pas de Provider, ou `program` nul | | impossible |
+| LCP, TV5MONDE, NOVO19, L'Équipe | pas de Provider, ou `program` nul | | impossible |
 
 - **France TV** : `items[].si_id` de `/generic/directs` est l'id de l'Épisode du replay. `type: unitaire`
   (film, documentaire isolé) a `program` nul : aucune fiche. Une rediffusion a son propre `si_id`, souvent
@@ -1840,9 +1848,9 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
   les 3 premiers programmes seuls, `seasons` → `episodes` → `stream` jusqu'à l'URL du manifest. Un
   programme disparu laisse la place au suivant. Si tous sont refusés et l'un d'eux géobloqué (le runner
   est aux US), la nuit compte comme non vérifiée : ni OK ni KO, Arte absente du statut public.
-- **Direct** : `NightlyLiveCheck`, un résultat par Chaîne (`LiveProbes.all`, 18 Chaînes), à part des
+- **Direct** : `NightlyLiveCheck`, un résultat par Chaîne (`LiveProbes.all`, 19 Chaînes), à part des
   Providers. Étapes nommées comme les méthodes de `LiveSource` :
-  - France TV (7 Chaînes) : `liveChannels` → `liveStream` → `signature`, arrêt à l'URL signée comme en
+  - France TV (8 Chaînes) : `liveChannels` → `liveStream` → `signature`, arrêt à l'URL signée comme en
     replay, où k7 et hdfauth répondent à un runner US et le CDN non.
   - LCI : `liveChannels` → `liveStream` → `manifest` (GET 200 + `<MPD`). Un refus géographique n'est ni OK
     ni KO : `GEOBLOCKED` dans mediainfo, ou 403/451 du CDN sur le manifest, donnent « non vérifié »
