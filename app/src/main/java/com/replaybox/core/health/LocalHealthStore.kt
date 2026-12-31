@@ -22,7 +22,7 @@ interface LocalHealthStore {
 
     fun record(groupId: String, kind: Kind, ok: Boolean, error: String?, at: Long, source: String)
 
-    fun read(groupId: String): LocalHealth
+    fun read(groupId: String, leftOut: Set<String> = emptySet()): LocalHealth
 
     /** A Chaîne in Direct has one id whichever group carries it. */
     fun readLive(channel: LiveChannelId): LiveHealth
@@ -74,7 +74,7 @@ class InMemoryLocalHealthStore : LocalHealthStore {
     }
 
     @Synchronized
-    override fun read(groupId: String): LocalHealth {
+    override fun read(groupId: String, leftOut: Set<String>): LocalHealth {
         val prefix = LocalHealthStore.catalogPrefix(groupId)
         return LocalHealth(
             catalogue = LocalHealthStore.foldCatalogue(outcomes.filterKeys { it.startsWith(prefix) }.values),
@@ -103,7 +103,7 @@ class SharedPrefsLocalHealthStore(context: Context) : LocalHealthStore {
             .apply()
     }
 
-    override fun read(groupId: String): LocalHealth {
+    override fun read(groupId: String, leftOut: Set<String>): LocalHealth {
         val prefix = LocalHealthStore.catalogPrefix(groupId)
         val all = prefs.all
         val catalogue = all.filterKeys { it.startsWith(prefix) }.values

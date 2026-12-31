@@ -15,7 +15,9 @@ class RegionLiveFollower(
     private val choice: StateFlow<RegionChoice>,
     private val catalog: () -> LiveCatalog,
     private val scope: CoroutineScope,
-    private val ready: suspend () -> Unit = {},
+    private val ready: suspend () -> Unit,
+    /** Reads the replay of the new choice. */
+    private val replay: suspend (RegionChoice) -> Unit = {},
 ) {
     fun start() {
         scope.launch {

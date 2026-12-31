@@ -1,5 +1,6 @@
 package com.replaybox.provider.francetv
 
+import com.replaybox.core.data.CatalogStore
 import com.replaybox.core.model.LiveAntenna
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.profile.RegionChoice
@@ -44,6 +45,12 @@ object FtvRegions {
 
     /** Every page that lists a local antenna's replay. */
     val PAGES: Set<String> = FRANCE_3.map { it.page }.toSet()
+
+    /** The caption of a [PAGES] entry that is not listed now: its network, true of every antenna that shares it. */
+    val PAGE_NAMES: Map<String, String> = emptyMap()
+
+    /** The Chaînes that Recherche reads for France TV. */
+    fun searched(choice: RegionChoice): List<String> = CatalogStore.FTV_CHANNEL_IDS
 
     const val REGION_NUMBER = 28
 

@@ -2,6 +2,8 @@ package com.replaybox.core.data
 
 import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.model.Channel
+import com.replaybox.core.profile.RegionChoice
+import com.replaybox.provider.francetv.FtvRegions
 import org.junit.Test
 
 /** SPEC §Recherche: France TV search is a normalized-title cache filter. */
@@ -24,6 +26,19 @@ class CatalogSearchTest {
                 .containsExactly("f2-a")
             assertThat(store.searchShows(listOf("france-2"), "absent")).isEmpty()
         }
+    }
+
+    @Test
+    fun `a regional Programme is found with its region only`() = blocking<Unit> {
+        val dao = FakeCatalogDao()
+        dao.putListing("france-3", listOf(show("f3", "Littoral, le film")), 0)
+        dao.putListing("france-3_bretagne", listOf(show("fb", "Littoral")), 0)
+        val store = CatalogStore(dao)
+        suspend fun found(choice: RegionChoice) = store.searchShows(FtvRegions.searched(choice), "littoral").map { it.id.value }
+
+        assertThat(found(RegionChoice("france-3-bretagne"))).containsExactly("f3", "fb")
+        assertThat(found(RegionChoice("france-3-alsace"))).containsExactly("f3")
+        assertThat(found(RegionChoice())).containsExactly("f3")
     }
 
     @Test

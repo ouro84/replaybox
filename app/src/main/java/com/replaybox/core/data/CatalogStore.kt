@@ -646,6 +646,7 @@ class CatalogStore(
         channelIds: List<String>,
         providerFor: (ShowId) -> Provider,
         parallelism: Int = PINNED_PARALLELISM,
+        unlisted: Set<String> = emptySet(),
     ): Int = withContext(BackgroundWork) {
         val profile = profile()
         followHousehold(providerFor)

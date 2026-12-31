@@ -13,8 +13,14 @@ class FtvRegionsTest {
         assertThat(FtvRegions.FRANCE_3).hasSize(25)
         assertThat(FtvRegions.FRANCE_3.map { it.id }.distinct()).hasSize(25)
         assertThat(FtvRegions.FRANCE_3.map { it.siId }.distinct()).hasSize(25)
-        assertThat(FtvRegions.FRANCE_3.map { it.page }.distinct()).hasSize(13)
-        assertThat(FtvRegions.PAGES).containsAtLeastElementsIn(FtvRegions.FRANCE_3.map { it.page })
+        val pages = listOf(
+            "france-3_auvergne-rhone-alpes", "france-3_bourgogne-franche-comte", "france-3_bretagne", "france-3_centre-val-de-loire",
+            "france-3_corse-viastella", "france-3_grand-est", "france-3_hauts-de-france", "france-3_normandie", "france-3_nouvelle-aquitaine",
+            "france-3_occitanie", "france-3_paris-ile-de-france", "france-3_pays-de-la-loire", "france-3_provence-alpes-cote-d-azur",
+        )
+        assertThat(FtvRegions.FRANCE_3.map { it.page }.toSet()).containsExactlyElementsIn(pages)
+        assertThat(FtvRegions.PAGES).containsAtLeastElementsIn(pages)
+        assertThat(pages.map { FtvRegions.PAGE_NAMES[it] }.distinct()).containsExactly("France 3")
     }
 
     @Test
