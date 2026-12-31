@@ -392,6 +392,7 @@ class CatalogStore(
     /**
      * The only Épisode of [show] that [isIt], from the cache, then from the network unless the whole
      * page of the Programme was read less than [maxAgeMs] ago. Null when there is none, or several.
+     * Always [BackgroundWork]: it is never what the viewer waits for.
      */
     suspend fun findEpisode(provider: Provider, show: ShowId, maxAgeMs: Long, isIt: (Episode) -> Boolean): Episode? {
         suspend fun cached() = dao.seasons(show.value).flatMap { dao.episodes(it.id.value) }.filter(isIt).distinctBy { it.id }
@@ -400,7 +401,7 @@ class CatalogStore(
         // A Saison never opened on the Programme page has no date: the page was not read whole.
         val readAt = (listOf(show.value) + dao.seasons(show.value).map { it.id.value }).map { dao.programAt(it) }
         if (readAt.all { it != null && clock() - it in 0 until maxAgeMs }) return null
-        readProgramme(provider.network(), show)
+        withContext(BackgroundWork) { readProgramme(provider.network(), show) }
         return cached().singleOrNull()
     }
 

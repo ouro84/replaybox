@@ -32,7 +32,7 @@ class ArteGuide(private val http: ArteHttp, private val clock: () -> Long = Syst
         val start = Instant.ofEpochMilli(startAt)
         val minute = start.truncatedTo(ChronoUnit.MINUTES)
         val slot = day(dayOf(start)).orEmpty().singleOrNull { it.startAt.truncatedTo(ChronoUnit.MINUTES) == minute } ?: return null
-        return LiveReplay(ArteParsers.showId(slot.programId), EpisodeId(ArteParsers.ID_PREFIX + slot.programId))
+        return LiveReplay(ArteParsers.showId(slot.programId), EpisodeId(ArteParsers.ID_PREFIX + slot.programId), slot.hasReplay)
     }
 
     private suspend fun day(day: LocalDate): List<ArteSlot>? = lock.withLock {

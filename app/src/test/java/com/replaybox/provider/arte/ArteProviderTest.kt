@@ -665,7 +665,27 @@ class ArteProviderTest {
     }
 
     @Test
-    fun `a programme on air without a page leads nowhere`() {
-        assertThat(blocking { provider().unlistedId(ShowId("arte:999999-000-A")) }).isNull()
+    fun `a programme on air without a page leads nowhere, asked once in half a day`() {
+        val provider = provider()
+        repeat(3) { assertThat(blocking { provider.unlistedId(ShowId("arte:999999-000-A")) }).isNull() }
+        assertThat(arte.urls).hasSize(1)
+    }
+
+    @Test
+    fun `a page that failed is left alone for an hour`() {
+        arte.fail("/programs/999999-000-A/", ArteHttpException(503))
+        val provider = provider()
+        repeat(2) { runCatching { blocking { provider.unlistedId(ShowId("arte:999999-000-A")) } } }
+        val asked = arte.urls.size
+        assertThat(blocking { provider.unlistedId(ShowId("arte:999999-000-A")) }).isNull()
+        assertThat(arte.urls).hasSize(asked)
+    }
+
+    @Test
+    fun `a part on air is the Programme its parts are listed under`() {
+        store.save(ArteLinks(groups = mapOf("g" to ArteLinks.Group("114174-001-A", listOf("114174-001-A", "114174-002-A"), now))))
+
+        assertThat(blocking { provider().unlistedId(ShowId("arte:114174-002-A")) }).isEqualTo(ShowId("arte:114174-001-A"))
+        assertThat(arte.urls).isEmpty()
     }
 }
