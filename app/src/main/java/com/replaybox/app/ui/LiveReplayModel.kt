@@ -12,11 +12,14 @@ import com.replaybox.core.model.LiveProgramme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** « Vu » for the Épisode on screen. [NONE]: it is not known for certain, or not yet. */
 internal enum class LiveSeen { NONE, UNWATCHED, WAITING, WATCHED }
@@ -53,6 +56,7 @@ internal class LiveReplayModel(
     private var match: LiveMatch? = null
     private var looked: Looked? = null
     private var following: Job? = null
+    private val pinning = Mutex()
 
     /** To call as often as wanted: only a change asks anything. */
     fun onScreen(channel: LiveChannelId?, programme: LiveProgramme?) {
@@ -78,11 +82,31 @@ internal class LiveReplayModel(
     }
 
     private suspend fun follow(channel: LiveChannelId, programme: LiveProgramme) {
-        val match = matcher.match(channel, programme) ?: return forget()
+        // Null too when the network failed: asked again while the programme is on. What the
+        // broadcasters are asked stays rare, each source keeps its answers.
+        var match = matcher.match(channel, programme)
+        while (match == null) {
+            forget()
+            delay(ASK_AGAIN_MS)
+            match = matcher.match(channel, programme)
+        }
+        publish(match, programme)
+    }
+
+    private suspend fun publish(match: LiveMatch, programme: LiveProgramme) {
         // The Programme alone while its page is read: « Favoris » does not wait for it.
-        val page = MutableStateFlow<Looked?>(null)
+        // Nor does « vu » go away when the guide only completes this programme.
+        val page = MutableStateFlow(looked)
         coroutineScope {
-            launch { page.value = Looked(match.airing?.let { matcher.episode(it, LiveMarks.READ_EVERY_MS) }) }
+            launch {
+                val airing = match.airing
+                if (airing == null) page.value = Looked(null)
+                while (airing != null) {
+                    page.value = Looked(matcher.episode(airing, LiveMarks.READ_EVERY_MS))
+                    if (page.value?.episode != null) break
+                    delay(ASK_AGAIN_MS)
+                }
+            }
             combine(page, catalog.updates, marks.state) { found, _, _ -> found }.collect { found ->
                 this@LiveReplayModel.match = match
                 looked = found
@@ -109,7 +133,8 @@ internal class LiveReplayModel(
     /** « Ajouter aux Favoris » / « Retirer des Favoris ». */
     fun togglePin() {
         val show = match?.show ?: return
-        writes.launch { catalog.toggleFavorite(show) }
+        // One after the other: two quick presses cancel out.
+        writes.launch { pinning.withLock { catalog.toggleFavorite(show) } }
     }
 
     /** « Marquer comme vu », « Annuler le marquage » or « Marquer comme non vu ». */
@@ -142,5 +167,10 @@ internal class LiveReplayModel(
         val match = match ?: return
         val episode = looked?.episode
         writes.launch { marks.mark(profile, match, episode, on.endAt) }
+    }
+
+    companion object {
+        /** Without a match, or without its Épisode, before the next try. */
+        const val ASK_AGAIN_MS = 120_000L
     }
 }

@@ -56,10 +56,10 @@ internal fun OptionsPanel(rows: List<OptionRow>, modifier: Modifier = Modifier, 
         withFrameNanos { }
         runCatching { initial.requestFocus() }
     }
-    // A row that goes with its programme takes the focus along: the first row left takes it back.
+    // A row or a chip that goes with its programme takes the focus along: the first row left takes it back.
     var hasFocus by remember { mutableStateOf(false) }
-    val titles = rows.map { it.title }
-    LaunchedEffect(titles) {
+    val shown = rows.map { row -> row.title to row.chips.map { it.id } }
+    LaunchedEffect(shown) {
         withFrameNanos { }
         withFrameNanos { }
         if (!hasFocus) runCatching { initial.requestFocus() }
@@ -76,6 +76,8 @@ internal fun OptionsPanel(rows: List<OptionRow>, modifier: Modifier = Modifier, 
         // Same 14 dp rhythm as the outer column: the layout is unchanged by this wrapper.
         Column(rowsModifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         rows.forEachIndexed { rowIndex, row ->
+            // The whole row: one that comes or goes above leaves the others, and their focus, alone.
+            key(row.title) {
             Row {
                 Box(Modifier.textWidth(180.dp).height(BUTTON_HEIGHT), contentAlignment = Alignment.CenterStart) {
                     Text(row.title, style = RbType.bodyStrong, color = Rb.textSecondary)
@@ -84,7 +86,7 @@ internal fun OptionsPanel(rows: List<OptionRow>, modifier: Modifier = Modifier, 
                 Row(Modifier.mobileHorizontalScroll(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val focusIndex = if (rowIndex == 0) row.chips.indexOfFirst { it.selected }.coerceAtLeast(0) else -1
                     row.chips.forEachIndexed { index, chip ->
-                        key(row.title, chip.id) {
+                        key(chip.id) {
                             PanelButton(
                                 label = chip.label,
                                 icon = if (chip.selected) Icons.Filled.Check else null,
@@ -96,6 +98,7 @@ internal fun OptionsPanel(rows: List<OptionRow>, modifier: Modifier = Modifier, 
                 }
                 row.note?.let { Text(it, style = RbType.meta, color = Rb.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
+            }
             }
         }
         }

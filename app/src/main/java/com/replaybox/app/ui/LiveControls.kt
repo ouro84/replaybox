@@ -8,9 +8,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -276,11 +276,28 @@ internal fun liveOfferRow(offer: LiveOffer, onPin: () -> Unit, onSeen: () -> Uni
  */
 @Composable
 internal fun LiveFrameOffer(offer: LiveOffer?, onPin: () -> Unit, onSeen: () -> Unit) {
+    val pin = stringResource(if (offer?.pinned == true) R.string.pin_remove else R.string.pin_add)
+    val seen = stringResource((offer?.seen ?: LiveSeen.NONE).action)
+    // Judged on the longest pair, so that a press never turns the row into two.
+    val widest = maxOf(labelWeight(stringResource(R.string.pin_add), OFFER_INSET), labelWeight(stringResource(R.string.pin_remove), OFFER_INSET)) +
+        labelWeight(stringResource(R.string.mark_unwatched), OFFER_INSET)
     Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (offer != null) {
-                OfferButton(stringResource(if (offer.pinned) R.string.pin_remove else R.string.pin_add), onPin)
-                if (offer.seen != LiveSeen.NONE) OfferButton(stringResource(offer.seen.action), onSeen)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (widest.dp + 8.dp > maxWidth) {
+                // Large system text: one under the other rather than cut.
+                Column(Modifier.fillMaxWidth().heightIn(min = 104.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (offer != null) {
+                        OfferButton(pin, Modifier.fillMaxWidth(), onPin)
+                        if (offer.seen != LiveSeen.NONE) OfferButton(seen, Modifier.fillMaxWidth(), onSeen)
+                    }
+                }
+            } else {
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (offer != null) {
+                        OfferButton(pin, Modifier.weight(labelWeight(pin, OFFER_INSET)), onPin)
+                        if (offer.seen != LiveSeen.NONE) OfferButton(seen, Modifier.weight(labelWeight(seen, OFFER_INSET)), onSeen)
+                    }
+                }
             }
         }
         Text(
@@ -294,17 +311,19 @@ internal fun LiveFrameOffer(offer: LiveOffer?, onPin: () -> Unit, onSeen: () -> 
 }
 
 @Composable
-private fun RowScope.OfferButton(label: String, onClick: () -> Unit) {
+private fun OfferButton(label: String, modifier: Modifier, onClick: () -> Unit) {
     PanelButton(
         label = label,
         icon = null,
         requester = remember { FocusRequester() },
-        modifier = Modifier.weight(labelWeight(label, inset = 4.dp)),
+        modifier = modifier,
         cell = true,
-        inset = 4.dp,
+        inset = OFFER_INSET,
         onClick = onClick,
     )
 }
+
+private val OFFER_INSET = 4.dp
 
 private val CLOCK = DateTimeFormatter.ofPattern("HH:mm")
 

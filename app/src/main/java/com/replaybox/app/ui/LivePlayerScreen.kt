@@ -337,6 +337,8 @@ fun LivePlayerScreen(
         seen.clear()
         seen.addAll(updated)
     }
+    // For the loops below: they outlive a zap away and back, which keeps the player but not the list.
+    val seenNow by rememberUpdatedState(seen)
     fun onScreen(): LiveOnScreen {
         val at = position.takeUnless { state.settling }
         val watchedAt = at?.wallClockMs
@@ -371,14 +373,9 @@ fun LivePlayerScreen(
             val now = model.state.value
             // Between two Chaînes the one before plays on, under the other one's banner.
             val at = playing.position()?.takeUnless { now.settling }
-            val time = at?.let { it.wallClockMs ?: catalog.now() }
-            if (time != null) {
-                val on = catalog.channels.value.firstOrNull { it.id == now.channel } ?: channel
-                replay.onScreen(
-                    now.channel,
-                    if (at?.wallClockMs != null) LiveProgrammes.at(seen, time) else on.now?.takeIf { time < it.endAt },
-                )
-            }
+            // Without the stream's clock, the guide's, late by what the player says.
+            val time = at?.let { it.wallClockMs ?: (catalog.now() - it.behindMs) }
+            if (time != null) replay.onScreen(now.channel, LiveProgrammes.at(seenNow, time))
             // Screen off, only the sound goes on: nothing is seen.
             val inSight = playing.isPlaying && !sound.active
             if (time != null && inSight) last?.let { replay.watched(it, time) }
@@ -394,7 +391,7 @@ fun LivePlayerScreen(
         while (true) {
             val on = catalog.channels.value.firstOrNull { it.id == model.state.value.channel } ?: channel
             val at = playing.position()
-            val programme = at?.wallClockMs?.let { LiveProgrammes.at(seen, it) } ?: on.now?.takeIf { catalog.now() < it.endAt }
+            val programme = at?.wallClockMs?.let { LiveProgrammes.at(seenNow, it) } ?: on.now?.takeIf { catalog.now() < it.endAt }
             playing.describe(programme?.title, on.name, on.logoUrl)
             session?.offerLive(behind = at?.behind == true)
             delay(1_000)

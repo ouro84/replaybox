@@ -18,10 +18,12 @@ import com.replaybox.core.model.Season
 import com.replaybox.core.model.SeasonId
 import com.replaybox.core.model.ShowId
 import com.replaybox.core.profile.Profile
+import com.replaybox.provider.api.Provider
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -40,10 +42,10 @@ class LiveReplayModelTest {
     private val online = episode("e", "s:1").copy(title = "Épisode 12", broadcastAt = Instant.ofEpochMilli(startAt), durationSeconds = 60)
     private lateinit var marks: LiveMarks
 
-    private suspend fun TestScope.model(inReplay: Boolean = true): LiveReplayModel {
+    private suspend fun TestScope.model(inReplay: Boolean = true, page: (() -> Provider)? = null): LiveReplayModel {
         dao.putListing("ch", listOf(show("s", "Un si grand soleil")), startAt)
         val provider = FakeProvider(seasonsResult = listOf(season), episodesResult = if (inReplay) listOf(online) else emptyList())
-        val matcher = LiveMatcher(catalog, { listOf("ch") }, { provider })
+        val matcher = LiveMatcher(catalog, { listOf("ch") }, { page?.invoke() ?: provider })
         val store = object : LiveMarkStore {
             override fun read() = LiveMarkState()
             override fun write(state: LiveMarkState) = Unit
@@ -104,6 +106,46 @@ class LiveReplayModelTest {
         model.onScreen(channel, onAir.copy(replay = LiveReplay(ShowId("s"), hasEpisode = false)))
         runCurrent()
         assertThat(model.offer.value!!.seen).isEqualTo(LiveSeen.NONE)
+    }
+
+    @Test
+    fun `a page that failed is asked again while the programme is on`() = runTest {
+        var down = true
+        val good = FakeProvider(seasonsResult = listOf(season), episodesResult = listOf(online))
+        val model = model { if (down) FakeProvider(seasonsError = java.io.IOException("down")) else good }
+        model.onScreen(channel, onAir)
+        runCurrent()
+        assertThat(model.offer.value!!.episodeTitle).isEqualTo("Du mardi")
+
+        down = false
+        advanceTimeBy(LiveReplayModel.ASK_AGAIN_MS + 1)
+        runCurrent()
+        assertThat(model.offer.value!!.episodeTitle).isEqualTo("Épisode 12")
+    }
+
+    @Test
+    fun `a match that comes later shows, without the programme changing`() = runTest {
+        val model = model()
+        dao.putListing("ch", emptyList(), startAt)
+        catalog.profileSwitched()
+        model.onScreen(channel, onAir)
+        runCurrent()
+        assertThat(model.offer.value).isNull()
+
+        catalog.remember("ch", show("s", "Un si grand soleil"))
+        advanceTimeBy(LiveReplayModel.ASK_AGAIN_MS + 1)
+        runCurrent()
+        assertThat(model.offer.value).isNotNull()
+    }
+
+    @Test
+    fun `two quick presses on Favoris cancel out`() = runTest {
+        val model = model()
+        model.onScreen(channel, onAir)
+        runCurrent()
+        repeat(2) { model.togglePin() }
+        runCurrent()
+        assertThat(model.offer.value!!.pinned).isFalse()
     }
 
     @Test
