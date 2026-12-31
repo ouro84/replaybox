@@ -422,7 +422,7 @@ essayée.
 
 ## Direct, suite (1.5.0)
 
-Issues #102 et #110, grilling du 2026-12-23.
+Issues #102 et #110, grillings du 2026-12-23 et, pour #110, du 2026-12-29.
 
 - **Touches numériques** (#102) : taper le numéro TNT d'une Chaîne pendant un Direct l'ouvre. À mesurer
   d'abord : la télécommande de la box transmet-elle 0 à 9 à l'app ? Sinon, l'issue est fermée et sa
@@ -430,8 +430,13 @@ Issues #102 et #110, grilling du 2026-12-23.
 - **Favoris et « vu » depuis le Direct** (#110) : ajouter aux Favoris le Programme en cours et marquer
   l'Épisode comme vu, seulement quand le rapprochement avec le replay est sûr. Le marquage automatique
   est proposé dans les Paramètres si ce rapprochement est fiable. C'est une exception à la règle 1.2.0
-  « le Direct n'écrit rien dans le Profil ». Grilling dédié avant de commencer. À mesurer : France TV et
-  M6+ donnent des identifiants dont le lien avec le replay reste à établir ; TF1+ ne donne que des titres.
+  « le Direct n'écrit rien dans le Profil ».
+  - Sûr : l'identifiant du diffuseur, ou le même Programme à la même heure de début ; jamais le titre seul.
+    Mesures au `SPEC.md` : France TV et Arte sûrs, M6+ sûr en première diffusion, TF1+ sûr pour le
+    Programme et partiel pour l'Épisode ; LCP, NOVO19 et L'Équipe impossibles.
+  - « Vu » : un bouton, plus un réglage automatique par Profil et par appareil, éteint au départ, à 80 %
+    du programme regardés. Un Épisode pas encore en replay est retenu 7 jours.
+  - Un Favori absent des listes de France TV reste visible, sur tous les appareils.
 
 - [ ] Mesure des touches 0 à 9 sur la box, puis zapping par numéro
 - [ ] Rapprochement du Direct avec le replay, consigné au `SPEC.md` par diffuseur
