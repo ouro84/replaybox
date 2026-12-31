@@ -418,6 +418,8 @@ fun HomeScreen(
         if (!homeShown) return@LaunchedEffect
         withContext(Dispatchers.IO) {
             runCatching { catalog.refreshPinned(providers.map { it.channel.id }, { Providers.resolveShow(it.value) }) }
+            // After the pins: their pages, just read, may hold the Épisode a mark waits for.
+            runCatching { ReplayboxApplication.liveMarks.applyArrived() }
         }
     }
 

@@ -71,6 +71,7 @@ import com.replaybox.core.data.CatalogStore
 import com.replaybox.core.data.LastLiveChannels
 import com.replaybox.core.data.LiveAccount
 import com.replaybox.core.data.LiveCatalog
+import com.replaybox.core.data.LiveMarks
 import com.replaybox.core.data.LiveOutages
 import com.replaybox.core.data.ProgressRecorder
 import com.replaybox.core.data.ReplayboxDatabase
@@ -78,6 +79,7 @@ import com.replaybox.core.data.RoomCatalogDao
 import com.replaybox.core.data.RoomProfileDao
 import com.replaybox.core.data.SharedPrefsLastLiveChannelStore
 import com.replaybox.core.data.SharedPrefsLiveChannelStore
+import com.replaybox.core.data.SharedPrefsLiveMarkStore
 import com.replaybox.core.profile.ProfileDao
 import com.replaybox.core.profile.ProfileRepository
 import com.replaybox.core.profile.SharedPrefsProfileSelection
@@ -574,6 +576,11 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
                 profiles.profiles,
                 appScope,
             )
+        }
+
+        /** « Vu » from the Direct: the marks that wait for the replay, and each Profile's automatic setting. */
+        val liveMarks: LiveMarks by lazy {
+            LiveMarks(SharedPrefsLiveMarkStore(instance), catalog, Providers.liveMatcher, profiles.profiles, appScope)
         }
 
         /** On the clock that also dates the live successes in [Providers.liveSources]. */
