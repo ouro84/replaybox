@@ -5,6 +5,7 @@ import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.ShowId
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
