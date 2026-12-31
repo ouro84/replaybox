@@ -27,7 +27,7 @@ class LiveDialHostTest {
     private val scope = CoroutineScope(Dispatchers.Unconfined)
     private val state = LiveChannelsUiState()
     private val live: LiveCatalog = liveCatalog(scope, FakeLiveSource("test", listOf(1, 2, 3, 15).map { liveChannel(it) }))
-    private var enabled by mutableStateOf(true)
+    private var screen: Any? by mutableStateOf(Screen.LiveChannels)
     private val dialled = mutableListOf<String>()
     private val cards = mutableListOf<String>()
     private var backs = 0
@@ -41,7 +41,7 @@ class LiveDialHostTest {
 
     private fun show() = robot.show {
         BackHandler { backs++ }
-        LiveDialHost(enabled, live, onOpen = { dialled += it.value }) {
+        LiveDialHost(screen, live, onOpen = { dialled += it.value }) {
             LiveChannelsGrid(state, live, LiveChannelId("c2"), { 0 }) { cards += it.value }
         }
     }
@@ -94,10 +94,21 @@ class LiveDialHostTest {
     }
 
     @Test
+    fun `a number still typed when another screen comes opens nothing over it`() {
+        show()
+        robot.press(KeyEvent.KEYCODE_1)
+        screen = Screen.Home
+        robot.settle()
+        robot.elapse(5_000)
+
+        assertThat(dialled).isEmpty()
+    }
+
+    @Test
     fun `a number still typed when the screen is covered opens nothing`() {
         show()
         robot.press(KeyEvent.KEYCODE_1)
-        enabled = false
+        screen = null
         // The frame that covers it, well before the 2 s.
         robot.settle()
         robot.elapse(5_000)

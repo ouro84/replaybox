@@ -30,13 +30,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal fun dialsFrom(top: Screen, covered: Boolean): Boolean = !covered && (top is Screen.Home || top is Screen.LiveChannels)
 
 /**
- * The screens in [content], over which a TNT number may be typed while [enabled] ([LiveDial]). The
+ * The screens in [content], over which a TNT number may be typed ([LiveDial]): over [screen], whatever
+ * identifies the one shown, null where digits do nothing. A number belongs to its screen. The
  * keys are read before the screen's own: OK opens the number, never the card that has the focus.
  * [live] is null until the Direct is read from the device: digits do nothing yet.
  */
 @Composable
 internal fun LiveDialHost(
-    enabled: Boolean,
+    screen: Any?,
     live: LiveCatalog?,
     onOpen: (LiveChannelId) -> Unit,
     modifier: Modifier = Modifier,
@@ -49,7 +50,7 @@ internal fun LiveDialHost(
     }
     val typed by remember(dial) { dial?.state ?: MutableStateFlow(null) }.collectAsState()
     // Another screen, or the app left: a number still typed opens nothing behind it.
-    LaunchedEffect(dial, enabled) { if (!enabled) dial?.clear() }
+    LaunchedEffect(dial, screen) { dial?.clear() }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(dial, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -63,11 +64,11 @@ internal fun LiveDialHost(
     Box(
         modifier.onPreviewKeyEvent { event ->
             val native = event.nativeKeyEvent
-            dial?.onKey(native.keyCode, event.type == KeyEventType.KeyDown, native.repeatCount, accepts = enabled) == true
+            dial?.onKey(native.keyCode, event.type == KeyEventType.KeyDown, native.repeatCount, accepts = screen != null) == true
         },
     ) {
         content()
-        typed?.takeIf { enabled && live != null }?.let {
+        typed?.takeIf { screen != null && live != null }?.let {
             LiveDialOverlay(it, { live?.now() ?: 0 }, Modifier.align(Alignment.BottomStart), overPage = true)
         }
         // After the screens' own: the key stops above, a gesture comes here.

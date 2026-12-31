@@ -318,7 +318,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                 // One Box for every screen: the mobile rail draws over any of them, and so does a TNT number.
                 LiveDialHost(
-                    enabled = dialsFrom(current, covered = startupPending || pickerVisible),
+                    screen = current.takeIf { dialsFrom(it, covered = startupPending || pickerVisible) },
                     live = if (current is Screen.LiveChannels) liveState.live else homeState.live,
                     onOpen = onOpenLive,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
