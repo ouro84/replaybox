@@ -453,7 +453,15 @@ class LivePlayerModel(
      */
     fun zapTo(to: LiveChannelId, atOnce: Boolean = false): Boolean {
         val from = state.value
-        if (!started || to == from.channel) return false
+        if (!started) return false
+        if (to == from.channel) {
+            // Just zapped to, then chosen by its number: the rest of the delay is of no use.
+            if (atOnce && settling?.isActive == true) {
+                unsettle()
+                settle()
+            }
+            return false
+        }
         unsettle()
         clearLoss()
         // A Flux still on its way is of no use any more, even when the viewer comes back to it.
@@ -482,7 +490,7 @@ class LivePlayerModel(
         held = true
     }
 
-    /** The number led nowhere, or to that very Chaîne: the zap goes on. */
+    /** Nothing is typed any more: the zap goes on, unless the number opens another Chaîne ([zapTo]). */
     fun release() {
         if (!held) return
         held = false

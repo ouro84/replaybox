@@ -816,6 +816,7 @@ Coupure pub ou changement de Period pendant la lecture, TF1+ comme M6+ : non vé
     manque, ou aucun numéro. Dans ces deux derniers cas un message de 5 s, et la lecture continue.
   - Numéro de la Chaîne déjà lue : son bandeau, rien ne redémarre. Sur « Flux indisponible » ou
     « Connexion perdue », il vaut « Réessayer ».
+  - Depuis une Chaîne absente de la liste, Haut et Bas vont à ses voisines par numéro.
   - Un zap encore en attente est retenu pendant la frappe et reprend si elle n'ouvre rien. Options
     ouvertes, les chiffres ne font rien.
   - Sur l'Accueil et l'écran « Direct » (`LiveDialHost`), mêmes règles : les touches y sont lues avant
