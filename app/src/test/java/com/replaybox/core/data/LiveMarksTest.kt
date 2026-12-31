@@ -158,6 +158,31 @@ class LiveMarksTest {
     }
 
     @Test
+    fun `« Marquer comme non vu » since the mark wins`() = runTest {
+        val marks = marks()
+        marks.mark("anna", match, null, endAt)
+        arrives()
+        now = endAt
+        dao.putProgress(ProgressEntity("anna", "e", 1_500, 1_500, now, "s", "S", "E", null))
+        dao.deleteProgress("anna", "e", now + 1)
+        marks.applyArrived()
+
+        assertThat(row()!!.deletedAt).isNotNull()
+        assertThat(marks.state.value.waiting).isEmpty()
+    }
+
+    @Test
+    fun `an id given after the mark is the same Episode`() = runTest {
+        val marks = marks()
+        marks.mark("anna", match, null, endAt)
+        val named = airing.copy(episode = EpisodeId("e"))
+        marks.mark("anna", match.copy(airing = named), null, endAt)
+        assertThat(marks.state.value.waiting.map { it.airing }).containsExactly(named)
+        marks.cancel("anna", airing)
+        assertThat(marks.state.value.waiting).isEmpty()
+    }
+
+    @Test
     fun `without a certain Episode nothing is marked`() = runTest {
         val marks = marks()
         marks.mark("anna", match.copy(airing = null), arrived, endAt)
