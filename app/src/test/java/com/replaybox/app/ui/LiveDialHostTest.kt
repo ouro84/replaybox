@@ -98,6 +98,8 @@ class LiveDialHostTest {
         show()
         robot.press(KeyEvent.KEYCODE_1)
         enabled = false
+        // The frame that covers it, well before the 2 s.
+        robot.settle()
         robot.elapse(5_000)
         robot.press(KeyEvent.KEYCODE_3)
 
