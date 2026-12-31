@@ -103,7 +103,12 @@ class HealthTrackingProviderTest {
 
         val arte = decorated(FakeProvider(listingMaxAgeMs = 5, listsRecentOnly = true, searchesRemotely = true))
         assertThat(listOf(arte.listingMaxAgeMs, arte.listsRecentOnly, arte.searchesRemotely)).containsExactly(5L, true, true).inOrder()
+        assertThat(arte.keepsUnlistedPins).isTrue()
+        val ftv = decorated(FakeProvider(keepsUnlistedPins = true, homes = mapOf("m" to "france-5")))
+        assertThat(ftv.keepsUnlistedPins).isTrue()
+        assertThat(ftv.homeOf(com.replaybox.core.model.ShowId("m"))).isEqualTo("france-5")
         val other = decorated(FakeProvider())
+        assertThat(other.keepsUnlistedPins).isFalse()
         assertThat(listOf(other.listingMaxAgeMs, other.listsRecentOnly, other.searchesRemotely)).containsExactly(0L, false, false).inOrder()
     }
 

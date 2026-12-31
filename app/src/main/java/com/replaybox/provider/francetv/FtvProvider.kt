@@ -1,5 +1,6 @@
 package com.replaybox.provider.francetv
 
+import com.replaybox.core.data.CatalogStore
 import com.replaybox.core.model.Channel
 import com.replaybox.core.model.Episode
 import com.replaybox.core.model.EpisodeId
@@ -11,6 +12,7 @@ import com.replaybox.core.model.ShowId
 import com.replaybox.core.model.Stream
 import com.replaybox.provider.api.Provider
 import com.replaybox.provider.api.ProgrammeMemo
+import com.replaybox.provider.api.UnreachableException
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -33,6 +35,22 @@ class FtvProvider(
     override suspend fun shows(genre: Genre?): List<Show> {
         val shows = FtvParsers.showsFromChannel(http.channel(listingChannel))
         return if (genre == null) shows else shows.filter { genre in it.genres }
+    }
+
+    /** About half of what France TV broadcasts is in none of its listings (SPEC « Du Direct au replay »). */
+    override val keepsUnlistedPins: Boolean get() = true
+
+    /** `france-5_…` goes to France 5; a path that names no listed Chaîne (`sport_…`) stays on this one. */
+    override fun homeOf(show: ShowId): String =
+        FtvParsers.programPath(show).substringBefore('_').takeIf { it in CatalogStore.FTV_CHANNEL_IDS } ?: channel.id
+
+    override suspend fun show(id: ShowId): Show? = try {
+        FtvParsers.showFromMeta(http.programMeta(FtvParsers.programPath(id)), id)
+    } catch (error: FtvHttpException) {
+        // Measured: an unknown path answers 500, like an outage. Only a 404 says it for sure.
+        if (error.code == 404) null else throw error
+    } catch (error: java.io.IOException) {
+        throw UnreachableException("Connexion à France TV impossible.", error)
     }
 
     /** Every `program_path` has its page, listed or not (SPEC « Du Direct au replay »). */
