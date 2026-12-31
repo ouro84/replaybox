@@ -126,4 +126,13 @@ class M6ProviderTest {
         assertThat(provider(http).search("pek")).isEmpty()
         assertThat(http.calls).isEmpty()
     }
+
+    @Test
+    fun `one Programme, whatever the service that files it`() {
+        val provider = M6Provider(M6Channels.GROUP.first())
+
+        assertThat(provider.isSameShow(ShowId("m6:live:945"), ShowId("m6:m6replay:945"))).isTrue()
+        assertThat(provider.isSameShow(ShowId("m6:live:945"), ShowId("m6:m6replay:94"))).isFalse()
+        assertThat(provider.isSameShow(ShowId("m6:live:945"), ShowId("arte:945"))).isFalse()
+    }
 }

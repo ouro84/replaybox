@@ -9,6 +9,8 @@ import com.replaybox.core.google.fixture
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
+import com.replaybox.core.model.LiveReplay
+import com.replaybox.core.model.ShowId
 import com.replaybox.core.model.StreamType
 import com.replaybox.provider.api.UnknownLiveChannelException
 import com.replaybox.provider.tf1.StreamResolutionException
@@ -64,6 +66,7 @@ class M6LiveSourceTest {
                     startAt = millis("2026-12-22T13:50:00Z"),
                     endAt = millis("2026-12-22T14:50:00Z"),
                     imageUrl = "https://images.6play.fr/v2/images/4241312/raw",
+                    replay = LiveReplay(ShowId("m6:live:22196")),
                 ),
             ),
         )
@@ -73,6 +76,13 @@ class M6LiveSourceTest {
     fun `a subtitle that repeats the title is left out, and Gulli has no logo`() {
         assertThat(channels(fixture("m6_live.json")).map { it.now?.subtitle }.distinct()).containsExactly(null)
         assertThat(channels().single { it.id.value == "gulli" }.logoUrl).isNull()
+    }
+
+    @Test
+    fun `a slot without a type gets no Episode in the replay`() {
+        // « Kaamelott », five hours of it in one slot.
+        assertThat(channels(fixture("m6_live.json")).single { it.id.value == "6ter" }.now?.replay)
+            .isEqualTo(LiveReplay(ShowId("m6:live:888"), hasEpisode = false))
     }
 
     @Test

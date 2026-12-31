@@ -896,8 +896,8 @@ Coupure pub ou changement de Period pendant la lecture, TF1+ comme M6+ : non vé
 
 ### Du Direct au replay (mesuré le 2026-12-28, issue #110)
 
-Requêtes anonymes, aucune vidéo. Grilles complètes du 21 et du 28 décembre, relues le 28 et le 29. Ces
-règles ne sont pas encore codées.
+Requêtes anonymes, aucune vidéo. Grilles complètes du 21 et du 28 décembre, relues le 28 et le 29. Dans le
+code : `LiveProgramme.replay` (les ids du diffuseur), `LiveMatcher` et `ArteGuide`.
 
 **Rapprochement sûr** : l'identifiant du diffuseur, ou le même Programme par son identifiant et la même
 heure de début. Jamais le titre seul. Le Programme et l'Épisode se jugent séparément.

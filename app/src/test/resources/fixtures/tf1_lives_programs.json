@@ -1,0 +1,300 @@
+{
+ "data": {
+  "sliderOfLives": {
+   "items": [
+    {
+     "live": {
+      "channel": {
+       "live": {
+        "streamId": "L_TF1",
+        "rights": [
+         "BASIC",
+         "MAX"
+        ]
+       },
+       "now": {
+        "id": "db6d7b1d-4408-4ec2-9517-929418e7eb65",
+        "startAt": "2026-12-28T21:06:15Z",
+        "endAt": "2026-12-28T22:02:27Z",
+        "title": "Episode 2 - La guerre des papas (Partie 2)",
+        "program": null,
+        "decoration": {
+         "programLabel": ""
+        }
+       },
+       "next": {
+        "id": "17370af4-e71f-4230-a278-516c401370f4",
+        "startAt": "2026-12-28T22:02:28Z",
+        "endAt": "2026-12-28T22:53:27Z",
+        "title": "Chanter sa vie (Partie 1)",
+        "program": null,
+        "decoration": {
+         "programLabel": ""
+        }
+       },
+       "slug": "tf1"
+      }
+     }
+    },
+    {
+     "live": {
+      "channel": {
+       "live": {
+        "streamId": "L_TMC",
+        "rights": [
+         "BASIC",
+         "MAX"
+        ]
+       },
+       "now": {
+        "id": "2383bbb2-9af8-47ea-8796-709661e65481",
+        "startAt": "2026-12-28T20:24:57Z",
+        "endAt": "2026-12-28T22:30:08Z",
+        "title": "Red One",
+        "program": {
+         "id": "b032f634-3891-4075-72bf-f4ece565716d",
+         "slug": "red-one",
+         "initialChannel": {
+          "id": "11b242d2-2a37-4f5c-a64f-9337517669b1",
+          "slug": "tmc"
+         },
+         "mainChannel": {
+          "id": "11b242d2-2a37-4f5c-a64f-9337517669b1",
+          "slug": "tmc"
+         }
+        },
+        "decoration": {
+         "programLabel": "Red One"
+        }
+       },
+       "next": {
+        "id": "14e78e6c-e400-4a44-b728-b418165e90e1",
+        "startAt": "2026-12-28T22:30:09Z",
+        "endAt": "2026-12-28T23:51:28Z",
+        "title": "Immersion avec les marins-pompiers de Marseille",
+        "program": {
+         "id": "8833e998-5d55-4c80-ae88-e1e73bb78943",
+         "slug": "90-enquetes",
+         "initialChannel": {
+          "id": "11b242d2-2a37-4f5c-a64f-9337517669b1",
+          "slug": "tmc"
+         },
+         "mainChannel": {
+          "id": "11b242d2-2a37-4f5c-a64f-9337517669b1",
+          "slug": "tmc"
+         }
+        },
+        "decoration": {
+         "programLabel": "90' Enquêtes"
+        }
+       },
+       "slug": "tmc"
+      }
+     }
+    },
+    {
+     "live": {
+      "channel": {
+       "live": {
+        "streamId": "L_TFX",
+        "rights": [
+         "BASIC",
+         "MAX"
+        ]
+       },
+       "now": {
+        "id": "734103d7-f73b-49cb-99ec-9267f074808e",
+        "startAt": "2026-12-28T21:12:22Z",
+        "endAt": "2026-12-28T22:19:09Z",
+        "title": "Danger sur les routes pour les gendarmes de Meaux",
+        "program": {
+         "id": "cd5e6ad0-f6ee-4517-a443-7a995913ff76",
+         "slug": "appels-urgence",
+         "initialChannel": {
+          "id": "49092315-16ea-4b7e-b763-6bfdd3f80dc3",
+          "slug": "tfx"
+         },
+         "mainChannel": {
+          "id": "49092315-16ea-4b7e-b763-6bfdd3f80dc3",
+          "slug": "tfx"
+         }
+        },
+        "decoration": {
+         "programLabel": "Appels d'urgence"
+        }
+       },
+       "next": {
+        "id": "a2e488e9-ca43-4147-9bb6-edba53582810",
+        "startAt": "2026-12-28T22:19:10Z",
+        "endAt": "2026-12-28T23:27:10Z",
+        "title": "Bac et police-Secours de Boulogne sur mer : tolérance zéro chez les Ch'tis",
+        "program": {
+         "id": "cd5e6ad0-f6ee-4517-a443-7a995913ff76",
+         "slug": "appels-urgence",
+         "initialChannel": {
+          "id": "49092315-16ea-4b7e-b763-6bfdd3f80dc3",
+          "slug": "tfx"
+         },
+         "mainChannel": {
+          "id": "49092315-16ea-4b7e-b763-6bfdd3f80dc3",
+          "slug": "tfx"
+         }
+        },
+        "decoration": {
+         "programLabel": "Appels d'urgence"
+        }
+       },
+       "slug": "tfx"
+      }
+     }
+    },
+    {
+     "live": {
+      "channel": {
+       "live": {
+        "streamId": "L_TF1-SERIES-FILMS",
+        "rights": [
+         "BASIC",
+         "MAX"
+        ]
+       },
+       "now": {
+        "id": "df348ac3-cc29-47c4-956e-731e641cf152",
+        "startAt": "2026-12-28T20:10:56Z",
+        "endAt": "2026-12-28T22:09:29Z",
+        "title": "Sissi face à son destin",
+        "program": {
+         "id": "4d0e267b-d388-46d8-5b21-e7d6f23033e2",
+         "slug": "sissi-face-a-son-destin",
+         "initialChannel": {
+          "id": "569237fc-aff6-4bfa-b6d0-4a10f276a2cf",
+          "slug": "tf1-series-films"
+         },
+         "mainChannel": {
+          "id": "569237fc-aff6-4bfa-b6d0-4a10f276a2cf",
+          "slug": "tf1-series-films"
+         }
+        },
+        "decoration": {
+         "programLabel": "Sissi face à son destin"
+        }
+       },
+       "next": {
+        "id": "a45723fb-a5c9-4312-9261-098304ec4147",
+        "startAt": "2026-12-28T22:09:30Z",
+        "endAt": "2026-12-29T00:01:55Z",
+        "title": "",
+        "program": {
+         "id": "d35fd1d0-cef3-4be2-4441-be581eee767e",
+         "slug": "sissi-imperatrice",
+         "initialChannel": {
+          "id": "beaf7cc1-5527-4af9-ab9c-7876bfc88b94",
+          "slug": "tf1"
+         },
+         "mainChannel": {
+          "id": "beaf7cc1-5527-4af9-ab9c-7876bfc88b94",
+          "slug": "tf1"
+         }
+        },
+        "decoration": {
+         "programLabel": "Sissi impératrice"
+        }
+       },
+       "slug": "tf1-series-films"
+      }
+     }
+    },
+    {
+     "live": {
+      "channel": {
+       "live": {
+        "streamId": "L_LCI",
+        "rights": [
+         "BASIC",
+         "MAX"
+        ]
+       },
+       "now": {
+        "id": "94cd7886-3019-4c3c-92a0-997923fc7c56",
+        "startAt": "2026-12-28T20:59:00Z",
+        "endAt": "2026-12-28T23:52:00Z",
+        "title": "Rochebin Soir du 28 décembre 2026 ",
+        "program": {
+         "id": "53f993b9-2679-4d87-5932-93196931cfd8",
+         "slug": "rochebin-soir",
+         "initialChannel": {
+          "id": "e287512a-06a2-47a7-b47d-dab56afd6b32",
+          "slug": "lci"
+         },
+         "mainChannel": {
+          "id": "e287512a-06a2-47a7-b47d-dab56afd6b32",
+          "slug": "lci"
+         }
+        },
+        "decoration": {
+         "programLabel": "Rochebin Soir"
+        }
+       },
+       "next": {
+        "id": "dbfa469a-6e62-40d9-82cc-1df02bed93ef",
+        "startAt": "2026-12-28T23:59:45Z",
+        "endAt": "2026-12-29T00:19:45Z",
+        "title": "Rochebin Soir du 29 décembre 2026 ",
+        "program": {
+         "id": "53f993b9-2679-4d87-5932-93196931cfd8",
+         "slug": "rochebin-soir",
+         "initialChannel": {
+          "id": "e287512a-06a2-47a7-b47d-dab56afd6b32",
+          "slug": "lci"
+         },
+         "mainChannel": {
+          "id": "e287512a-06a2-47a7-b47d-dab56afd6b32",
+          "slug": "lci"
+         }
+        },
+        "decoration": {
+         "programLabel": "Rochebin Soir"
+        }
+       },
+       "slug": "lci"
+      }
+     }
+    },
+    {
+     "live": {
+      "channel": {
+       "live": {
+        "streamId": "L_NOVO19",
+        "rights": [
+         "BASIC",
+         "MAX"
+        ]
+       },
+       "now": {
+        "id": "novo19-now",
+        "startAt": "2026-12-28T21:00:00Z",
+        "endAt": "2026-12-28T22:00:00Z",
+        "title": "NOVO19 en direct",
+        "program": null,
+        "decoration": {
+         "programLabel": ""
+        }
+       },
+       "next": {
+        "id": "novo19-next",
+        "startAt": "2026-12-28T22:00:00Z",
+        "endAt": "2026-12-28T23:00:00Z",
+        "title": "NOVO19 en direct",
+        "program": null,
+        "decoration": {
+         "programLabel": ""
+        }
+       },
+       "slug": "novo19"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

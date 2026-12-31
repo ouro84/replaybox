@@ -249,6 +249,40 @@ class ArteProvider(
         ArteFamilies.fromPage(arteId, links().collections[arteId], programme)
     }
 
+    /** Whether a programme on air has a page, and until when that answer holds. */
+    private class PageAnswer(val exists: Boolean, val until: Long)
+
+    private val pagesAsked = java.util.concurrent.ConcurrentHashMap<String, PageAnswer>()
+
+    /** The programme's own page says, once, which collection it belongs to; a part goes by its group. */
+    override suspend fun unlistedId(show: ShowId): ShowId? = withContext(Dispatchers.IO + BackgroundWork) {
+        val id = ArteParsers.arteId(show)
+        val known = links()
+        val answer = known.parents[id.substringBefore('-')]?.takeIf { clock() - it.askedAt < ArteLinks.ASK_AGAIN_MS }
+        // « No collection » is said of a whole production: it does not prove that this part has a page.
+        if (answer?.collectionId == null && known.groupOf(id) == null && !hasPage(id)) return@withContext null
+        val current = currentId(show)
+        if (current != show) current else links().groupOf(id)?.let { ArteParsers.showId(it.lead) } ?: show
+    }
+
+    private suspend fun hasPage(id: String): Boolean {
+        pagesAsked[id]?.takeIf { clock() < it.until }?.let { return it.exists }
+        val page = try {
+            orNullIfMissing { http.program(id) }
+        } catch (error: ArteUnreachableException) {
+            throw error
+        } catch (error: IOException) {
+            pagesAsked[id] = PageAnswer(false, clock() + ArteBudget.FAILED_MS)
+            throw error
+        }
+        if (page != null) {
+            answer(id, collectionOf(page, id))
+            save()
+        }
+        pagesAsked[id] = PageAnswer(page != null, clock() + LISTING_MAX_AGE_MS)
+        return page != null
+    }
+
     /** The collection of a family listed, pinned or synced before Arte named it. */
     override suspend fun currentId(show: ShowId): ShowId {
         val id = ArteParsers.arteId(show)

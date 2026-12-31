@@ -5,6 +5,8 @@ import com.replaybox.core.account.AccountFailure
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
+import com.replaybox.core.model.LiveReplay
+import com.replaybox.core.model.ShowId
 import com.replaybox.core.model.Stream
 import com.replaybox.core.model.StreamType
 import com.replaybox.provider.api.LiveSource
@@ -72,6 +74,8 @@ object M6Live {
     /** `noyo*` assets sit behind a host that does not resolve, `*_hlsfp_*` ones are FairPlay. */
     private const val DASH_ASSET = "delta_dashcenc_h264"
 
+    private const val ANY_SERVICE = "live"
+
     private val json = Json { ignoreUnknownKeys = true }
 
     /** The Chaînes that have a Flux this app can play, with what is on air. */
@@ -116,7 +120,18 @@ object M6Live {
         // An Épisode without a title of its own ends on its separator: « S1 E8 - ».
         val subtitle = text(item, "subtitle")?.removeSuffix("-")?.trim()?.takeIf { it.isNotEmpty() && it != title }
         val image = M6Parsers.get(item, "display_image") as? JsonObject
-        return LiveProgramme(title, subtitle, startAt, endAt, image?.let { M6Parsers.imageUrl(listOf(it), "vignette") })
+        return LiveProgramme(title, subtitle, startAt, endAt, image?.let { M6Parsers.imageUrl(listOf(it), "vignette") }, replay(item))
+    }
+
+    /**
+     * The Programme alone: `video_id` is almost always null on air, so its Épisode is told by its
+     * broadcast time. A slot without a `type` never becomes a video. The service in this id is a
+     * placeholder (M6Provider.isSameShow).
+     */
+    private fun replay(item: JsonObject): LiveReplay? {
+        val programId = text(item, "program", "id") ?: return null
+        val show = ShowId(M6Parsers.ID_PREFIX + ANY_SERVICE + M6Parsers.SEPARATOR + programId)
+        return LiveReplay(show, hasEpisode = text(item, "type") == "vi")
     }
 
     private fun text(item: JsonObject, vararg path: String): String? =
