@@ -33,10 +33,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.replaybox.R
+import com.replaybox.core.data.LiveNumber
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveProgramme
 import java.time.Instant
@@ -71,7 +78,7 @@ internal fun LiveOverlay(
     Column(
         modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(0f to Color.Transparent, 0.35f to Rb.ground.copy(alpha = 0.7f), 1f to Rb.ground.copy(alpha = 0.92f)))
+            .background(bannerScrim)
             .padding(top = 72.dp)
             // Mobile: stray taps stay in the controls, as in replay. The banner lets them through.
             .then(if (mobile && controls != null) Modifier.pointerInput(Unit) { detectTapGestures { } } else Modifier)
@@ -81,6 +88,84 @@ internal fun LiveOverlay(
         if (controls != null) Box(Modifier.padding(top = 16.dp)) { controls() }
     }
 }
+
+/**
+ * The banner while a TNT number is typed ([LiveDial]), over whatever is shown: the number so far and
+ * the Chaîne it would open, or why it opened nothing. [now] is the time on air.
+ */
+@Composable
+internal fun LiveDialOverlay(
+    dial: LiveDialState,
+    now: () -> Long,
+    modifier: Modifier = Modifier,
+    /** The broadcaster of a ProviderGroups id. */
+    accountName: (String) -> String = { ProviderGroups.byId(it)?.name ?: it },
+) {
+    val at = now()
+    val channel = dial.channel
+    val programme = channel?.now?.takeIf { at < it.endAt }
+    Column(
+        modifier
+            .fillMaxWidth()
+            .background(bannerScrim)
+            .padding(top = 72.dp)
+            .padding(start = Rb.safeHorizontal, end = Rb.safeHorizontal, bottom = Rb.safeBottom),
+    ) {
+        if (channel != null) {
+            LiveHeader(LiveOnScreen(channel, programme, watchedAtMs = at, onAirAtMs = at, behindMs = null)) { DialNumber(dial.number, dial.more) }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                DialNumber(dial.number, dial.more)
+                dial.refusal?.let { DialRefusal(it, accountName, Modifier.padding(start = 20.dp).weight(1f)) }
+            }
+        }
+        // Without a programme its place stays: the number does not move when a message comes.
+        val below = Modifier.padding(top = 14.dp)
+        if (programme != null) ProgrammeBar(programme, at, at, below) else Text("", style = RbType.meta, modifier = below)
+    }
+}
+
+@Composable
+private fun DialRefusal(refusal: LiveNumber, accountName: (String) -> String, modifier: Modifier) {
+    val needed = refusal as? LiveNumber.AccountNeeded
+    val title = if (needed == null) {
+        stringResource(R.string.live_dial_unknown)
+    } else {
+        stringResource(R.string.live_dial_account, needed.channel.name, accountName(needed.groupId))
+    }
+    Column(modifier) {
+        Text(title, style = RbType.railTitle, color = Rb.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (needed != null) {
+            Text(stringResource(R.string.live_dial_account_hint), style = RbType.meta, color = Rb.textSecondary, maxLines = 1)
+        }
+    }
+}
+
+/** [more]: a dash holds the place of a second digit, so that nothing moves when it comes. */
+@Composable
+private fun DialNumber(number: Int, more: Boolean) {
+    val style = RbType.display.copy(fontFeatureSettings = "tnum")
+    Box(contentAlignment = Alignment.BottomEnd) {
+        if (more) {
+            Text(
+                buildAnnotatedString {
+                    append(number.toString())
+                    withStyle(SpanStyle(color = Color.Transparent)) { append("0") }
+                },
+                style = style,
+                color = Rb.text,
+                maxLines = 1,
+                modifier = Modifier.clearAndSetSemantics { text = AnnotatedString(number.toString()) },
+            )
+            Box(Modifier.padding(end = 1.dp, bottom = 9.dp).size(width = 20.dp, height = 4.dp).background(Rb.textSecondary, Rb.pillShape))
+        } else {
+            Text(number.toString(), style = style, color = Rb.text, maxLines = 1)
+        }
+    }
+}
+
+private val bannerScrim =
+    Brush.verticalGradient(0f to Color.Transparent, 0.35f to Rb.ground.copy(alpha = 0.7f), 1f to Rb.ground.copy(alpha = 0.92f))
 
 @Composable
 private fun LiveStatus(onScreen: () -> LiveOnScreen) {
@@ -92,14 +177,20 @@ private fun LiveStatus(onScreen: () -> LiveOnScreen) {
     }
 }
 
-/** TNT number, logo, then the programme over the Chaîne's name; the delay at the end of the line. */
+/**
+ * TNT number, logo, then the programme over the Chaîne's name; the delay at the end of the line.
+ * [dialled] takes the number's place while one is typed.
+ */
 @Composable
-private fun LiveHeader(onScreen: LiveOnScreen) {
+private fun LiveHeader(onScreen: LiveOnScreen, dialled: (@Composable () -> Unit)? = null) {
     val channel = onScreen.channel
     val programme = onScreen.programme
     Row(verticalAlignment = Alignment.CenterVertically) {
         val numbered = channel.number > 0
-        if (numbered) Text(channel.number.toString(), style = RbType.display.copy(fontFeatureSettings = "tnum"), color = Rb.text, maxLines = 1)
+        when {
+            dialled != null -> dialled()
+            numbered -> Text(channel.number.toString(), style = RbType.display.copy(fontFeatureSettings = "tnum"), color = Rb.text, maxLines = 1)
+        }
         if (channel.logoUrl != null) {
             // Decorative: the name is written beside it.
             key(channel.id) {

@@ -108,13 +108,28 @@ class LiveCatalog(
         false
     }
 
-    val tntNumbers: Set<Int> get() = emptySet()
+    /** The TNT numbers that lead somewhere, listed or not, account or not. */
+    val tntNumbers: Set<Int> = sources.flatMap { it.directory }.map { it.number }.toSet()
 
-    fun named(id: LiveChannelId): LiveChannel? = null
+    /** Name and number of a Chaîne that [channels] may not have; null when no source carries it. */
+    fun named(id: LiveChannelId): LiveChannel? = sources.firstNotNullOfOrNull { source -> source.directory.firstOrNull { it.id == id } }
 
-    fun numbered(number: Int): LiveChannel? = null
+    /** The Chaîne of a TNT number: as listed, with what is on air, else its name alone. */
+    fun numbered(number: Int): LiveChannel? =
+        channels.value.firstOrNull { it.number == number }
+            ?: sources.firstNotNullOfOrNull { source -> source.directory.firstOrNull { it.number == number } }
 
-    suspend fun byNumber(number: Int): LiveNumber = LiveNumber.Unknown
+    /**
+     * What typing [number] does: a Chaîne out of [channels] is still worth a try (a known outage, no
+     * listing yet), unless its account is missing. No network.
+     */
+    suspend fun byNumber(number: Int): LiveNumber {
+        val channel = numbered(number) ?: return LiveNumber.Unknown
+        val source = sources.firstOrNull { source -> source.directory.any { it.id == channel.id } }
+        // Listed Chaînes too: a sign-out takes a moment to reach the list.
+        if (source != null && !offers(source, channel.id)) return LiveNumber.AccountNeeded(channel, source.groupId)
+        return LiveNumber.Open(channel)
+    }
 
     /** The time to compare with a programme's: the device clock, corrected when it is wrong. */
     fun now(): Long = clock()

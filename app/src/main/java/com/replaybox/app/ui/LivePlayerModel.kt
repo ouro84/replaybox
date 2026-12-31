@@ -51,7 +51,8 @@ object LiveKeys {
         Focus.HIDDEN, Focus.ERROR -> Back.LEAVE
     }
 
-    fun takesDigits(focus: Focus): Boolean = false
+    /** Whether a digit starts a number ([LiveDial]): wherever CH+ zaps, except over Options. */
+    fun takesDigits(focus: Focus): Boolean = focus != Focus.PANEL
 
     fun isChannelKey(keyCode: Int): Boolean =
         keyCode == KeyEvent.KEYCODE_CHANNEL_UP || keyCode == KeyEvent.KEYCODE_CHANNEL_DOWN
@@ -386,6 +387,9 @@ class LivePlayerModel(
     private var resolving: Job? = null
     private var settling: Job? = null
 
+    /** A zap waits for [release] instead of [settling]. */
+    private var held = false
+
     /** Playback errors since [STEADY_MS] of playback. */
     private var failures = 0
 
@@ -426,7 +430,7 @@ class LivePlayerModel(
     /** The app left the screen: no Flux, and none on its way. */
     fun stop() {
         started = false
-        settling?.cancel()
+        unsettle()
         clearLoss()
         abandon()
     }
@@ -443,25 +447,47 @@ class LivePlayerModel(
         return zapTo(to)
     }
 
-    /** To the Chaîne [to], chosen in the list: the same pause before its Flux as a [zap]. False when it is on already. */
+    /**
+     * To the Chaîne [to], chosen in the list: the same pause before its Flux as a [zap]. [atOnce]: chosen
+     * by its number, there is nothing more to wait for. False when it is on already.
+     */
     fun zapTo(to: LiveChannelId, atOnce: Boolean = false): Boolean {
         val from = state.value
         if (!started || to == from.channel) return false
-        settling?.cancel()
+        unsettle()
         clearLoss()
         // A Flux still on its way is of no use any more, even when the viewer comes back to it.
         if (from.flux is LiveFlux.Resolving || from.lost) abandon()
         published.value = state.value.copy(channel = to)
+        if (atOnce) settle() else settleLater()
+        return true
+    }
+
+    private fun settleLater() {
         settling = scope.launch {
             delay(ZAP_SETTLE_MS)
             settle()
         }
-        return true
     }
 
-    fun hold() = Unit
+    private fun unsettle() {
+        settling?.cancel()
+        held = false
+    }
 
-    fun release() = Unit
+    /** A number is being typed: the Chaîne of a [zap] still on the banner does not start under it. */
+    fun hold() {
+        if (settling?.isActive != true) return
+        settling?.cancel()
+        held = true
+    }
+
+    /** The number led nowhere, or to that very Chaîne: the zap goes on. */
+    fun release() {
+        if (!held) return
+        held = false
+        settleLater()
+    }
 
     fun retry() {
         failures = 0
@@ -626,7 +652,7 @@ class LivePlayerModel(
     }
 
     private fun open(start: LiveStart) {
-        settling?.cancel()
+        unsettle()
         abandon()
         restart = start
         val mine = request

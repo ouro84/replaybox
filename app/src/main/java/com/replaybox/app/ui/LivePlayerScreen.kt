@@ -108,7 +108,7 @@ fun LivePlayerScreen(
     val channels by catalog.channels.collectAsState()
     val known = remember { HashMap<LiveChannelId, LiveChannel>() }
     channels.forEach { known[it.id] = it }
-    val channel = known[state.channel] ?: LiveChannels.unlisted(state.channel)
+    val channel = known[state.channel] ?: catalog.named(state.channel) ?: LiveChannels.unlisted(state.channel)
 
     // As in replay: Back or the arrow leaves « Plein écran » first, an open overlay before that.
     val leave: () -> Unit = { if (fullScreen.asked) fullScreen.leave(autoRotate(context)) else onBack() }
@@ -165,6 +165,17 @@ fun LivePlayerScreen(
         session = null
         closing.release()
     }
+
+    // A TNT number typed on the remote (#102), over whatever is shown but Options.
+    val dial = remember {
+        LiveDial(scope, catalog.tntNumbers, catalog::numbered, catalog::byNumber, onTyping = { if (it) model.hold() else model.release() }) {
+            val now = model.state.value
+            // Its panel on screen, the Chaîne is not playing: typing its number asks for it again.
+            if (it.id == now.channel && (now.lost || now.unavailable != null)) model.retry() else model.zapTo(it.id, atOnce = true)
+            showBanner()
+        }
+    }
+    val dialled by dial.state.collectAsState()
 
     val lifecycleOwner = LocalLifecycleOwner.current
     val front = remember { AppFront(mobile) }
@@ -260,6 +271,7 @@ fun LivePlayerScreen(
                 return@LifecycleEventObserver
             }
             if (event == Lifecycle.Event.ON_STOP) {
+                dial.clear()
                 val current = playback
                 val playing = current != null && PlayerAudio.playing(current.playIntent, current.callSilenced) && !model.state.value.lost
                 val goesOn = current != null && sound.onHidden(current.player, playing) {
@@ -429,6 +441,7 @@ fun LivePlayerScreen(
 
     fun openOptions() {
         if (!hasOptions) return
+        dial.clear()
         controlsVisible = false
         bannerVisible = false
         optionsOpen = true
@@ -448,6 +461,7 @@ fun LivePlayerScreen(
     }
 
     fun zap(step: Int) {
+        dial.clear()
         if (model.zap(step)) showBanner()
     }
 
@@ -513,7 +527,8 @@ fun LivePlayerScreen(
 
     val rootFocus = remember { FocusRequester() }
     val rowFocus = remember { FocusRequester() }
-    LaunchedEffect(controlsVisible, optionsOpen, failure) {
+    // The number typed takes the place of the control row, and its focus.
+    LaunchedEffect(controlsVisible, optionsOpen, failure, dialled != null) {
         withFrameNanos { }
         // Options focuses its selected chip, the error panel its button.
         if (optionsOpen || failure != null) return@LaunchedEffect
@@ -535,18 +550,21 @@ fun LivePlayerScreen(
     // Framed, the controls are part of the page: Back has nothing to hide.
     BackHandler(enabled = back == LiveKeys.Back.HIDE_CONTROLS && !framed) { controlsVisible = false }
     BackHandler(enabled = back == LiveKeys.Back.CLOSE_OPTIONS) { closeOptions() }
+    // The key never comes this far while a number is typed, a gesture does.
+    BackHandler(enabled = dialled?.typing == true) { dial.back() }
 
     val smallVideo = framed && isPortraitLayout
     val pipHeight = pipHeightDp()
     LaunchedEffect(subtitleStyle, smallVideo, pipHeight) {
         viewRef.value?.subtitleView?.applyStyle(subtitleStyle, smallVideo = smallVideo, pipHeightDp = pipHeight)
     }
-    LaunchedEffect(controlsVisible, optionsOpen, offer != null, bannerVisible, framed, inPip) {
+    LaunchedEffect(controlsVisible, optionsOpen, offer != null, bannerVisible, framed, inPip, dialled != null) {
         viewRef.value?.liftCaptions(
             when {
                 // Nothing over the framed video, nor in the window.
                 framed || inPip -> 0f
                 optionsOpen -> if (offer != null) CAPTIONS_ABOVE_LIVE_OFFER else CAPTIONS_ABOVE_OPTIONS
+                dialled != null -> CAPTIONS_ABOVE_BANNER
                 controlsVisible -> CAPTIONS_ABOVE_CONTROLS
                 bannerVisible -> CAPTIONS_ABOVE_BANNER
                 else -> 0f
@@ -571,9 +589,15 @@ fun LivePlayerScreen(
             .background(Rb.ground)
             .onPreviewKeyEvent { event ->
                 val native = event.nativeKeyEvent
+                val focus = keyFocus()
+                if (dial.onKey(native.keyCode, event.type == KeyEventType.KeyDown, native.repeatCount, LiveKeys.takesDigits(focus))) {
+                    // Its button leaves with the control row: no key may fall in between.
+                    if (focus == LiveKeys.Focus.ROW && !framed) runCatching { rootFocus.requestFocus() }
+                    return@onPreviewKeyEvent true
+                }
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent LiveKeys.isChannelKey(native.keyCode)
                 interaction++
-                when (LiveKeys.action(native.keyCode, keyFocus(), native.repeatCount)) {
+                when (LiveKeys.action(native.keyCode, focus, native.repeatCount)) {
                     LiveKeys.Action.NONE -> false
                     LiveKeys.Action.SWALLOW -> true
                     LiveKeys.Action.SHOW -> { showControls(); true }
@@ -661,6 +685,8 @@ fun LivePlayerScreen(
                 // Mobile: a tap between two chips stays in the panel; above the rows it closes it.
                 rowsModifier = if (mobile) Modifier.pointerInput(Unit) { detectTapGestures { } } else Modifier,
             )
+            // Drawn below, in its place.
+            dialled != null -> Unit
             controlsVisible -> LiveOverlay({ onScreen() }, Modifier.align(Alignment.BottomStart)) {
                 LiveControlRow(
                     controls = controls,
@@ -674,6 +700,10 @@ fun LivePlayerScreen(
                 )
             }
             bannerVisible -> LiveOverlay({ onScreen() }, Modifier.align(Alignment.BottomStart))
+        }
+        // Over « Flux indisponible » too, which stays.
+        dialled?.takeUnless { framed || inPip || (optionsOpen && rows.isNotEmpty()) }?.let {
+            LiveDialOverlay(it, catalog::now, Modifier.align(Alignment.BottomStart))
         }
         // Mobile: a way out while nothing plays and with the controls, as in replay.
         if (mobile && !framed && !inPip && !optionsOpen && (controlsVisible || playback == null || failure != null)) {
@@ -701,6 +731,7 @@ fun LivePlayerScreen(
                         item(key = "channels") { ListTitle(stringResource(R.string.live_channels)) }
                         items(channels, key = { it.id.value }) { listed ->
                             LiveChannelRow(listed, clock, selected = listed.id == state.channel) {
+                                dial.clear()
                                 if (model.zapTo(listed.id)) showBanner()
                             }
                         }

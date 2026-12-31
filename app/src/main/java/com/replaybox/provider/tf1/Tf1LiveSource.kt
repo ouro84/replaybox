@@ -43,6 +43,9 @@ class Tf1LiveSource(
     private val channels: suspend () -> List<Tf1LiveChannel> = { Tf1Live.channels(signedIn = false) },
 ) : LiveSource {
 
+    override val directory: List<LiveChannel> =
+        Tf1Live.channels(signedIn = true).map { LiveChannel(it.id, it.name, it.number, logoUrl = null, now = null) }
+
     override suspend fun liveChannels(): List<LiveChannel> =
         Tf1Live.channels(http.lives(clock::answered), channels(), clock.now())
 
