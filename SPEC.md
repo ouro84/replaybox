@@ -696,9 +696,10 @@ sous-titres `fr` (rôle `subtitle`) et `qsm` (`caption`, sourds et malentendants
 vieux segment 206. Le programme en cours est dans la liste ; comme celui de tout partenaire, il ne mène à
 aucun Programme du replay. Fixture : `ftv_k7_live_tv5monde.json`.
 
-France 24 (mesurée le même jour) : même Flux que TV5MONDE, `timeShiftBufferDepth` PT4H. Le programme en
-cours porte un `program_path`, mais `/apps/program/france-24_entr` répond sans aucun Épisode : pas de
-replay. Fixture : `ftv_k7_live_france-24.json`.
+France 24 (mesurée le même jour) : DASH sans DRM, `timeShiftBufferDepth` PT4H, 432 à 1080p, audio `fr`,
+sous-titres `fr` et `qsm` comme TV5MONDE, pas d'`UTCTiming`. Son programme en cours peut porter un
+`program_path`. Un seul a été essayé, celui qui passait le 2026-12-31 (`france-24_entr`) :
+`/apps/program/` répond sans aucun Épisode. L'app n'en fait donc pas un lien vers le replay. Fixture : `ftv_k7_live_france-24.json`.
 
 ### Direct TF1+
 

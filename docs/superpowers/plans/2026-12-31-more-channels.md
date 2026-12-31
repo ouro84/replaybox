@@ -267,19 +267,20 @@ No code, and no detailed task, until the measure is in. Each then gets an addend
 
 | PR | What is missing | Who | Stops if |
 |---|---|---|---|
-| 5. RMC/BFM Direct: BFM TV 13, RMC Story 23, RMC Découverte 24, RMC Life 25 | Stream type, DRM, window and account of each | Arnaud runs `rmc_measure.py` | DRM without an open licence, or a paid account |
-| 6. RMC+ replay | Catalogue, Saisons and Épisodes, Flux, DRM, ads | Arnaud runs a second script, written by Claude and tested on a local mock | Same, or SSAI ads |
+| 5. RMC/BFM Direct: BFM TV 13, RMC Story 23, RMC Découverte 24, RMC Life 25 | BFM TV: nothing. The three others: a sign-in the app may use; the Flux of RMC Découverte and RMC Life | Arnaud decides (see the sign-in below) | No clean sign-in: the three leave, BFM TV stays |
+| 6. RMC+ replay | The same sign-in; the catalogue in full | Same | No clean sign-in |
 | 7. TV5MONDE+ replay | Flux, DRM, account | Arnaud opens a video in his browser and gives the stream type and any licence call | Same |
 
 Already known, and kept for the addenda:
 
 - BFM TV has a public HLS, 270 to 540p, no key, no DRM, no account, no subtitle track, window 63 s (measured by Arnaud on 2026-12-31). Its `PROGRAM-DATE-TIME` was 17 days ahead: the delay to the Direct cannot be read from it. It is accepted at 540p unless RMC+ gives better.
-- RMC+ pages (`bff.rmcplus.fr/v1/page?page_type=…&page_id=…&model=web`, measured by Arnaud on 2026-12-31) answer without an account: titles, timetable, Programmes, Épisodes, end of availability, but no `video`.
+- RMC+ pages (`bff.rmcplus.fr/v1/page?page_type=…&page_id=…&model=web`, measured by Arnaud on 2026-12-31) answer without an account: titles, timetable, Programmes, Épisodes, end of availability, but no `video`. The player says `authent: true` for the four Chaînes and the three replay videos read: through RMC+, their Flux needs a free account.
 - RMC+ replay, with a free account (Arnaud's browser, 2026-12-31): the page's `player` section, or `/composant/contenu/<id>?source=cms&type=player&model=web`, then carries `video.stream.dash`, `video.stream.hls`, `video.drm.play_token` with its expiry, and `video.drm.widevine.license_server_url` (`lic.drmtoday.com/license-proxy-widevine/cenc/`, the licence service the app already uses for M6+). DASH, 360 to 1080p, audio `fr`, no text track, one Period as long as the Épisode: no stitched ads (they come from a VMAP the player asks for).
 - RMC Story in Direct, same account: the same `player` section with `video.stream.hls` only, and the same `video.drm` (`play_token`, its expiry, the same Widevine licence URL). HLS 1080p, `SAMPLE-AES` with Widevine, PlayReady and FairPlay keys, 63 s window, `live-cdn-rmcstor-rmcbfm-fr-euw1.rmc.bct.nextradiotv.com`. The playlists carry a `bpkio` session: whether the ad breaks are replaced is not known.
 - Sign-in: `connect.rmcbfm.com` (its robots.txt closes nothing; public page and scripts read on 2026-12-31) takes the e-mail and password on one page, no captcha seen. It posts them to `/api/gateway` (`endpoint: sign_in`) and gets Amazon Cognito tokens, a refresh token among them. A `/device` page with a `user_code` exists too: a sign-in by code, made for televisions; how a television asks for its code is not known.
 - Sent from outside that page, the sign-in is refused: 403 `CSRF_ORIGIN_REJECTED` (Arnaud, 2026-12-31). Replaybox does not forge the page's origin: that would get around a protection. The page has two other ways in, seen in its public scripts: shown inside a mobile app's web view, and the code for televisions (`circuit=ctv`), whose television side is not published.
-- Still unknown: how long a session opened on the real page lasts, and whether RMC+ answers an app that carries it.
+- Arnaud refused the real sign-in page inside Replaybox (2026-12-31). No clean way in is left. Whether RMC+ (three Chaînes and the replay) leaves 1.6.0 is his to confirm.
+- Not measured: the Flux of BFM TV, RMC Découverte and RMC Life through RMC+.
 - `www.rmcplus.fr/robots.txt` leaves `/direct/` and `/video/` open to ordinary robots: the nightly probe may run. RMC+'s themed and event channels stay out, like the other FAST channels.
 - New groups `rmc` (« RMC+ ») and `tv5monde` (« TV5MONDE+ »): a chip, a Paramètres entry, Santé, an entry in `KNOWN_PROVIDERS` and in `Probes.all`. TV5MONDE's Direct stays with France TV.
 - **A nightly probe is a robot.** On `tv5mondeplus.com`, `*/play` is closed to all of them: the probe stops at the catalogue if the Flux needs such a page. If the app itself cannot get a Flux without it, that goes back to Arnaud before any code. The same check of robots.txt comes before the RMC probe.
