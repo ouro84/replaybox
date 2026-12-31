@@ -743,12 +743,15 @@ choisi sur le téléphone restent tous les deux. Numéro 29, en dernier.
 
 France TV refuse le Direct de sept d'entre elles à un appareil en France hexagonale : k7 répond 422, `code`
 2009, « zone où nous n'avons pas les droits de diffusion ». Mayotte et la Nouvelle-Calédonie passent. Ces
-droits changent : Mayotte était refusée le 2026-12-21. L'app ne les écrit donc pas dans le code. À chaque
+droits changent, dans la même soirée aussi : Mayotte était refusée le 2026-12-21, puis de nouveau à minuit le
+2026-12-31, quand la Guyane et Saint-Pierre et Miquelon passaient. L'app ne les écrit donc pas dans le code. À chaque
 liste, elle demande à k7 l'antenne choisie, et la retire si la réponse est ce refus. Une panne, ou plus de 3 s
 d'attente, la laisse dans la liste.
 
 Non mesuré : l'accès depuis l'outre-mer. L'app envoie `country_code=FR` partout. Si k7 suit ce paramètre
-plutôt que l'adresse de l'appareil, il refusera aussi à un habitant de la Guadeloupe sa propre antenne.
+plutôt que l'adresse de l'appareil, il refusera aussi à un habitant de la Guadeloupe sa propre antenne. Un
+serveur aux États-Unis et un PC en France ont reçu les mêmes neuf réponses à la même heure : cela n'écarte pas
+ce risque.
 
 Ce refus devient `ContentUnavailableException(GEOBLOCKED)`, en Direct, en replay et pour un Téléchargement : « Ce contenu est
 bloqué dans ta zone. », sans second essai, et sans compter comme une panne. Un autre 422 (2022, « pas de
