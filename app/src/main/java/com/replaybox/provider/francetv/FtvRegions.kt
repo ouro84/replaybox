@@ -42,6 +42,9 @@ object FtvRegions {
         france3("france-3-rhone-alpes", "France 3 Rhône-Alpes", "08f8633e-4963-4ddc-a2eb-8d5531f5c83f", "france-3_auvergne-rhone-alpes"),
     )
 
+    /** The antennas of La 1ère, by short name. */
+    val LA_1ERE: List<Antenna> = emptyList()
+
     /** Every page that lists a local antenna's replay. */
     val PAGES: Set<String> = FRANCE_3.map { it.page }.toSet()
 

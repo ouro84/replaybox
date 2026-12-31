@@ -52,6 +52,21 @@ class FtvRegionProviderTest {
     }
 
     @Test
+    fun `a territory's page reads like a region's`() {
+        val mayotte = FtvProvider(
+            "la1ere_mayotte", Channel("la1ere_mayotte", "Mayotte La 1ère"), FtvHttp(http.client),
+            localPages = { listOf("la1ere_mayotte") }, onLogo = { logos += it },
+        )
+        http.enqueue(200, "ftv_channel_la1ere_mayotte.json")
+
+        val shows = blocking { mayotte.shows(null) }
+
+        assertThat(shows).hasSize(44)
+        assertThat(shows.map { it.id.value }).contains("ftv::la1ere_mayotte_le-19h-a-mayotte")
+        assertThat(logos).containsExactly("https://medias.france.tv/bfQAXu_pCQaLsvxwWuAAkePdogc/450x0/filters:quality(85)/k/v/f/phpqoefvk.png")
+    }
+
+    @Test
     fun `a page without a logo is no failure`() {
         http.enqueueBody(200, """{"label":"Bretagne","item":{"images":null},"collections":[]}""")
 
@@ -69,5 +84,10 @@ class FtvRegionProviderTest {
         assertThat(home(emptyList(), littoral)).isEqualTo("france-3")
         assertThat(home(listOf("france-3_bretagne"), "ftv::france-3_bretagne-sud")).isEqualTo("france-3")
         assertThat(home(listOf("france-3_bretagne"), "ftv::france-5_c-dans-l-air")).isEqualTo("france-5")
+        assertThat(home(listOf("france-3_bretagne", "la1ere_mayotte"), "ftv::la1ere_mayotte_colocs")).isEqualTo("la1ere_mayotte")
+        // Common to La 1ère, or another territory's: on the page that lists it.
+        assertThat(home(listOf("france-3_bretagne", "la1ere_mayotte"), "ftv::la1ere_cut")).isEqualTo("la1ere_mayotte")
+        assertThat(home(listOf("france-3_bretagne", "la1ere_mayotte"), "ftv::la1ere_guadeloupe_l-etoile-du-jour")).isEqualTo("la1ere_mayotte")
+        assertThat(home(listOf("france-3_bretagne"), "ftv::la1ere_cut")).isEqualTo("france-2")
     }
 }

@@ -6,6 +6,7 @@ import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.account.AccountException
 import com.replaybox.core.account.AccountFailure
 import com.replaybox.core.model.LiveChannelId
+import com.replaybox.provider.api.ContentUnavailableException
 import com.replaybox.provider.tf1.StreamResolutionException
 import com.replaybox.provider.tf1.Tf1Parsers
 import org.junit.Test
@@ -48,6 +49,12 @@ class LiveErrorsTest {
         assertThat(text("tf1", refused("GEOBLOCKED"))).isEqualTo("Ce contenu est bloqué dans ta zone.")
         assertThat(text("lci", refused("PERMISSION_DENIED"), signedIn = false)).startsWith("TF1+ exige un compte connecté")
         assertThat(text("lci", refused("PERMISSION_DENIED"))).startsWith("Cette Chaîne reste indisponible avec ce compte")
+    }
+
+    @Test
+    fun `a Chaine that France TV does not broadcast here says so`() {
+        assertThat(text("la1ere-guadeloupe", ContentUnavailableException(ContentUnavailableException.Reason.GEOBLOCKED)))
+            .isEqualTo("Ce contenu est bloqué dans ta zone.")
     }
 
     @Test

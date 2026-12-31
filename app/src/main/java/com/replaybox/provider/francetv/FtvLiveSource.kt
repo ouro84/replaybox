@@ -27,6 +27,8 @@ class FtvLiveSource(
     private val choiceReady: suspend () -> Unit = {},
     /** The logo of a local page, once its replay listing gave it. */
     private val localLogo: (page: String) -> String? = { null },
+    /** How long the listing waits for France TV to say whether it broadcasts the territory here. */
+    private val territoryWithinMs: Long = 3_000,
 ) : LiveSource {
 
     private val flux = FtvFluxResolver(http)
