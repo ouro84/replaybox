@@ -84,6 +84,17 @@ class LiveMarksTest {
     }
 
     @Test
+    fun `a mark is found again by its start or by its Episode`() {
+        val named = airing.copy(episode = EpisodeId("e"))
+        val mark = WaitingMark("anna", named, match.showTitle, endAt, now)
+        assertThat(mark.isFor("anna", airing)).isTrue()
+        assertThat(mark.isFor("anna", named.copy(startAt = startAt + 1))).isTrue()
+        assertThat(mark.isFor("anna", airing.copy(startAt = startAt + 1))).isFalse()
+        assertThat(mark.isFor("anna", Airing(ShowId("s"), EpisodeId("other"), startAt + 1))).isFalse()
+        assertThat(mark.isFor("foyer", named)).isFalse()
+    }
+
+    @Test
     fun `nothing is read before the end of the programme, then once an hour at most`() = runTest {
         val before = page as FakeProvider
         val marks = marks()

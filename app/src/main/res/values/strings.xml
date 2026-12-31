@@ -17,8 +17,8 @@
     <string name="key_delete">Effacer</string>
     <string name="search_no_results">Aucun Programme trouvé.</string>
     <string name="favorites_row">Favoris</string>
-    <string name="pin_add">Épingler</string>
-    <string name="pin_remove">Épinglé</string>
+    <string name="pin_add">Ajouter aux Favoris</string>
+    <string name="pin_remove">Retirer des Favoris</string>
     <string name="resume_button">Reprendre</string>
     <string name="start_over">Débuter</string>
     <string name="resume_position">Reprendre à %1$s ?</string>
@@ -130,6 +130,7 @@
     <string name="season_unwatched_confirm">Marquer comme non vue</string>
     <string name="mark_watched">Marquer comme vu</string>
     <string name="mark_unwatched">Marquer comme non vu</string>
+    <string name="mark_cancel">Annuler le marquage</string>
     <string name="badge_last_day">Dernier jour</string>
     <plurals name="badge_days_left">
         <item quantity="one">Plus qu\'un jour</item>
@@ -169,6 +170,17 @@
     <!-- TalkBack actions of the mobile video layer: a vertical swipe does the same. -->
     <string name="live_next_channel">Chaîne suivante</string>
     <string name="live_previous_channel">Chaîne précédente</string>
+    <string name="live_this_programme">Ce programme</string>
+    <string name="live_mark_waiting">L\u0027Épisode sera marqué comme vu à son arrivée en replay.</string>
+    <string name="live_mark_waiting_short">Sera marqué comme vu à son arrivée en replay.</string>
+    <string name="live_mark_by_hand">À la main</string>
+    <string name="live_mark_automatic">Automatique</string>
+    <string name="live_mark_summary_by_hand">« Vu » à la main</string>
+    <string name="live_mark_summary_automatic">« Vu » automatique</string>
+    <string name="live_mark_hint" formatted="false">En automatique, un Épisode passe en « Vu » quand tu en as suivi 80 % en Direct. Les pauses ne comptent pas.</string>
+    <string name="live_mark_hint_mobile" formatted="false">En automatique, un Épisode passe en « Vu » quand tu en as suivi 80 % en Direct. Les pauses et le son écran éteint ne comptent pas.</string>
+    <string name="live_mark_download_hint">Un Épisode vu efface son Téléchargement.</string>
+    <string name="live_mark_scope">Ce choix vaut pour le Profil %1$s, sur cet appareil.</string>
     <string name="options_audio">Audio</string>
     <string name="options_subtitles">Sous-titres</string>
     <string name="options_quality">Qualité</string>

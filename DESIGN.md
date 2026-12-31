@@ -452,7 +452,7 @@ Duration is rounded up, so 3 min 45 s reads « 4 min ».
 - Back from the list returns to the hero; Back from the hero leaves.
 - Returning from the player focuses the Épisode just watched; after Épisode suivant moved on, the last one played, in its Saison. Opened from the hero, focus returns to the primary.
 
-**States.** Loading shows 3 skeleton rows. An error reads « Impossible de charger les Épisodes. » with a focused « Réessayer ». Empty uses « Aucun Épisode disponible. », or « Ce Programme n'est plus en ligne. » for Arte: no « Réessayer », asking again would change nothing; focus is on « Épingler ».
+**States.** Loading shows 3 skeleton rows. An error reads « Impossible de charger les Épisodes. » with a focused « Réessayer ». Empty uses « Aucun Épisode disponible. », or « Ce Programme n'est plus en ligne. » for Arte: no « Réessayer », asking again would change nothing; focus is on « Ajouter aux Favoris ».
 
 ### Focus targets
 Every D-pad target uses `tvClickable`: one focus node and no Material ripple. `focusable()` + `clickable()` made two nodes, so after OK the visible focus was lost and a grey ripple rectangle appeared.
@@ -547,7 +547,7 @@ The replay player's world, for a Flux with no beginning and no end: same scrim, 
   - Under them, 6 dp below, one Meta Mist line names the target: « Un si grand soleil · Épisode du mardi 29 décembre 2026 ». Late, it is the programme on screen, not the one on air.
   - An Épisode not in replay yet: the button turns to « Annuler le marquage » and the line to « L'Épisode sera marqué comme vu à son arrivée en replay. ».
   - The row has the panel's initial focus. Nothing matched: no row, no message, and the focus starts on Audio as before.
-- **Captions.** They lift 22 % of their height over the banner, 34 % over the controls, 62 % over Options.
+- **Captions.** They lift 22 % of their height over the banner, 34 % over the controls, 62 % over Options, 70 % when « Ce programme » tops them.
 - **Flux indisponible.** The replay panel, titled with the Chaîne; its line adds « Haut et Bas changent de Chaîne. » (mobile: « Balaie vers le haut ou le bas pour changer de Chaîne. »). « Réessayer » has the focus; Up, Down, CH+, CH− and the swipe still zap. It replaces the controls and Options: one Back leaves the player.
 - **Connexion perdue.** The same panel when the network is the cause: « Connexion perdue » in place of « Flux indisponible », then « Le Direct reprend dès que le réseau revient. ». After 10 minutes of attempts it promises nothing more: « Appuie sur « Réessayer » quand le réseau est revenu. ». The line on changing Chaîne follows when the device still has a network, since one broadcaster alone may be out of reach; without one another Chaîne would not help, but the keys still zap. The Direct asks again by itself behind it (SPEC « Lecteur du Direct »): the panel and the focus on « Réessayer » do not move, no loading ring shows, and the first image replaces it, with the banner (paused: with the controls).
 - **Pause longer than the window.** Playback resumes at the oldest point still there, with no message: the banner's « En retard de… » says where.

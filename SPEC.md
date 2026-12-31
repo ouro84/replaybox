@@ -947,6 +947,9 @@ Progression écrite depuis l'emporte. Au bout de 7 jours, la marque est oubliée
 réglage automatique de chaque Profil, coupé par défaut. Le temps suivi se compte sur l'heure du flux à
 l'écran : une pause n'ajoute rien, un passage revu compte une fois, les morceaux s'ajoutent après un zap. Il
 vit avec l'app et n'est écrit nulle part. Seuil : 80 % de la durée du créneau.
+Le guide peut déplacer un programme pendant sa diffusion (France 4, le 2026-12-31 : 15:33 – 16:05 devenu
+15:38 – 16:10) : le temps suivi se garde par Chaîne, et un programme se reconnaît à son heure de début ou à
+l'identifiant de son Épisode.
 
 ### Géographie
 

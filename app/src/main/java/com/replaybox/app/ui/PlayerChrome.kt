@@ -88,6 +88,9 @@ internal const val CAPTIONS_ABOVE_CONTROLS = 0.34f
 /** Captions lift while the Options panel is open (taller than the controls). */
 internal const val CAPTIONS_ABOVE_OPTIONS = 0.62f
 
+/** The same with « Ce programme » and its note on top, in the Direct. */
+internal const val CAPTIONS_ABOVE_LIVE_OFFER = 0.7f
+
 /**
  * « Flux indisponible », or another [headline]: [title] names what was asked, [message] the cause,
  * « Réessayer » takes the focus each time [focusKey] changes.

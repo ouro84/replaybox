@@ -123,6 +123,10 @@ class LiveMarks(
     }
 }
 
-/** Is this the mark of [profile] on [airing]? The broadcaster may give the Épisode's id after the mark. */
+/**
+ * Is this the mark of [profile] on [airing]? The broadcaster may give the Épisode's id after the mark,
+ * and move the start of a programme already on air: either one tells.
+ */
 fun WaitingMark.isFor(profile: String, airing: Airing): Boolean =
-    this.profile == profile && this.airing.show == airing.show && this.airing.startAt == airing.startAt
+    this.profile == profile && this.airing.show == airing.show &&
+        (this.airing.startAt == airing.startAt || (airing.episode != null && this.airing.episode == airing.episode))

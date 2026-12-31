@@ -52,6 +52,7 @@ internal const val ABOUT_ROW = "about"
 
 /** Row key of « Sous-titres ». */
 internal const val SUBTITLES_ROW = "subtitles"
+internal const val LIVE_ROW = "live"
 
 /** Row key of « Profils ». */
 internal const val PROFILES_ROW = "profiles"
@@ -69,6 +70,7 @@ internal const val SYNC_ROW = "sync"
 fun SettingsScreen(
     state: SettingsUiState,
     onOpenSubtitles: () -> Unit,
+    onOpenLive: () -> Unit,
     onOpenProfiles: () -> Unit,
     onOpenSync: () -> Unit,
     onOpenProvider: (String) -> Unit,
@@ -76,8 +78,9 @@ fun SettingsScreen(
 ) {
     val groups = ProviderGroups.all
     val ci = rememberCiHealth()
-    val requesters = remember { (listOf(SUBTITLES_ROW, PROFILES_ROW, SYNC_ROW) + groups.map { it.id } + ABOUT_ROW).associateWith { FocusRequester() } }
+    val requesters = remember { (listOf(SUBTITLES_ROW, LIVE_ROW, PROFILES_ROW, SYNC_ROW) + groups.map { it.id } + ABOUT_ROW).associateWith { FocusRequester() } }
     val subtitles by ReplayboxApplication.subtitleStyle.style.collectAsState()
+    val liveMarks by ReplayboxApplication.liveMarks.state.collectAsState()
     val update by ReplayboxApplication.updater.state.collectAsState()
     val profiles by ReplayboxApplication.profiles.profiles.collectAsState()
     val currentProfile by ReplayboxApplication.profiles.currentProfile.collectAsState()
@@ -103,6 +106,15 @@ fun SettingsScreen(
             onClick = {
                 state.lastGroupId = SUBTITLES_ROW
                 onOpenSubtitles()
+            },
+        )
+        SettingsRow(
+            title = stringResource(R.string.live_title),
+            summary = stringResource(if (currentProfile.id in liveMarks.automatic) R.string.live_mark_summary_automatic else R.string.live_mark_summary_by_hand),
+            requester = requesters.getValue(LIVE_ROW),
+            onClick = {
+                state.lastGroupId = LIVE_ROW
+                onOpenLive()
             },
         )
         SettingsRow(

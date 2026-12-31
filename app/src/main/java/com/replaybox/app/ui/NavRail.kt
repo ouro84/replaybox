@@ -94,7 +94,7 @@ object RailNavigation {
                 is Screen.Genres, is Screen.GenreGrid -> RailDestination.GENRES
                 is Screen.Search -> RailDestination.SEARCH
                 is Screen.Downloads -> RailDestination.DOWNLOADS
-                is Screen.Settings, is Screen.SubtitleSettings, is Screen.ProviderDetail, is Screen.About,
+                is Screen.Settings, is Screen.SubtitleSettings, is Screen.LiveSettings, is Screen.ProviderDetail, is Screen.About,
                 is Screen.Profiles, is Screen.Sync -> RailDestination.SETTINGS
                 // « Nouveau Profil » from the picker belongs to no destination (Home, like a Programme).
                 is Screen.ProfileName -> RailDestination.SETTINGS.takeIf { !screen.fromPicker }

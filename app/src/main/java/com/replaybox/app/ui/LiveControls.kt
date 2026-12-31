@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -242,13 +243,88 @@ internal fun LiveFrameHeader(onScreen: () -> LiveOnScreen) {
 /** The [controls] of the moment under the framed video, two per row on a phone. */
 @Composable
 internal fun LiveFrameControls(controls: List<LiveControl>, subtitlesOn: Boolean, onControl: (LiveControl) -> Unit) {
-    // Two rows of room from the start: the usual four come with the Flux, and the list must not jump.
-    Box(Modifier.padding(top = 10.dp).heightIn(min = 108.dp)) {
+    // Room for the usual four from the start (two rows on a phone, one on a tablet): they come with
+    // the Flux, and the list must not jump.
+    Box(Modifier.padding(top = 10.dp).heightIn(min = if (isPortraitLayout) 108.dp else 52.dp)) {
         FrameControlRows(
             controls.map { FrameControl(stringResource(it.label), it.icon(subtitlesOn)) { onControl(it) } }.chunked(2),
         )
     }
 }
+
+/** The replay's word for each state of « vu ». */
+internal val LiveSeen.action: Int
+    get() = when (this) {
+        LiveSeen.WAITING -> R.string.mark_cancel
+        LiveSeen.WATCHED -> R.string.mark_unwatched
+        else -> R.string.mark_watched
+    }
+
+/** « Ce programme », first row of Options on the box and in landscape. */
+@Composable
+internal fun liveOfferRow(offer: LiveOffer, onPin: () -> Unit, onSeen: () -> Unit): OptionRow = OptionRow(
+    title = stringResource(R.string.live_this_programme),
+    chips = listOfNotNull(
+        OptionChip(stringResource(if (offer.pinned) R.string.pin_remove else R.string.pin_add), selected = false, id = "pin", onSelect = onPin),
+        if (offer.seen == LiveSeen.NONE) null else OptionChip(stringResource(offer.seen.action), selected = false, id = "seen", onSelect = onSeen),
+    ),
+    note = if (offer.seen == LiveSeen.WAITING) stringResource(R.string.live_mark_waiting) else offer.target,
+)
+
+/**
+ * The same two actions under the framed controls: they act on the programme, not on playback. The
+ * row and its line keep their height when empty, so the list below never jumps.
+ */
+@Composable
+internal fun LiveFrameOffer(offer: LiveOffer?, onPin: () -> Unit, onSeen: () -> Unit) {
+    val pin = stringResource(if (offer?.pinned == true) R.string.pin_remove else R.string.pin_add)
+    val seen = stringResource((offer?.seen ?: LiveSeen.NONE).action)
+    // Judged on the longest pair, so that a press never turns the row into two.
+    val widest = maxOf(labelWeight(stringResource(R.string.pin_add), OFFER_INSET), labelWeight(stringResource(R.string.pin_remove), OFFER_INSET)) +
+        labelWeight(stringResource(R.string.mark_unwatched), OFFER_INSET)
+    Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (widest.dp + 8.dp > maxWidth) {
+                // Large system text: one under the other rather than cut.
+                Column(Modifier.fillMaxWidth().heightIn(min = 104.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (offer != null) {
+                        OfferButton(pin, Modifier.fillMaxWidth(), onPin)
+                        if (offer.seen != LiveSeen.NONE) OfferButton(seen, Modifier.fillMaxWidth(), onSeen)
+                    }
+                }
+            } else {
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (offer != null) {
+                        OfferButton(pin, Modifier.weight(labelWeight(pin, OFFER_INSET)), onPin)
+                        if (offer.seen != LiveSeen.NONE) OfferButton(seen, Modifier.weight(labelWeight(seen, OFFER_INSET)), onSeen)
+                    }
+                }
+            }
+        }
+        Text(
+            if (offer?.seen == LiveSeen.WAITING) stringResource(R.string.live_mark_waiting_short) else "",
+            style = RbType.meta,
+            color = Rb.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun OfferButton(label: String, modifier: Modifier, onClick: () -> Unit) {
+    PanelButton(
+        label = label,
+        icon = null,
+        requester = remember { FocusRequester() },
+        modifier = modifier,
+        cell = true,
+        inset = OFFER_INSET,
+        onClick = onClick,
+    )
+}
+
+private val OFFER_INSET = 4.dp
 
 private val CLOCK = DateTimeFormatter.ofPattern("HH:mm")
 

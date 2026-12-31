@@ -78,6 +78,7 @@ class RailNavigationTest {
         assertThat(RailNavigation.destinationFor(listOf(Screen.Home, Screen.Settings))).isEqualTo(RailDestination.SETTINGS)
         for (stack in listOf(
             listOf(Screen.Home, Screen.Settings, Screen.SubtitleSettings),
+            listOf(Screen.Home, Screen.Settings, Screen.LiveSettings),
             listOf(Screen.Home, Screen.Settings, Screen.ProviderDetail("tf1")),
             listOf(Screen.Home, Screen.Settings, Screen.About),
         )) assertWithMessage("$stack").that(RailNavigation.destinationFor(stack)).isEqualTo(RailDestination.SETTINGS)

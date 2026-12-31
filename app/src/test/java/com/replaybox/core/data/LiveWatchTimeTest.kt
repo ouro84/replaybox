@@ -1,6 +1,7 @@
 package com.replaybox.core.data
 
 import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
 import org.junit.Test
@@ -14,7 +15,7 @@ class LiveWatchTimeTest {
     private fun play(from: Int, to: Int, profile: String = "anna", channel: LiveChannelId = arte) {
         for (second in from until to) {
             val at = programme.startAt + second * 1_000L
-            time.watched(profile, channel, programme, at, at + 1_000)
+            time.watched(profile, channel, at, at + 1_000)
         }
     }
 
@@ -38,9 +39,9 @@ class LiveWatchTimeTest {
     @Test
     fun `a pause, a jump ahead and a step back add nothing`() {
         val at = programme.startAt + 50_000
-        time.watched("anna", arte, programme, at, at)
-        time.watched("anna", arte, programme, at, at + 10_000)
-        time.watched("anna", arte, programme, at, at - 1_000)
+        time.watched("anna", arte, at, at)
+        time.watched("anna", arte, at, at + 10_000)
+        time.watched("anna", arte, at, at - 1_000)
         assertThat(ratio()).isEqualTo(0.0)
     }
 
@@ -64,6 +65,23 @@ class LiveWatchTimeTest {
     fun `a programme that turns out longer is less watched`() {
         play(0, 80)
         assertThat(time.ratio("anna", arte, programme.copy(endAt = 1_160_000))).isWithin(1e-9).of(0.5)
+    }
+
+    @Test
+    fun `a guide that moves the programme keeps what was watched of it`() {
+        play(0, 80)
+        val moved = programme.copy(startAt = programme.startAt + 10_000, endAt = programme.endAt + 10_000)
+        assertThat(time.ratio("anna", arte, moved)).isWithin(1e-9).of(0.7)
+    }
+
+    @Test
+    fun `settled once, by the start or by the Épisode`() {
+        val moved = programme.copy(startAt = programme.startAt + 10_000)
+        val film = EpisodeId("film")
+        assertThat(time.decided("anna", arte, programme, film)).isTrue()
+        assertThat(time.decided("anna", arte, programme, null)).isFalse()
+        assertThat(time.decided("anna", arte, moved, film)).isFalse()
+        assertThat(time.decided("foyer", arte, moved, film)).isTrue()
     }
 
     @Test

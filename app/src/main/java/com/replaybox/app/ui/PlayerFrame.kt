@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.replaybox.R
 import com.replaybox.app.download.DownloadStatus
@@ -106,9 +107,15 @@ internal fun BoxScope.FrameButtons(onBack: () -> Unit, onFullScreen: (() -> Unit
  * (split screen) they scroll together; the video never does.
  */
 @Composable
-internal fun PlayerBelow(state: LazyListState, top: @Composable ColumnScope.() -> Unit, list: LazyListScope.() -> Unit) {
+internal fun PlayerBelow(
+    state: LazyListState,
+    top: @Composable ColumnScope.() -> Unit,
+    /** What [top] holds beyond the header and the controls. */
+    extra: Dp = 0.dp,
+    list: LazyListScope.() -> Unit,
+) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val pinned = maxHeight >= PINNED_MIN_HEIGHT
+        val pinned = maxHeight >= PINNED_MIN_HEIGHT + extra
         val topBlock: @Composable () -> Unit = {
             Column(Modifier.fillMaxWidth().padding(start = Rb.safeHorizontal, end = Rb.safeHorizontal, top = 14.dp), content = top)
         }

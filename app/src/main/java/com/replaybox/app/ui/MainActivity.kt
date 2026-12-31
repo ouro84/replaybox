@@ -91,6 +91,7 @@ sealed interface Screen {
     data class ProviderDetail(val groupId: String) : Screen
     object About : Screen
     object SubtitleSettings : Screen
+    object LiveSettings : Screen
     /** The « Direct » screen: every Chaîne in Direct. The live player is another entry above it. */
     object LiveChannels : Screen
     object Search : Screen
@@ -395,6 +396,7 @@ class MainActivity : ComponentActivity() {
                         Screen.Settings -> SettingsScreen(
                             state = settingsState,
                             onOpenSubtitles = { backStack.add(Screen.SubtitleSettings) },
+                            onOpenLive = { backStack.add(Screen.LiveSettings) },
                             onOpenProfiles = {
                                 // From Paramètres, focus starts on the first Profil row.
                                 profilesState.focusKey = null
@@ -407,6 +409,7 @@ class MainActivity : ComponentActivity() {
                         Screen.Sync -> SyncScreen()
                         Screen.About -> AboutScreen()
                         Screen.SubtitleSettings -> SubtitleSettingsScreen()
+                        Screen.LiveSettings -> LiveSettingsScreen()
                         is Screen.ProviderDetail -> key(current.groupId) { ProviderScreen(groupId = current.groupId) }
                         Screen.Search -> SearchScreen(
                             state = searchState,

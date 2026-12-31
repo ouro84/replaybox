@@ -248,14 +248,14 @@ fun ShowScreen(
         view = computed
     }
     LaunchedEffect(seasons, state.selectedSeason, attempt) {
-        // A Programme without Saisons lists its Épisodes under a null Saison.
         val loadedSeasons = seasons ?: return@LaunchedEffect
         if (loadedSeasons.isNotEmpty() && state.selectedSeason == null) return@LaunchedEffect
         episodes = null
         failed = false
         val season = state.selectedSeason
         try {
-            val loaded = provider.episodes(season)
+            // Without a Saison there is nothing in replay, as for one just added from the Direct: not an error.
+            val loaded = if (loadedSeasons.isEmpty()) emptyList() else provider.episodes(season)
             // Progression first, then the rows: they never paint without bars.
             progress = catalog.episodeProgress(loaded.map { it.id })
             episodes = loaded
@@ -696,22 +696,24 @@ private fun PortraitHero(content: HeroContent) {
                 }
                 Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (playTarget != null) {
+                        val play = stringResource(if (playTarget is PlayTarget.Resume) R.string.action_resume else R.string.action_play)
                         PanelButton(
-                            label = stringResource(if (playTarget is PlayTarget.Resume) R.string.action_resume else R.string.action_play),
+                            label = play,
                             icon = Icons.Filled.PlayArrow,
                             requester = state.requester(KEY_PLAY),
                             onFocused = { state.focusedKey = KEY_PLAY },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(labelWeight(play, icon = true)),
                             primary = true,
                             onClick = { onPlay(playTarget) },
                         )
                     }
+                    val pin = stringResource(if (pinned) R.string.pin_remove else R.string.pin_add)
                     PanelButton(
-                        label = stringResource(if (pinned) R.string.pin_remove else R.string.pin_add),
+                        label = pin,
                         icon = null,
                         requester = state.requester(KEY_PIN),
                         onFocused = { state.focusedKey = KEY_PIN },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(labelWeight(pin)),
                         onClick = onPin,
                     )
                 }
