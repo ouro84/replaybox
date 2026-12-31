@@ -450,7 +450,11 @@ cours sur France 4, ajoutée aux Favoris depuis Options, première des Favoris s
 Épisodes. Sur le Pixel 7 : les deux actions en portrait (France TV, Arte, TF1+ et M6+) et en paysage, rien
 pour un film de France TV, un Épisode retenu puis annulé, et le marquage automatique à 80 % d'un Épisode de
 France 4 suivi en partie dans la fenêtre réduite. Tablette : sur émulateur seulement. L'arrivée en replay d'un
-Épisode retenu n'est vérifiée que par les tests. Reste #102.
+Épisode retenu n'est vérifiée que par les tests.
+
+Vérifié le 2026-12-31 pour #102 sur la box, avec un build de publication encore numéroté 1.4.0 et des touches envoyées par
+adb : 1 puis 5 ouvre LCI depuis un Direct, l'Accueil et l'écran Direct ; 1 seul, 3, 13, OK, Retour et les chiffres
+sous Options font ce que dit le `SPEC.md`. Reste le même essai avec la télécommande.
 
 ## Plus de Chaînes (1.6.0)
 
