@@ -158,6 +158,20 @@ class FtvLiveSourceTest {
     }
 
     @Test
+    fun `a partner's Programme is not one of France TV's, even with a path`() {
+        http.enqueueBody(
+            200,
+            """{"items":[{"title":"Le 64'","si_id":"e1","broadcast_begin_date":1,"broadcast_end_date":2,
+                "program":{"label":"64 minutes","program_path":"tv5-monde_64-minutes"},"channel":null,
+                "partner":{"label":"TV5MONDE","si_id":"c2b61cd9-4923-44e9-820b-b7365734d507"}}]}""",
+        )
+
+        val now = blocking { source.liveChannels() }.single().now
+        assertThat(now?.title).isEqualTo("64 minutes")
+        assertThat(now?.replay).isNull()
+    }
+
+    @Test
     fun `TV5MONDE is DASH, under the partner id`() = blocking<Unit> {
         http.enqueue(200, "ftv_k7_live_tv5monde.json")
         http.enqueueBody(200, """{"url":"https://cdn.example/tv5monde.mpd"}""")

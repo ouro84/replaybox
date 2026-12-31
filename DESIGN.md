@@ -694,7 +694,7 @@ The grid of one Genre, opened from a Genres tile or from the « Tout voir » car
 
 ### Direct
 The nav rail's « Direct » destination: every Chaîne that can be played, no programme grid, no video preview.
-- **Layout:** title « Direct » in Display Compact at 104 dp, then 28 dp below, the live cards (see Cards) in TNT order, 20 dp apart, 28 dp between rows, from 104 dp to the 48 dp safe edge. Four 187 dp cards per row on the box: the eight Chaînes read without an account hold on one screen. Columns are at least 176 dp wide, so a phone shows more of them.
+- **Layout:** title « Direct » in Display Compact at 104 dp, then 28 dp below, the live cards (see Cards) in number order, 20 dp apart, 28 dp between rows, from 104 dp to the 48 dp safe edge. Four 187 dp cards per row on the box: its first screen holds two rows, and the Chaînes that are not on the TNT (26 and up) come last. Columns are at least 176 dp wide, so a phone shows more of them.
 - **States:** no Chaîne known yet: eight skeleton cards. Nothing after the first answer: « Direct indisponible. Vérifie la connexion. » in Body Mist with a focused « Réessayer » 20 dp below. One Provider down: its Chaînes stay, reading « En direct ».
 - **Focus line:** initial focus is the last Chaîne watched by this Profil on this device, else the first. While the first answers come in, the focus follows that target until the viewer presses a key. Back goes to Home. On return from the live player, the Chaîne it played last, wherever zapping led; if none played, the card that opened it. A refresh never moves the focus, unless the focused Chaîne leaves the list; on a phone it never scrolls the grid.
 

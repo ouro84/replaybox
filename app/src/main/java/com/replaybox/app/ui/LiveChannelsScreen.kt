@@ -165,7 +165,7 @@ internal fun LiveChannelsGrid(
 
 private val CARD_MIN_WIDTH = 176.dp
 
-/** The eight Chaînes read without an account: two rows on the box. */
+/** Two rows on the box, what its first screen holds. */
 private const val SKELETON_CARDS = 8
 
 /** Neither a Chaîne kept on the device nor an answer: a failure is never shown as an empty list. */

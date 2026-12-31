@@ -72,7 +72,7 @@ _Éviter_: catégorie (terme des chaînes), tag (champ TF1 non fiable)
 Module qui encapsule l'API d'un diffuseur : listing catalogue, recherche, résolution de flux. Une
 interface, une implémentation par diffuseur. Le Direct passe par une interface séparée
 (`LiveSource`), une par diffuseur, qui donne ses Chaînes en Direct et leur programme en cours. Une
-Chaîne peut venir du Direct d'un autre diffuseur (Arte et LCP-Public Sénat par France TV).
+Chaîne peut venir du Direct d'un autre diffuseur (Arte, LCP-Public Sénat et TV5MONDE par France TV).
 _Éviter_: résolver, backend, connector
 
 **Index** (code: `CatalogueIndex`):
