@@ -21,7 +21,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.replaybox.R
 import com.replaybox.app.ReplayboxApplication
-import com.replaybox.core.model.LiveChannelId
 import com.replaybox.provider.francetv.FtvRegions
 
 /** Paramètres > Direct > « Ma région » (DESIGN.md « Settings »), for the current Profile. OK saves, then [onDone]. */
@@ -34,10 +33,27 @@ fun RegionScreen(onDone: () -> Unit) {
         hint = stringResource(R.string.region_hint),
         none = stringResource(R.string.region_none),
         antennas = FtvRegions.FRANCE_3,
-        // An id this version does not know reads as none.
-        selected = choice.region?.let { FtvRegions.of(LiveChannelId(it)) },
+        selected = FtvRegions.region(choice),
         onSelect = { antenna ->
             regions.update { it.copy(region = antenna?.id?.value) }
+            onDone()
+        },
+    )
+}
+
+/** Paramètres > Direct > « Mon territoire »: as [RegionScreen], for La 1ère. */
+@Composable
+fun TerritoryScreen(onDone: () -> Unit) {
+    val regions = ReplayboxApplication.profileRegions
+    val choice by regions.choice.collectAsState()
+    AntennaChoices(
+        title = stringResource(R.string.territory_title),
+        hint = stringResource(R.string.territory_hint),
+        none = stringResource(R.string.territory_none),
+        antennas = FtvRegions.LA_1ERE,
+        selected = FtvRegions.territory(choice),
+        onSelect = { antenna ->
+            regions.update { it.copy(territory = antenna?.id?.value) }
             onDone()
         },
     )

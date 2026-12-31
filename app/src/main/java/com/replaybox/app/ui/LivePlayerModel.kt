@@ -6,6 +6,7 @@ import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
 import com.replaybox.core.model.Stream
+import com.replaybox.provider.api.ContentUnavailableException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -696,8 +697,9 @@ class LivePlayerModel(
             } catch (error: Exception) {
                 cause = error
                 if (mine != request) return LiveFlux.Idle
-                // One silent retry, as in replay; none for a refused account, which only the viewer can fix.
-                if ((error as? AccountException)?.accountRefused == true) return LiveFlux.Unavailable(channel, error)
+                // One silent retry, as in replay; none for a refused account, which only the viewer can fix,
+                // nor for a Flux refused to this country.
+                if ((error as? AccountException)?.accountRefused == true || error is ContentUnavailableException) return LiveFlux.Unavailable(channel, error)
                 // Nor without a network, or in an automatic attempt that finds it still down.
                 if (isCut(error) && (network == null || state.value.lost)) return LiveFlux.Unavailable(channel, error)
             }

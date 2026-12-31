@@ -10,13 +10,14 @@ import com.replaybox.core.profile.RegionChoice
 import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.api.ServerClock
 import com.replaybox.provider.api.UnknownLiveChannelException
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The Direct of France TV, anonymous (SPEC « Direct France TV »): its own Chaînes and those of its
- * partners Arte, LCP-Public Sénat, TV5MONDE and France 24, then the regional antenna of [choice], which
- * France TV's own list never has. The Flux goes through k7 and hdfauth as in replay.
+ * partners Arte, LCP-Public Sénat, TV5MONDE and France 24, then the antennas of [choice], which France
+ * TV's own list never has. The Flux goes through k7 and hdfauth as in replay.
  */
 class FtvLiveSource(
     override val groupId: String,
@@ -40,7 +41,19 @@ class FtvLiveSource(
     override suspend fun liveChannels(): List<LiveChannel> {
         val channels = FtvLive.channels(http.directs(clock::answered))
         choiceReady()
-        return channels + FtvRegions.chosen(choice()).map { local(it, localLogo(it.page)) }
+        val chosen = choice()
+        val here = listOfNotNull(FtvRegions.region(chosen), FtvRegions.territory(chosen)?.takeIf { broadcastHere(it) })
+        return channels + here.map { local(it, localLogo(it.page)) }
+    }
+
+    /** Only a refusal leaves a territory out: no answer, or a late one, says nothing of the rights. */
+    private suspend fun broadcastHere(territory: FtvRegions.Antenna): Boolean = try {
+        http.k7(territory.siId, territoryWithinMs)
+        true
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        (error as? FtvHttpException)?.refusedHere != true
     }
 
     override suspend fun offers(channel: LiveChannelId): Boolean {
@@ -60,10 +73,10 @@ class FtvLiveSource(
     private fun local(antenna: FtvRegions.Antenna, logoUrl: String?) = LiveChannel(
         antenna.id,
         antenna.name,
-        FtvRegions.REGION_NUMBER,
+        antenna.number,
         logoUrl,
         now = null,
-        place = FtvRegions.REGION_PLACE,
+        place = antenna.place,
         antenna = antenna.label,
     )
 }

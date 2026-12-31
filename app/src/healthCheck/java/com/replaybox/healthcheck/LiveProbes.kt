@@ -2,6 +2,7 @@ package com.replaybox.healthcheck
 
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.Stream
+import com.replaybox.provider.api.ContentUnavailableException
 import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.api.ServerClock
 import com.replaybox.provider.francetv.FtvHttp
@@ -60,7 +61,7 @@ object LiveProbes {
 
     /**
      * Up to the signed URL, like the replay probe: there k7 and hdfauth answer a US runner while the
-     * CDN refuses it, so the manifest is not asked. Not measured in live from the US. The regional
+     * CDN refuses it, so the manifest is not asked. Not measured in live from the US. The local
      * antennas are in no list of France TV's: their Flux alone is asked.
      */
     private fun franceTv(): List<LiveProbe> {
@@ -71,7 +72,7 @@ object LiveProbes {
                 flux(steps, known.id, source, listed) { stream -> ftvSignature(steps, stream) }
             }
         }
-        val local = FtvRegions.FRANCE_3.map { antenna ->
+        val local = (FtvRegions.FRANCE_3 + FtvRegions.LA_1ERE).map { antenna ->
             LiveProbe(antenna.id, source.groupId, antenna.name) { steps ->
                 resolved(steps, antenna.id, source) { stream -> ftvSignature(steps, stream) }
             }
@@ -170,6 +171,8 @@ object LiveProbes {
                 retried { source.liveStream(channel) }
             } catch (refusal: StreamResolutionException) {
                 if (refusal.geoBlocked) null else throw refusal
+            } catch (refusal: ContentUnavailableException) {
+                if (refusal.reason == ContentUnavailableException.Reason.GEOBLOCKED) null else throw refusal
             }
         } ?: throw NotChecked(GEO_REFUSED)
         try {

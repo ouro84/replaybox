@@ -4,14 +4,22 @@ import com.replaybox.core.model.LiveAntenna
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.profile.RegionChoice
 
-/** The local antennas of France TV: those of France 3 (SPEC « Ma région »). */
+/** The local antennas of France TV: those of France 3 (SPEC « Ma région ») and of La 1ère (« Mon territoire »). */
 object FtvRegions {
 
     /**
      * [siId] is its k7 id, never listed by `generic/directs`. [page] is the listing slug of its
      * replay: several antennas share one. The local Chaîne of a [page] has the same id in the catalogue.
      */
-    data class Antenna(val id: LiveChannelId, val name: String, val label: LiveAntenna, val siId: String, val page: String)
+    data class Antenna(
+        val id: LiveChannelId,
+        val name: String,
+        val label: LiveAntenna,
+        val siId: String,
+        val page: String,
+        val number: Int,
+        val place: Int,
+    )
 
     /** By short name, in French alphabetical order. */
     val FRANCE_3: List<Antenna> = listOf(
@@ -42,28 +50,51 @@ object FtvRegions {
         france3("france-3-rhone-alpes", "France 3 Rhône-Alpes", "08f8633e-4963-4ddc-a2eb-8d5531f5c83f", "france-3_auvergne-rhone-alpes"),
     )
 
-    /** The antennas of La 1ère, by short name. */
-    val LA_1ERE: List<Antenna> = emptyList()
+    /** By short name. France TV refuses most of them to a device in mainland France, and changes its mind. */
+    val LA_1ERE: List<Antenna> = listOf(
+        la1ere("guadeloupe", "Guadeloupe", "1d08fa3f-cf00-481d-a53c-a9d4a46c91ff"),
+        la1ere("guyane", "Guyane", "f6f03910-bcf3-4fa9-8ee9-0e07587a0be1"),
+        la1ere("martinique", "Martinique", "19b91b27-d508-4597-a1dd-b8b920309785"),
+        la1ere("mayotte", "Mayotte", "f108af4a-a82a-4637-a008-c74713036565"),
+        la1ere("nouvelle-caledonie", "Nouvelle-Calédonie", "d718bf92-092d-486f-9497-cd8aadeabcee"),
+        la1ere("polynesie", "Polynésie", "2416a630-4d98-4954-ad69-18902a030bb1"),
+        la1ere("reunion", "Réunion", "5e959b18-89d2-458b-8db7-1f1fba23b98f"),
+        la1ere("saint-pierre-et-miquelon", "Saint-Pierre et Miquelon", "cdd50948-0465-4ac6-ab73-c4da11088121"),
+        la1ere("wallis-et-futuna", "Wallis et Futuna", "229852d7-0bdc-46c4-aba4-3764d31beec7"),
+    )
 
     /** Every page that lists a local antenna's replay. */
-    val PAGES: Set<String> = FRANCE_3.map { it.page }.toSet()
+    val PAGES: Set<String> = (FRANCE_3 + LA_1ERE).map { it.page }.toSet()
 
-    const val REGION_NUMBER = 28
+    fun of(id: LiveChannelId): Antenna? = (FRANCE_3 + LA_1ERE).firstOrNull { it.id == id }
 
-    /** Right after the national Chaîne. */
-    const val REGION_PLACE = 3
+    /** Null without one, or for an id this version does not know: chosen on a newer one, come by the Sync. */
+    fun region(choice: RegionChoice): Antenna? = FRANCE_3.firstOrNull { it.id.value == choice.region }
 
-    /** Null for an id this version does not know: one chosen on a newer version, come by the Sync. */
-    fun of(id: LiveChannelId): Antenna? = FRANCE_3.firstOrNull { it.id == id }
+    /** As [region], for La 1ère. */
+    fun territory(choice: RegionChoice): Antenna? = LA_1ERE.firstOrNull { it.id.value == choice.territory }
 
     /** The antennas of [choice], in the order of the row. */
-    fun chosen(choice: RegionChoice): List<Antenna> = listOfNotNull(choice.region?.let { of(LiveChannelId(it)) })
+    fun chosen(choice: RegionChoice): List<Antenna> = listOfNotNull(region(choice), territory(choice))
 
     /** Home's Genre rails leave the local pages out: their replay is in Genres and Recherche only. */
     fun withoutLocal(channelIds: List<String>): List<String> = channelIds.filter { it !in PAGES }
 
     private fun france3(id: String, name: String, siId: String, page: String) =
-        Antenna(LiveChannelId(id), name, LiveAntenna(NETWORK, name.removePrefix("$NETWORK ")), siId, page)
+        Antenna(LiveChannelId(id), name, LiveAntenna(FRANCE_3_NAME, name.removePrefix("$FRANCE_3_NAME ")), siId, page, REGION_NUMBER, REGION_PLACE)
 
-    private const val NETWORK = "France 3"
+    private fun la1ere(slug: String, name: String, siId: String) = Antenna(
+        LiveChannelId("la1ere-$slug"), "$name $LA_1ERE_NAME", LiveAntenna(LA_1ERE_NAME, name), siId, "la1ere_$slug", TERRITORY_NUMBER, TERRITORY_NUMBER,
+    )
+
+    private const val FRANCE_3_NAME = "France 3"
+    private const val LA_1ERE_NAME = "La 1ère"
+
+    private const val REGION_NUMBER = 28
+
+    /** Right after the national Chaîne. */
+    private const val REGION_PLACE = 3
+
+    /** Its place too: the last one. */
+    private const val TERRITORY_NUMBER = 29
 }

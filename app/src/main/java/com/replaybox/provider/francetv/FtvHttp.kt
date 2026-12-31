@@ -9,11 +9,13 @@ import kotlinx.serialization.json.decodeFromStream
 import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import java.io.FilterInputStream
 import java.io.InputStream
 import java.util.concurrent.TimeUnit
 
-class FtvHttpException(message: String, val code: Int? = null) : Exception(message)
+/** [refusal]: the reason k7 gives in the body of a 422. */
+class FtvHttpException(message: String, val code: Int? = null, val refusal: Int? = null) : Exception(message)
 
 /**
  * HTTP layer of the France TV provider (SPEC §Provider France TV).
@@ -59,7 +61,8 @@ open class FtvHttp(
     suspend fun directs(onHeaders: (Headers) -> Unit = {}): JsonObject =
         get("$YATTA/generic/directs?platform=apps", onHeaders)
 
-    suspend fun k7(siId: String): JsonObject = get(k7Url(siId))
+    /** [withinMs]: the whole call fails after that, whatever the client allows. */
+    suspend fun k7(siId: String, withinMs: Long? = null): JsonObject = get(k7Url(siId), withinMs = withinMs)
 
     fun k7Url(siId: String): String =
         "$K7/videos/$siId?country_code=FR&capabilities=drm&os=androidtv&offline=false"
@@ -68,9 +71,8 @@ open class FtvHttp(
     suspend fun sign(manifestUrl: String, tokenBase: String): JsonObject =
         get("$tokenBase&url=${encode(manifestUrl)}")
 
-    private suspend fun get(url: String, onHeaders: (Headers) -> Unit = {}): JsonObject = withContext(Dispatchers.IO) {
-        fetch(url, JsonObject.serializer(), jsonMaxBytes, onHeaders)
-    }
+    private suspend fun get(url: String, onHeaders: (Headers) -> Unit = {}, withinMs: Long? = null): JsonObject =
+        withContext(Dispatchers.IO) { fetch(url, JsonObject.serializer(), jsonMaxBytes, onHeaders, withinMs) }
 
     @OptIn(ExperimentalSerializationApi::class)
     private fun <T> fetch(
@@ -78,12 +80,15 @@ open class FtvHttp(
         deserializer: DeserializationStrategy<T>,
         maxBytes: Long,
         onHeaders: (Headers) -> Unit = {},
+        withinMs: Long? = null,
     ): T {
         val request = Request.Builder().url(url).header("User-Agent", BROWSER_UA).build()
-        return client.newCall(request).execute().use { response ->
+        val call = client.newCall(request)
+        withinMs?.let { call.timeout().timeout(it, TimeUnit.MILLISECONDS) }
+        return call.execute().use { response ->
             val body = response.body
             if (!response.isSuccessful || body == null) {
-                throw FtvHttpException("HTTP ${response.code} for $url", response.code)
+                throw FtvHttpException("HTTP ${response.code} for $url", response.code, refusal(response))
             }
             onHeaders(response.headers)
             // -1 when unknown (chunked, or gzip that OkHttp decompresses transparently).
@@ -92,6 +97,12 @@ open class FtvHttp(
                 FtvJson.json.decodeFromStream(deserializer, stream)
             }
         }
+    }
+
+    private fun refusal(response: Response): Int? {
+        if (response.code != 422) return null
+        val body = runCatching { FtvJson.json.parseToJsonElement(response.peekBody(REFUSAL_MAX_BYTES).string()) }.getOrNull()
+        return (body as? JsonObject)?.let { FtvJson.long(it, "code") }?.toInt()
     }
 
     private fun tooLarge(url: String, maxBytes: Long) =
@@ -135,6 +146,9 @@ open class FtvHttp(
         const val HDFAUTH = "https://hdfauth.ftven.fr/esi/TA?format=json"
         const val BROWSER_UA =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+
+        /** The one recorded weighs 878 bytes. */
+        private const val REFUSAL_MAX_BYTES = 64L * 1024
 
         /** yatta's default collection cap, given explicitly so a full page is recognisable. */
         const val PROGRAM_PAGE_SIZE = 250

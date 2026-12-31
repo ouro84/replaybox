@@ -569,6 +569,7 @@ pour les Chaînes qui ne sont pas sur la TNT.
 | TV5MONDE (26, hors TNT) | France TV `c2b61cd9-4923-44e9-820b-b7365734d507` | oui | DASH clair 1080p | 4 h |
 | France 24 (27, hors TNT) | France TV `da9e13f0-42f3-4618-9954-9f5b63e0fe1f` | oui | DASH clair 1080p | 4 h |
 | « Ma région » (28, hors TNT, placée après France 3) | France TV, un id par antenne (`FtvRegions`) | oui | HLS AES-128 1080p ; NoA : DASH clair | 61 s |
+| « Mon territoire » (29, hors TNT, en dernier) | France TV, un id par antenne de La 1ère (`FtvRegions`) | oui, selon le pays | DASH clair | 61 s |
 
 Arte et LCP-Public Sénat existent aussi dans TF1+ (`L_ARTE`, `L_LCP-PUBLIC-SENAT`, compte exigé), et
 Arte publie son propre Direct (720p, 30 min, voir Provider Arte) : le Flux de France TV est retenu.
@@ -729,6 +730,26 @@ Le choix (`ProfileRegions`, table `profile_regions`, base en version 9) appartie
 `RegionLiveFollower` retire l'ancienne antenne et demande la nouvelle à chaque changement : choix, autre
 Profil ou Synchro. Le replay régional est dans Genres, Recherche, Favoris et « À suivre », jamais dans les
 rails de Genre de l'Accueil.
+
+### Mon territoire (mesuré le 2026-12-31, issue #116)
+
+Les neuf antennes de La 1ère fonctionnent comme les régions, avec un réglage à part : un Profil peut avoir
+une région et un territoire. Numéro 29, en dernier.
+
+France TV refuse le Direct de sept d'entre elles à un appareil en France hexagonale : k7 répond 422, `code`
+2009, « zone où nous n'avons pas les droits de diffusion ». Mayotte et la Nouvelle-Calédonie passent. Ces
+droits changent : Mayotte était refusée le 2026-12-21. L'app ne les écrit donc pas dans le code. À chaque
+liste, elle demande à k7 l'antenne choisie, et la retire si la réponse est ce refus. Une panne, ou plus de 3 s
+d'attente, la laisse dans la liste.
+
+Ce refus devient `ContentUnavailableException(GEOBLOCKED)`, en Direct comme en replay : « Ce contenu est
+bloqué dans ta zone. », sans second essai, et sans compter comme une panne. Un autre 422 (2022, « pas de
+téléchargement ») reste une erreur ordinaire. La sonde de nuit d'une antenne refusée est « non vérifiée ».
+Fixtures : `ftv_k7_live_mayotte-1ere.json`, `ftv_k7_live_geoblocked_guadeloupe-1ere.json`.
+
+Replay : `/apps/channels/la1ere_<territoire>`, 34 à 77 Programmes par page. Sur 33 Épisodes essayés, 32
+donnent un Flux ; un, en Polynésie, est refusé. Un Programme commun à La 1ère (`la1ere_cut`) est rattaché à la
+page du territoire choisi. Fixture : `ftv_channel_la1ere_mayotte.json`.
 
 ### Direct TF1+
 
@@ -1944,10 +1965,10 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
   les 3 premiers programmes seuls, `seasons` → `episodes` → `stream` jusqu'à l'URL du manifest. Un
   programme disparu laisse la place au suivant. Si tous sont refusés et l'un d'eux géobloqué (le runner
   est aux US), la nuit compte comme non vérifiée : ni OK ni KO, Arte absente du statut public.
-- **Direct** : `NightlyLiveCheck`, un résultat par Chaîne (`LiveProbes.all`, 49 Chaînes), à part des
+- **Direct** : `NightlyLiveCheck`, un résultat par Chaîne (`LiveProbes.all`, 58 Chaînes), à part des
   Providers. Étapes nommées comme les méthodes de `LiveSource` :
   - France TV (9 Chaînes) : `liveChannels` → `liveStream` → `signature`, arrêt à l'URL signée comme en
-    replay, où k7 et hdfauth répondent à un runner US et le CDN non. Les 25 antennes régionales, absentes
+    replay, où k7 et hdfauth répondent à un runner US et le CDN non. Les 34 antennes locales, absentes
     de la liste : `liveStream` → `signature`.
   - LCI : `liveChannels` → `liveStream` → `manifest` (GET 200 + `<MPD`). Un refus géographique n'est ni OK
     ni KO : `GEOBLOCKED` dans mediainfo, ou 403/451 du CDN sur le manifest, donnent « non vérifié »

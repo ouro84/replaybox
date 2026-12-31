@@ -94,6 +94,9 @@ sealed interface Screen {
     object LiveSettings : Screen
     /** Paramètres > Direct > « Ma région ». */
     object Region : Screen
+
+    /** Paramètres > Direct > « Mon territoire ». */
+    object Territory : Screen
     /** The « Direct » screen: every Chaîne in Direct. The live player is another entry above it. */
     object LiveChannels : Screen
     object Search : Screen
@@ -417,8 +420,13 @@ class MainActivity : ComponentActivity() {
                         Screen.Sync -> SyncScreen()
                         Screen.About -> AboutScreen()
                         Screen.SubtitleSettings -> SubtitleSettingsScreen()
-                        Screen.LiveSettings -> LiveSettingsScreen(liveSettingsState, onOpenRegion = { backStack.add(Screen.Region) })
+                        Screen.LiveSettings -> LiveSettingsScreen(
+                            liveSettingsState,
+                            onOpenRegion = { backStack.add(Screen.Region) },
+                            onOpenTerritory = { backStack.add(Screen.Territory) },
+                        )
                         Screen.Region -> RegionScreen(onDone = { if (backStack.last() == Screen.Region) backStack.removeAt(backStack.lastIndex) })
+                        Screen.Territory -> TerritoryScreen(onDone = { if (backStack.last() == Screen.Territory) backStack.removeAt(backStack.lastIndex) })
                         is Screen.ProviderDetail -> key(current.groupId) { ProviderScreen(groupId = current.groupId) }
                         Screen.Search -> SearchScreen(
                             state = searchState,

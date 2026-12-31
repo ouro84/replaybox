@@ -5,6 +5,7 @@ import com.replaybox.R
 import com.replaybox.core.account.AccountException
 import com.replaybox.core.account.AccountFailure
 import com.replaybox.core.model.LiveChannelId
+import com.replaybox.provider.api.ContentUnavailableException
 import com.replaybox.provider.m6.M6Live
 import com.replaybox.provider.rmc.RmcLive
 import com.replaybox.provider.tf1.StreamResolutionException
@@ -24,6 +25,7 @@ internal object LiveErrors {
                 AccountFailure.INVALID_CREDENTIALS -> context.getString(R.string.live_error_account_invalid, provider)
                 else -> accountErrorText(context, provider, cause)
             }
+            cause is ContentUnavailableException -> context.getString(unavailableText(cause.reason))
             cause is StreamResolutionException && cause.geoBlocked -> context.getString(R.string.player_error_geoblocked)
             cause is StreamResolutionException && cause.accountOrDrmRequired && groupId != null -> context.getString(
                 if (signedIn(groupId)) R.string.live_error_account_content else R.string.live_error_account_needed,

@@ -275,6 +275,15 @@ A pause longer than the 61 s window comes back to the Direct through the existin
 - [ ] **Step 3:** « Mon territoire » in Paramètres › Direct. A hint line: « Depuis l'Hexagone, France TV ne diffuse en direct qu'une partie de ces antennes. Le replay reste accessible. »
 - [ ] **Step 4:** `SPEC.md`: 7 of 9 refused (422, code 2009), access changes over time (Mayotte refused on 2026-12-21), 34 to 77 Programmes a page; 32 of the 33 replay Épisodes sampled resolve, one in Polynésie is refused.
 
+**Rulings while coding PR 4:**
+
+| Plan | Code | Why |
+|---|---|---|
+| Any k7 422 is `GEOBLOCKED` | Only a 422 whose body says `code: 2009` | k7 also answers 422 for « no download » (2022): saying « bloqué dans ta zone » there would be false. |
+| Nothing on the wait | The listing waits 3 s at most for k7 | A slow answer on one antenna must not hold all of France TV. |
+| Nothing on the retry or the health | A refusal by country is not asked twice and is not recorded as an outage | It is an answer, as in replay. |
+| Hint: « Depuis l'Hexagone… » | The text of the validated mockup | Arnaud, 2026-12-31. |
+
 ## PR 5 to 7: gated on measures
 
 No code, and no detailed task, until the measure is in. Each then gets an addendum here with its interfaces and tests, approved by Arnaud.

@@ -58,6 +58,8 @@ class FtvProvider(
         val path = FtvParsers.programPath(show)
         return localPages().firstOrNull { path.startsWith("${it}_") }
             ?: path.substringBefore('_').takeIf { it in CatalogStore.FTV_CHANNEL_IDS }
+            // « la1ere_cut » is common to La 1ère, which has no national Chaîne.
+            ?: localPages().firstOrNull { it.substringBefore('_') == path.substringBefore('_') }
             ?: channel.id
     }
 
