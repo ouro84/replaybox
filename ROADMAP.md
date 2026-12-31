@@ -439,11 +439,18 @@ Issues #102 et #110, grillings du 2026-12-23 et, pour #110, du 2026-12-29.
   - Un Favori absent des listes de France TV reste visible, sur tous les appareils.
 
 - [ ] Mesure des touches 0 à 9 sur la box, puis zapping par numéro
-- [ ] Rapprochement du Direct avec le replay, consigné au `SPEC.md` par diffuseur
-- [ ] Favoris et « vu » depuis le lecteur du Direct
+- [x] Rapprochement du Direct avec le replay, consigné au `SPEC.md` par diffuseur
+- [x] Favoris et « vu » depuis le lecteur du Direct
 
 **Critère** : sur la box, taper 1 puis 5 ouvre LCI ; une série en cours de Direct sur France TV s'ajoute
 aux Favoris et se retrouve sur sa fiche Programme.
+
+Vérifié le 2026-12-31 pour #110, avec des builds de test. Sur la box (Android TV 11) : « Mystery Lane », en
+cours sur France 4, ajoutée aux Favoris depuis Options, première des Favoris sur l'Accueil, fiche ouverte sur ses
+Épisodes. Sur le Pixel 7 : les deux actions en portrait (France TV, Arte, TF1+ et M6+) et en paysage, rien
+pour un film de France TV, un Épisode retenu puis annulé, et le marquage automatique à 80 % d'un Épisode de
+France 4 suivi en partie dans la fenêtre réduite. Tablette : sur émulateur seulement. L'arrivée en replay d'un
+Épisode retenu n'est vérifiée que par les tests. Reste #102.
 
 ## Plus de Chaînes (1.6.0)
 
