@@ -1,0 +1,287 @@
+# Plus de Chaînes (#116, 1.6.0) Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Status:** approved by Arnaud on 2026-12-31, the points « Set here » included. PR 5 to 7 are gates, not tasks: their endpoints are not measured yet, and each gets its own addendum to this plan once they are.
+
+**Goal:** TV5MONDE, France 24, the viewer's France 3 region, a La 1ère territory and RMC/BFM in Direct, with the replay of the region, of the territory, of RMC+ and of TV5MONDE+.
+
+**Architecture:** the first four broadcasters go through the France TV chain the app already has (`generic/directs`, k7, hdfauth): two are new `FtvLive.Known` entries, the regions and territories are a static table filtered by a per-Profile choice. That choice lives in a new Room table and is its own unit in the Sync file. RMC+ and TV5MONDE+ are new Providers with their own group.
+
+**Tech Stack:** Kotlin, Compose for TV, Media3 1.9.5, Room, kotlinx.serialization, OkHttp; JUnit, Truth, Robolectric; node for the CI status script.
+
+**Spec:** issue #116, `ROADMAP.md` « Plus de Chaînes (1.6.0) », `PRD.md` Provider criteria, `SPEC.md` « Direct », and the decisions below.
+
+## Decisions (grilling of 2026-12-31)
+
+| Subject | Rule |
+|---|---|
+| Out | CNews, CStar, T18: their only open official live is on Dailymotion, whose stream URL is reserved. |
+| Scope | Direct and replay, except France 24 (Direct alone: no replay found in the France TV API, and its site bars AI assistants). |
+| Numbers | TV5MONDE 26, France 24 27, region 28, territory 29. They are Replaybox's own, not TNT numbers. BFM TV 13, RMC Story 23, RMC Découverte 24, RMC Life 25 are TNT's. |
+| France 3 region | One more card right after France 3. Key 3 still opens the national Chaîne. |
+| Choice | Two separate settings, « Ma région » (24 France 3 antennas and NoA) and « Mon territoire » (9 La 1ère), both « Aucune » / « Aucun » at first. |
+| Whose | Per Profil, with the Sync. Room goes from version 8 to 9 (accepted). |
+| Regional replay | The chosen region and territory only. In Genres and Search; no new Home rail. |
+| RMC/BFM Direct | Mandatory if it meets the PRD criteria. Otherwise it leaves and 1.6.0 ships without it. |
+| RMC+ and TV5MONDE+ replay | 1.6.0 waits for both. Arnaud provides the measures that robots.txt keeps from Claude. |
+| Order | TV5MONDE, France 24, France 3 regions, La 1ère, RMC/BFM Direct, RMC+ replay, TV5MONDE+ replay. |
+
+**Set here, confirmed with the plan:**
+
+1. **A new Room table rather than two columns in `profile_settings`.** `profile_settings` is merged as one unit. A device still on 1.5.0 writes the Sync file without the region, and on equal dates the merge keeps the greater encoded row, where `null` beats a quoted name: the region would be erased for good. As its own dated unit it comes back at the next Sync of a 1.6.0 device. Still version 9, still additive.
+2. A territory that France TV refuses today (seven of nine) stays selectable: its replay works, and its card shows only when k7 accepts it.
+3. A pinned or started regional Programme shows in Favoris and « À suivre » like any other. Home's Genre rails leave regional Programmes out.
+4. A Programme that a national listing also holds stays with its national Chaîne (`shows` has one row per id).
+5. If TV5MONDE+ or RMC+ replay fails the PRD criteria, it leaves the milestone, as RMC/BFM Direct does.
+
+## Global Constraints
+
+- minSdk 26, targetSdk 34. Room 8 to 9 once, in PR 3, additive only.
+- No circumvention of DRM, licence, account or protection. If an account is needed, Arnaud creates it.
+- Zero network in unit tests (`AGENTS.md`). Real answers as fixtures, without token, identifier or personal data.
+- Tests run in the CI of a draft PR (`ci.yml`), not on the PC. Never print `gradle.properties` or `local.properties`.
+- One broadcaster per PR, tests first, its nightly probe and its measures in `SPEC.md` in the same PR.
+- UI: `impeccable`, `DESIGN.md`, mockups validated by Arnaud before the code. French strings in `values/strings.xml`.
+- Box: nothing (adb, install, capture, reboot) before Arnaud's explicit go. HDMI-CEC stays at 0. Pixel: never airplane mode nor data off.
+- `PRD.md` and `ROADMAP.md` change only on Arnaud's decision (list at the end). No merge and no release without his word.
+- Claude does not fetch `rmcplus.fr/direct`, `rmcplus.fr/video`, `bfmtv.com/en-direct`, `www.france.tv`, `la1ere.franceinfo.fr`, `france24.com`, nor any `/play` page of `tv5mondeplus.com`.
+
+## Review Focus
+
+1. Switching Profil, or changing the region, while the old antenna is stored or listed: it leaves the row at once and never comes back from the store (Task 5).
+2. A region has no programme information: today that would make `keepFresh` ask France TV every minute for as long as the screen is on (Task 4).
+3. A Sync with a device on 1.5.0: the region survives, and the two devices stop writing (Task 3).
+4. France TV refuses a territory one day and serves it the next, as measured for Mayotte: the card follows, and typing 29 says why rather than « Flux indisponible » (Task 7).
+5. A regional page lists national Programmes (up to 24 of 41 for Paris): they do not leave Home (Task 6).
+
+---
+
+## PR 1: TV5MONDE in Direct (`feat/116-tv5monde`)
+
+### Task 1: TV5MONDE
+
+**Files:** Modify `provider/francetv/FtvLiveSource.kt` (`FtvLive.CHANNELS`), `SPEC.md`. Test `provider/francetv/FtvLiveSourceTest.kt`, `core/data/LiveCatalogTest.kt`, `app/src/healthCheck/.../LiveProbesTest.kt`. Fixture `ftv_k7_live_tv5monde.json` (recorded).
+
+**Interfaces:** Produces `Known(LiveChannelId("tv5monde"), "TV5MONDE", 26, "c2b61cd9-4923-44e9-820b-b7365734d507")`.
+
+- [ ] **Step 1: failing tests.** In `FtvLiveSourceTest`, rename the first test to ``lists the Chaines with their number, thematic channels left out`` and add `Triple("tv5monde", "TV5MONDE", 26)` last. Add:
+
+```kotlin
+@Test
+fun `TV5MONDE has its programme and nothing in the replay`() {
+    val now = channels().single { it.id.value == "tv5monde" }.now!!
+    assertThat(now.title).isNotEmpty()
+    assertThat(now.replay).isNull()
+}
+
+@Test
+fun `TV5MONDE is DASH, under its own id`() = blocking<Unit> {
+    http.enqueue(200, "ftv_k7_live_tv5monde.json")
+    http.enqueueBody(200, """{"url":"https://cdn.example/tv5monde.mpd"}""")
+    assertThat(source.liveStream(LiveChannelId("tv5monde")).type).isEqualTo(StreamType.DASH)
+    assertThat(http.requests[0].url.encodedPath).isEqualTo("/videos/c2b61cd9-4923-44e9-820b-b7365734d507")
+}
+```
+
+- [ ] **Step 2:** `LiveSourcesTest`, the directory: 26 is « TV5MONDE ». Nothing new for `LiveDial`: L'Équipe (21) already makes 2 wait, and `LiveDialTest` covers it.
+- [ ] **Step 3:** push the draft PR; CI fails on the new assertions of `FtvLiveSourceTest`.
+- [ ] **Step 4:** add the entry. `LiveProbes.franceTv()` and `LiveCatalog.tntNumbers` follow from `CHANNELS`; the probe goes up to the signed URL like the others.
+- [ ] **Step 5:** `SPEC.md` « Direct France TV »: DASH without DRM, 432 to 1080p, window 4 h, French audio, French subtitles, no UTCTiming, measured 2026-12-31.
+- [ ] **Step 6:** CI green. Run `health-check` by hand on the branch: `live-tv5monde.json` is `ok`.
+
+**Device check (emulator, then box on Arnaud's go):** 30 min of playback, 2 then 6, « Recommencer », subtitles, logo readable on the card.
+
+## PR 2: France 24 in Direct (`feat/116-france-24`)
+
+### Task 2: France 24
+
+Same files and steps as Task 1, with `Known(LiveChannelId("france-24"), "France 24", 27, "da9e13f0-42f3-4618-9954-9f5b63e0fe1f")`, fixture `ftv_k7_live_france-24.json`, and `Triple("france-24", "France 24", 27)` last in the list test. `SPEC.md`: same Flux as TV5MONDE, window 4 h; `/apps/program/france-24_entr` answers with no Épisode, so no replay.
+
+The milestone criterion (two new broadcasters, 30 min on the box, their nightly probe) can be met here.
+
+## PR 3: « Ma région » and France 3 regions (`feat/116-france-3-regions`)
+
+**Gate before any code: mockups**, box (960 x 540 dp) and mobile: Paramètres › Direct with « Ma région » and « Mon territoire » beside « Marquer comme vu »; the page that lists 25 choices; the region card after France 3 with and without a logo, and without a programme. Validated by Arnaud.
+
+### Task 3: the choice, stored per Profil and synced
+
+**Files:** Create `core/data/ProfileRegions.kt`. Modify `core/data/CatalogEntities.kt`, `ReplayboxDatabase.kt` (version 9, `MIGRATION_8_9`), `RoomCatalogDao.kt`, `core/profile/ProfileDao.kt`, `core/sync/{SyncDocument,SyncRows,SyncMerge,SyncStore}.kt`, `app/ReplayboxApplication.kt`, `app/schemas/…/9.json` (generated). Test `MigrationTest`, `SyncCodecTest`, `SyncMergeTest`, `RoomSyncStoreTest`, new `ProfileRegionsTest`.
+
+**Interfaces:** Produces
+
+```kotlin
+@Entity(tableName = "profile_regions")
+data class ProfileRegionEntity(@PrimaryKey val profileId: String, val region: String?, val territory: String?, val updatedAt: Long)
+
+@Serializable
+data class SyncRegion(val region: String? = null, val territory: String? = null, val updatedAt: Long)
+// SyncProfile gains: val region: SyncRegion? = null. SyncCodec.FORMAT stays 1.
+
+data class RegionChoice(val region: String? = null, val territory: String? = null) // LiveChannelId values
+
+class ProfileRegions(dao: ProfileDao, currentProfile: StateFlow<Profile>, scope: CoroutineScope, clock: () -> Long) {
+    val choice: StateFlow<RegionChoice>
+    suspend fun awaitLoaded()
+    fun update(transform: (RegionChoice) -> RegionChoice)
+    suspend fun reload() // after a Sync
+}
+```
+
+`ProfileDao` gains `suspend fun region(profileId: String): ProfileRegionEntity?` and `suspend fun putRegion(row: ProfileRegionEntity)`; `deleteProfile` also clears the row. `ProfileRegions` follows `ProfileSettingsStore`: loaded on each Profile switch, shown at once, latest change wins, an unreadable row is never overwritten.
+
+- [ ] **Step 1: failing tests**
+  - `MigrationTest` ``v8 to v9 adds the regions and keeps every row``: a v8 database with one row in `progress`, `favorites`, `profile_settings`; after 9 the three are unchanged and `profile_regions` is empty. ``every migration from v1 chains to the current schema`` targets 9.
+  - `SyncCodecTest` ``a document without a region reads as no choice``, and one with a region survives encode then decode.
+  - `SyncMergeTest` ``a device on 1_5_0 does not erase the region``: local has `SyncRegion("france-3-bretagne", null, 10)`, remote has the same Profile without `region` and newer settings. Merged keeps the region and the newer settings, `rewriteRemote` is true; merging again with that result gives `rewriteRemote` false.
+  - `SyncMergeTest` ``the later region wins, « Aucune » included``: `SyncRegion(null, null, 20)` beats `("france-3-bretagne", null, 10)`.
+  - `RoomSyncStoreTest`: a region is applied, and skipped when the row changed since the snapshot. A deleted Profile keeps no region.
+  - `ProfileRegionsTest`: each Profile has its own; a switch publishes the other's; `update` writes with `clock()`.
+- [ ] **Step 2:** CI red on those tests.
+- [ ] **Step 3:** implement. The migration is `CREATE TABLE` alone. `newestDate()` includes the region's date.
+- [ ] **Step 4:** CI green, `9.json` committed. ADR 0003's list of synced data gains the region.
+
+### Task 4: a Chaîne with a place and without a guide
+
+**Files:** Modify `core/model/Live.kt`, `core/data/LiveCatalog.kt`, `core/data/LiveChannelStore.kt`. Test `LiveCatalogTest`, `SharedPrefsLiveChannelStoreTest`.
+
+**Interfaces:** Produces two fields at the end of `LiveChannel`: `val place: Int = number` (its rank in the row; the region's is 3) and `val hasGuide: Boolean = true`.
+
+- [ ] **Step 1: failing tests**
+  - ``a region sits after its national Chaine and keeps its own number``: France 3 (3), France 4 (4), region (number 28, place 3). `ids()` is `france-3, france-3-bretagne, france-4`; `next(france-3, 1)` is the region; `numbered(28)` is the region and `numbered(3)` is France 3.
+  - ``a Chaine without a guide does not ask again every minute``: one Chaîne on air until +30 min and one with `hasGuide = false`; `keepFresh` makes one call in the first 29 minutes.
+  - The store writes and reads `place` and `hasGuide`; a text from 1.5.0 without them reads with the defaults.
+- [ ] **Step 2:** CI red, implement (`publish()` sorts by `place` then `number`; `next()` falls back on the place; `untilDue()` ignores `hasGuide = false`), CI green.
+
+### Task 5: the antennas in Direct
+
+**Files:** Create `provider/francetv/FtvRegions.kt`, `core/data/RegionLiveFollower.kt`. Modify `FtvLiveSource.kt`, `LiveCatalog.kt` (`tntNumbers` becomes a getter), `app/ui/LiveSources.kt`, `LiveSettingsScreen.kt`, `MainActivity.kt`, `strings.xml`, `LiveProbes.kt`. Test `FtvRegionsTest`, `FtvLiveSourceTest`, `LiveSourcesTest`, `LiveCatalogTest`, `RegionLiveFollowerTest`, `LiveProbesTest`. Fixtures: the three `*france-3-bretagne*` files (recorded).
+
+**Interfaces:**
+
+```kotlin
+object FtvRegions {
+    /** [page] is the listing slug of its replay; several antennas share one. */
+    data class Antenna(val id: LiveChannelId, val name: String, val siId: String, val page: String)
+    val FRANCE_3: List<Antenna>   // 25, in French alphabetical order of name
+    val LA_1ERE: List<Antenna>    // filled in PR 4
+    const val REGION_NUMBER = 28
+    const val TERRITORY_NUMBER = 29
+}
+class FtvLiveSource(groupId, http, clock, choice: () -> RegionChoice = { RegionChoice() }, choiceReady: suspend () -> Unit = {})
+class RegionLiveFollower(choice: StateFlow<RegionChoice>, catalog: () -> LiveCatalog, scope: CoroutineScope)
+```
+
+| id | name | k7 id | page |
+|---|---|---|---|
+| `france-3-alpes` | France 3 Alpes | 1746574b-ad9b-4484-883d-847cc0051460 | `france-3_auvergne-rhone-alpes` |
+| `france-3-alsace` | France 3 Alsace | 5eb38bef-8cdb-40aa-b5ca-02d2c79b3055 | `france-3_grand-est` |
+| `france-3-aquitaine` | France 3 Aquitaine | 892351af-cd6e-4ca9-a40b-250408d2ba8f | `france-3_nouvelle-aquitaine` |
+| `france-3-auvergne` | France 3 Auvergne | 0d44f768-753a-49c3-8ff1-7d9fdeca4dc6 | `france-3_auvergne-rhone-alpes` |
+| `france-3-basse-normandie` | France 3 Basse-Normandie | 6874817f-ecf4-453b-9c4c-8c72f59352de | `france-3_normandie` |
+| `france-3-bourgogne` | France 3 Bourgogne | ce576715-5360-43a9-a11a-6a0f76b09050 | `france-3_bourgogne-franche-comte` |
+| `france-3-bretagne` | France 3 Bretagne | feb87a79-eccb-4091-bfe4-bdb1d07c585b | `france-3_bretagne` |
+| `france-3-centre-val-de-loire` | France 3 Centre-Val de Loire | 8abdcdea-e644-4c17-841a-8d838dc9ec02 | `france-3_centre-val-de-loire` |
+| `france-3-champagne-ardenne` | France 3 Champagne-Ardenne | fdb92cee-b9df-4ea3-9f6f-0a683b4fb9a5 | `france-3_grand-est` |
+| `france-3-corse` | France 3 Corse ViaStella | 84591f36-2cc3-4ebb-9aba-4192295c4055 | `france-3_corse-viastella` |
+| `france-3-cote-d-azur` | France 3 Côte d'Azur | a540113e-a0e0-45fd-a7a8-5d0ccee6f2ba | `france-3_provence-alpes-cote-d-azur` |
+| `france-3-franche-comte` | France 3 Franche-Comté | b00cb1d6-3792-4fc1-8ccb-0d65cc2167a0 | `france-3_bourgogne-franche-comte` |
+| `france-3-haute-normandie` | France 3 Haute-Normandie | 891e0b91-0b9c-4398-ba26-baa1ef80c55c | `france-3_normandie` |
+| `france-3-languedoc-roussillon` | France 3 Languedoc-Roussillon | 3c8bf404-d859-4312-b3a8-7e63edbba2e9 | `france-3_occitanie` |
+| `france-3-limousin` | France 3 Limousin | 45e0880a-0d47-4e16-ada6-d6e1e9326a79 | `france-3_nouvelle-aquitaine` |
+| `france-3-lorraine` | France 3 Lorraine | 7e5cbdf4-1c89-48bd-bbf1-d8144bdb5d02 | `france-3_grand-est` |
+| `france-3-midi-pyrenees` | France 3 Midi-Pyrénées | 807d966c-1031-42f4-b0b8-14f4c4d840d8 | `france-3_occitanie` |
+| `france-3-nord-pas-de-calais` | France 3 Nord-Pas-de-Calais | 3c7d6c36-68c8-45d8-b919-0911c44b81c6 | `france-3_hauts-de-france` |
+| `france-3-paris-ile-de-france` | France 3 Paris Île-de-France | df2fbe9f-a666-4af2-bfd6-3213189c2078 | `france-3_paris-ile-de-france` |
+| `france-3-pays-de-la-loire` | France 3 Pays de la Loire | af5476dd-0164-43d6-8dc8-4f1841bd4cde | `france-3_pays-de-la-loire` |
+| `france-3-picardie` | France 3 Picardie | 94dd505f-23b5-48c9-ac20-249fc0601b53 | `france-3_hauts-de-france` |
+| `france-3-poitou-charentes` | France 3 Poitou-Charentes | 03fa6a93-c4b7-4616-944b-faa6914bea6e | `france-3_nouvelle-aquitaine` |
+| `france-3-provence-alpes` | France 3 Provence-Alpes | 4931dbef-64e5-4293-8271-56188e794bcf | `france-3_provence-alpes-cote-d-azur` |
+| `france-3-rhone-alpes` | France 3 Rhône-Alpes | 08f8633e-4963-4ddc-a2eb-8d5531f5c83f | `france-3_auvergne-rhone-alpes` |
+| `noa` | NoA | ea65a32f-11ed-11ea-8b6e-0050568b2441 | `france-3_nouvelle-aquitaine` |
+
+- [ ] **Step 1: failing tests**
+  - `FtvRegionsTest`: 25 antennas, 25 distinct ids and k7 ids, 13 distinct pages.
+  - `FtvLiveSourceTest`: without a choice, the list and `directory` are those of PR 2. With `france-3-bretagne`: one more Chaîne, number 28, place 3, `hasGuide` false, `now` null, listed even though `generic/directs` does not have it. Its Flux is `HLS`, asked under `feb87a79-…`. `offers(france-3-alsace)` is false and `offers(france-3-bretagne)` true once `choiceReady` has returned.
+  - `LiveCatalogTest` ``a stored region that is no longer chosen never shows``; ``28 is unknown until a region is chosen``.
+  - `RegionLiveFollowerTest`: from Bretagne to Alsace, `forget({france-3-bretagne})` then `refresh(force = true)`; same on a Profile switch; nothing when the choice does not change.
+  - `LiveProbesTest`: one probe per antenna, up to the signed URL.
+- [ ] **Step 2:** CI red, implement, CI green. `LiveDial` keeps its `Set<Int>`: it only decides whether a first digit waits, and 26 and 27 already make 2 wait. The lookup reads the catalog anew.
+- [ ] **Step 3: logo.** From `item.images[]` of type `logo` on the region's page, asked once per process when the store has none, off the listing's path: a failure leaves the name on the card and never delays the row. Test: a 500 on the page still lists the region.
+- [ ] **Step 4: Paramètres › Direct** as in the validated mockups. Titles « Ma région » and « Mon territoire »; first choice « Aucune » / « Aucun ». « Mon territoire » appears in PR 4 only.
+- [ ] **Step 5:** `SPEC.md`: 24 of 24 antennas and NoA measured; HLS AES-128 (NoA: DASH), 432 to 1080p, window 61 s, no programme information, five ids found through the local news pages.
+
+A pause longer than the 61 s window comes back to the Direct through the existing `ERROR_CODE_BEHIND_LIVE_WINDOW` path (`LivePlayback.kt:234`); checked by hand on the emulator with a 2 min pause.
+
+### Task 6: the region's replay
+
+**Files:** Modify `provider/francetv/FtvProvider.kt`, `app/ui/Providers.kt`, `ProviderGroups.kt`, `HomeScreen.kt` (`HomeTop`, `loadHomeTop`, the `genreRails` call). Test new `FtvRegionProviderTest`, `CatalogSearchTest`, `GenreFiltersTest`, `HomeRailsTest`. Fixture `ftv_channel_france-3_bretagne.json`, from the capture of 2026-12-31, images pruned.
+
+**Interfaces:** `FtvProvider` gains `heldElsewhere: suspend () -> Set<ShowId> = { emptySet() }` and `regions: () -> List<String> = { emptyList() }` (the chosen pages). `Providers.all` puts the chosen page's Provider right after the national France TV ones; its `Channel` is `(page, antenna name)`. `Providers.regionIds(): Set<String>` gives Home what to leave out.
+
+- [ ] **Step 1: failing tests**
+  - The fixture gives 24 Programmes, `ftv::france-3_bretagne_ici-12-13-bretagne` among them.
+  - ``a Programme that a national Chaine lists stays there``: `heldElsewhere` holding `sport_le-lundi-c-est-rauzy` leaves 23.
+  - `homeOf(ftv::france-3_bretagne_littoral)` is `france-3_bretagne` when that page is chosen, else `france-3`.
+  - Search over the listed Chaînes finds « Littoral » with the region and not without it.
+  - The « France TV » chip includes the region's page.
+  - `loadHomeTop`: a region adds nothing to the Genre rails; a pinned regional Programme is in Favoris.
+- [ ] **Step 2:** CI red, implement, CI green.
+- [ ] **Step 3:** `SPEC.md`: 13 pages, 19 to 61 Programmes each, 208 to 733 KB, news kept 7 days, eight Épisodes sampled (Bretagne, Occitanie), all without DRM.
+
+**Device check:** region chosen on Profil A only, switch to B and back; 28; a regional news Épisode; Sync between the emulator and a second device.
+
+## PR 4: La 1ère (`feat/116-la-1ere`)
+
+### Task 7: « Mon territoire »
+
+**Files:** `FtvRegions.kt`, `FtvLiveSource.kt`, `FtvFluxResolver.kt`, `LiveErrors.kt`, `Providers.kt`, `LiveSettingsScreen.kt`, `LiveProbes.kt`, `SPEC.md`. Tests beside them. Fixtures `ftv_k7_live_mayotte-1ere.json` and `ftv_k7_live_geoblocked_guadeloupe-1ere.json` (recorded), `ftv_channel_la1ere_mayotte.json` (from the capture).
+
+| id | name | k7 id | page | 2026-12-31 |
+|---|---|---|---|---|
+| `la1ere-guadeloupe` | Guadeloupe La 1ère | 1d08fa3f-cf00-481d-a53c-a9d4a46c91ff | `la1ere_guadeloupe` | refused |
+| `la1ere-guyane` | Guyane La 1ère | f6f03910-bcf3-4fa9-8ee9-0e07587a0be1 | `la1ere_guyane` | refused |
+| `la1ere-martinique` | Martinique La 1ère | 19b91b27-d508-4597-a1dd-b8b920309785 | `la1ere_martinique` | refused |
+| `la1ere-mayotte` | Mayotte La 1ère | f108af4a-a82a-4637-a008-c74713036565 | `la1ere_mayotte` | plays |
+| `la1ere-nouvelle-caledonie` | Nouvelle-Calédonie La 1ère | d718bf92-092d-486f-9497-cd8aadeabcee | `la1ere_nouvelle-caledonie` | plays |
+| `la1ere-polynesie` | Polynésie La 1ère | 2416a630-4d98-4954-ad69-18902a030bb1 | `la1ere_polynesie` | refused |
+| `la1ere-reunion` | Réunion La 1ère | 5e959b18-89d2-458b-8db7-1f1fba23b98f | `la1ere_reunion` | refused |
+| `la1ere-saint-pierre-et-miquelon` | Saint-Pierre et Miquelon La 1ère | cdd50948-0465-4ac6-ab73-c4da11088121 | `la1ere_saint-pierre-et-miquelon` | refused |
+| `la1ere-wallis-et-futuna` | Wallis et Futuna La 1ère | 229852d7-0bdc-46c4-aba4-3764d31beec7 | `la1ere_wallis-et-futuna` | refused |
+
+**Interfaces:** `FtvFluxResolver.resolve` turns a k7 answer 422 into `ContentUnavailableException(Reason.GEOBLOCKED)`, in Direct and in replay.
+
+- [ ] **Step 1: failing tests**
+  - A k7 422 throws `ContentUnavailableException` with `GEOBLOCKED`; a 500 stays an `FtvHttpException`.
+  - With Mayotte chosen, `liveChannels()` asks its k7 once and lists it: number 29, place 29, no guide. With Guadeloupe and the 422, it is left out and the others stay. A 500 or a timeout on that k7 keeps it listed.
+  - `LiveErrors` gives `player_error_geoblocked` for that exception.
+  - The probe of a refused territory is `NotChecked`, not a failure.
+  - The nine pages route like the regions (`homeOf`, search, chip).
+- [ ] **Step 2:** CI red, implement, CI green.
+- [ ] **Step 3:** « Mon territoire » in Paramètres › Direct. A hint line: « Depuis l'Hexagone, France TV ne diffuse en direct qu'une partie de ces antennes. Le replay reste accessible. »
+- [ ] **Step 4:** `SPEC.md`: 7 of 9 refused (422, code 2009), access changes over time (Mayotte refused on 2026-12-21), 34 to 77 Programmes a page; 32 of the 33 replay Épisodes sampled resolve, one in Polynésie is refused.
+
+## PR 5 to 7: gated on measures
+
+No code, and no detailed task, until the measure is in. Each then gets an addendum here with its interfaces and tests, approved by Arnaud.
+
+| PR | What is missing | Who | Stops if |
+|---|---|---|---|
+| 5. RMC/BFM Direct: BFM TV 13, RMC Story 23, RMC Découverte 24, RMC Life 25 | Stream type, DRM, window and account of each | Arnaud runs `rmc_measure.py` | DRM without an open licence, or a paid account |
+| 6. RMC+ replay | Catalogue, Saisons and Épisodes, Flux, DRM, ads | Arnaud runs a second script, written by Claude and tested on a local mock | Same, or SSAI ads |
+| 7. TV5MONDE+ replay | Flux, DRM, account | Arnaud opens a video in his browser and gives the stream type and any licence call | Same |
+
+Already known, and kept for the addenda:
+
+- BFM TV has a public HLS, 270 to 540p, without an account. It is accepted at 540p unless RMC+ gives better. RMC+'s themed and event channels stay out, like the other FAST channels.
+- New groups `rmc` (« RMC+ ») and `tv5monde` (« TV5MONDE+ »): a chip, a Paramètres entry, Santé, an entry in `KNOWN_PROVIDERS` and in `Probes.all`. TV5MONDE's Direct stays with France TV.
+- **A nightly probe is a robot.** On `tv5mondeplus.com`, `*/play` is closed to all of them: the probe stops at the catalogue if the Flux needs such a page. If the app itself cannot get a Flux without it, that goes back to Arnaud before any code. The same check of robots.txt comes before the RMC probe.
+
+## Before the release
+
+- [ ] On the box, after Arnaud's go: TV5MONDE and France 24, 30 min each; 26, 27, 28, 29 and 13 with the real remote; a Profile switch with two regions; Home's start time against 1.5.0.
+- [ ] Status point to Arnaud, with what was not checked on a device. Release notes and version prepared. Nothing published without his go.
+
+## Changes in `ROADMAP.md` (approved, made in PR 1)
+
+In « Plus de Chaînes (1.6.0) »: CNews, CStar and T18 leave (stream reserved on Dailymotion); replay of the region, of the territory, of RMC+ and of TV5MONDE+ comes in; the boxes follow the seven PRs. `PRD.md` does not change.
