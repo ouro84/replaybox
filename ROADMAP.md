@@ -424,9 +424,9 @@ essayée.
 
 Issues #102 et #110, grillings du 2026-12-23 et, pour #110, du 2026-12-29.
 
-- **Touches numériques** (#102) : taper le numéro TNT d'une Chaîne pendant un Direct l'ouvre. À mesurer
-  d'abord : la télécommande de la box transmet-elle 0 à 9 à l'app ? Sinon, l'issue est fermée et sa
-  partie du critère disparaît.
+- **Touches numériques** (#102) : taper le numéro TNT d'une Chaîne l'ouvre, pendant un Direct, sur
+  l'Accueil et sur l'écran Direct. Mesuré le 2026-12-31 : la télécommande de la box transmet bien les
+  chiffres à l'app (`SPEC.md`, Lecteur du Direct).
 - **Favoris et « vu » depuis le Direct** (#110) : ajouter aux Favoris le Programme en cours et marquer
   l'Épisode comme vu, seulement quand le rapprochement avec le replay est sûr. Le marquage automatique
   est proposé dans les Paramètres si ce rapprochement est fiable. C'est une exception à la règle 1.2.0
@@ -442,8 +442,8 @@ Issues #102 et #110, grillings du 2026-12-23 et, pour #110, du 2026-12-29.
 - [x] Rapprochement du Direct avec le replay, consigné au `SPEC.md` par diffuseur
 - [x] Favoris et « vu » depuis le lecteur du Direct
 
-**Critère** : sur la box, taper 1 puis 5 ouvre LCI ; une série en cours de Direct sur France TV s'ajoute
-aux Favoris et se retrouve sur sa fiche Programme.
+**Critère** : sur la box, taper 1 puis 5 ouvre LCI, depuis un Direct, l'Accueil et l'écran Direct ; une
+série en cours de Direct sur France TV s'ajoute aux Favoris et se retrouve sur sa fiche Programme.
 
 Vérifié le 2026-12-31 pour #110, avec des builds de test. Sur la box (Android TV 11) : « Mystery Lane », en
 cours sur France 4, ajoutée aux Favoris depuis Options, première des Favoris sur l'Accueil, fiche ouverte sur ses

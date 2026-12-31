@@ -34,6 +34,8 @@ class M6LiveSource(
     private val upfrontToken: suspend (contentId: String) -> String,
 ) : LiveSource {
 
+    override val directory: List<LiveChannel> = M6Live.CHANNELS.map { LiveChannel(it.id, it.name, it.number, logoUrl = null, now = null) }
+
     override suspend fun liveChannels(): List<LiveChannel> {
         if (!signedIn()) return emptyList()
         val listed = M6Live.channels(http.get(M6Http.livePath(M6Live.CHANNELS.map { it.code })).body)

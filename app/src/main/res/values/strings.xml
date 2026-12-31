@@ -165,6 +165,10 @@
     <string name="live_lost_title">Connexion perdue</string>
     <string name="live_lost_message">Le Direct reprend dès que le réseau revient.</string>
     <string name="live_lost_stopped">Appuie sur « Réessayer » quand le réseau est revenu.</string>
+    <!-- A TNT number typed on the remote that opens nothing. -->
+    <string name="live_dial_unknown">Pas de Chaîne à ce numéro</string>
+    <string name="live_dial_account">%1$s demande un compte %2$s</string>
+    <string name="live_dial_account_hint">Connecte-le dans Paramètres.</string>
     <string name="live_error_zap">Haut et Bas changent de Chaîne.</string>
     <string name="live_error_zap_touch">Balaie vers le haut ou le bas pour changer de Chaîne.</string>
     <!-- TalkBack actions of the mobile video layer: a vertical swipe does the same. -->

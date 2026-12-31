@@ -108,6 +108,30 @@ class LiveCatalog(
         false
     }
 
+    /** The TNT numbers that lead somewhere, listed or not, account or not. */
+    val tntNumbers: Set<Int> = sources.flatMap { it.directory }.map { it.number }.toSet()
+
+    /** Name and number of a Chaîne that [channels] may not have; null when no source carries it. */
+    fun named(id: LiveChannelId): LiveChannel? = sources.firstNotNullOfOrNull { source -> source.directory.firstOrNull { it.id == id } }
+
+    /** The Chaîne of a TNT number: as listed, with what is on air, else its name alone. */
+    fun numbered(number: Int): LiveChannel? =
+        channels.value.firstOrNull { it.number == number }
+            ?: sources.firstNotNullOfOrNull { source -> source.directory.firstOrNull { it.number == number } }
+
+    /**
+     * What typing [number] does: a Chaîne out of [channels] is still worth a try (a known outage, no
+     * listing yet), unless its account is missing. No network.
+     */
+    suspend fun byNumber(number: Int): LiveNumber {
+        val channel = numbered(number) ?: return LiveNumber.Unknown
+        val source = sources.firstOrNull { source -> source.directory.any { it.id == channel.id } }
+        // Listed Chaînes too: a sign-out takes a moment to reach the list.
+        // On [io]: an account may have to be decrypted.
+        if (source != null && !withContext(io) { offers(source, channel.id) }) return LiveNumber.AccountNeeded(channel, source.groupId)
+        return LiveNumber.Open(channel)
+    }
+
     /** The time to compare with a programme's: the device clock, corrected when it is wrong. */
     fun now(): Long = clock()
 
@@ -197,7 +221,7 @@ class LiveCatalog(
         val index = all.indexOfFirst { it.id == id }
         if (index >= 0) return all[Math.floorMod(index + step, all.size)]
         // Its place in the list, between two Chaînes: one step up is the Chaîne that now holds it.
-        val number = synchronized(this) { numbers[id] } ?: 0
+        val number = synchronized(this) { numbers[id] } ?: named(id)?.number ?: 0
         val place = all.count { it.number < number }
         return all[Math.floorMod(if (step > 0) place + step - 1 else place + step, all.size)]
     }

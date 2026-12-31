@@ -427,4 +427,75 @@ class LivePlayerModelTest {
             }
         }
     }
+
+    @Test
+    fun `a Chaîne chosen by its number starts without the zap delay`() = live { model ->
+        assertThat(model.zapTo(LiveChannelId("lci"), atOnce = true)).isTrue()
+        runCurrent()
+        assertThat(model.ready.channel.value).isEqualTo("lci")
+        advanceTimeBy(5_000)
+        assertThat(resolved).containsExactly("france-2", "lci").inOrder()
+    }
+
+    @Test
+    fun `chosen by its number during a zap, the Chaîne still playing never stops`() = live { model ->
+        val before = model.ready
+        model.zap(1)
+        assertThat(model.zapTo(LiveChannelId("france-2"), atOnce = true)).isTrue()
+        advanceTimeBy(5_000)
+        assertThat(model.ready).isEqualTo(before)
+        assertThat(resolved).hasSize(1)
+    }
+
+    @Test
+    fun `the number of the Chaîne just zapped to starts it without the rest of the delay`() = live { model ->
+        model.zap(1)
+        model.hold()
+        model.release()
+        assertThat(model.zapTo(LiveChannelId("france-3"), atOnce = true)).isFalse()
+        runCurrent()
+        assertThat(model.ready.channel.value).isEqualTo("france-3")
+        advanceTimeBy(5_000)
+        assertThat(resolved).containsExactly("france-2", "france-3").inOrder()
+    }
+
+    @Test
+    fun `a held zap waits, then goes on`() = live { model ->
+        model.zap(1)
+        advanceTimeBy(300)
+        model.hold()
+        advanceTimeBy(5_000)
+        assertThat(resolved).containsExactly("france-2")
+
+        model.release()
+        advanceTimeBy(701)
+        assertThat(model.ready.channel.value).isEqualTo("france-3")
+    }
+
+    @Test
+    fun `holding without a zap under way changes nothing`() = live { model ->
+        val before = model.ready
+        model.hold()
+        model.release()
+        advanceTimeBy(5_000)
+        assertThat(model.ready).isEqualTo(before)
+        assertThat(resolved).hasSize(1)
+    }
+
+    @Test
+    fun `a held zap is forgotten by another choice or by leaving`() = live { model ->
+        model.zap(1)
+        model.hold()
+        model.zapTo(LiveChannelId("lci"), atOnce = true)
+        model.release()
+        advanceTimeBy(5_000)
+        assertThat(resolved).containsExactly("france-2", "lci").inOrder()
+
+        model.zap(1)
+        model.hold()
+        model.stop()
+        model.release()
+        advanceTimeBy(5_000)
+        assertThat(resolved).hasSize(2)
+    }
 }

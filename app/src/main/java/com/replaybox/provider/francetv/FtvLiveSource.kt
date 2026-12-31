@@ -24,6 +24,8 @@ class FtvLiveSource(
 
     private val flux = FtvFluxResolver(http)
 
+    override val directory: List<LiveChannel> = FtvLive.CHANNELS.map { LiveChannel(it.id, it.name, it.number, logoUrl = null, now = null) }
+
     override suspend fun liveChannels(): List<LiveChannel> = FtvLive.channels(http.directs(clock::answered))
 
     override suspend fun liveStream(channel: LiveChannelId): Stream {

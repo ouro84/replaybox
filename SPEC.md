@@ -804,6 +804,21 @@ Coupure pub ou changement de Period pendant la lecture, TF1+ comme M6+ : non vé
 - **Zapping** : le bandeau change tout de suite, le Flux est résolu 700 ms après le dernier zap. Une
   résolution remplacée est annulée sans être attendue et sa réponse tardive est ignorée. Un seul
   ExoPlayer à la fois.
+- **Touches numériques** (#102, `LiveDial.kt`) : taper le numéro TNT d'une Chaîne l'ouvre. Mesuré sur la
+  box le 2026-12-31 avec sa télécommande : `KEYCODE_0` à `KEYCODE_9` arrivent à l'app, appui et
+  relâchement, sans que le système les prenne. Le premier chiffre peut venir de l'infrarouge et le
+  suivant du Bluetooth, qui se réveille entre les deux.
+  - Le numéro s'ouvre tout de suite, sans les 700 ms du zap, sauf si un second chiffre peut suivre
+    (aujourd'hui 1 et 2, calculé depuis `LiveSource.directory`) : alors après 2 s, ou sur OK. Retour
+    l'efface et reste là ; toute autre touche l'efface et garde son effet. Un 0 initial est ignoré, un
+    chiffre tenu compte une fois.
+  - `LiveCatalog.byNumber`, sans réseau : la Chaîne même masquée par le health-check, le compte qui lui
+    manque, ou aucun numéro. Dans ces deux derniers cas un message de 5 s, et la lecture continue.
+  - Numéro de la Chaîne déjà lue : son bandeau, rien ne redémarre. Sur « Flux indisponible » ou
+    « Connexion perdue », il vaut « Réessayer ».
+  - Depuis une Chaîne absente de la liste, Haut et Bas vont à ses voisines par numéro.
+  - Un zap encore en attente est retenu pendant la frappe et reprend si elle n'ouvre rien. Options
+    ouvertes, les chiffres ne font rien.
 - **Chaîne réellement lue** : `onChannelPlaying(id)` est appelé à la première image de chaque Flux, jamais
   pour une Chaîne seulement traversée.
 - **Position** : heure du flux = début de fenêtre du manifest + position. L'horloge de l'appareil ne sert

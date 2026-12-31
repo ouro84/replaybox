@@ -50,6 +50,7 @@ class LiveCatalogTest {
 
         /** Every Chaîne it ever had, listed or not. */
         private val own = answer.map { it.id }
+        override val directory = answer.map { it.copy(now = null) }
         var signedOut: Set<LiveChannelId> = emptySet()
 
         var offersError: Exception? = null
@@ -578,6 +579,62 @@ class LiveCatalogTest {
 
         assertThat(catalog.ids()).containsExactly("france-2", "franceinfo").inOrder()
         assertThat(store.saved.getValue("tf1")).isEmpty()
+    }
+
+    @Test
+    fun `a TNT number leads to its Chaîne, with what is on air`() = live { catalog ->
+        catalog.refresh()
+
+        val open = catalog.byNumber(15) as LiveNumber.Open
+
+        assertThat(open.channel.id.value).isEqualTo("lci")
+        assertThat(open.channel.now?.title).isEqualTo("On lci")
+        assertThat(catalog.numbered(15)).isEqualTo(open.channel)
+        assertThat(catalog.byNumber(13)).isEqualTo(LiveNumber.Unknown)
+        assertThat(catalog.numbered(13)).isNull()
+        assertThat(catalog.tntNumbers).containsExactly(2, 15, 16)
+    }
+
+    @Test
+    fun `a number is known before any listing, and asks nothing to the network`() = live { catalog ->
+        assertThat((catalog.byNumber(16) as LiveNumber.Open).channel.name).isEqualTo("franceinfo")
+        assertThat(catalog.named(LiveChannelId("franceinfo"))?.number).isEqualTo(16)
+        assertThat(catalog.named(LiveChannelId("nowhere"))).isNull()
+        assertThat(ftv.listings + tf1.listings).isEqualTo(0)
+    }
+
+    @Test
+    fun `the number of a hidden Chaîne still opens it`() = live { catalog ->
+        catalog.refresh()
+        catalog.hidden = setOf(LiveChannelId("lci"))
+
+        assertThat(catalog.ids()).doesNotContain("lci")
+        assertThat((catalog.byNumber(15) as LiveNumber.Open).channel.id.value).isEqualTo("lci")
+    }
+
+    @Test
+    fun `without its account a Chaîne says which one, still listed or hidden`() = live { catalog ->
+        catalog.refresh()
+        assertThat(catalog.ids()).contains("lci")
+        tf1.signedOut = setOf(LiveChannelId("lci"))
+        for (hidden in listOf(emptySet(), setOf(LiveChannelId("lci")))) {
+            catalog.hidden = hidden
+            val needed = catalog.byNumber(15) as LiveNumber.AccountNeeded
+            assertThat(needed.groupId).isEqualTo("tf1")
+            assertThat(needed.channel.id.value).isEqualTo("lci")
+        }
+
+        tf1.offersError = IOException("encrypted store")
+        assertThat(catalog.byNumber(15)).isInstanceOf(LiveNumber.AccountNeeded::class.java)
+    }
+
+    @Test
+    fun `from a Chaîne opened by its number and never listed, a zap goes to its neighbours`() = live { catalog ->
+        tf1.answer = emptyList()
+        catalog.refresh()
+
+        assertThat(catalog.next(LiveChannelId("lci"), 1).id.value).isEqualTo("franceinfo")
+        assertThat(catalog.next(LiveChannelId("lci"), -1).id.value).isEqualTo("france-2")
     }
 
     private companion object {
