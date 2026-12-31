@@ -68,6 +68,9 @@ interface CatalogDao {
 
     suspend fun progress(profileId: String, episodeId: String): ProgressEntity?
 
+    /** When the Progression of this Épisode was last written or deleted; null when it never was. */
+    suspend fun progressChangedAt(profileId: String, episodeId: String): Long?
+
     /**
      * The rows that can resume (ResumePolicy), most recently updated first. Finished ones are left out
      * here, not by the caller: a long Saison marked watched at once would fill the [limit] alone.

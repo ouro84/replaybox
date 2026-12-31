@@ -418,9 +418,11 @@ fun HomeScreen(
         if (!homeShown) return@LaunchedEffect
         withContext(Dispatchers.IO) {
             runCatching { catalog.refreshPinned(providers.map { it.channel.id }, { Providers.resolveShow(it.value) }) }
-            // After the pins: their pages, just read, may hold the Épisode a mark waits for.
-            runCatching { ReplayboxApplication.liveMarks.applyArrived() }
         }
+    }
+    // « Vu » set in Direct, waiting for the replay: also when the app comes back to a Home left open.
+    LaunchedEffect(starts, homeShown) {
+        if (homeShown) ReplayboxApplication.liveMarks.applyArrived()
     }
 
     // « En direct »: a visible Home keeps it fresh, once its own rails are on screen.

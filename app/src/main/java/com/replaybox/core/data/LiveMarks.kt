@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -106,10 +107,13 @@ class LiveMarks(
 
     private suspend fun change(transform: (LiveMarkState) -> LiveMarkState) {
         restored.join()
-        saving.withLock {
-            val before = known.value
-            known.update(transform)
-            if (known.value != before) withContext(io) { store.write(known.value) }
+        // Whole or not at all, even when the screen that asked goes away: memory and disk never differ.
+        withContext(NonCancellable) {
+            saving.withLock {
+                val before = known.value
+                known.update(transform)
+                if (known.value != before) withContext(io) { store.write(known.value) }
+            }
         }
     }
 
@@ -119,5 +123,6 @@ class LiveMarks(
     }
 }
 
-/** Is this the mark of [profile] on [airing]? */
-fun WaitingMark.isFor(profile: String, airing: Airing): Boolean = this.profile == profile && this.airing == airing
+/** Is this the mark of [profile] on [airing]? The broadcaster may give the Épisode's id after the mark. */
+fun WaitingMark.isFor(profile: String, airing: Airing): Boolean =
+    this.profile == profile && this.airing.show == airing.show && this.airing.startAt == airing.startAt
