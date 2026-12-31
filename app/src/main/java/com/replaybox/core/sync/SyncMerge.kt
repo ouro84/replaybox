@@ -44,7 +44,8 @@ data class MergeResult(
  * The Sync merge (ADR 0003): last write wins per row, deletions included as dated tombstones.
  *
  * - Row keys: a Profile by its id, its settings as one unit, its regions as another (a device before
- *   1.6.0 writes none, which erases nothing), a Progress row by (Profile, Épisode), a pin and a dismissal by (Profile, Programme).
+ *   1.6.0 writes none, which erases nothing), a Progress row by (Profile, Épisode), a pin and a
+ *   dismissal by (Profile, Programme).
  * - The greater `updatedAt` wins. On equal dates the tombstone wins, then the greater encoded
  *   row (plain string order): every device picks the same row whatever the order it merges in.
  * - Rule for a deleted Profile: its tombstone wins unless the Profile's own row changed later

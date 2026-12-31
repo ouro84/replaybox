@@ -13,6 +13,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
@@ -29,6 +30,8 @@ class RegionLiveFollowerTest {
     private val ready = CompletableDeferred<Unit>()
     private var offline = false
     private var listings = 0
+    private var gate: CompletableDeferred<Unit>? = null
+    private val replays = mutableListOf<RegionChoice>()
 
     private val source = object : LiveSource {
         override val groupId = "francetv"
@@ -37,8 +40,10 @@ class RegionLiveFollowerTest {
         }
         override suspend fun liveChannels(): List<LiveChannel> {
             listings++
+            val answer = listOfNotNull(LiveChannel(LiveChannelId("france-3"), "France 3", 3, null, null), chosen())
+            gate?.await()
             if (offline) throw IOException("offline")
-            return listOfNotNull(LiveChannel(LiveChannelId("france-3"), "France 3", 3, null, null), chosen())
+            return answer
         }
         override suspend fun offers(channel: LiveChannelId) = channel.value == "france-3" || channel.value == choice.value.region
         override suspend fun liveStream(channel: LiveChannelId): Stream = error("not played here")
@@ -56,7 +61,7 @@ class RegionLiveFollowerTest {
         val background = CoroutineScope(dispatcher + Job())
         try {
             val catalog = LiveCatalog(listOf(source), store, background, { currentTime }, { currentTime }, dispatcher)
-            RegionLiveFollower(choice, { catalog }, background, ready::await).start()
+            RegionLiveFollower(choice, { catalog }, background, ready::await) { replays += it }.start()
             body(catalog)
         } finally {
             background.cancel()
@@ -96,6 +101,52 @@ class RegionLiveFollowerTest {
 
             assertThat(catalog.ids()).containsExactly("france-3")
             assertThat(store.saved.getValue("francetv").map { it.id.value }).containsExactly("france-3")
+        }
+    }
+
+    @Test
+    fun `the replay of a new choice is read at once, that of the launch by Home`() {
+        choice.value = RegionChoice("france-3-bretagne")
+        ready.complete(Unit)
+        live {
+            runCurrent()
+            assertThat(replays).isEmpty()
+
+            choice.value = RegionChoice("france-3-alsace")
+            runCurrent()
+            assertThat(replays).containsExactly(RegionChoice("france-3-alsace"))
+        }
+    }
+
+    @Test
+    fun `an answer asked for the old region does not bring it back`() {
+        choice.value = RegionChoice("france-3-bretagne")
+        ready.complete(Unit)
+        live { catalog ->
+            runCurrent()
+            val answer = CompletableDeferred<Unit>().also { gate = it }
+            launch { catalog.refresh() }
+            runCurrent()
+
+            choice.value = RegionChoice("france-3-alsace")
+            runCurrent()
+            answer.complete(Unit)
+            runCurrent()
+
+            assertThat(catalog.ids()).containsExactly("france-3", "france-3-alsace").inOrder()
+        }
+    }
+
+    @Test
+    fun `a region stored by an earlier run and no longer chosen never shows`() {
+        store.saved = mapOf(
+            "francetv" to listOf("france-3", "france-3-bretagne").map { LiveChannel(LiveChannelId(it), it, 3, logoUrl = null, now = null) },
+        )
+        choice.value = RegionChoice("france-3-alsace")
+        ready.complete(Unit)
+        live { catalog ->
+            runCurrent()
+            assertThat(catalog.ids()).containsExactly("france-3")
         }
     }
 

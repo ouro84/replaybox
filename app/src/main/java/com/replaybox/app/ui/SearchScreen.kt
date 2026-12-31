@@ -206,7 +206,7 @@ fun SearchScreen(
     // Read on mobile only: on the box the insets listener is never installed.
     @OptIn(ExperimentalLayoutApi::class)
     val imeVisible = mobile && WindowInsets.isImeVisible
-    // Read once per visit, like Home: Providers.all follows the M6+ account.
+    // Read once per visit, like Home: Providers.all follows the M6+ account and the region.
     val providers = remember { Providers.all }
     val channelIds = remember { providers.map { it.channel.id } }
     // Their rows without a Genre are kept for Favoris and « À suivre »: the Chaîne lists them no more.

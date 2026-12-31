@@ -55,7 +55,7 @@ class FtvRegionProviderTest {
     fun `a territory's page reads like a region's`() {
         val mayotte = FtvProvider(
             "la1ere_mayotte", Channel("la1ere_mayotte", "Mayotte La 1ère"), FtvHttp(http.client),
-            localPages = { listOf("la1ere_mayotte") }, onLogo = { logos += it },
+            onLogo = { logos += it },
         )
         http.enqueue(200, "ftv_channel_la1ere_mayotte.json")
 
@@ -75,19 +75,22 @@ class FtvRegionProviderTest {
     }
 
     @Test
-    fun `a regional Programme is at home on its page while that region is chosen`() {
-        fun home(pages: List<String>, id: String) =
-            FtvProvider("france-2", Channel("france-2", "France 2"), FtvHttp(http.client), localPages = { pages }).homeOf(ShowId(id))
-        val littoral = "ftv::france-3_bretagne_littoral"
+    fun `a regional Programme is at home on its page, chosen or not`() {
+        val france2 = FtvProvider("france-2", Channel("france-2", "France 2"), FtvHttp(http.client))
+        fun home(id: String) = france2.homeOf(ShowId(id))
 
-        assertThat(home(listOf("france-3_bretagne"), littoral)).isEqualTo("france-3_bretagne")
-        assertThat(home(emptyList(), littoral)).isEqualTo("france-3")
-        assertThat(home(listOf("france-3_bretagne"), "ftv::france-3_bretagne-sud")).isEqualTo("france-3")
-        assertThat(home(listOf("france-3_bretagne"), "ftv::france-5_c-dans-l-air")).isEqualTo("france-5")
-        assertThat(home(listOf("france-3_bretagne", "la1ere_mayotte"), "ftv::la1ere_mayotte_colocs")).isEqualTo("la1ere_mayotte")
-        // Common to La 1ère, or another territory's: on the page that lists it.
-        assertThat(home(listOf("france-3_bretagne", "la1ere_mayotte"), "ftv::la1ere_cut")).isEqualTo("la1ere_mayotte")
-        assertThat(home(listOf("france-3_bretagne", "la1ere_mayotte"), "ftv::la1ere_guadeloupe_l-etoile-du-jour")).isEqualTo("la1ere_mayotte")
-        assertThat(home(listOf("france-3_bretagne"), "ftv::la1ere_cut")).isEqualTo("france-2")
+        assertThat(home("ftv::france-3_bretagne_littoral")).isEqualTo("france-3_bretagne")
+        assertThat(home("ftv::france-3_bretagne-sud")).isEqualTo("france-3")
+        assertThat(home("ftv::france-5_c-dans-l-air")).isEqualTo("france-5")
+        assertThat(home("ftv::sport_le-lundi-c-est-rauzy")).isEqualTo("france-2")
+        assertThat(home("ftv::la1ere_mayotte_colocs")).isEqualTo("la1ere_mayotte")
+        // Common to La 1ère: under its name, whatever the territory.
+        assertThat(FtvRegions.PAGE_NAMES[home("ftv::la1ere_cut")]).isEqualTo("La 1ère")
+    }
+
+    @Test
+    fun `a page just read is not read again, a national Chaîne is at each launch`() {
+        assertThat(bretagne.listingMaxAgeMs).isEqualTo(15 * 60 * 1_000L)
+        assertThat(FtvProvider("france-3", Channel("france-3", "France 3"), FtvHttp(http.client)).listingMaxAgeMs).isEqualTo(0)
     }
 }

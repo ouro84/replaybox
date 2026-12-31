@@ -728,8 +728,12 @@ de l'antenne. Fixture : `ftv_channel_france-3_bretagne.json`.
 
 Le choix (`ProfileRegions`, table `profile_regions`, base en version 9) appartient au Profil et suit la Synchro.
 `RegionLiveFollower` retire l'ancienne antenne et demande la nouvelle à chaque changement : choix, autre
-Profil ou Synchro. Le replay régional est dans Genres, Recherche, Favoris et « À suivre », jamais dans les
-rails de Genre de l'Accueil.
+Profil ou Synchro. Il lit aussi le replay de la région, sans attendre l'Accueil. Cette page est relue ensuite au plus toutes les
+15 min. Le replay régional est dans Genres, Recherche, Favoris et « À suivre », jamais dans les rails de Genre
+de l'Accueil. Ce qu'un Profil a mis en Favoris ou commencé reste dans Favoris et « À suivre » quand il
+change de région ou de territoire, sous le nom « France 3 » ou « La 1ère ». Une épingle venue de la Synchro, d'une région jamais choisie ici,
+est lue une fois sur sa page (`readMissingPins`, `unlisted`). La Santé ne compte pas l'échec d'une page qui
+n'est plus lue.
 
 ### Mon territoire (mesuré le 2026-12-31, issue #116)
 
@@ -748,8 +752,8 @@ téléchargement ») reste une erreur ordinaire. La sonde de nuit d'une antenne 
 Fixtures : `ftv_k7_live_mayotte-1ere.json`, `ftv_k7_live_geoblocked_guadeloupe-1ere.json`.
 
 Replay : `/apps/channels/la1ere_<territoire>`, 34 à 77 Programmes par page. Sur 33 Épisodes essayés, 32
-donnent un Flux ; un, en Polynésie, est refusé. Un Programme commun à La 1ère (`la1ere_cut`) est rattaché à la
-page du territoire choisi. Fixture : `ftv_channel_la1ere_mayotte.json`.
+donnent un Flux ; un, en Polynésie, est refusé. Un Programme commun à La 1ère (`la1ere_cut`) est rattaché à
+la première page de La 1ère, qui lui donne ce nom quel que soit le territoire. Fixture : `ftv_channel_la1ere_mayotte.json`.
 
 ### Direct TF1+
 

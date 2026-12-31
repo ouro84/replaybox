@@ -39,7 +39,7 @@ fun ProviderScreen(groupId: String) {
     val ci = rememberCiHealth()[group.id]
     // Re-read after a sign-in or sign-out so the summary follows.
     var accountVersion by remember { mutableStateOf(0) }
-    val local = remember(accountVersion) { ReplayboxApplication.localHealth.read(group.id) }
+    val local = remember(accountVersion) { ReplayboxApplication.localHealth.read(group.id, Providers.unlistedPages()) }
 
     Column(
         modifier = Modifier

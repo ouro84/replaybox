@@ -10,9 +10,11 @@ import com.replaybox.core.model.LiveChannelId
  *
  * Catalogue outcomes are kept per [source] Chaîne and Flux outcomes per group.
  * [read] reports the group's catalogue as KO while any of its Chaînes failed
- * its latest refresh: every refresh pass rewrites every Chaîne, so this is
- * « KO if any Chaîne failed in the last pass » (one Chaîne down is a real
- * problem), and a Chaîne's success replaces its own previous failure.
+ * its latest refresh: every refresh pass rewrites every listed Chaîne, so this
+ * is « KO if any Chaîne failed in the last pass » (one Chaîne down is a real
+ * problem), and a Chaîne's success replaces its own previous failure. One that
+ * is listed no more (a region left for another) keeps its last outcome, which
+ * the reader leaves out.
  *
  * The Direct ([Kind.LIVE]) is kept per Chaîne, out of [read]: see [readLive].
  */
@@ -22,7 +24,8 @@ interface LocalHealthStore {
 
     fun record(groupId: String, kind: Kind, ok: Boolean, error: String?, at: Long, source: String)
 
-    fun read(groupId: String): LocalHealth
+    /** Without the catalogue outcomes of the Chaînes [leftOut]. */
+    fun read(groupId: String, leftOut: Set<String> = emptySet()): LocalHealth
 
     /** A Chaîne in Direct has one id whichever group carries it. */
     fun readLive(channel: LiveChannelId): LiveHealth
@@ -74,10 +77,10 @@ class InMemoryLocalHealthStore : LocalHealthStore {
     }
 
     @Synchronized
-    override fun read(groupId: String): LocalHealth {
+    override fun read(groupId: String, leftOut: Set<String>): LocalHealth {
         val prefix = LocalHealthStore.catalogPrefix(groupId)
         return LocalHealth(
-            catalogue = LocalHealthStore.foldCatalogue(outcomes.filterKeys { it.startsWith(prefix) }.values),
+            catalogue = LocalHealthStore.foldCatalogue(outcomes.filterKeys { it.startsWith(prefix) && it.removePrefix(prefix) !in leftOut }.values),
             stream = outcomes[LocalHealthStore.streamKey(groupId)],
         )
     }
@@ -103,10 +106,10 @@ class SharedPrefsLocalHealthStore(context: Context) : LocalHealthStore {
             .apply()
     }
 
-    override fun read(groupId: String): LocalHealth {
+    override fun read(groupId: String, leftOut: Set<String>): LocalHealth {
         val prefix = LocalHealthStore.catalogPrefix(groupId)
         val all = prefs.all
-        val catalogue = all.filterKeys { it.startsWith(prefix) }.values
+        val catalogue = all.filterKeys { it.startsWith(prefix) && it.removePrefix(prefix) !in leftOut }.values
             .mapNotNull { (it as? String)?.let(LocalHealthStore::decode) }
         return LocalHealth(
             catalogue = LocalHealthStore.foldCatalogue(catalogue),

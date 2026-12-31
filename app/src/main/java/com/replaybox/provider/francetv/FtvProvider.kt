@@ -29,8 +29,6 @@ class FtvProvider(
     private val localSearch: (suspend (String) -> List<Show>)? = null,
     /** Among the Programmes given, those that a Chaîne listed before this one already has. */
     private val heldElsewhere: suspend (List<ShowId>) -> Set<ShowId> = { emptySet() },
-    /** The local pages listed now: the replay of the chosen region (FtvRegions). */
-    private val localPages: () -> List<String> = { emptyList() },
     /** The Chaîne's logo, read on its listing. */
     private val onLogo: (String) -> Unit = {},
 ) : Provider {
@@ -50,16 +48,19 @@ class FtvProvider(
     /** About half of what France TV broadcasts is in none of its listings (SPEC « Du Direct au replay »). */
     override val keepsUnlistedPins: Boolean get() = true
 
+    /** A region's page is read when it is chosen: Home, visited right after, does not ask for it again. */
+    override val listingMaxAgeMs: Long get() = if (channel.id in FtvRegions.PAGES) LOCAL_MAX_AGE_MS else 0
+
     /**
-     * `france-3_bretagne_…` goes to the page of that region while it is listed, `france-5_…` to France 5;
-     * a path that names no listed Chaîne (`sport_…`) stays on this one.
+     * `france-3_bretagne_…` goes to the page of that region, chosen or not, `france-5_…` to France 5; a
+     * path that names no Chaîne (`sport_…`) stays on this one.
      */
     override fun homeOf(show: ShowId): String {
         val path = FtvParsers.programPath(show)
-        return localPages().firstOrNull { path.startsWith("${it}_") }
+        return FtvRegions.PAGES.firstOrNull { path.startsWith("${it}_") }
             ?: path.substringBefore('_').takeIf { it in CatalogStore.FTV_CHANNEL_IDS }
-            // « la1ere_cut » is common to La 1ère, which has no national Chaîne.
-            ?: localPages().firstOrNull { it.substringBefore('_') == path.substringBefore('_') }
+            // « la1ere_cut » is common to La 1ère, which has no national Chaîne: any of its pages gives its name.
+            ?: FtvRegions.PAGES.firstOrNull { it.substringBefore('_') == path.substringBefore('_') }
             ?: channel.id
     }
 
@@ -103,5 +104,9 @@ class FtvProvider(
         val detail = http.program(path)
         programCache.put(path, detail)
         return detail
+    }
+
+    private companion object {
+        const val LOCAL_MAX_AGE_MS = 15 * 60 * 1_000L
     }
 }

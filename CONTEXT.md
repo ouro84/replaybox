@@ -45,7 +45,8 @@ _Éviter_: historique, watchlist
 
 **Profil** (code: `Profile`):
 Une personne ou un usage du foyer (« Foyer », pour regarder à deux). Porte sa Progression, ses
-épingles, ses retraits de « À suivre » et ses réglages de sous-titres et de piste audio. Les
+épingles, ses retraits de « À suivre », ses réglages de sous-titres et de piste audio, sa région et
+son territoire. Les
 identifiants des diffuseurs et la qualité max restent communs à l'appareil.
 _Éviter_: utilisateur, compte (le compte est celui du diffuseur ou de Google)
 

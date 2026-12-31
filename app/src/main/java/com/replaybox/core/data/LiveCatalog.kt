@@ -25,8 +25,9 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.coroutineContext
 
 /**
- * Every Chaîne in Direct, all sources merged by place, the TNT number but for a region (SPEC « Direct »). The Chaîne list comes
- * from [store] at once, then from the network; the current programme is read live only (accepted
+ * Every Chaîne in Direct, all sources merged by place, the TNT number but for a region (SPEC
+ * « Direct »). The Chaîne list comes from [store] at once, then from the network; the current
+ * programme is read live only (accepted
  * exception to ADR 0002) and leaves [channels] when it ends, refresh or not.
  */
 class LiveCatalog(
@@ -229,13 +230,14 @@ class LiveCatalog(
     }
 
     /**
-     * Drops Chaînes a source no longer offers, on the device too and without network. For a sign-out:
-     * clear the account first, then forget its Chaînes, then `refresh(force = true)`.
+     * Drops Chaînes a source no longer offers, on the device too and without network. For a
+     * sign-out or another region: clear the account or change the choice first, then forget its
+     * Chaînes, then `refresh(force = true)`.
      */
     suspend fun forget(ids: Set<LiveChannelId>) {
         restored.join()
         drop(ids)
-        // A refresh begun with the account may bring them back.
+        // A refresh begun before may bring them back.
         synchronized(this) { running?.takeIf { it.isActive } }?.let {
             save()
             it.join()

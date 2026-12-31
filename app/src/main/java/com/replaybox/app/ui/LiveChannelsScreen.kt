@@ -51,7 +51,7 @@ class LiveChannelsUiState(live: LiveCatalog? = null) {
 }
 
 /**
- * The « Direct » screen (nav rail): every Chaîne that can be played, in TNT order, with the cards
+ * The « Direct » screen (nav rail): every Chaîne that can be played, in LiveCatalog's order, with the cards
  * of Home's row. No programme grid and no video preview. OK opens the live player ([onOpen]).
  */
 @Composable

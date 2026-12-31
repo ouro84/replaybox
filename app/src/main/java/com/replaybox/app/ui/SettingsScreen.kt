@@ -152,7 +152,7 @@ fun SettingsScreen(
                     onOpenProvider(group.id)
                 },
             ) {
-                HealthBadge(groupState(ci[group.id], ReplayboxApplication.localHealth.read(group.id)))
+                HealthBadge(groupState(ci[group.id], ReplayboxApplication.localHealth.read(group.id, Providers.unlistedPages())))
             }
         }
         val ready = update as? UpdateState.Ready

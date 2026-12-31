@@ -35,6 +35,7 @@ import androidx.media3.ui.SubtitleView
 import coil.compose.AsyncImage
 import com.replaybox.R
 import com.replaybox.app.ReplayboxApplication
+import com.replaybox.provider.francetv.FtvRegions
 
 /**
  * Paramètres > Sous-titres: size and band, with a live preview drawn by the
@@ -51,7 +52,7 @@ fun SubtitleSettingsScreen() {
     var backdrop by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
-        val channelIds = Providers.all.map { it.channel.id }
+        val channelIds = FtvRegions.withEveryPage(Providers.all.map { it.channel.id })
         backdrop = runCatching { ReplayboxApplication.catalog.continueWatching(channelIds, limit = 1) }
             .getOrNull()?.firstOrNull()?.let { it.backdropUrl ?: it.thumbnailUrl }
     }

@@ -275,7 +275,7 @@ private fun BoxScope.LiveLogo(url: String?, name: String, box: Modifier = Modifi
 }
 
 /**
- * Home's « En direct » row, in TNT order. The focus enters it, from any side, on [focus]'s target:
+ * Home's « En direct » row, in LiveCatalog's order. The focus enters it, from any side, on [focus]'s target:
  * the last Chaîne watched ([last]), or the card focused last since ([plays]). The row reads the
  * Chaînes itself, so a refresh composes only the cards that changed, never Home.
  */

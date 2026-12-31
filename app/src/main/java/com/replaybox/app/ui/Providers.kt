@@ -6,6 +6,7 @@ import com.replaybox.core.data.CatalogStore
 import com.replaybox.core.data.LiveMatcher
 import com.replaybox.core.model.Channel
 import com.replaybox.core.model.LiveChannelId
+import com.replaybox.core.profile.RegionChoice
 import com.replaybox.core.model.Show
 import com.replaybox.provider.api.CachedProvider
 import com.replaybox.provider.api.HealthTrackingLiveSource
@@ -88,10 +89,9 @@ object Providers {
     }
 
     private fun chosenAntennas(): List<FtvRegions.Antenna> = FtvRegions.chosen(ReplayboxApplication.profileRegions.choice.value)
-    private val localPages: () -> List<String> = { chosenAntennas().map { it.page } }
 
     private val ftvSearch: (suspend (String) -> List<Show>) = { query ->
-        ReplayboxApplication.catalog.searchShows(CatalogStore.FTV_CHANNEL_IDS + localPages(), query)
+        ReplayboxApplication.catalog.searchShows(FtvRegions.searched(ReplayboxApplication.profileRegions.choice.value), query)
     }
 
     private val ftv: List<CachedProvider> = listOf(
@@ -100,7 +100,7 @@ object Providers {
         Channel("france-4", "France 4"),
         Channel("france-5", "France 5"),
         Channel("franceinfo", "franceinfo"),
-    ).map { cached(ProviderGroups.FRANCETV, FtvProvider(it.id, it, ftvHttp, ftvSearch, localPages = localPages)) }
+    ).map { cached(ProviderGroups.FRANCETV, FtvProvider(it.id, it, ftvHttp, ftvSearch)) }
 
     /** One per antenna chosen since the start: two regions may share a page, never a name. */
     private val local = ConcurrentHashMap<LiveChannelId, CachedProvider>()
@@ -115,7 +115,6 @@ object Providers {
                 ftvHttp,
                 ftvSearch,
                 heldElsewhere = { shows -> ReplayboxApplication.catalog.channelsOf(shows, CatalogStore.FTV_CHANNEL_IDS).keys },
-                localPages = localPages,
                 onLogo = { url -> ReplayboxApplication.keepLocalLogo(antenna.page, url) },
             ),
         )
@@ -188,6 +187,18 @@ object Providers {
         return all
     }
 
+    /** Reads the replay of a region just chosen: Genres and Recherche open from anywhere, not from Home alone. */
+    suspend fun refreshReplay(choice: RegionChoice) {
+        catalog.refreshListings(FtvRegions.chosen(choice).map(::localProvider))
+    }
+
+    /** The regions' pages that no Chaîne of [all] lists now: their pins still show, their last failure does not. */
+    fun unlistedPages(): Set<String> = FtvRegions.PAGES - chosenAntennas().map { it.page }.toSet()
+
+    /** Captions by Chaîne: [listed], and « France 3 » or « La 1ère » for what is kept of a place not chosen. */
+    fun channelNames(listed: List<Provider>): Map<String, String> =
+        FtvRegions.PAGE_NAMES + listed.associate { it.channel.id to it.channel.name }
+
     /**
      * Routes a namespaced id back to its provider: France TV `ftv::`, M6 `m6:` (Saisons,
      * Épisodes and Flux carry the M6 service in the id, so the first M6 provider serves them),
@@ -208,7 +219,7 @@ object Providers {
         val arteGuide = ArteGuide(arteHttp)
         LiveMatcher(
             ReplayboxApplication.catalog,
-            channelIds = { all.map { it.channel.id } },
+            channelIds = { FtvRegions.withEveryPage(all.map { it.channel.id }) },
             providerFor = { resolveShow(it.value) },
             guide = { channel, programme -> if (channel.value == ArteProvider.CHANNEL_ID) arteGuide.replayAt(programme.startAt) else null },
         )
