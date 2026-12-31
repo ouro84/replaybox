@@ -17,7 +17,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.time.Instant
 
-/** Fixtures recorded on 2026-12-21: `generic/directs` (with and without the Chaîne images), k7. */
+/** Fixtures recorded on 2026-12-21: `generic/directs` (with and without the Chaîne images), k7; TV5MONDE's k7 on 2026-12-31. */
 class FtvLiveSourceTest {
 
     private val http = FakeHttp()
@@ -30,7 +30,7 @@ class FtvLiveSourceTest {
     }
 
     @Test
-    fun `lists the seven Chaines with their TNT number, thematic channels left out`() {
+    fun `lists the Chaines with their number, thematic channels left out`() {
         val channels = channels()
 
         assertThat(channels.map { Triple(it.id.value, it.name, it.number) }).containsExactly(
@@ -41,6 +41,7 @@ class FtvLiveSourceTest {
             Triple("arte", "Arte", 7),
             Triple("lcp", "LCP-Public Sénat", 8),
             Triple("franceinfo", "franceinfo", 16),
+            Triple("tv5monde", "TV5MONDE", 26),
         ).inOrder()
         assertThat(http.requests.single().url.toString())
             .isEqualTo("https://api-mobile.yatta.francetv.fr/generic/directs?platform=apps")
@@ -72,6 +73,7 @@ class FtvLiveSourceTest {
             "arte", null,
             "lcp", null,
             "franceinfo", "ftv::franceinfo_le-23h",
+            "tv5monde", null,
         )
     }
 
@@ -143,6 +145,25 @@ class FtvLiveSourceTest {
 
         assertThat(source.liveStream(LiveChannelId("arte")).type).isEqualTo(StreamType.HLS)
         assertThat(http.requests[0].url.encodedPath).isEqualTo("/videos/7e3d129e-9c17-4d49-a25e-5e913ba91e35")
+    }
+
+    @Test
+    fun `TV5MONDE has its programme on air`() {
+        val now = channels().single { it.id.value == "tv5monde" }.now
+
+        assertThat(now?.title).isEqualTo("Nous maigrirons ensemble")
+        assertThat(now?.subtitle).isNull()
+        assertThat(now?.startAt).isEqualTo(1797890880_000)
+        assertThat(now?.endAt).isEqualTo(1797896760_000)
+    }
+
+    @Test
+    fun `TV5MONDE is DASH, under the partner id`() = blocking<Unit> {
+        http.enqueue(200, "ftv_k7_live_tv5monde.json")
+        http.enqueueBody(200, """{"url":"https://cdn.example/tv5monde.mpd"}""")
+
+        assertThat(source.liveStream(LiveChannelId("tv5monde")).type).isEqualTo(StreamType.DASH)
+        assertThat(http.requests[0].url.encodedPath).isEqualTo("/videos/c2b61cd9-4923-44e9-820b-b7365734d507")
     }
 
     @Test
