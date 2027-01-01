@@ -354,18 +354,62 @@ Already known, and kept for the addenda:
 
 ## Addendum: PR 6, RMC+ replay (`feat/116-rmc-replay`)
 
-**Status:** draft of 2026-12-31, waits for `rmc_catalogue.py` (run by Arnaud) and for Arnaud's approval. No code before both.
+**Status:** written on 2027-01-01. Arnaud asked that day to plan and code both replays in parallel, without a separate approval. Stacked on `feat/116-la-1ere`.
 
-| Subject | Rule |
-|---|---|
-| Account | The one of PR 5. Without it, the catalogue shows and an Épisode says that it needs an RMC+ account, as on M6+. |
-| Listing | The lists of RMC+'s home page, once a day at most. How much of the catalogue they hold: to be measured. |
-| Programme | `page?page_type=fip&page_id=<id>`: tab « Épisodes » gives one rail per Saison, « Replay » one rail without Saison; « Bonus » and « Titres similaires » are left out. A Programme without an episode tab is a film: its `call_to_actions` « regarder » is its only Épisode. |
-| Épisode | `titre`, `etiquette.saison_episode` (« S2 E1 »), `etiquette.duree`, `description`, end of availability in `info_diffusion` or `info_publication` (« Disponible jusqu'au »). |
-| Flux | The `player` answer with the account's token: DASH, Widevine as in PR 5. The French text track, when there is one, through Options. |
-| Advertising | None requested: RMC+ asks for it in a separate call that the app does not make, as for the others. |
-| Downloads | Not in this PR. |
-| Nightly probe | No account in CI: the home page's lists, then one Programme and its Épisodes. |
+**Measured** on answers that Arnaud saved on 2026-12-31 and 2027-01-01. Claude sent no request to RMC or BFM.
+
+- 14 pages (`accueil`, 5 categories, 8 Chaînes) show 635 Programmes: 15 tiles per list, `total_items` says how many the list has, `voir_plus.endpoint` leads to the whole list (`page_type=mosaique`).
+- A whole list takes `page_size=200` (200 of 645, 180 KB); 700 answers 400. `page=2`, `page_number=2` and `offset=50` are ignored: nothing is known past 200. Every request needs `model=web`. `page_size` barely lengthens a category page.
+- 61 lists are cut, 53 once the ones starting with the same tiles are merged. The two whole lists that were saved add 42 Programmes: 677 in all. What the others add is not measured.
+- A tile names its Programme in `background_image.alt`, its page in the action `lien` (`page_type=fip`). A `fip-edito` page was never read; its tile carries the id of the ordinary page when that id is a number (checked on one: 18395).
+- `infos_survol.etiquette` gives `nature` and `genre` on the 14 pages; the tiles of a whole list have neither.
+- Programme page: `herobannerFIP`, then tabs. « Épisodes »: one rail per Saison. « Replay »: one rail, without Saison. A film has no tab, and « regarder » plays it. 65 Épisodes came in one rail; no rail was seen cut.
+- Dates: `info_publication` and `info_diffusion` are used for one another; only `texte` tells (« Disponible jusqu'au », « Diffusé le »).
+- Player answer with an account: `video.stream.dash`, `video.drm.widevine.license_server_url`, `video.drm.play_token`. Without one: the same without `video`.
+
+| Subject | Ruling | Cost if wrong |
+|---|---|---|
+| Visible | Only while an RMC+ account is stored, exactly as M6+ (Arnaud, 2027-01-01: no false hope). Without one: no chip, nothing in Genres nor Recherche, no listing request. Signing in or out needs no restart. | None: his decision. |
+| After a sign-out | As M6+: pins leave Home and come back with the account, an Épisode in progress stays in « À suivre » and its Flux says that no account is stored. Santé keeps its last outcome. | One line per Provider in the shared code. |
+| Chaîne | One, `rmcplus`, in the group `rmc`; ids `rmc:<id>`. The Chaîne of origin is not shown: no place for it exists. | A later split changes no id. |
+| Listing | At most once in 24 h, 40 requests at most: the 14 pages, then whole lists of 200, « Tous les programmes » first, then the longest. Lists are found in the answers. | `RmcCatalogue` alone changes. |
+| Past 200 titles | A known limit, not an incomplete listing. A failed request is one: what was listed stays. | A few Programmes missing. |
+| Failures | More than 5, or a 401, 403 or 429, and nothing more is asked. Among the 14 pages the refresh fails; among the whole lists the pages make an incomplete listing. A 404 or a 400 is a page gone; more than two make the listing incomplete. | A constant each. |
+| After a failure | `RmcPause`, on the device: 1 h after a failed refresh, 24 h after a 401, 403 or 429, for the listing and the pins read in the background. A pin that fails waits 1 h alone, so a broken page never blocks the listing. Nothing after a lost network; a sign-in clears it. | A new title shows a day late. |
+| Same title | The same video: one Programme, under its numeric id. No common video within one list: numbered in its order, « 7 à la maison (2) ». Ids do not change. | The numbers are not Saisons for sure. |
+| Text of a Programme | From the tiles with its own id, or its title. A tile with another id and another title is an Épisode's: nothing of it is used but its date and its Genre. | A missing synopsis. |
+| Pins | `keepsUnlistedPins`, not `listsRecentOnly`: a pin outside the lists is read from its page, and a Programme without a Genre can still be found by Recherche. | One line. |
+| Genres | From `nature`, then `genre`; news, sport and talk shows go to « Sport et info ». A tile without a label takes the Genre of 80 % of the labelled tiles of its list, when there are 5 or more, else the one of a Programme with its title, else none. Téléfilms are films, as on France TV. | A table, `RmcGenres`. |
+| Search | Local, as M6+. | |
+| Saison | « Saison N » gives its number. « Replay » is one Saison « Épisodes » without numbers, though its tiles say « S1 E30 »: it mixes several Saisons. | The Épisode suivant is missing there. |
+| Flux | DASH. 404: « expiré ». No `video`: « expiré » or « pas encore disponible » when the dates of the answer say so; else one renewed token, then `NOT_ALLOWED`. An account without the right and a video withdrawn without a date look the same: one sentence of the replay says both. | A vague sentence in the player. |
+| Advertising | None requested. | |
+| Downloads | Not offered (`DownloadOffer`). | |
+| Nightly probe | `rmc`, anonymous: the home page, one Programme, its Épisodes. No player. | |
+
+### Task 10: reading the answers
+
+**Files:** create `provider/rmc/RmcParsers.kt`, `RmcGenres.kt`, `RmcCatalogue.kt`; tests `RmcParsersTest`, `RmcGenresTest`, `RmcCatalogueTest`; fixtures `rmc_page_*.json`, `rmc_list_*.json`, `rmc_fip_*.json`, cut down from the saved answers.
+
+**Produces:** `RmcParsers.rails(body): List<RmcRail>`, `RmcParsers.programme(id, body, now): RmcProgramme`, `RmcGenres.map(nature, genre): Set<Genre>`, `RmcCatalogue.lists(rails, max): List<RmcRail>`, `RmcCatalogue.shows(rails, now): List<Show>`.
+
+- [ ] Failing tests: tiles of a page and of a whole list; a banner, an object in place of a list, a `fip-edito` with and without a number, an extra; lists cut, merged and ordered; a Genre inherited, or none; three Saisons, newest first; « Replay » without numbers and without « Bonus »; a film; an Épisode past its end; which date is which.
+
+### Task 11: the Provider
+
+**Files:** create `provider/rmc/RmcProvider.kt`, `RmcPlayer.kt` (shared with `RmcLiveSource`); modify `RmcHttp.kt`; tests `RmcProviderTest`, fixtures `rmc_player_episode*.json`.
+
+**Produces:** `RmcProvider(http, token, localSearch, clock) : Provider`; `RmcHttp.page(id)`, `wholeList(endpoint)`, `programme(id)`.
+
+- [ ] Failing tests: the addresses asked, all anonymous; 200 titles asked once per list; the ceiling; one failure gives `complete = false`, a refusal ends the refresh; one request for a whole Programme page; the Flux and its licence; one renewal, never the same token twice; no account, no request; 404 and dates.
+
+### Task 12: in the app
+
+**Files:** modify `Providers.kt`, `ProviderGroups.kt`, `GenreGridScreen.kt`, `HomeScreen.kt`, `PlayerScreen.kt`, `ShowScreen.kt`, `DownloadActions.kt`, `core/download/DownloadRules.kt`, `strings.xml`, `SPEC.md`; create `healthCheck/.../RmcProbe.kt`; modify `Probes.kt`, `healthcheck-status.js`, `healthcheck.yml`; test `RmcRoutingTest`, `StaleNoticeTest`, `LiveSourcesTest`, `DownloadRulesTest`, `healthcheck-status.test.js`.
+
+- [ ] Failing tests: the Chaîne is there with an account, gone without, back after a new sign-in; the chip follows; `rmc:` ids go to `rmc`; the notice and the player say « RMC+ »; no download offered.
+- [ ] CI red on those tests alone, implement, CI green. `health-check` is started by the main session.
+- [ ] On a device, by the main session: a Flux with its licence (never played from the app's code yet), the French text track, a film, an Épisode suivant, signing out and in.
 
 ## Addendum: PR 7, TV5MONDE+ replay (`feat/116-tv5monde-replay`)
 
@@ -396,13 +440,13 @@ Not measured: the licence answer, the refusals of `play` (country, expired), a s
 | Session | Random id made by the app, encrypted file `replaybox_tv5monde_session`, outside the accounts, the Synchro and the local handoff. Renewed once after 401 or 403. | |
 | Licence | Raw Widevine answer, no header of ours (`licenseResponseField = null`), set in `Tv5Parsers.stream` alone. | No TV5MONDE+ Flux plays until it is corrected there. |
 | Refusals | `GEO…` → GEOBLOCKED, `…EXPIRED` (not a session) and 404 → EXPIRED, read in the `message` of the answer, whose 404 shape alone is measured. Anything else: the generic sentence. | A refusal by country reads as a generic failure. |
-| Downloads | None: one rule, `DownloadOffer.allowed`, for the Épisode and for the Saison. | |
+| Downloads | None: one rule, `DownloadOffer.allows`, shared with RMC+, for the Épisode and for the Saison. | |
 | Direct to replay | None: TV5MONDE's Direct comes from France TV, whose ids are not those of TV5MONDE+. | |
 | Nightly probe | One listing page, one Programme, its Épisodes. No session, no Flux. | |
 
 It adds a chip on Home, an entry in Paramètres and a Santé line with the components that exist: no new screen, no mockup.
 
-### Task 10: the catalogue
+### Task 13: the catalogue
 
 **Files:** create `provider/tv5monde/Tv5Http.kt`, `Tv5Parsers.kt`, `Tv5Genres.kt`, `Tv5Provider.kt`; modify `core/data/CatalogStore.kt` (`shows`). Tests `Tv5ParsersTest`, `Tv5GenresTest`, `Tv5ProviderTest`, `OkHttpTv5TransportTest`, `RecentListingTest`. Fixtures `tv5_*.json`, cut from real answers.
 
@@ -410,27 +454,27 @@ It adds a chip on Home, an entry in Paramètres and a Santé line with the compo
 - `Tv5Transport.send(Tv5Request): String`; `Tv5HttpException(code, reason)`, `Tv5UnreachableException`, `Tv5UnreadableException`.
 - `Tv5Http.listing(type, number, mayRetry)`, `programme(id)`, `search(text)`: the answer as text, parsed by `Tv5Provider`.
 - `Tv5Parsers.page(text, now): Tv5Page`, `programme(text, show, now): List<Tv5Season>`, `search(text, now)`, `stream(text)`.
-- `ReachedServer` (`provider/api/`): taken out of Arte's transport, which uses it too.
+- `ServerReached` (`provider/api/`, from PR 6): shared with Arte and RMC+.
 - `Tv5Genres.map(categories, subcategories): Set<Genre>`.
 - `Tv5Provider(http, sessionStore, clock) : Provider`, `CHANNEL_ID = "tv5mondeplus"`.
 
 - [ ] Tests: ``a listing reads every page of both types, one at a time``, ``a failed page leaves the listing incomplete``, ``too many failed pages fail the refresh, and the next one asks for them alone``, ``no more than twenty requests, retries included``, ``a refusal is not asked again``, ``an Épisode not published for France is left out``, ``two Saisons of the same number are one``, ``a Saison numbered by year reads newest first``, ``a film is one Épisode``, ``a daily listing is not asked again after twelve hours``.
 
-### Task 11: the session and the Flux
+### Task 14: the session and the Flux
 
-**Files:** create `provider/tv5monde/Tv5Session.kt`; modify `app/ReplayboxApplication.kt`, `app/ui/PlayerScreen.kt`. Tests `Tv5SessionTest`, `Tv5StreamTest`, `SharedPrefsTv5SessionStoreTest`, `Tv5RoutingTest` (the player).
+**Files:** create `provider/tv5monde/Tv5Session.kt`; modify `app/ReplayboxApplication.kt`, `app/ui/PlayerScreen.kt`. Tests `Tv5SessionTest`, `Tv5StreamTest`, `SharedPrefsTv5SessionStoreTest`, `ReplayErrorsTest` (the player).
 
-**Interfaces:** `Tv5SessionStore { load(); save(Tv5SavedSession) }`; `Tv5Session.token(refused: String? = null): String`; `Tv5Http.signIn(deviceId)`, `play(asset, token)`; `isFluxRefusal(error)`, `fluxErrorText(error)` for the player.
+**Interfaces:** `Tv5SessionStore { load(); save(Tv5SavedSession) }`; `Tv5Session.token(refused: String? = null): String`; `Tv5Http.signIn(deviceId)`, `play(asset, token)`; `ReplayErrors` (PR 6) knows `Tv5HttpException`, for the player.
 
 - [ ] Tests: ``one sign-in for callers arriving together``, ``the session is kept until it ends, across processes``, ``a refused session is renewed once``, ``a second refusal is told, without a third request``, ``a refusal by country is no reason to sign in again``, ``nothing secret in an error or in a text``.
 
-### Task 12: the app around it
+### Task 15: the app around it
 
 **Files:** modify `ProviderGroups.kt`, `Providers.kt` (`all`, `resolveShow`, `groupOfId`), `GenreGridScreen.kt`, `HomeScreen.kt` (`staleNotice`), `SearchScreen.kt` (`openShow`), `ShowScreen.kt`, `DownloadRows.kt`, `core/download/DownloadRules.kt`, `strings.xml`. Tests `Tv5RoutingTest`, `LiveSourcesTest`, `StaleNoticeTest`, `DownloadRowsTest`, `DownloadRulesTest`.
 
 - [ ] Tests: ``tv5 ids go to TV5MONDE+``, ``its chip has its own name``, ``tv5mondePlusIsNamed``, ``a result of a Chaîne that asks its server is listed before its page opens``, ``no download for an Épisode of TV5MONDE+``.
 
-### Task 13: the nightly probe and SPEC
+### Task 16: the nightly probe and SPEC
 
 **Files:** create `healthCheck/…/Tv5Probe.kt`; modify `Probes.kt`, `.github/scripts/healthcheck-status.js` and its test, the choices of `.github/workflows/healthcheck.yml`, `SPEC.md`.
 

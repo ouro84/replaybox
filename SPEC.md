@@ -21,14 +21,14 @@ provider.tf1    implémentation TF1+
 provider.francetv  implémentation France TV
 provider.m6     implémentation M6+ (listée seulement avec un compte M6+)
 provider.arte   implémentation Arte (anonyme)
+provider.rmc    RMC/BFM en Direct, compte RMC+ et replay (listé seulement avec ce compte)
 provider.tv5monde  implémentation TV5MONDE+ (session anonyme)
-provider.rmc    RMC/BFM en Direct et compte RMC+ (pas encore de replay)
 ```
 
 ```kotlin
 interface Provider {
     val channel: Channel
-    val listingMaxAgeMs: Long                                // 0 : relu à chaque lancement ; Arte : 12 h ; TV5MONDE+ : 24 h
+    val listingMaxAgeMs: Long                                // 0 : relu à chaque lancement ; Arte : 12 h ; RMC+, TV5MONDE+ : 24 h
     val listsRecentOnly: Boolean                             // shows() ne donne que le récent (Arte)
     val searchesRemotely: Boolean                            // search() interroge le serveur (Arte, TV5MONDE+)
     suspend fun shows(genre: Genre?): List<Show>
@@ -894,7 +894,7 @@ Cognito :
 section `epg` porte 16 Chaînes de RMC+, dont les quatre gardées (`bfmtv`, `rmc_story`, `rmc_decouverte`,
 `rmc_life`) : logo (`header.foreground_image`), puis le programme en cours et les suivants (`titre`,
 `debut_programme`, `fin_programme` en UTC, `programme_image`). Le programme affiché est celui de l'heure
-du Direct, dans la liste comme dans le lecteur. Pas de sous-titre d'Épisode, ni de lien vers le replay pour l'instant.
+du Direct, dans la liste comme dans le lecteur. Pas de sous-titre d'Épisode, ni de lien vers le replay.
 
 **Flux**, avec le compte :
 `GET https://bff.rmcplus.fr/v1/composant/contenu/{code}?source=cms&type=player&model=web`, avec
@@ -1111,6 +1111,115 @@ l'identifiant de son Épisode. Il le nomme aussi parfois plusieurs minutes aprè
 Depuis un runner GitHub, le CDN de France TV répond 403 (mesuré en replay) et M6 restreint à la France
 et ses territoires (`areas[].country_codes`). TF1, TMC, TFX et TF1 Séries Films portent
 `media.geolock: true` ; LCI n'en porte pas.
+
+## Provider RMC+
+
+`RmcProvider`, replay de RMC+ (issue #116). Réponses enregistrées par Arnaud le 2026-12-31 et le
+2027-01-01 : Claude n'a envoyé aucune requête à RMC ni à BFM. Base `https://bff.rmcplus.fr/v1`. Les listes et
+les fiches sont anonymes ; un Flux demande le compte (« Compte RMC+ »). Chaque requête porte `model=web`, sans
+quoi la réponse est un 400.
+
+**Visible seulement avec un compte RMC+ enregistré**, comme M6+ (décision d'Arnaud, 2027-01-01 : ne pas
+donner de faux espoirs). Sans compte : pas de filtre RMC+, rien dans Genres ni Recherche, aucune requête de
+listing. Se connecter ou se déconnecter dans Paramètres suffit, sans redémarrage (`Providers.all`,
+`withAccount`) ; un coffre de compte illisible vaut « pas de compte ». Après une déconnexion, comme pour M6+ : les Favoris quittent l'Accueil et reviennent avec le
+compte ; un Épisode commencé reste dans « À suivre » et répond « Aucun compte RMC+ enregistré » ; la Santé
+garde son dernier état.
+
+Une seule Chaîne, « RMC+ » (`rmcplus`), ids `rmc:<id>`. La Chaîne d'origine (`etiquette.boutique`) n'est pas
+affichée.
+
+**Listing** (`RmcCatalogue`), au plus une fois par 24 h et 40 requêtes :
+1. 14 pages : `/page?page_id=accueil`, puis `/page?page_type=default&page_id=<id>&page_size=50` pour cinq
+   catégories et huit Chaînes. Chacune porte des listes de 15 tuiles ; `total_items` dit combien la liste en
+   a, `voir_plus.endpoint` mène à la liste entière.
+2. Les listes coupées, en entier (`page_type=mosaique`, `page_size=200`, 180 Ko) : « Tous les programmes »
+   d'abord, puis les plus longues. Deux listes à la même adresse ou aux mêmes premières tuiles n'en font qu'une.
+
+- 200 est la plus longue page connue ; 700 répond 400, la limite exacte n'est pas mesurée. `page=2`,
+  `page_number=2` et `offset=50` sont ignorés. **Au-delà du 200e titre d'une liste, rien ne se lit** :
+  « documentaires » en a 643. Les listes par thème en rattrapent une partie. C'est une limite connue, pas un
+  listing incomplet.
+- Sur les réponses enregistrées, les 14 pages donnent 631 Programmes, et les deux seules listes entières
+  enregistrées (documentaires, Crimes) 42 de plus, soit 673 (677 fiches). Sur 61 listes coupées, 53 sont distinctes, et 26
+  tiennent dans les 40 requêtes. Ce qu'elles ajoutent en tout : non mesuré.
+- Une requête en échec : listing incomplet, rien de ce qui était listé ne disparaît. Plus de 5 échecs, ou un
+  401, un 403 ou un 429, et plus rien n'est demandé. Dans les 14 pages, l'actualisation échoue et le listing
+  précédent reste ; dans les listes entières, les pages suffisent, et le listing est incomplet.
+- Un 404 ou un 400 : l'adresse n'existe plus, ce n'est pas un échec. Au-delà de deux, le listing est incomplet.
+- **Pause après un échec** (`RmcPause`, gardée sur l'appareil : `replaybox_rmc_pause`) : 1 h après une
+  actualisation ratée, 24 h après un 401, un 403 ou un 429. Elle retient le listing et la lecture des Favoris en
+  fond (`RefreshPausedException`, comme Arte), jamais ce que le spectateur demande. La fiche d'un Favori en
+  échec attend 1 h, sans retenir les autres. Sans réseau, rien n'a été demandé : pas de pause. Se connecter
+  dans Paramètres l'efface.
+- Un Favori absent des listes est lu sur sa fiche (`keepsUnlistedPins`), comme pour France TV.
+
+**Tuile** : titre dans `background_image.alt`, fiche dans l'action `lien`. `page_type=fip` donne l'id. Une page
+éditée (`fip-edito`) porte un nom ; sa tuile a alors l'id de la fiche ordinaire quand c'est un nombre (vérifié
+sur un seul Programme, 18395), sinon elle est laissée de côté. De nature « Bonus » : un extrait, écarté. Le
+synopsis n'est là que pour deux Programmes sur trois, et l'image en largeur presque jamais. Dans une liste
+`"format": "landscape"`, l'adresse unique est une image en largeur : elle sert d'affiche faute de mieux.
+
+Une tuile dont l'`id` n'est pas celui de la fiche, et dont le titre diffère, décrit un Épisode (« Volume 6 »
+pour « Le grand bêtisier ») : son titre, son synopsis, son image et sa date de fin ne servent pas au Programme.
+
+**Manque connu** : une tuile sans action `lien` n'a que `regarder`, donc aucune fiche, et n'est pas listée. Ce
+n'est pas toujours un extrait : « Spéciale Noël » (1 h 13), les entretiens du « Grand oral 2027 » (50 min à
+1 h). Combien de ces vidéos se retrouvent sous un Programme listé n'est pas mesuré.
+
+**Même titre** : l'app n'affiche qu'un Programme par titre.
+- Même titre et même vidéo `regarder` : un seul Programme, sous son id numérique (quatre cas, tous de BFM
+  Business et Tech&Co).
+- Même titre dans une même liste, sans vidéo commune : numérotés dans l'ordre de la liste, le premier sans
+  numéro. « 7 à la maison, l'intégrale ! » a 11 fiches au même titre, sans vidéo sur leurs tuiles : « 7 à la
+  maison » à « 7 à la maison (11) ». Ce que sont ces fiches (des Saisons, probablement) n'est pas mesuré.
+- Une 12e fiche « 7 à la maison », dans d'autres listes, annonce « 11 saisons ». Elle porte le même titre que la
+  première des 11 : une seule des deux s'affiche.
+
+**Genres** (`RmcGenres`), depuis `nature` puis `genre` :
+
+| RMC+ | Genre |
+|---|---|
+| Documentaires | Documentaire |
+| Divertissement | Divertissement |
+| Info, Sport, Emission, Magazine | Sport et info |
+| Fiction : Cinema, Téléfilms | Films |
+| Fiction : Séries, Télénovelas | Séries |
+| Fiction : Documentaires | Documentaire |
+
+Les tuiles d'une liste entière n'ont pas ces champs : elles prennent le Genre qu'ont au moins 80 % des tuiles
+étiquetées de leur liste, s'il y en a au moins 5 ; sinon celui d'un Programme du même titre ; sinon aucun. Un
+Programme sans Genre se trouve par la Recherche (locale, comme M6+), pas dans les rails : 5 sur 673 dans les
+réponses enregistrées (« Sagas », « Rappeuses », « BFM Awards »…), 8 sur 631 avec les 14 pages seules.
+
+**Fiche** : `/page?page_type=fip&page_id=<id>`, une requête pour les Saisons et tous leurs Épisodes (150 Ko
+pour 65 Épisodes). `herobannerFIP`, puis des onglets :
+- « Épisodes » : une liste par Saison, « Saison N ».
+- « Replay » : une seule liste, donc une Saison « Épisodes » sans numéros. Ses tuiles disent pourtant
+  « S1 E30 » ou « S25 E10 » : plusieurs Saisons y sont mêlées, il n'y a pas d'Épisode suivant. Avec les deux
+  onglets, un Épisode déjà dans une Saison numérotée n'y est pas répété.
+- « Bonus » et « Titres similaires » : laissés de côté.
+- Sans onglet d'Épisodes, c'est un film : l'action `regarder` donne son seul Épisode.
+
+Dates : `info_publication` et `info_diffusion` s'emploient l'un pour l'autre, seul `texte` dit laquelle c'est
+(« Disponible jusqu'au » ou « Diffusé le »). Un Épisode dont la fin est passée n'est pas listé. Une liste
+d'Épisodes coupée n'a pas été vue ; la suite ne serait pas lue.
+
+**Flux** (`RmcPlayer`, commun avec le Direct) : `/composant/contenu/<id>?source=cms&type=player&model=web` avec
+le jeton du compte. `video.stream.dash`, `video.drm.widevine.license_server_url` et `video.drm.play_token`, comme
+en Direct. Une réponse neuve à chaque Flux. L'app ne demande aucune publicité.
+- 404 : « expiré ». Réponse sans `video` : « expiré » si la fin est passée, « pas encore disponible » si la
+  diffusion est à venir, sinon le jeton est renouvelé une fois, puis `NOT_ALLOWED`.
+- **Ce qui ne se distingue pas** : un compte sans droit et une vidéo retirée sans date donnent la même
+  réponse sans `video`. L'app dit alors « Cet Épisode est indisponible avec ce compte, ou n'est plus en
+  ligne. » (phrase du replay, M6+ compris ; le Direct garde la sienne), et la Santé compte un échec de lecture, comme pour M6+.
+
+Pas de Téléchargement (`DownloadOffer`) : ce que la licence permet n'est pas mesuré. Pas de lien depuis le
+Direct : la grille ne porte aucun id du replay.
+
+**Non vérifié** : la lecture sur un appareil et sa licence, les pistes (sous-titres, audiodescription), la
+définition, l'id d'une page éditée au-delà d'un cas, la taille des affiches. Fixtures : `rmc_page_accueil.json`,
+`rmc_page_fiction.json`, `rmc_list_crimes.json`, `rmc_fip_*.json`, `rmc_player_episode*.json` (jeton masqué).
 
 ## Provider Arte
 
@@ -1512,7 +1621,7 @@ Provider.search() par titre normalisé (casse/accents) ; les filtres Chaîne et 
 s'appliquent avant la fusion. La recherche TF1 est locale, sur l'Index stocké de chaque Chaîne du
 groupe ; tant que l'Index n'est pas stocké (premier lancement), la seule Chaîne `tf1` retombe sur
 searchPrograms distant (une fois, pas cinq), à partir de 3 caractères seulement. France TV : filtrage local du cache (pas de route de
-recherche découverte). Arte : recherche distante, en deux temps. Les réponses locales s'affichent
+recherche découverte). M6+ et RMC+ : listing stocké, sans recherche distante. Arte : recherche distante, en deux temps. Les réponses locales s'affichent
 d'abord, avec ce que le cache d'Arte contient ; le serveur d'Arte est interrogé après 1,2 s sans touche, 5 s
 au plus. Ce qu'il trouve s'affiche toujours, après les titres qui contiennent la requête. En échec ou trop lent, le cache d'Arte reste, sans message. Quand le focus est déjà dans les
 résultats, ceux d'Arte se placent après. TV5MONDE+ suit la même règle, à partir de 3 caractères. Classement (`SearchRanking`) : titre qui commence par la requête, puis titre
@@ -2011,11 +2120,11 @@ pourraient perdre une clé. Au-delà des 15 s, le transfert est abandonné s'il 
 - **PR** : `./gradlew assembleDebug testDebugUnitTest` — **en local** pour l'instant (décision du
   06/11 : pas de workflow de PR sur GitHub ; les releases aussi se construisent en local, §Releases).
 - **Nightly health-check** : un épisode TF1, France TV, M6+ et Arte poussés
-  **jusqu'à l'URL du manifest**, TV5MONDE+ jusqu'à ses Épisodes ; échec → alerte. C'est le seul test d'intégration réel ; tout le reste est sur fixtures.
+  **jusqu'à l'URL du manifest**, et les catalogues de RMC+ et de TV5MONDE+ ; échec → alerte. C'est le seul test d'intégration réel ; tout le reste est sur fixtures.
 
 Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
 - Cron `0 2 * * *` (03:00 Paris l'hiver) + `workflow_dispatch` avec `simulate_failure`
-  (`none`/`tf1`/`francetv`/`m6`/`arte`/`tv5monde`/`live-lci`) pour exercer l'alerte. Runner `ubuntu-latest`, JDK 17.
+  (`none`/`tf1`/`francetv`/`m6`/`rmc`/`arte`/`tv5monde`/`live-lci`) pour exercer l'alerte. Runner `ubuntu-latest`, JDK 17.
 - Code : `app/src/healthCheck/` (sondes `ProviderProbe` listées dans `Probes.all` — ajouter un
   Provider = une entrée, plus `KNOWN_PROVIDERS` du script de statut), compilé et lancé **uniquement** avec `./gradlew testDebugUnitTest -PhealthCheck` ;
   sans ce flag la suite unitaire les exclut explicitement (zéro réseau en test). Chaque sonde
@@ -2040,6 +2149,10 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
   ses territoires (paramètre `countries`), la GET serait refusée depuis un runner US. Mesuré depuis
   la France le 07/11 (lancement local de la sonde) : chaîne entière OK, et la GET du MPD répond 302
   puis 200 (`*.cdn.bedrock.tech`, `<MPD`, 1 Period).
+- **RMC+** (`rmc`, « RMC+ — catalogue (anonyme) ») : 4 requêtes au plus, sans compte, donc sans Flux. Le runner
+  américain est accepté (mesuré le 2027-01-01).
+  `shows` (la page d'accueil seule) puis, pour les 3 premiers Programmes, `seasons` → `episodes` jusqu'au
+  premier Épisode. Une panne des Flux seuls ne se voit pas ici.
 - **Arte** (`arte`, « Arte (anonyme) ») : 11 requêtes au plus. `shows` (une seule page, SCI) puis, pour
   les 3 premiers programmes seuls, `seasons` → `episodes` → `stream` jusqu'à l'URL du manifest. Un
   programme disparu laisse la place au suivant. Si tous sont refusés et l'un d'eux géobloqué (le runner
@@ -2109,7 +2222,7 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
     ]
   }
   ```
-  Dates ISO-8601 UTC à la seconde. `provider` = nom de la sonde (`tf1`, `francetv`, `m6`, `arte`, `tv5monde`).
+  Dates ISO-8601 UTC à la seconde. `provider` = nom de la sonde (`tf1`, `francetv`, `m6`, `rmc`, `arte`, `tv5monde`).
   `step`/`error` valent `null` quand `ok`. `detail` n'est pas publié. Un Provider sans résultat (build
   cassé, sonde absente) ou non vérifié (`checked: false`) n'est **pas** publié : on ne sait rien de lui, et
   l'app, 1.1.2 comprise, affiche « État inconnu ». Jusqu'au 2026-12-22 il était publié KO à l'étape
@@ -2135,8 +2248,8 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
 
 Paramètres liste les Provider (`ProviderGroups.all`), une page chacun avec sa Santé puis son compte
 quand il en faut un. Un groupe = un diffuseur : `id` = nom de la sonde du health-check (`tf1`,
-`francetv`, `m6`, `arte`, `tv5monde`), ses Chaînes, son `ProviderAccount` optionnel (TF1+ : `Tf1Auth`, M6+ : `M6Auth`,
-RMC+ : `RmcAuth`). RMC+ (`rmc`) n'a ni replay ni sonde de Provider : sa Santé reste « État inconnu ».
+`francetv`, `m6`, `rmc`, `arte`, `tv5monde`), ses Chaînes, son `ProviderAccount` optionnel (TF1+ : `Tf1Auth`, M6+ : `M6Auth`,
+RMC+ : `RmcAuth`). Les sondes `rmc` et `tv5monde` ne lisent que le catalogue.
   Les échecs de compte (`AccountException`, `AccountFailure`) s'affichent en français dans le
   formulaire ; le message anglais de l'exception reste aux logs et à la Santé.
 - **Comptes** : `CredentialStore(context, providerId)`, EncryptedSharedPreferences avec clé

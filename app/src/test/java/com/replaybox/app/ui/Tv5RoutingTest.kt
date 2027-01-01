@@ -4,11 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.replaybox.R
 import com.replaybox.core.data.FakeProvider
 import com.replaybox.core.model.Channel
-import com.replaybox.provider.arte.ArteHttpException
-import com.replaybox.provider.tv5monde.Tv5HttpException
-import com.replaybox.provider.tv5monde.Tv5UnreadableException
 import org.junit.Test
-import java.io.IOException
 
 class Tv5RoutingTest {
 
@@ -31,20 +27,6 @@ class Tv5RoutingTest {
     fun `its replay keeps the language alone, its captions their place`() {
         assertThat(rolesCount("tv5:107571104_74079A")).isFalse()
         assertThat(captionInset("tv5mondeplus")).isEqualTo(0f)
-    }
-
-    @Test
-    fun `a refusal is not replayed without the viewer`() {
-        for (code in listOf(401, 403, 429)) assertThat(isFluxRefusal(Tv5HttpException(code))).isTrue()
-        assertThat(isFluxRefusal(ArteHttpException(403))).isTrue()
-        for (error in listOf(Tv5HttpException(503), ArteHttpException(503), IOException("timeout"))) assertThat(isFluxRefusal(error)).isFalse()
-    }
-
-    @Test
-    fun `an HTTP code is not said to the viewer, a sentence is`() {
-        assertThat(fluxErrorText(Tv5HttpException(403, "NOT_ENTITLED"))).isEmpty()
-        assertThat(fluxErrorText(ArteHttpException(503))).isEmpty()
-        assertThat(fluxErrorText(Tv5UnreadableException())).isEqualTo("Réponse illisible de TV5MONDE+.")
     }
 
     @Test

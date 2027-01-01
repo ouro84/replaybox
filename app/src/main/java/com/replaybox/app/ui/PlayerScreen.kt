@@ -61,7 +61,6 @@ import com.replaybox.R
 import com.replaybox.app.download.DownloadStatus
 import com.replaybox.app.ReplayboxApplication
 import com.replaybox.app.download.KeptFlux
-import com.replaybox.core.account.AccountException
 import com.replaybox.core.data.NextUpWindow
 import com.replaybox.core.data.SeasonEpisode
 import com.replaybox.core.model.Episode
@@ -171,14 +170,10 @@ fun PlayerScreen(
                 return
             } catch (error: Exception) {
                 failures += 1
-                if (failures >= 2 || (mobile && Offline.now(context)) || isFluxRefusal(error)) {
+                // A refusal (403, 429) is never replayed without the viewer (SPEC « Provider Arte »).
+                if (failures >= 2 || (mobile && Offline.now(context)) || ReplayErrors.isRefusal(error)) {
                     val account = error is StreamResolutionException && error.accountOrDrmRequired
-                    // Account steps (sign-in, M6+ upfront token) explain themselves in French.
-                    val message = when (error) {
-                        is AccountException -> accountErrorText(context, if (isM6) "M6+" else "TF1+", error)
-                        else -> fluxErrorText(error)
-                    }
-                    failed(message, account)
+                    failed(ReplayErrors.text(context, episodeId.value, error), account)
                     return
                 }
             }

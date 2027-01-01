@@ -1,6 +1,6 @@
 package com.replaybox.provider.tv5monde
 
-import com.replaybox.provider.api.ReachedServer
+import com.replaybox.provider.api.ServerReached
 import com.replaybox.provider.api.UnreachableException
 import com.replaybox.provider.arte.OkHttpArteTransport
 import kotlinx.coroutines.Dispatchers
@@ -157,11 +157,11 @@ class OkHttpTv5Transport(
     client: OkHttpClient = defaultClient(),
     private val maxBytes: Long = MAX_BYTES,
 ) : Tv5Transport {
-    private val client = ReachedServer.listenedBy(client)
+    private val client = ServerReached.watching(client)
 
     override suspend fun send(request: Tv5Request): String = withContext(Dispatchers.IO) {
-        val reached = ReachedServer()
-        val sent = Request.Builder().url(request.url).header("User-Agent", OkHttpArteTransport.BROWSER_UA).tag(ReachedServer::class.java, reached)
+        val server = ServerReached()
+        val sent = Request.Builder().url(request.url).header("User-Agent", OkHttpArteTransport.BROWSER_UA).tag(ServerReached::class.java, server)
             .apply {
                 request.bearer?.let { header("Authorization", "Bearer $it") }
                 request.json?.let { post(it.toRequestBody(JSON)) }
@@ -172,7 +172,7 @@ class OkHttpTv5Transport(
             continuation.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
-                    if (continuation.isActive) continuation.resumeWithException(if (reached.made) e else Tv5UnreachableException(e))
+                    if (continuation.isActive) continuation.resumeWithException(if (server.made) e else Tv5UnreachableException(e))
                 }
 
                 override fun onResponse(call: Call, response: Response) {

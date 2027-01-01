@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.account.AccountException
 import com.replaybox.core.account.AccountFailure
 import com.replaybox.core.account.MemoryCredentials
+import com.replaybox.core.account.StoredCredentials
 import com.replaybox.core.account.fakeJwt
 import com.replaybox.core.google.FakeHttp
 import kotlinx.coroutines.CoroutineScope
@@ -58,6 +59,41 @@ class RmcAuthTest {
         assertThat(auth.token()).isEqualTo(token)
         assertThat(store.pair).isEqualTo("someone@example.test" to "pw-123456")
         assertThat(http.requests).hasSize(1)
+    }
+
+    @Test
+    fun `whether there is an account is read once`() = runBlocking<Unit> {
+        var reads = 0
+        val counted = object : StoredCredentials by store {
+            override fun read() = store.read().also { reads++ }
+        }
+        val auth = RmcAuth(counted, scope, http.client, elapsed = { elapsed }, wallClock = { 0 })
+
+        repeat(3) { assertThat(auth.hasCredentials()).isFalse() }
+        assertThat(reads).isEqualTo(1)
+        accept("a")
+        auth.signIn("someone@example.test", "pw-123456")
+        assertThat(auth.hasCredentials()).isTrue()
+        auth.signOut()
+        assertThat(auth.hasCredentials()).isFalse()
+        assertThat(reads).isEqualTo(1)
+    }
+
+    @Test
+    fun `a sign-in is told once it is done, a renewal is not`() = runBlocking<Unit> {
+        var told = 0
+        val auth = RmcAuth(store, scope, http.client, elapsed = { elapsed }, wallClock = { 0 }, onSignedIn = { told++ })
+
+        http.enqueueBody(500, "")
+        assertThrows(AccountException::class.java) { runBlocking { auth.signIn("someone@example.test", "pw-123456") } }
+        assertThat(told).isEqualTo(0)
+        accept("a")
+        auth.signIn("someone@example.test", "pw-123456")
+        elapsed = 60 * 60_000L
+        accept("b")
+        auth.token()
+
+        assertThat(told).isEqualTo(1)
     }
 
     @Test

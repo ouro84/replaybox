@@ -43,8 +43,8 @@ test('all probes reported: one entry each, in known order, detail dropped', () =
   });
 });
 
-test('known Providers mirror Probes.all: tf1, francetv, m6, arte, tv5monde', () => {
-  assert.deepEqual(KNOWN_PROVIDERS.map(k => k.provider), ['tf1', 'francetv', 'm6', 'arte', 'tv5monde']);
+test('known Providers mirror Probes.all: tf1, francetv, m6, rmc, arte, tv5monde', () => {
+  assert.deepEqual(KNOWN_PROVIDERS.map(k => k.provider), ['tf1', 'francetv', 'm6', 'rmc', 'arte', 'tv5monde']);
 });
 
 test('a Provider without a result (broken build, partial run) is left out, never KO', () => {

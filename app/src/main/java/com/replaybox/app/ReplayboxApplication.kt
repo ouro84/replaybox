@@ -111,6 +111,8 @@ import com.replaybox.provider.arte.SharedPrefsArteLedgerStore
 import com.replaybox.provider.arte.SharedPrefsArteLinksStore
 import com.replaybox.provider.m6.M6Auth
 import com.replaybox.provider.rmc.RmcAuth
+import com.replaybox.provider.rmc.RmcPause
+import com.replaybox.provider.rmc.SharedPrefsRmcLedgerStore
 import com.replaybox.provider.tf1.Tf1Auth
 import com.replaybox.provider.tv5monde.SharedPrefsTv5SessionStore
 import com.replaybox.provider.tv5monde.Tv5SessionStore
@@ -216,7 +218,10 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
          * RMC+ sign-in session (Paramètres > RMC+): three Chaînes in Direct, and BFM TV in HD. Its store
          * is not part of the local handoff: com.replaybox never had this account.
          */
-        val rmcAuth: RmcAuth by lazy { RmcAuth(CredentialStore(instance, "rmc"), appScope) }
+        val rmcAuth: RmcAuth by lazy { RmcAuth(CredentialStore(instance, "rmc"), appScope, onSignedIn = { rmcPause.clear() }) }
+
+        /** What RMC+ lately refused, across processes (SPEC « Provider RMC+ »). */
+        val rmcPause: RmcPause by lazy { RmcPause(SharedPrefsRmcLedgerStore(instance)) }
 
         /** One store per account, shared by its sign-in session and the local handoff. */
         private val tf1Credentials: CredentialStore by lazy { CredentialStore(instance, "tf1") }

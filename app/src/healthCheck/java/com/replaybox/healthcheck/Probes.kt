@@ -17,6 +17,7 @@ object Probes {
         Tf1Probe(),
         FtvProbe(),
         M6Probe(),
+        RmcProbe(),
         ArteProbe(),
         Tv5Probe(),
     )

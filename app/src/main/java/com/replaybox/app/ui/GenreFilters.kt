@@ -10,7 +10,7 @@ object GenreFilters {
 
     /**
      * « Tout », then one chip per group with at least one listed Chaîne, in group order: M6+
-     * shows only while its Chaînes are in Providers.all (an M6+ account is stored).
+     * and RMC+ show only while their Chaînes are in Providers.all (their account is stored).
      */
     fun available(groups: List<ProviderGroup>, channelIds: List<String>): List<ChannelFilter> {
         val listed = channelIds.toSet()

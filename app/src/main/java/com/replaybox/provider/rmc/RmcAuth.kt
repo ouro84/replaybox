@@ -5,6 +5,7 @@ import com.replaybox.core.account.AccountException
 import com.replaybox.core.account.AccountFailure
 import com.replaybox.core.account.AccountSession
 import com.replaybox.core.account.ProviderAccount
+import com.replaybox.core.account.RememberedPresence
 import com.replaybox.core.account.StoredCredentials
 import com.replaybox.provider.m6.M6Parsers
 import com.replaybox.provider.tf1.Tf1Http
@@ -29,21 +30,27 @@ import okhttp3.RequestBody.Companion.toRequestBody
  * Errors carry the broadcaster's code alone, never its text, the e-mail, the password or a token.
  */
 class RmcAuth(
-    private val store: StoredCredentials,
+    store: StoredCredentials,
     /** Outlives the screens: a sign-in goes on when its caller zaps away. */
     scope: CoroutineScope,
     private val client: OkHttpClient = RmcHttp.defaultClient(),
     elapsed: () -> Long = SystemClock::elapsedRealtime,
     private val wallClock: () -> Long = System::currentTimeMillis,
+    /** After a sign-in asked by the viewer, not a renewal. */
+    private val onSignedIn: () -> Unit = {},
 ) : ProviderAccount {
 
-    private val session = AccountSession(store, scope, elapsed, ::authenticate)
+    private val store = RememberedPresence(store)
+    private val session = AccountSession(this.store, scope, elapsed, ::authenticate)
 
-    override fun hasCredentials(): Boolean = store.read() != null
+    override fun hasCredentials(): Boolean = store.present()
 
     override fun storedEmail(): String? = store.read()?.first
 
-    override suspend fun signIn(email: String, password: String) = session.signIn(email.trim().lowercase(), password)
+    override suspend fun signIn(email: String, password: String) {
+        session.signIn(email.trim().lowercase(), password)
+        onSignedIn()
+    }
 
     override fun signOut() = session.signOut()
 

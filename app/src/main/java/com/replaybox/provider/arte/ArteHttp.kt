@@ -1,8 +1,8 @@
 package com.replaybox.provider.arte
 
 import com.replaybox.provider.api.BackgroundWork
-import com.replaybox.provider.api.ReachedServer
 import com.replaybox.provider.api.RefreshPausedException
+import com.replaybox.provider.api.ServerReached
 import com.replaybox.provider.api.UnreachableException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -153,17 +153,17 @@ class OkHttpArteTransport(
     client: OkHttpClient = defaultClient(),
     private val maxBytes: Long = MAX_BYTES,
 ) : ArteTransport {
-    private val client = ReachedServer.listenedBy(client)
+    private val client = ServerReached.watching(client)
 
     override suspend fun get(url: String): String = withContext(Dispatchers.IO) {
-        val reached = ReachedServer()
-        val request = Request.Builder().url(url).header("User-Agent", BROWSER_UA).tag(ReachedServer::class.java, reached).build()
+        val server = ServerReached()
+        val request = Request.Builder().url(url).header("User-Agent", BROWSER_UA).tag(ServerReached::class.java, server).build()
         suspendCancellableCoroutine { continuation ->
             val call = client.newCall(request)
             continuation.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
-                    if (continuation.isActive) continuation.resumeWithException(if (reached.made) e else ArteUnreachableException(e))
+                    if (continuation.isActive) continuation.resumeWithException(if (server.made) e else ArteUnreachableException(e))
                 }
 
                 override fun onResponse(call: Call, response: Response) {

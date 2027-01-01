@@ -46,13 +46,18 @@ class DownloadRulesTest {
     }
 
     @Test fun `no download for an Épisode of TV5MONDE+`() {
-        assertThat(DownloadOffer.allowed("tv5:107570329_74079A")).isFalse()
-        for (id in listOf("ftv::ab", "koh-lanta::x", "arte:1", "m6:m6replay:clip_1")) assertThat(DownloadOffer.allowed(id)).isTrue()
+        assertThat(DownloadOffer.allows("tv5:107570329_74079A")).isFalse()
+        for (id in listOf("ftv::ab", "koh-lanta::x", "arte:1", "m6:m6replay:clip_1")) assertThat(DownloadOffer.allows(id)).isTrue()
     }
 
     @Test fun `no length, no estimate`() {
         assertThat(DownloadSizes.estimate("ftv::ab", null)).isNull()
         assertThat(DownloadSizes.estimate("ftv::ab", 0)).isNull()
+    }
+
+    @Test fun `RMC+ offers no download yet`() {
+        assertThat(DownloadOffer.allows("rmc:80049")).isFalse()
+        for (id in listOf("ftv::ab", "m6:m6replay:clip_1", "arte:1", "13847129")) assertThat(DownloadOffer.allows(id)).isTrue()
     }
 
     @Test fun `500 MB stay free`() {

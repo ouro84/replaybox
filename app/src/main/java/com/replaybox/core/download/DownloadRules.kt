@@ -3,6 +3,7 @@ package com.replaybox.core.download
 import com.replaybox.provider.arte.ArteParsers
 import com.replaybox.provider.francetv.FtvParsers
 import com.replaybox.provider.m6.M6Parsers
+import com.replaybox.provider.rmc.RmcParsers
 import com.replaybox.provider.tv5monde.Tv5Parsers
 
 /**
@@ -25,12 +26,6 @@ object DownloadKeys {
     private fun prefix(episodeId: String) = "$episodeId|"
 }
 
-/** Which Épisodes can be kept on the device. */
-object DownloadOffer {
-    /** Not those of TV5MONDE+: its licence is not measured, and some say `downloadBlocked` (SPEC « Provider TV5MONDE+ »). */
-    fun allowed(episodeId: String): Boolean = !episodeId.startsWith(Tv5Parsers.ID_PREFIX)
-}
-
 /** What an Épisode will weigh at 720p, before anything is asked from its Provider. */
 object DownloadSizes {
     /** Bytes per hour, rounded from what 2 minutes weighed (SPEC « Essai : lire sans réseau »). */
@@ -50,6 +45,13 @@ object DownloadSizes {
         }
         return hour * durationSeconds / 3600
     }
+}
+
+object DownloadOffer {
+    /** Not RMC+ nor TV5MONDE+: whether their licence may be kept was not measured, and some of TV5MONDE+ say `downloadBlocked`. */
+    fun allows(episodeId: String): Boolean = NONE.none { episodeId.startsWith(it) }
+
+    private val NONE = listOf(RmcParsers.ID_PREFIX, Tv5Parsers.ID_PREFIX)
 }
 
 /** Room on the device: the downloads never take the last [KEPT_FREE] bytes. */

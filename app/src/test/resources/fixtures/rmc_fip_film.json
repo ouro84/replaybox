@@ -1,0 +1,113 @@
+{
+ "titre": "Continental Split",
+ "sections": [
+  {
+   "type": "herobannerFIP",
+   "endpoint": "/composant/contenu/1021126898311?source=cms&type=herobannerfip",
+   "item": {
+    "id": "1021126898311",
+    "titre": "Continental Split",
+    "background_image": {
+     "url": {
+      "square": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1021126898311_9C860Fb/posters/696bb8ed5bf7fdd874dc58508b7b8b24/696bb8ed5bf7fdd874dc58508b7b8b24.jpg",
+      "landscape": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1021126898311_9C860Fb/posters/baa9122ce499fad51eb8f71415568e82/baa9122ce499fad51eb8f71415568e82.jpg"
+     },
+     "alt": "Continental Split"
+    },
+    "description": "Lorsqu'une faille menace de diviser les États-Unis en deux, une équipe de sismologues et d'agents gouvernementaux se lance dans une course contre la montre pour éviter une catastrophe imminente.",
+    "etiquette": {
+     "duree": "1h25m",
+     "annee_production": "2024",
+     "langages": [
+      "VF"
+     ],
+     "boutique": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-story_9C860Fb/posters/7805cdeaa43a125f3eae0fc9fec79fa8/7805cdeaa43a125f3eae0fc9fec79fa8.png",
+      "alt": "RMC STORY"
+     },
+     "genre": "Téléfilms",
+     "nature": "Fiction"
+    },
+    "info_publication": {
+     "date": "2028-02-19T22:59:59.000+00:00",
+     "texte": "Disponible jusqu'au %DATE"
+    },
+    "info_diffusion": {
+     "date": "2026-08-25T09:00:00.000+00:00",
+     "texte": "Diffusé le %DATE à %TIME"
+    },
+    "call_to_actions": [
+     {
+      "type": "regarder",
+      "authent": false,
+      "endpoint": "/page?page_type=player&page_id=1021126898311"
+     }
+    ],
+    "contenu": {
+     "id": "1021126898311"
+    }
+   }
+  },
+  {
+   "titre": "Titres similaires",
+   "type": "rail",
+   "endpoint": "/composant/contenu/1021126898311?source=cms&type=titre-similaires&page_id=accueil",
+   "type_tuile": "default",
+   "items": [
+    {
+     "id": "1021126920696",
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1021126920696_9C860Fb/posters/7e6107d974e96a29adf3f2a3fd5ee419/7e6107d974e96a29adf3f2a3fd5ee419.jpg",
+      "alt": "Meteor Moon"
+     },
+     "call_to_actions": [
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip&page_id=1021126920696"
+      },
+      {
+       "type": "regarder",
+       "authent": false,
+       "endpoint": "/page?page_type=player&page_id=1021126920696"
+      }
+     ],
+     "etiquette": {
+      "langages": [
+       "VF"
+      ],
+      "duree": "1h29m"
+     },
+     "description": "une météorite s'écrase sur la lune",
+     "info_diffusion": {
+      "date": "2028-02-19T22:59:59.000+00:00",
+      "texte": "Disponible jusqu'au %DATE"
+     },
+     "infos_survol": {
+      "titre": "Meteor Moon",
+      "etiquette": {
+       "boutique": {
+        "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-story_9C860Fb/posters/7805cdeaa43a125f3eae0fc9fec79fa8/7805cdeaa43a125f3eae0fc9fec79fa8.png",
+        "alt": "RMC STORY"
+       },
+       "genre": "Téléfilms",
+       "nature": "Fiction",
+       "duree": "1h29m",
+       "langages": [
+        "VF"
+       ]
+      },
+      "call_to_actions": [
+       {
+        "type": "regarder",
+        "authent": false,
+        "endpoint": "/page?page_type=player&page_id=1021126920696"
+       }
+      ]
+     }
+    }
+   ],
+   "total_items": 30
+  }
+ ]
+}

@@ -1,17 +1,16 @@
 package com.replaybox.provider.api
 
 import okhttp3.Call
-import okhttp3.Connection
 import okhttp3.EventListener
 import okhttp3.OkHttpClient
 import java.net.InetSocketAddress
 import java.net.Proxy
 
 /**
- * Whether a call got as far as a server: without that, its failure is the box's network
- * ([UnreachableException]), not the Chaîne's. One per request, as its tag.
+ * Tags a request of a [watching] client and tells whether it got as far as a server: without that, its
+ * failure is the box's network ([UnreachableException]).
  */
-internal class ReachedServer : EventListener() {
+class ServerReached : EventListener() {
     @Volatile var made = false
         private set
 
@@ -19,11 +18,10 @@ internal class ReachedServer : EventListener() {
     override fun dnsStart(call: Call, domainName: String) { made = false }
     override fun connectStart(call: Call, inetSocketAddress: InetSocketAddress, proxy: Proxy) { made = false }
     override fun secureConnectStart(call: Call) { made = true }
-    override fun connectionAcquired(call: Call, connection: Connection) { made = true }
+    override fun connectionAcquired(call: Call, connection: okhttp3.Connection) { made = true }
 
     companion object {
-        /** [client], telling each request's own [ReachedServer]. */
-        fun listenedBy(client: OkHttpClient): OkHttpClient =
-            client.newBuilder().eventListenerFactory { it.request().tag(ReachedServer::class.java) ?: EventListener.NONE }.build()
+        fun watching(client: OkHttpClient): OkHttpClient =
+            client.newBuilder().eventListenerFactory { it.request().tag(ServerReached::class.java) ?: NONE }.build()
     }
 }
