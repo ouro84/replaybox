@@ -354,18 +354,58 @@ Already known, and kept for the addenda:
 
 ## Addendum: PR 6, RMC+ replay (`feat/116-rmc-replay`)
 
-**Status:** draft of 2026-12-31, waits for `rmc_catalogue.py` (run by Arnaud) and for Arnaud's approval. No code before both.
+**Status:** written on 2027-01-01. Arnaud asked that day to plan and code both replays in parallel, without a separate approval. Stacked on `feat/116-la-1ere`.
 
-| Subject | Rule |
-|---|---|
-| Account | The one of PR 5. Without it, the catalogue shows and an Épisode says that it needs an RMC+ account, as on M6+. |
-| Listing | The lists of RMC+'s home page, once a day at most. How much of the catalogue they hold: to be measured. |
-| Programme | `page?page_type=fip&page_id=<id>`: tab « Épisodes » gives one rail per Saison, « Replay » one rail without Saison; « Bonus » and « Titres similaires » are left out. A Programme without an episode tab is a film: its `call_to_actions` « regarder » is its only Épisode. |
-| Épisode | `titre`, `etiquette.saison_episode` (« S2 E1 »), `etiquette.duree`, `description`, end of availability in `info_diffusion` or `info_publication` (« Disponible jusqu'au »). |
-| Flux | The `player` answer with the account's token: DASH, Widevine as in PR 5. The French text track, when there is one, through Options. |
-| Advertising | None requested: RMC+ asks for it in a separate call that the app does not make, as for the others. |
-| Downloads | Not in this PR. |
-| Nightly probe | No account in CI: the home page's lists, then one Programme and its Épisodes. |
+**Measured** on answers that Arnaud saved on 2026-12-31 and 2027-01-01. Claude sent no request to RMC or BFM.
+
+- 14 pages (`accueil`, 5 categories, 8 Chaînes) show 635 Programmes: 15 tiles per list, `total_items` says how many the list has, `voir_plus.endpoint` leads to the whole list (`page_type=mosaique`).
+- A whole list takes `page_size=200` (200 of 645, 180 KB); 700 answers 400. `page=2`, `page_number=2` and `offset=50` are ignored: nothing is known past 200. Every request needs `model=web`. `page_size` barely lengthens a category page.
+- 61 lists are cut, 53 once the ones starting with the same tiles are merged. The two whole lists that were saved add 42 Programmes: 677 in all. What the others add is not measured.
+- A tile names its Programme in `background_image.alt`, its page in the action `lien` (`page_type=fip`). A `fip-edito` page was never read; its tile carries the id of the ordinary page when that id is a number (checked on one: 18395).
+- `infos_survol.etiquette` gives `nature` and `genre` on the 14 pages; the tiles of a whole list have neither.
+- Programme page: `herobannerFIP`, then tabs. « Épisodes »: one rail per Saison. « Replay »: one rail, without Saison. A film has no tab, and « regarder » plays it. 65 Épisodes came in one rail; no rail was seen cut.
+- Dates: `info_publication` and `info_diffusion` are used for one another; only `texte` tells (« Disponible jusqu'au », « Diffusé le »).
+- Player answer with an account: `video.stream.dash`, `video.drm.widevine.license_server_url`, `video.drm.play_token`. Without one: the same without `video`.
+
+| Subject | Ruling | Cost if wrong |
+|---|---|---|
+| Visible | Only while an RMC+ account is stored, exactly as M6+ (Arnaud, 2027-01-01: no false hope). Without one: no chip, nothing in Genres nor Recherche, no listing request. Signing in or out needs no restart. | None: his decision. |
+| After a sign-out | As M6+: pins leave Home and come back with the account, an Épisode in progress stays in « À suivre » and its Flux says that no account is stored. Santé keeps its last outcome. | One line per Provider in the shared code. |
+| Chaîne | One, `rmcplus`, in the group `rmc`; ids `rmc:<id>`. The Chaîne of origin is not shown: no place for it exists. | A later split changes no id. |
+| Listing | At most once in 24 h, 40 requests at most: the 14 pages, then whole lists of 200, « Tous les programmes » first, then the longest. Lists are found in the answers. | `RmcCatalogue` alone changes. |
+| Past 200 titles | A known limit, not an incomplete listing. A failed request is one: what was listed stays. More than 5 failures, or a 401, 403 or 429, end the refresh. | A few Programmes missing. |
+| Pins | `keepsUnlistedPins`, not `listsRecentOnly`: a pin outside the lists is read from its page, and a Programme without a Genre can still be found by Recherche. | One line. |
+| Genres | From `nature`, then `genre`; news, sport and talk shows go to « Sport et info ». A tile without a label takes the Genre of its list when all the labelled tiles of that list agree, else none. Téléfilms are films, as on France TV. | A table, `RmcGenres`. |
+| Search | Local, as M6+. | |
+| Saison | « Saison N » gives its number. « Replay » is one Saison « Épisodes » without numbers, though its tiles say « S1 E30 »: it mixes several Saisons. | The Épisode suivant is missing there. |
+| Flux | DASH. 404: « expiré ». No `video`: « expiré » or « pas encore disponible » when the dates of the answer say so; else one renewed token, then `NOT_ALLOWED`. An account without the right and a video withdrawn without a date look the same. | A wrong sentence in the player. |
+| Advertising | None requested. | |
+| Downloads | Not offered (`DownloadOffer`). | |
+| Nightly probe | `rmc`, anonymous: the home page, one Programme, its Épisodes. No player. | |
+
+### Task 10: reading the answers
+
+**Files:** create `provider/rmc/RmcParsers.kt`, `RmcGenres.kt`, `RmcCatalogue.kt`; tests `RmcParsersTest`, `RmcGenresTest`, `RmcCatalogueTest`; fixtures `rmc_page_*.json`, `rmc_list_*.json`, `rmc_fip_*.json`, cut down from the saved answers.
+
+**Produces:** `RmcParsers.rails(body): List<RmcRail>`, `RmcParsers.programme(id, body, now): RmcProgramme`, `RmcGenres.map(nature, genre): Set<Genre>`, `RmcCatalogue.lists(rails, max): List<RmcRail>`, `RmcCatalogue.shows(rails, now): List<Show>`.
+
+- [ ] Failing tests: tiles of a page and of a whole list; a banner, an object in place of a list, a `fip-edito` with and without a number, an extra; lists cut, merged and ordered; a Genre inherited, or none; three Saisons, newest first; « Replay » without numbers and without « Bonus »; a film; an Épisode past its end; which date is which.
+
+### Task 11: the Provider
+
+**Files:** create `provider/rmc/RmcProvider.kt`, `RmcPlayer.kt` (shared with `RmcLiveSource`); modify `RmcHttp.kt`; tests `RmcProviderTest`, fixtures `rmc_player_episode*.json`.
+
+**Produces:** `RmcProvider(http, token, localSearch, clock) : Provider`; `RmcHttp.page(id)`, `list(endpoint)`, `programme(id)`.
+
+- [ ] Failing tests: the addresses asked, all anonymous; 200 titles asked once per list; the ceiling; one failure gives `complete = false`, a refusal ends the refresh; one request for a whole Programme page; the Flux and its licence; one renewal, never the same token twice; no account, no request; 404 and dates.
+
+### Task 12: in the app
+
+**Files:** modify `Providers.kt`, `ProviderGroups.kt`, `GenreGridScreen.kt`, `HomeScreen.kt`, `PlayerScreen.kt`, `ShowScreen.kt`, `DownloadActions.kt`, `core/download/DownloadRules.kt`, `strings.xml`, `SPEC.md`; create `healthCheck/.../RmcProbe.kt`; modify `Probes.kt`, `healthcheck-status.js`, `healthcheck.yml`; test `RmcRoutingTest`, `StaleNoticeTest`, `LiveSourcesTest`, `DownloadRulesTest`, `healthcheck-status.test.js`.
+
+- [ ] Failing tests: the Chaîne is there with an account, gone without, back after a new sign-in; the chip follows; `rmc:` ids go to `rmc`; the notice and the player say « RMC+ »; no download offered.
+- [ ] CI red on those tests alone, implement, CI green. `health-check` is started by the main session.
+- [ ] On a device, by the main session: a Flux with its licence (never played from the app's code yet), the French text track, a film, an Épisode suivant, signing out and in.
 
 ## Addendum: PR 7, TV5MONDE+ replay (`feat/116-tv5monde-replay`)
 
