@@ -189,7 +189,10 @@
     <string name="region_title">Ma région</string>
     <string name="region_none">Aucune</string>
     <string name="region_hint">Sa Chaîne s\u0027affiche après France 3, son replay dans Genres et Recherche.</string>
-    <string name="region_scope">Ce choix suit le Profil %1$s sur tes appareils synchronisés.</string>
+    <string name="territory_title">Mon territoire</string>
+    <string name="territory_none">Aucun</string>
+    <string name="territory_hint">Sa Chaîne s\u0027affiche en dernier, si France TV la diffuse là où tu es. Son replay, dans Genres et Recherche, reste accessible.</string>
+    <string name="local_scope">Ces deux choix suivent le Profil %1$s sur tes appareils synchronisés.</string>
     <string name="options_audio">Audio</string>
     <string name="options_subtitles">Sous-titres</string>
     <string name="options_quality">Qualité</string>

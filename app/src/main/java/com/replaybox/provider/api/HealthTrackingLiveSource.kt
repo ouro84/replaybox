@@ -14,7 +14,7 @@ import kotlin.coroutines.coroutineContext
  * [store] under [LocalHealthStore.Kind.LIVE], which the Provider badge does not read. The listing is
  * not tracked: a Chaîne being listed does not prove that it plays.
  *
- * A refused or missing account is not an outage of the Chaîne: nothing is recorded, either way.
+ * A refused or missing account, or a refusal by country, is not an outage of the Chaîne: nothing is recorded, either way.
  * A sign-in that failed otherwise is recorded once, not each time it is told again from memory.
  *
  * Once the caller is cancelled (the viewer zapped on) nothing is recorded, even when the blocking
@@ -45,7 +45,7 @@ class HealthTrackingLiveSource(
 
     /** Whether [error] says something of the Chaîne. */
     private fun tells(error: Exception): Boolean =
-        error !is UnknownLiveChannelException && (error as? AccountException)?.accountRefused != true
+        error !is UnknownLiveChannelException && error !is ContentUnavailableException && (error as? AccountException)?.accountRefused != true
 
     private suspend fun record(channel: LiveChannelId, error: String?) {
         coroutineContext.ensureActive()

@@ -2,6 +2,7 @@ package com.replaybox.provider.francetv
 
 import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.model.LiveAntenna
+import com.replaybox.core.profile.RegionChoice
 import org.junit.Test
 import java.text.Collator
 import java.util.Locale
@@ -42,7 +43,33 @@ class FtvRegionsTest {
     }
 
     @Test
+    fun `the nine antennas of La 1ère, each with its own Flux and its own page`() {
+        val territories = FtvRegions.LA_1ERE
+
+        assertThat(territories).hasSize(9)
+        assertThat((FtvRegions.FRANCE_3 + territories).map { it.id }.distinct()).hasSize(34)
+        assertThat((FtvRegions.FRANCE_3 + territories).map { it.siId }.distinct()).hasSize(34)
+        assertThat(territories.map { it.page }.distinct()).hasSize(9)
+        assertThat(FtvRegions.PAGES).containsAtLeastElementsIn(territories.map { it.page })
+        assertThat(territories.map { it.label.name }).containsExactly(
+            "Guadeloupe", "Guyane", "Martinique", "Mayotte", "Nouvelle-Calédonie", "Polynésie", "Réunion",
+            "Saint-Pierre et Miquelon", "Wallis et Futuna",
+        ).inOrder()
+        assertThat(territories.map { it.name }).contains("Nouvelle-Calédonie La 1ère")
+        assertThat(territories.map { it.label.network }.distinct()).containsExactly("La 1ère")
+    }
+
+    @Test
+    fun `a Profile may have a region and a territory, never one in place of the other`() {
+        fun chosen(region: String?, territory: String?) = FtvRegions.chosen(RegionChoice(region, territory)).map { it.id.value }
+
+        assertThat(chosen("france-3-bretagne", "la1ere-mayotte")).containsExactly("france-3-bretagne", "la1ere-mayotte").inOrder()
+        assertThat(chosen(null, "la1ere-mayotte")).containsExactly("la1ere-mayotte")
+        assertThat(chosen("la1ere-mayotte", "france-3-bretagne")).isEmpty()
+    }
+
+    @Test
     fun `Home's Genre rails keep the national Chaînes only`() {
-        assertThat(FtvRegions.withoutLocal(listOf("tf1", "france-3", "france-3_bretagne", "arte"))).containsExactly("tf1", "france-3", "arte").inOrder()
+        assertThat(FtvRegions.withoutLocal(listOf("tf1", "france-3", "france-3_bretagne", "la1ere_mayotte", "arte"))).containsExactly("tf1", "france-3", "arte").inOrder()
     }
 }

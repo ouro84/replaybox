@@ -626,23 +626,23 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
             }
         }
 
-        /** « Ma région » of the current Profile (SPEC « Ma région »): its Chaîne in Direct and its replay. */
+        /** « Ma région » and « Mon territoire » of the current Profile (SPEC, same names): their Chaînes in Direct and their replay. */
         val profileRegions: ProfileRegions by lazy {
             ProfileRegions(profileDao, profiles.currentProfile, appScope) { profiles.load() }
         }
 
-        /** The logos of the regions' pages, for their cards in Direct. */
+        /** The logos of the local pages, for their cards in Direct. */
         internal val localLogos: LocalLogos by lazy { LocalLogos(instance) }
 
-        /** The replay of a region told its logo: a new one goes to its card. */
+        /** The replay of a local antenna told its logo: a new one goes to its card. */
         internal fun keepLocalLogo(page: String, url: String) {
             if (localLogos.keep(page, url)) appScope.launch { liveCatalog.refresh(force = true) }
         }
 
         /**
          * Starts the Profile settings load at launch, long before the player reads them
-         * synchronously, makes the Direct and the replay follow the Profile's region, and reloads every
-         * screen keyed on the catalog when the Profile changes.
+         * synchronously, makes the Direct and the replay follow the Profile's local antennas, and reloads
+         * every screen keyed on the catalog when the Profile changes.
          */
         private fun startProfiles() {
             profileSettings

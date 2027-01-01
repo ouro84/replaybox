@@ -105,7 +105,7 @@ object Providers {
     /** One per antenna chosen since the start: two regions may share a page, never a name. */
     private val local = ConcurrentHashMap<LiveChannelId, CachedProvider>()
 
-    /** The replay of the current Profile's region, without the Programmes a national Chaîne lists. */
+    /** The replay of a region or a territory, without the Programmes a national Chaîne lists. */
     private fun localProvider(antenna: FtvRegions.Antenna): Provider = local.getOrPut(antenna.id) {
         cached(
             ProviderGroups.FRANCETV,
@@ -168,8 +168,8 @@ object Providers {
     private val alwaysOn: List<Provider> = tf1Group + ftv
 
     /**
-     * Every listed Chaîne; the region's after the national ones of France TV, for the Profile that chose
-     * it, and the M6 ones only while an M6+ account is stored. Arte comes last: the
+     * Every listed Chaîne; the local ones after the national ones of France TV, for the Profile that chose
+     * them, and the M6 ones only while an M6+ account is stored. Arte comes last: the
      * listings refresh in this order, so a slow Arte delays no other Chaîne. The M6+ account
      * remembers its answer at its first read: a read during the local handoff import would keep
      * a « no account » the import is about to change. Code that can run before the startup gate
@@ -180,22 +180,22 @@ object Providers {
         get() = alwaysOn + chosenAntennas().map(::localProvider) +
             (if (ReplayboxApplication.m6Auth.hasCredentials()) m6Group else emptyList()) + arte
 
-    /** [all], once the local handoff import is over (SPEC « Transfert local ») and the current Profile's region read. */
+    /** [all], once the local handoff import is over (SPEC « Transfert local ») and the current Profile's local antennas read. */
     suspend fun afterHandoff(): List<Provider> {
         ReplayboxApplication.awaitHandoff()
         ReplayboxApplication.profileRegions.awaitLoaded()
         return all
     }
 
-    /** Reads the replay of a region just chosen: Genres and Recherche open from anywhere, not from Home alone. */
+    /** Reads the replay of a region or a territory just chosen: Genres and Recherche open from anywhere, not from Home alone. */
     suspend fun refreshReplay(choice: RegionChoice) {
         catalog.refreshListings(FtvRegions.chosen(choice).map(::localProvider))
     }
 
-    /** The regions' pages that no Chaîne of [all] lists now: their pins still show, their last failure does not. */
+    /** The local pages that no Chaîne of [all] lists now: their pins still show, their last failure does not. */
     fun unlistedPages(): Set<String> = FtvRegions.PAGES - chosenAntennas().map { it.page }.toSet()
 
-    /** Captions by Chaîne: [listed], and « France 3 » for what is kept of a region not chosen. */
+    /** Captions by Chaîne: [listed], and « France 3 » or « La 1ère » for what is kept of a place not chosen. */
     fun channelNames(listed: List<Provider>): Map<String, String> =
         FtvRegions.PAGE_NAMES + listed.associate { it.channel.id to it.channel.name }
 

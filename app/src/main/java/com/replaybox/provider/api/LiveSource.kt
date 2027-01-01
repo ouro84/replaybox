@@ -16,8 +16,8 @@ interface LiveSource {
     val groupId: String
 
     /**
-     * Every Chaîne this source can carry, whatever the account, the listing or the hour, and the region
-     * chosen now: name and number alone, neither logo nor programme. No network.
+     * Every Chaîne this source can carry, whatever the account, the listing or the hour, and the local
+     * antennas chosen now: name and number alone, neither logo nor programme. No network.
      */
     val directory: List<LiveChannel> get() = emptyList()
 
@@ -26,7 +26,7 @@ interface LiveSource {
 
     /**
      * Whether [channel] may be listed before this source answers: a Chaîne stored by an earlier
-     * process may need an account that is gone since, or be a region no longer chosen. No network.
+     * process may need an account that is gone since, or be a local antenna no longer chosen. No network.
      */
     suspend fun offers(channel: LiveChannelId): Boolean = true
 

@@ -69,6 +69,9 @@ enum class DownloadFailure {
     SPACE,
     UNAVAILABLE,
 
+    /** Not from this country. */
+    BLOCKED,
+
     /** The Provider does not let this Épisode be kept. */
     REFUSED,
 

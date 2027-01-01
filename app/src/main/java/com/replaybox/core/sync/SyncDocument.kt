@@ -69,12 +69,16 @@ data class SyncSettings(
     val updatedAt: Long,
 )
 
-/** « Ma région » and « Mon territoire » of a Profile (1.6.0), merged as one unit: Chaîne ids, null for « Aucune ». */
+/**
+ * « Ma région » and « Mon territoire » of a Profile (1.6.0): Chaîne ids, null for « Aucune ». Merged
+ * apart, each with its date, 0 when the Profile never chose it.
+ */
 @Serializable
 data class SyncRegion(
     val region: String? = null,
     val territory: String? = null,
-    val updatedAt: Long,
+    val regionAt: Long = 0,
+    val territoryAt: Long = 0,
 )
 
 /** A Progress row, with the Programme context the Home « Reprendre » rail needs. */

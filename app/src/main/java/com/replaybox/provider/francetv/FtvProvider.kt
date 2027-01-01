@@ -16,7 +16,7 @@ import com.replaybox.provider.api.UnreachableException
 import kotlinx.serialization.json.JsonObject
 
 /**
- * France TV provider (Chaîne France 2..5, franceinfo, and the page of a region). Anonymous catalogue
+ * France TV provider (Chaîne France 2..5, franceinfo, and the page of a region or of a territory). Anonymous catalogue
  * over yatta; Flux resolved live at k7 + hdfauth signing — no account, no DRM.
  * One instance per Chaîne shares one HTTP layer; seasons/episodes/stream do
  * not depend on the listing Chaîne (SPEC: program_path prefixes are navigation
@@ -59,6 +59,8 @@ class FtvProvider(
         val path = FtvParsers.programPath(show)
         return FtvRegions.PAGES.firstOrNull { path.startsWith("${it}_") }
             ?: path.substringBefore('_').takeIf { it in CatalogStore.FTV_CHANNEL_IDS }
+            // « la1ere_cut » is common to La 1ère, which has no national Chaîne: any of its pages gives its name.
+            ?: FtvRegions.PAGES.firstOrNull { it.substringBefore('_') == path.substringBefore('_') }
             ?: channel.id
     }
 

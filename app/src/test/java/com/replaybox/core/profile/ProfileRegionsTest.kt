@@ -29,7 +29,7 @@ class ProfileRegionsTest {
     private fun regions(ready: suspend () -> Unit = {}) = ProfileRegions(dao, current, scope, clock = { now }, ready = ready)
 
     private fun stored(profileId: String, region: String?) {
-        dao.regionRows[profileId] = ProfileRegionEntity(profileId, region, null, 1)
+        dao.regionRows[profileId] = ProfileRegionEntity(profileId, region, null, 1, 0)
     }
 
     @Test
@@ -50,7 +50,7 @@ class ProfileRegionsTest {
         regions.update { it.copy(region = "noa", territory = "la1ere-mayotte") }
 
         assertThat(regions.choice.value).isEqualTo(RegionChoice("noa", "la1ere-mayotte"))
-        assertThat(dao.regionRows["zoe"]).isEqualTo(ProfileRegionEntity("zoe", "noa", "la1ere-mayotte", 2_000))
+        assertThat(dao.regionRows["zoe"]).isEqualTo(ProfileRegionEntity("zoe", "noa", "la1ere-mayotte", 2_000, 2_000))
         assertThat(dao.regionRows["anna"]?.region).isEqualTo("france-3-bretagne")
     }
 
@@ -61,7 +61,17 @@ class ProfileRegionsTest {
 
         regions().update { it.copy(region = null) }
 
-        assertThat(dao.regionRows["anna"]).isEqualTo(ProfileRegionEntity("anna", null, null, 3_000))
+        assertThat(dao.regionRows["anna"]).isEqualTo(ProfileRegionEntity("anna", null, null, 3_000, 0))
+    }
+
+    @Test
+    fun `a new territory leaves the date of the region alone`() {
+        stored("anna", "france-3-bretagne")
+        now = 3_000
+
+        regions().update { it.copy(territory = "la1ere-mayotte") }
+
+        assertThat(dao.regionRows["anna"]).isEqualTo(ProfileRegionEntity("anna", "france-3-bretagne", "la1ere-mayotte", 1, 3_000))
     }
 
     @Test
@@ -72,7 +82,7 @@ class ProfileRegionsTest {
         blocking { regions.reload() }
 
         assertThat(regions.choice.value.region).isEqualTo("france-3-alsace")
-        assertThat(dao.regionRows["anna"]?.updatedAt).isEqualTo(1)
+        assertThat(dao.regionRows["anna"]?.regionAt).isEqualTo(1)
     }
 
     @Test

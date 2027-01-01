@@ -92,6 +92,17 @@ class HealthTrackingLiveSourceTest {
     }
 
     @Test
+    fun `a refusal by country says nothing of the Chaine`() {
+        blocking { tracked.liveStream(arte) }
+        now = 50
+        error = ContentUnavailableException(ContentUnavailableException.Reason.GEOBLOCKED)
+
+        assertThrows(ContentUnavailableException::class.java) { blocking { tracked.liveStream(arte) } }
+
+        assertThat(store.readLive(arte)).isEqualTo(LiveHealth(Outcome(true, 1, null), lastSuccessAt = 1))
+    }
+
+    @Test
     fun `a sign-in refused once counts once, however often it is told again`() {
         val france2 = LiveChannelId("france-2")
         error = AccountException(AccountFailure.REJECTED, "refused (400006)")

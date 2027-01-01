@@ -67,7 +67,7 @@ class SyncCodecTest {
 
     @Test
     fun `a region survives the file, and a document without one reads as no choice`() {
-        val chosen = SyncProfile("foyer", "Foyer", 1, 10, 10, region = SyncRegion("france-3-bretagne", null, 40))
+        val chosen = SyncProfile("foyer", "Foyer", 1, 10, 10, region = SyncRegion("france-3-bretagne", "la1ere-mayotte", 40, 41))
 
         assertThat(SyncCodec.decode(SyncCodec.encode(SyncDocument(profiles = listOf(chosen)))))
             .isEqualTo(SyncCodec.Decoded.Ok(SyncDocument(profiles = listOf(chosen))))

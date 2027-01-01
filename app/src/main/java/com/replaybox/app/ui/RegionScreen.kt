@@ -1,11 +1,15 @@
 package com.replaybox.app.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewResponder
+import androidx.compose.foundation.relocation.bringIntoViewResponder
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Text
@@ -16,12 +20,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.replaybox.R
 import com.replaybox.app.ReplayboxApplication
-import com.replaybox.core.model.LiveChannelId
 import com.replaybox.provider.francetv.FtvRegions
 
 /** Paramètres > Direct > « Ma région » (DESIGN.md « Settings »), for the current Profile. OK saves, then [onDone]. */
@@ -34,10 +40,27 @@ fun RegionScreen(onDone: () -> Unit) {
         hint = stringResource(R.string.region_hint),
         none = stringResource(R.string.region_none),
         antennas = FtvRegions.FRANCE_3,
-        // An id this version does not know reads as none.
-        selected = choice.region?.let { FtvRegions.of(LiveChannelId(it)) },
+        selected = FtvRegions.region(choice),
         onSelect = { antenna ->
             regions.update { it.copy(region = antenna?.id?.value) }
+            onDone()
+        },
+    )
+}
+
+/** Paramètres > Direct > « Mon territoire »: as [RegionScreen], for La 1ère. */
+@Composable
+fun TerritoryScreen(onDone: () -> Unit) {
+    val regions = ReplayboxApplication.profileRegions
+    val choice by regions.choice.collectAsState()
+    AntennaChoices(
+        title = stringResource(R.string.territory_title),
+        hint = stringResource(R.string.territory_hint),
+        none = stringResource(R.string.territory_none),
+        antennas = FtvRegions.LA_1ERE,
+        selected = FtvRegions.territory(choice),
+        onSelect = { antenna ->
+            regions.update { it.copy(territory = antenna?.id?.value) }
             onDone()
         },
     )
@@ -48,7 +71,7 @@ fun RegionScreen(onDone: () -> Unit) {
  * focus. Three columns, one in portrait.
  */
 @Composable
-private fun AntennaChoices(
+internal fun AntennaChoices(
     title: String,
     hint: String,
     none: String,
@@ -66,7 +89,11 @@ private fun AntennaChoices(
         Spacer(Modifier.size(12.dp))
         Text(hint, style = RbType.body, color = Rb.textSecondary, modifier = Modifier.textWidth(720.dp))
         Spacer(Modifier.size(20.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(if (portrait) 8.dp else GRID_GAP)) {
+        Column(
+            // The page's own bottom margin leaves half a gap to its last row.
+            modifier = Modifier.padding(bottom = ROW_GAP / 2).keepsSafeMargins(),
+            verticalArrangement = Arrangement.spacedBy(if (portrait) 8.dp else GRID_GAP),
+        ) {
             for (row in (listOf<FtvRegions.Antenna?>(null) + antennas).chunked(if (portrait) 1 else GRID_COLUMNS)) {
                 Row(Modifier.widthIn(max = GRID_WIDTH), horizontalArrangement = Arrangement.spacedBy(GRID_GAP)) {
                     for (antenna in row) {
@@ -88,6 +115,23 @@ private fun AntennaChoices(
             }
         }
     }
+}
+
+/** What is brought into view inside keeps the safe margins above and below it (The Overscan Rule). */
+@OptIn(ExperimentalFoundationApi::class)
+private fun Modifier.keepsSafeMargins(): Modifier = composed {
+    val above = with(LocalDensity.current) { Rb.safeTop.toPx() }
+    val below = with(LocalDensity.current) { Rb.safeBottom.toPx() }
+    val responder = remember(above, below) {
+        object : BringIntoViewResponder {
+            override fun calculateRectForParent(localRect: Rect): Rect =
+                Rect(localRect.left, localRect.top - above, localRect.right, localRect.bottom + below)
+
+            // The page scrolls, not the grid.
+            override suspend fun bringChildIntoView(localRect: () -> Rect?) = Unit
+        }
+    }
+    bringIntoViewResponder(responder)
 }
 
 private const val GRID_COLUMNS = 3

@@ -109,7 +109,7 @@ class LiveCatalog(
         false
     }
 
-    /** The TNT numbers that lead somewhere now, listed or not, account or not: a region's comes with its choice. */
+    /** The TNT numbers that lead somewhere now, listed or not, account or not: a region's or a territory's comes with its choice. */
     val tntNumbers: Set<Int> get() = sources.flatMap { it.directory }.map { it.number }.toSet()
 
     /** Name and number of a Chaîne that [channels] may not have; null when no source carries it. */

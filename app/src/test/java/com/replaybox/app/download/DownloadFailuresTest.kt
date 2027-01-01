@@ -10,6 +10,8 @@ import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.account.AccountException
 import com.replaybox.core.account.AccountFailure
 import com.replaybox.core.download.DownloadFailure
+import com.replaybox.provider.api.ContentUnavailableException
+import com.replaybox.provider.api.ContentUnavailableException.Reason
 import com.replaybox.provider.arte.ArteHttpException
 import com.replaybox.provider.tf1.StreamResolutionException
 import com.replaybox.provider.tf1.Tf1Parsers
@@ -51,8 +53,13 @@ class DownloadFailuresTest {
 
     @Test fun `TF1+ explains its refusals`() {
         assertThat(DownloadFailures.of(tf1(geo = false, account = true))).isEqualTo(DownloadFailure.ACCOUNT)
-        assertThat(DownloadFailures.of(tf1(geo = true, account = false))).isEqualTo(DownloadFailure.UNAVAILABLE)
+        assertThat(DownloadFailures.of(tf1(geo = true, account = false))).isEqualTo(DownloadFailure.BLOCKED)
         assertThat(DownloadFailures.of(tf1(geo = false, account = false))).isNull()
+    }
+
+    @Test fun `a refusal by country is not the end of the replay`() {
+        assertThat(DownloadFailures.of(ContentUnavailableException(Reason.GEOBLOCKED))).isEqualTo(DownloadFailure.BLOCKED)
+        assertThat(DownloadFailures.of(ContentUnavailableException(Reason.EXPIRED))).isEqualTo(DownloadFailure.UNAVAILABLE)
     }
 
     @Test fun `found under other errors`() {

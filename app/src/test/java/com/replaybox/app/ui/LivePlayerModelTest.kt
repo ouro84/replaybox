@@ -7,6 +7,7 @@ import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.Stream
 import com.replaybox.core.model.StreamType
+import com.replaybox.provider.api.ContentUnavailableException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,7 +30,7 @@ class LivePlayerModelTest {
     private val ids = listOf("france-2", "france-3", "arte", "lci")
     private val resolved = mutableListOf<String>()
     private val failing = mutableSetOf<String>()
-    private var accountError: AccountException? = null
+    private var refusal: Exception? = null
     private val gates = HashMap<String, CompletableDeferred<Unit>>()
 
     private suspend fun resolve(id: LiveChannelId): Stream {
@@ -37,7 +38,7 @@ class LivePlayerModelTest {
         val signature = resolved.size
         // An OkHttp call does not stop with its coroutine.
         gates[id.value]?.let { withContext(NonCancellable) { it.await() } }
-        accountError?.let { throw it }
+        refusal?.let { throw it }
         if (id.value in failing) throw IOException("down")
         return Stream("https://cdn.example/${id.value}?signature=$signature", StreamType.DASH)
     }
@@ -420,11 +421,20 @@ class LivePlayerModelTest {
     fun `a refused account is not asked twice, a broken one is`() {
         for (failure in AccountFailure.values()) {
             resolved.clear()
-            val error = AccountException(failure, "refused").also { accountError = it }
+            val error = AccountException(failure, "refused").also { refusal = it }
             live { model ->
                 assertThat(model.flux).isEqualTo(LiveFlux.Unavailable(LiveChannelId("france-2"), error))
                 assertThat(resolved).hasSize(if (failure == AccountFailure.SERVICE || failure == AccountFailure.REJECTED) 2 else 1)
             }
+        }
+    }
+
+    @Test
+    fun `a Flux refused to this country is not asked twice`() {
+        refusal = ContentUnavailableException(ContentUnavailableException.Reason.GEOBLOCKED)
+        live { model ->
+            assertThat(model.flux).isEqualTo(LiveFlux.Unavailable(LiveChannelId("france-2"), refusal))
+            assertThat(resolved).hasSize(1)
         }
     }
 

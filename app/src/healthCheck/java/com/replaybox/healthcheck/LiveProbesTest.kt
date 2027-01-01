@@ -6,6 +6,7 @@ import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.Stream
 import com.replaybox.core.model.StreamType
+import com.replaybox.provider.api.ContentUnavailableException
 import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.francetv.FtvLive
 import com.replaybox.provider.francetv.FtvRegions
@@ -91,6 +92,8 @@ class LiveProbesTest {
     fun `a refusal by country is not checked, a refused right is KO`() = runTest {
         val geo = FakeSource("lci").apply { repeat(2) { streamErrors += refused(geo = true) } }
         assertThat(notChecked { flux(geo) }).isTrue()
+        val territory = FakeSource("lci").apply { repeat(2) { streamErrors += ContentUnavailableException(ContentUnavailableException.Reason.GEOBLOCKED) } }
+        assertThat(notChecked { flux(territory) }).isTrue()
         val rights = FakeSource("lci").apply { repeat(2) { streamErrors += refused(geo = false) } }
         assertThat(failure { flux(rights) }?.step).isEqualTo("liveStream")
     }
@@ -152,10 +155,10 @@ class LiveProbesTest {
     }
 
     @Test
-    fun `every region of France 3 has its probe`() {
+    fun `every region and every territory has its probe`() {
         val probes = LiveProbes.all.filter { it.group == "francetv" }
 
-        assertThat(probes.map { it.id }).containsAtLeast("live-france-3-bretagne", "live-noa")
+        assertThat(probes.map { it.id }).containsAtLeast("live-france-3-bretagne", "live-noa", "live-la1ere-mayotte", "live-la1ere-guadeloupe")
         assertThat(probes.first { it.id == "live-france-3-bretagne" }.label).isEqualTo("Direct — France 3 Bretagne")
     }
 
@@ -166,7 +169,8 @@ class LiveProbesTest {
         assertThat(ids).containsAtLeast("live-france-2", "live-arte", "live-lcp", "live-lci", "live-tf1", "live-m6")
         // The app's own lists: a Chaîne added there is probed too.
         val known = FtvLive.CHANNELS.map { it.id } + Tf1Live.channels(signedIn = true).map { it.id } + M6Live.CHANNELS.map { it.id } +
-            RmcLive.CHANNELS.map { it.id } + FtvRegions.FRANCE_3.map { it.id }
+            RmcLive.CHANNELS.map { it.id } + FtvRegions.FRANCE_3.map { it.id } +
+            FtvRegions.LA_1ERE.map { it.id }
         assertThat(LiveProbes.all.map { it.channel }).containsExactlyElementsIn(known)
     }
 }

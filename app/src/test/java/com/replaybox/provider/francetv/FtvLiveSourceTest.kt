@@ -14,10 +14,12 @@ import com.replaybox.core.model.LiveReplay
 import com.replaybox.core.model.ShowId
 import com.replaybox.core.model.StreamType
 import com.replaybox.core.profile.RegionChoice
+import com.replaybox.provider.api.ContentUnavailableException
 import com.replaybox.provider.api.ServerClock
 import com.replaybox.provider.api.UnknownLiveChannelException
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.io.IOException
 import java.time.Instant
 
 /** Fixtures recorded on 2026-12-21: `generic/directs` (with and without the Chaîne images), k7; those of TV5MONDE and France 24 on 2026-12-31. */
@@ -287,6 +289,11 @@ class FtvLiveSourceTest {
         assertThat(source.offers(bretagne)).isTrue()
         assertThat(source.offers(LiveChannelId("france-3-alsace"))).isFalse()
         assertThat(source.offers(LiveChannelId("france-2"))).isTrue()
+
+        chosen = RegionChoice(territory = "la1ere-mayotte")
+        val later = FtvLiveSource("francetv", FtvHttp(http.client), clock, { chosen })
+        assertThat(later.offers(LiveChannelId("la1ere-mayotte"))).isTrue()
+        assertThat(later.offers(LiveChannelId("la1ere-guadeloupe"))).isFalse()
     }
 
     @Test
@@ -300,6 +307,81 @@ class FtvLiveSourceTest {
         assertThat(http.requests[0].url.encodedPath).isEqualTo("/videos/feb87a79-eccb-4091-bfe4-bdb1d07c585b")
         assertThat(http.requests[1].url.queryParameter("url"))
             .isEqualTo("https://simulcast-fr3regions-p.ftven.fr/simulcast/bretagne/hls_francedomtom_bretagne/master.m3u8")
+    }
+
+    private val mayotte = LiveChannelId("la1ere-mayotte")
+
+    @Test
+    fun `a territory that France TV broadcasts here is listed last, asked once`() {
+        http.enqueue(200, "ftv_directs.json")
+        http.enqueue(200, "ftv_k7_live_mayotte-1ere.json")
+        val source = regional(RegionChoice(bretagne.value, mayotte.value), logo = { page -> "https://logo.example/$page.png" })
+
+        val channels = blocking { source.liveChannels() }
+
+        assertThat(channels.single { it.id == mayotte }).isEqualTo(
+            LiveChannel(
+                mayotte, "Mayotte La 1ère", 29, "https://logo.example/la1ere_mayotte.png", now = null,
+                place = 29, antenna = LiveAntenna("La 1ère", "Mayotte"),
+            ),
+        )
+        assertThat(channels.map { it.number }).containsAtLeast(28, 29)
+        assertThat(source.directory.map { it.number }).containsAtLeast(28, 29)
+        assertThat(http.requests.map { it.url.encodedPath })
+            .containsExactly("/generic/directs", "/videos/f108af4a-a82a-4637-a008-c74713036565").inOrder()
+    }
+
+    @Test
+    fun `a territory refused here is left out, the others stay`() {
+        http.enqueue(200, "ftv_directs.json")
+        http.enqueue(422, "ftv_k7_live_geoblocked_guadeloupe-1ere.json")
+
+        val numbers = blocking { regional(RegionChoice(bretagne.value, "la1ere-guadeloupe")).liveChannels() }.map { it.number }
+
+        assertThat(numbers).containsAtLeast(2, 3, 28)
+        assertThat(numbers).doesNotContain(29)
+    }
+
+    @Test
+    fun `an answer that says nothing of the rights keeps the territory`() {
+        val source = regional(RegionChoice(territory = mayotte.value))
+        // 2022: not to be downloaded.
+        for (answer in listOf<FakeHttp.() -> Unit>({ enqueueBody(500, "") }, { enqueueOffline() }, { enqueueBody(422, """{"code":2022}""") }, { enqueueBody(422, "<html>") })) {
+            http.enqueue(200, "ftv_directs.json")
+            http.answer()
+
+            assertThat(blocking { source.liveChannels() }.map { it.number }).contains(29)
+        }
+    }
+
+    @Test(timeout = 20_000)
+    fun `a slow answer on the territory does not hold the Direct`() {
+        val slow = http.client.newBuilder().apply {
+            interceptors().add(0) { chain ->
+                if (chain.request().url.host == "k7.ftven.fr") {
+                    while (!chain.call().isCanceled()) Thread.sleep(5)
+                    throw IOException("Canceled")
+                }
+                chain.proceed(chain.request())
+            }
+        }.build()
+        http.enqueue(200, "ftv_directs.json")
+        val source = FtvLiveSource("francetv", FtvHttp(slow), clock, { RegionChoice(territory = mayotte.value) }, territoryWithinMs = 100)
+
+        assertThat(blocking { source.liveChannels() }.map { it.number }).containsAtLeast(2, 29)
+    }
+
+    @Test
+    fun `a Flux refused to this country says so, in Direct and in replay`() {
+        val refused = "ftv_k7_live_geoblocked_guadeloupe-1ere.json"
+        val replay = FtvProvider("france-2", Channel("france-2", "France 2"), FtvHttp(http.client))
+        for (ask in listOf<suspend () -> Unit>({ regional().liveStream(LiveChannelId("la1ere-guadeloupe")) }, { replay.stream(EpisodeId("ftv::episode")) })) {
+            http.enqueue(422, refused)
+            val error = assertThrows(ContentUnavailableException::class.java) { blocking { ask() } }
+            assertThat(error.reason).isEqualTo(ContentUnavailableException.Reason.GEOBLOCKED)
+        }
+        http.enqueue(500, refused)
+        assertThrows(FtvHttpException::class.java) { blocking { regional().liveStream(LiveChannelId("la1ere-guadeloupe")) } }
     }
 
     @Test

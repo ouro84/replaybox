@@ -291,6 +291,7 @@ private fun DownloadMenu(row: DownloadRow, profileId: String, scope: CoroutineSc
         DownloadFailure.NETWORK -> stringResource(R.string.download_failed_network)
         DownloadFailure.SPACE -> stringResource(R.string.download_failed_space, stringResource(R.string.this_device))
         DownloadFailure.UNAVAILABLE -> stringResource(R.string.download_failed_unavailable)
+        DownloadFailure.BLOCKED -> stringResource(R.string.player_error_geoblocked)
         DownloadFailure.REFUSED -> stringResource(R.string.download_failed_refused, providerName(record))
         DownloadFailure.ACCOUNT -> stringResource(R.string.download_failed_account, providerName(record))
     }
