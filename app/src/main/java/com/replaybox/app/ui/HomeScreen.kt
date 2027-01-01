@@ -844,7 +844,7 @@ private suspend fun loadHomeTop(catalog: CatalogStore): HomeTop {
     val channelIds = Providers.afterHandoff().map { it.channel.id }
     return HomeTop(
         channelIds = channelIds,
-        upNext = catalog.upNext(FtvRegions.withEveryPage(channelIds)),
+        upNext = homeUpNext(catalog, channelIds, ReplayboxApplication.keptEpisodes(System.currentTimeMillis())),
         favorites = catalog.favoriteChannelShows(FtvRegions.withEveryPage(channelIds)),
         stale = staleNotice(
             listingAts = channelIds.associateWith { catalog.listingAt(it) },
@@ -853,6 +853,10 @@ private suspend fun loadHomeTop(catalog: CatalogStore): HomeTop {
         ),
     )
 }
+
+/** « À suivre » on a device that lists [channelIds]. */
+internal suspend fun homeUpNext(catalog: CatalogStore, channelIds: List<String>, kept: Set<String>): List<UpNextItem> =
+    catalog.upNext(FtvRegions.withEveryPage(channelIds))
 
 /** Issue #79: minimum time between two foreground checks of stale listings. */
 internal const val RECHECK_INTERVAL_MS: Long = 10 * 60 * 1000

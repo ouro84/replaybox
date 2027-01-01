@@ -33,4 +33,9 @@ class OfflineTest {
         assertThat(listOf("a", "b", "c", "d", "e").filter(::plays)).containsExactly("a", "d")
         assertThat(Offline.plays(EpisodeId("a"), null, now)).isFalse()
     }
+
+    @Test fun `the kept Episodes are the ones whose file plays`() {
+        val done = listOf(item("a"), item("c", licenceEndsAt = now), item("d", licenceEndsAt = now + 1)).map { it.record.copy(completedAt = 1) }
+        assertThat(Offline.kept(done + item("b").record, now)).containsExactly("a", "d")
+    }
 }

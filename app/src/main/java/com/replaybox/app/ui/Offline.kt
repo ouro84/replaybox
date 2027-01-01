@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.replaybox.R
 import com.replaybox.app.download.DownloadItem
 import com.replaybox.app.download.DownloadStatus
+import com.replaybox.core.download.DownloadRecord
 import com.replaybox.core.download.LicenceRules
 import com.replaybox.core.model.EpisodeId
 import kotlinx.coroutines.Job
@@ -67,4 +68,7 @@ internal object Offline {
     /** Whether the player can go on to [id] without a network: its file is here, whoever asked for it. */
     fun plays(id: EpisodeId, items: List<DownloadItem>?, now: Long): Boolean =
         items.orEmpty().any { it.record.episodeId == id.value && it.status == DownloadStatus.Ready && !LicenceRules.ended(it.record, now) }
+
+    /** The Épisodes of [records] whose file plays at [now]. */
+    fun kept(records: List<DownloadRecord>, now: Long): Set<String> = emptySet()
 }

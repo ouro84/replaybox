@@ -6,6 +6,8 @@ import androidx.test.core.app.ApplicationProvider
 import org.robolectric.RobolectricTestRunner
 import com.google.common.truth.Truth.assertThat
 import com.replaybox.app.ReplayboxApplication
+import com.replaybox.core.account.AccountException
+import com.replaybox.core.account.AccountFailure
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,5 +35,13 @@ class ProvidersTest {
 
         assertThat(listed).containsAtLeast("tf1", "france-2", "arte", "tv5mondeplus")
         assertThat(listed).containsNoneOf("rmcplus", "m6", "w9")
+    }
+
+    @Test
+    fun `a missing account is said without naming the box, the phone says it too`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val error = AccountException(AccountFailure.NOT_SIGNED_IN, "M6+ account not signed in")
+
+        assertThat(ReplayErrors.text(context, "m6:m6replay:clip", error)).isEqualTo("Aucun compte M6+ enregistré sur cet appareil.")
     }
 }
