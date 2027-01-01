@@ -31,7 +31,7 @@ class ProvidersTest {
     fun `what needs an account is not listed without one`() {
         val listed = Providers.all.map { it.channel.id }
 
-        assertThat(listed).containsAtLeast("tf1", "france-2", "arte")
+        assertThat(listed).containsAtLeast("tf1", "france-2", "arte", "tv5mondeplus")
         assertThat(listed).containsNoneOf("rmcplus", "m6", "w9")
     }
 }

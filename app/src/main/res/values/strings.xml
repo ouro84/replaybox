@@ -73,6 +73,7 @@
     <string name="filter_m6">M6+</string>
     <string name="filter_rmc">RMC+</string>
     <string name="filter_arte">Arte</string>
+    <string name="filter_tv5monde">TV5MONDE+</string>
     <string name="action_resume">Reprendre</string>
     <string name="action_episodes">Épisodes</string>
     <plurals name="remaining_minutes">

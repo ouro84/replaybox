@@ -48,6 +48,13 @@ class StaleNoticeTest {
     }
 
     @Test
+    fun tv5mondePlusIsNamed() {
+        val notice = staleNotice(mapOf("arte" to old, "tv5mondeplus" to old), unreachable = setOf("arte", "tv5mondeplus"), now = now)
+
+        assertThat(notice).isEqualTo(StaleNotice(asOf = old, sources = "Arte et TV5MONDE+", sourceCount = 2))
+    }
+
+    @Test
     fun rmcPlusIsNamed() {
         val notice = staleNotice(mapOf("france-2" to recent, "rmcplus" to old), unreachable = setOf("rmcplus"), now = now)
 

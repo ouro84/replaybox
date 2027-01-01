@@ -13,6 +13,8 @@ import com.replaybox.core.model.StreamType
 import com.replaybox.provider.api.BackgroundWork
 import com.replaybox.provider.api.ContentUnavailableException
 import com.replaybox.provider.api.ContentUnavailableException.Reason
+import com.replaybox.provider.api.InMemoryState
+import com.replaybox.provider.api.PauseLedger
 import com.replaybox.provider.api.RefreshPausedException
 import com.replaybox.provider.api.UnreachableException
 import kotlinx.coroutines.runBlocking
@@ -56,7 +58,7 @@ class RmcProviderTest {
     private val refusals = ArrayList<String?>()
     private var now = Instant.parse("2027-01-01T12:00:00Z")
 
-    private val ledger = InMemoryRmcLedgerStore()
+    private val ledger = InMemoryState(PauseLedger())
 
     private val provider = provider()
 
@@ -73,7 +75,7 @@ class RmcProviderTest {
         clock = { now.toEpochMilli() },
     )
 
-    private fun pause() = RmcPause(ledger) { now.toEpochMilli() }
+    private fun pause() = RmcProvider.newPause(ledger) { now.toEpochMilli() }
 
     private fun listing(from: RmcProvider = provider()) = runBlocking { from.listing() }
 
@@ -153,12 +155,12 @@ class RmcProviderTest {
         assertThat(requests.size).isAtMost(8)
 
         requests.clear()
-        ledger.save(RmcLedger())
+        ledger.save(PauseLedger())
         answer = { if (it.queryParameter("page_id") == "accueil") 403 to "" else 200 to fixture("rmc_page_accueil.json") }
         assertThat(assertThrows(RmcHttpException::class.java) { listing() }.code).isEqualTo(403)
         assertThat(requests.none { it.isList() }).isTrue()
 
-        ledger.save(RmcLedger())
+        ledger.save(PauseLedger())
         answer = { 200 to EMPTY }
         assertThrows(RmcHttpException::class.java) { listing() }
     }
@@ -172,7 +174,7 @@ class RmcProviderTest {
     fun `the pages make a listing without the whole lists, and a refusal stops them`() {
         for ((code, most) in listOf(429 to 3, 403 to 3, 503 to 8)) {
             requests.clear()
-            ledger.save(RmcLedger())
+            ledger.save(PauseLedger())
             manyLists(code to "")
 
             val listing = listing()
@@ -204,7 +206,7 @@ class RmcProviderTest {
     @Test
     fun `a failed refresh waits an hour, a refused one a day, in another process too`() {
         for ((code, hours) in listOf(503 to 1L, 401 to 24L, 403 to 24L, 429 to 24L)) {
-            ledger.save(RmcLedger())
+            ledger.save(PauseLedger())
             answer = { code to "" }
             assertThat(failedListing()).isInstanceOf(RmcHttpException::class.java)
             requests.clear()
@@ -265,7 +267,7 @@ class RmcProviderTest {
 
         assertThat(failedListing()).isInstanceOf(UnreachableException::class.java)
         assertThat(requests).isNotEmpty()
-        assertThat(ledger.load()).isEqualTo(RmcLedger())
+        assertThat(ledger.load()).isEqualTo(PauseLedger())
     }
 
     @Test

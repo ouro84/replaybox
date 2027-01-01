@@ -9,6 +9,8 @@ import com.replaybox.core.account.AccountFailure
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.provider.arte.ArteHttpException
 import com.replaybox.provider.rmc.RmcHttpException
+import com.replaybox.provider.tv5monde.Tv5HttpException
+import com.replaybox.provider.tv5monde.Tv5UnreadableException
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.IOException
@@ -43,5 +45,13 @@ class ReplayErrorsTest {
         assertThat(text(IOException("Connexion à RMC+ impossible."))).isEqualTo("Connexion à RMC+ impossible.")
         assertThat(listOf(RmcHttpException(429, ""), RmcHttpException(503, ""), ArteHttpException(429), ArteHttpException(503), IOException()).map(ReplayErrors::isRefusal))
             .containsExactly(true, false, true, false, false).inOrder()
+    }
+
+    @Test
+    fun `TV5MONDE+ refuses as the others do, and says a sentence or nothing`() {
+        for (code in listOf(401, 403, 429)) assertThat(ReplayErrors.isRefusal(Tv5HttpException(code))).isTrue()
+        for (error in listOf(Tv5HttpException(503), IOException("timeout"))) assertThat(ReplayErrors.isRefusal(error)).isFalse()
+        assertThat(text(Tv5HttpException(403, "NOT_ENTITLED"), "tv5:1_7")).isEmpty()
+        assertThat(text(Tv5UnreadableException(), "tv5:1_7")).isEqualTo("Réponse illisible de TV5MONDE+.")
     }
 }

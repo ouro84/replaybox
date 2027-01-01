@@ -19,6 +19,7 @@ const KNOWN_PROVIDERS = [
   { provider: 'm6', label: 'M6+ (anonyme)' },
   { provider: 'rmc', label: 'RMC+ — catalogue (anonyme)' },
   { provider: 'arte', label: 'Arte (anonyme)' },
+  { provider: 'tv5monde', label: 'TV5MONDE+ (catalogue)' },
 ];
 
 /** ISO-8601 UTC, second precision. */

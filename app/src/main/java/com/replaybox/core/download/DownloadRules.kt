@@ -4,6 +4,7 @@ import com.replaybox.provider.arte.ArteParsers
 import com.replaybox.provider.francetv.FtvParsers
 import com.replaybox.provider.m6.M6Parsers
 import com.replaybox.provider.rmc.RmcParsers
+import com.replaybox.provider.tv5monde.Tv5Parsers
 
 /**
  * What a downloaded file is stored under. Media3 would use the whole address, signature included:
@@ -47,8 +48,10 @@ object DownloadSizes {
 }
 
 object DownloadOffer {
-    /** Not RMC+: whether its licence may be kept was not measured. */
-    fun allows(episodeId: String): Boolean = !episodeId.startsWith(RmcParsers.ID_PREFIX)
+    /** Not RMC+ nor TV5MONDE+: whether their licence may be kept was not measured, and some of TV5MONDE+ say `downloadBlocked`. */
+    fun allows(episodeId: String): Boolean = NONE.none { episodeId.startsWith(it) }
+
+    private val NONE = listOf(RmcParsers.ID_PREFIX, Tv5Parsers.ID_PREFIX)
 }
 
 /** Room on the device: the downloads never take the last [KEPT_FREE] bytes. */

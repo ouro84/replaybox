@@ -15,7 +15,11 @@ import com.replaybox.provider.api.ContentUnavailableException
 import com.replaybox.provider.api.ContentUnavailableException.Reason
 import com.replaybox.provider.api.Listing
 import com.replaybox.provider.api.ProgrammeMemo
+import com.replaybox.provider.api.InMemoryState
+import com.replaybox.provider.api.KeptState
+import com.replaybox.provider.api.PauseLedger
 import com.replaybox.provider.api.Provider
+import com.replaybox.provider.api.RefreshPause
 import com.replaybox.provider.api.UnreachableException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -44,7 +48,7 @@ class RmcProvider(
     private val token: suspend (refused: String?) -> String?,
     /** RMC+'s own search was not measured: the stored listing answers, as for M6+. */
     private val localSearch: suspend (String) -> List<Show>,
-    private val pause: RmcPause = RmcPause(),
+    private val pause: RefreshPause = newPause(),
     private val clock: () -> Long = System::currentTimeMillis,
 ) : Provider {
 
@@ -205,6 +209,12 @@ class RmcProvider(
 
     companion object {
         const val CHANNEL_ID = "rmcplus"
+
+        fun newPause(
+            store: KeptState<PauseLedger> = InMemoryState(PauseLedger()),
+            clock: () -> Long = System::currentTimeMillis,
+        ) = RefreshPause("RMC+", store, { (it as? RmcHttpException)?.isRefusal == true }, clock)
+
         const val LISTING_MAX_AGE_MS = 24L * 60 * 60 * 1000
         private const val MAX_PARALLEL = 3
 

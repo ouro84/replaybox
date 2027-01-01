@@ -70,6 +70,7 @@ import com.replaybox.provider.api.Provider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -112,41 +113,63 @@ object SearchFusion {
 
     /**
      * [search], in two steps when some of [providers] ask their server
-     * ([Provider.searchesRemotely]): every local answer goes to [onLocal] at once, with what the
-     * cache ([cached], by Chaîne) holds for the others; then theirs come in, or their cache stands.
-     * [inResults]: the viewer is already among the results, whose order then no longer changes.
+     * ([Provider.searchesRemotely]): every local answer goes to [onHits] at once, with what the
+     * cache ([cached], by Chaîne) holds for the others; then each of theirs as it arrives, or its cache
+     * stands. The last one is the answer of this function.
+     * [inResults]: the viewer is already among the results, whose order then no longer changes. Nor does
+     * it once a first server's answer was put among them: the next ones go after.
      */
     suspend fun search(
         providers: List<Provider>,
         query: String,
         cached: suspend (channelId: String, query: String) -> List<Show>,
         inResults: () -> Boolean,
-        onLocal: (SearchHits) -> Unit,
+        onHits: (SearchHits) -> Unit,
     ): SearchHits {
         val (remote, local) = providers.partition { it.searchesRemotely }
         val hits = search(local, query)
         if (remote.isEmpty() || hits.query.isEmpty()) return hits
         val fallback = remote.map { provider -> cachedOrEmpty { cached(provider.channel.id, hits.query) } }
-        val waiting = remote.mapIndexed { i, provider -> ChannelHits(provider.channel.id, fallback[i], pending = true) }
-        onLocal(hits.copy(channels = hits.channels + waiting))
+        val onTime = remote.mapIndexedTo(ArrayList()) { i, provider -> ChannelHits(provider.channel.id, fallback[i], pending = true) }
+        val late = ArrayList<ChannelHits>()
+        fun now() = hits.copy(channels = hits.channels + onTime + late)
+        onHits(now())
         delay(REMOTE_DEBOUNCE_MS)
-        val answers = coroutineScope {
-            remote.map { provider ->
-                async { withTimeoutOrNull(REMOTE_TIMEOUT_MS) { search(listOf(provider), hits.query).channels.single().shows } }
-            }.awaitAll()
-        }
-        val keepOrder = inResults()
-        val answered = remote.flatMapIndexed { i, provider ->
-            val id = provider.channel.id
-            val found = answers[i]
-            when {
-                found == null -> listOf(ChannelHits(id, fallback[i].ifEmpty { null }))
-                keepOrder -> listOf(ChannelHits(id, fallback[i]), ChannelHits(id, found, late = true, chosen = true))
-                else -> listOf(ChannelHits(id, (found + fallback[i]).distinctBy { it.id }, chosen = true))
+        return coroutineScope {
+            val arrivals = Channel<Pair<Int, List<Show>?>>(Channel.UNLIMITED)
+            remote.forEachIndexed { i, provider ->
+                launch {
+                    try {
+                        arrivals.send(i to withTimeoutOrNull(REMOTE_TIMEOUT_MS) { search(listOf(provider), hits.query).channels.single().shows })
+                    } catch (error: kotlinx.coroutines.CancellationException) {
+                        // A cancelled child tells its parent nothing: without this the loop would wait for ever.
+                        arrivals.close(error)
+                        throw error
+                    }
+                }
             }
+            var placed = false
+            for (arrival in 1..remote.size) {
+                val (i, found) = arrivals.receive()
+                val id = remote[i].channel.id
+                if (found == null) {
+                    onTime[i] = ChannelHits(id, fallback[i].ifEmpty { null })
+                } else if (placed || inResults()) {
+                    onTime[i] = ChannelHits(id, fallback[i])
+                    late += ChannelHits(id, found, late = true, chosen = true)
+                } else {
+                    onTime[i] = ChannelHits(id, (found + fallback[i]).distinctBy { it.id }, chosen = true)
+                    placed = found.isNotEmpty()
+                }
+                if (arrival < remote.size) onHits(now())
+            }
+            now()
         }
-        return hits.copy(channels = hits.channels + answered)
     }
+
+    /** [channelId] when its server may find what its listing does not hold yet: the result is listed before its page opens. */
+    fun toRemember(channelId: String?, providers: List<Provider>): String? =
+        channelId?.takeIf { id -> providers.any { it.channel.id == id && it.searchesRemotely } }
 
     private suspend fun cachedOrEmpty(read: suspend () -> List<Show>): List<Show> = try {
         read()
@@ -245,7 +268,7 @@ fun SearchScreen(
 
     /** A result only its Chaîne's server knows is listed first: its page and a pin read the listing. */
     fun openShow(entry: SearchEntry) {
-        val channelId = entry.channelId?.takeIf { id -> providers.any { it.channel.id == id && it.listsRecentOnly } }
+        val channelId = SearchFusion.toRemember(entry.channelId, providers)
         if (channelId == null) {
             onOpenShow(entry.show.id, entry.show.title)
             return
@@ -320,7 +343,7 @@ fun SearchScreen(
             query = state.query,
             cached = { channelId, query -> catalog.searchShows(listOf(channelId), query, listedOnly = recentOnly) },
             inResults = { state.inRightColumn },
-            onLocal = { state.hits = it },
+            onHits = { state.hits = it },
         )
         searching = false
         if (fromRetry) {

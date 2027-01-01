@@ -172,8 +172,9 @@ class LiveSourcesTest {
         }
 
         assertThat(tied).containsExactly(tf1Auth to Tf1Live.ACCOUNT_IDS, m6Auth to M6Live.ACCOUNT_IDS, rmcAuth to RmcLive.ACCOUNT_IDS)
+        assertThat(groups.last().channelIds).containsExactly("tv5mondeplus")
         assertThat(groups.associate { it.id to it.account })
-            .containsExactly("tf1", tf1Auth, "francetv", null, "m6", m6Auth, "rmc", rmcAuth, "arte", null)
+            .containsExactly("tf1", tf1Auth, "francetv", null, "m6", m6Auth, "rmc", rmcAuth, "arte", null, "tv5monde", null)
     }
 
     @Test

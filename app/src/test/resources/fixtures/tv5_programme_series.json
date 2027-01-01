@@ -1,0 +1,446 @@
+{
+ "assetId": "107571104_74079A",
+ "localized": [
+  {
+   "description": "In Begleitung von Emmanuelle Delteil nimmt uns ein Koch mit auf die Straße der Aromen, von den Türen des Restaurants bis zu einer seiner Lieblingsadressen. Ein genussvolles Abenteuer, das an einem sorgfältig ausgewählten Tisch endet.",
+   "images": [],
+   "locale": "de",
+   "title": "Les routes du goût"
+  },
+  {
+   "description": "En compagnie d'Emmanuelle Delteil, un chef nous emmène sur la route des saveurs, depuis les portes de son restaurant jusqu'à l'une de ses adresses favorites. Une aventure gourmande qui s'achève autour d'une table choisie.",
+   "images": [
+    {
+     "orientation": "SQUARE",
+     "type": "square",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107571104_74079A/posters/3750c28972e4d8e97417e7787569964d/3750c28972e4d8e97417e7787569964d.jpg",
+     "width": 1000
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "image-4-3",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107571104_74079A/posters/9b350f2f85c90c486dceb163f9cf4577/9b350f2f85c90c486dceb163f9cf4577.jpg",
+     "width": 2560
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "banner",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107571104_74079A/posters/f2c5a3b0c0a4a9bc8be443a8511b4562/f2c5a3b0c0a4a9bc8be443a8511b4562.jpg",
+     "width": 2560
+    },
+    {
+     "orientation": "PORTRAIT",
+     "type": "poster",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107571104_74079A/posters/c2ad3f37958ae87420bc6eb868741e5d/c2ad3f37958ae87420bc6eb868741e5d.jpg",
+     "width": 940
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "titre-svg",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107571104_74079A/posters/e8927b752185f8e5082dec6a15c4377a/e8927b752185f8e5082dec6a15c4377a.png",
+     "width": 670
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "cover",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107571104_74079A/posters/7b36d597c16f3cfd991861c7596f1d85/7b36d597c16f3cfd991861c7596f1d85.jpg",
+     "width": 2560
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "thumbnail",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107571104_74079A/posters/56408e3a57464343d163a3f14567a5e2/56408e3a57464343d163a3f14567a5e2.jpg",
+     "width": 2560
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "logo-selected",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107571104_74079A/posters/71aeff18a14812b76e85445f778947f3/71aeff18a14812b76e85445f778947f3.svg",
+     "width": 1089
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "logo",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107571104_74079A/posters/65d301f5a9537b6ff34d556084fc0fb3/65d301f5a9537b6ff34d556084fc0fb3.png",
+     "width": 578
+    }
+   ],
+   "locale": "fr",
+   "title": "Les routes du goût"
+  }
+ ],
+ "publications": [
+  {
+   "countries": [],
+   "fromDate": "2026-07-01T22:00:00Z",
+   "products": [
+    "channel-59_74079A"
+   ],
+   "publicationDate": "2026-07-01T22:00:00Z",
+   "toDate": "2028-04-08T21:59:59Z"
+  },
+  {
+   "countries": [],
+   "fromDate": "2026-07-01T22:00:00Z",
+   "products": [
+    "channel-61_74079A"
+   ],
+   "publicationDate": "2026-07-01T22:00:00Z",
+   "toDate": "2028-04-08T21:59:59Z"
+  },
+  {
+   "countries": [],
+   "fromDate": "2026-07-01T22:00:00Z",
+   "products": [
+    "channel-62_74079A"
+   ],
+   "publicationDate": "2026-07-01T22:00:00Z",
+   "toDate": "2028-04-08T21:59:59Z"
+  }
+ ],
+ "tags": [
+  {
+   "tagValues": [
+    {
+     "tagId": "cat_new_culture-et-art-de-vivre_74079A"
+    }
+   ],
+   "type": "category_new"
+  },
+  {
+   "tagValues": [
+    {
+     "tagId": "origin_monaco_4C66CB"
+    }
+   ],
+   "type": "origin"
+  },
+  {
+   "tagValues": [
+    {
+     "tagId": "subcat_new_cuisine-et-gastronomie_74079A"
+    }
+   ],
+   "type": "subcategory_new"
+  }
+ ],
+ "type": "TV_SHOW",
+ "seasons": [
+  {
+   "season": "1",
+   "seasonId": "107570128_74079A",
+   "localized": [
+    {
+     "locale": "de",
+     "title": "1"
+    },
+    {
+     "locale": "fr",
+     "title": "1"
+    }
+   ],
+   "episodes": [
+    {
+     "assetId": "107570329_74079A",
+     "duration": 1796320,
+     "episode": "1",
+     "localized": [
+      {
+       "description": "La balade d'Emma et Bruno\r\rChef de renom doublement étoilé, Bruno Oger, à la tête de la Villa Archange, au Cannet, nous conduit à la découverte de ses adresses favorites dans l'arrière-pays cannois, de Mougins aux îles de Lérins. Une cuisine entre traditions bretonnes et méditerranéennes.\r\rPrésentation : Emmanuelle Delteil \rRéalisation : Emmanuelle Delteil (Monaco/France, 2023)",
+       "shortDescription": "Chef de renom doublement étoilé, Bruno Oger, à la tête de la Villa Archange, au Cannet, nous conduit à la découverte de ses adresses favorites dans l'arrière-pays cannois, de Mougins aux îles de Lérins. Une cuisine entre traditions bretonnes et méditerranéennes.",
+       "images": [
+        {
+         "orientation": "LANDSCAPE",
+         "type": "other",
+         "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107570329_74079A/posters/c8058d04bca917b4f9aeac3c114dde69/c8058d04bca917b4f9aeac3c114dde69.jpg",
+         "width": 1920
+        }
+       ],
+       "locale": "fr",
+       "title": "La balade d'Emma et Bruno"
+      }
+     ],
+     "publications": [
+      {
+       "countries": [],
+       "fromDate": "2026-07-01T22:00:00Z",
+       "products": [
+        "channel-59_74079A"
+       ],
+       "publicationDate": "2026-07-01T22:00:00Z",
+       "toDate": "2028-04-08T21:59:59Z"
+      },
+      {
+       "countries": [],
+       "fromDate": "2026-07-01T22:00:00Z",
+       "products": [
+        "channel-61_74079A"
+       ],
+       "publicationDate": "2026-07-01T22:00:00Z",
+       "toDate": "2028-04-08T21:59:59Z"
+      },
+      {
+       "countries": [],
+       "fromDate": "2026-07-01T22:00:00Z",
+       "products": [
+        "channel-62_74079A"
+       ],
+       "publicationDate": "2026-07-01T22:00:00Z",
+       "toDate": "2028-04-08T21:59:59Z"
+      }
+     ]
+    },
+    {
+     "assetId": "107570330_74079A",
+     "duration": 2150680,
+     "episode": "2",
+     "localized": [
+      {
+       "description": "La balade d'Emma et Marcel \r\rMarcel Ravin, chef doublement étoilé du restaurant Blue Bay, au Monte-Carlo Bay Hotel & Resort, nous conduit à la découverte de ses adresses favorites, de Monaco à Menton en passant par Nice. L'occasion d'explorer saveurs méditerranéennes et inspirations créoles, à travers une cuisine responsable et généreuse. \r\rPrésentation : Emmanuelle Delteil \rRéalisation : Emmanuelle Delteil (Monaco/France, 2023)",
+       "shortDescription": "Marcel Ravin, chef doublement étoilé du restaurant Blue Bay, au Monte-Carlo Bay Hotel & Resort, nous conduit à la découverte de ses adresses favorites, de Monaco à Menton en passant par Nice. L'occasion d'explorer saveurs méditerranéennes et inspirations créoles, à travers une cuisine responsable et généreuse.",
+       "images": [
+        {
+         "orientation": "LANDSCAPE",
+         "type": "other",
+         "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107570330_74079A/posters/b40642fe6eced940e7c204d051780d77/b40642fe6eced940e7c204d051780d77.jpg",
+         "width": 1920
+        }
+       ],
+       "locale": "fr",
+       "title": "La balade d'Emma et Marcel"
+      }
+     ],
+     "publications": [
+      {
+       "countries": [],
+       "fromDate": "2026-07-01T22:00:00Z",
+       "products": [
+        "channel-59_74079A"
+       ],
+       "publicationDate": "2026-07-01T22:00:00Z",
+       "toDate": "2028-04-08T21:59:59Z"
+      },
+      {
+       "countries": [],
+       "fromDate": "2026-07-01T22:00:00Z",
+       "products": [
+        "channel-61_74079A"
+       ],
+       "publicationDate": "2026-07-01T22:00:00Z",
+       "toDate": "2028-04-08T21:59:59Z"
+      },
+      {
+       "countries": [],
+       "fromDate": "2026-07-01T22:00:00Z",
+       "products": [
+        "channel-62_74079A"
+       ],
+       "publicationDate": "2026-07-01T22:00:00Z",
+       "toDate": "2028-04-08T21:59:59Z"
+      }
+     ]
+    },
+    {
+     "assetId": "107570331_74079A",
+     "duration": 1917480,
+     "episode": "3",
+     "localized": [
+      {
+       "description": "La balade d'Emma et Georgiana \r\rCheffe étoilée du restaurant Rouge, à Nîmes, Georgina Viou revient à Marseille, où tout a commencé pour elle. L'occasion d'un voyage culinaire mêlant traditions méditerranéennes et influences béninoises. Entre innovation et transmission, elle propose une balade entre Maddie Les Galinettes, La Friche et La Boîte à Sardines. \r\rPrésentation : Emmanuelle Delteil \rRéalisation : Emmanuelle Delteil (Monaco/France, 2024)",
+       "shortDescription": "Cheffe étoilée du restaurant Rouge, à Nîmes, Georgina Viou revient à Marseille, où tout a commencé pour elle. L'occasion d'un voyage culinaire mêlant traditions méditerranéennes et influences béninoises. Entre innovation et transmission, elle propose une balade entre Maddie Les Galinettes, La Friche et La Boîte à Sardines.",
+       "images": [
+        {
+         "orientation": "LANDSCAPE",
+         "type": "other",
+         "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107570331_74079A/posters/fad008a18641025e324d6b7cdfc936af/fad008a18641025e324d6b7cdfc936af.jpg",
+         "width": 1920
+        }
+       ],
+       "locale": "fr",
+       "title": "La balade d'Emma et Georgiana"
+      }
+     ],
+     "publications": [
+      {
+       "countries": [],
+       "fromDate": "2026-07-01T22:00:00Z",
+       "products": [
+        "channel-59_74079A"
+       ],
+       "publicationDate": "2026-07-01T22:00:00Z",
+       "toDate": "2028-04-08T21:59:59Z"
+      },
+      {
+       "countries": [],
+       "fromDate": "2026-07-01T22:00:00Z",
+       "products": [
+        "channel-61_74079A"
+       ],
+       "publicationDate": "2026-07-01T22:00:00Z",
+       "toDate": "2028-04-08T21:59:59Z"
+      },
+      {
+       "countries": [],
+       "fromDate": "2026-07-01T22:00:00Z",
+       "products": [
+        "channel-62_74079A"
+       ],
+       "publicationDate": "2026-07-01T22:00:00Z",
+       "toDate": "2028-04-08T21:59:59Z"
+      }
+     ]
+    },
+    {
+     "assetId": "107570332_74079A",
+     "duration": 1755960,
+     "episode": "4",
+     "localized": [
+      {
+       "description": "La balade d'Emma et Alain\r\rLe chef étoilé Alain Llorca, à la tête du restaurant qui porte son nom, guide un parcours gastronomique entre La Colle-sur-Loup, Nice, Saint-Paul-de-Vence et Tourrettes-sur-Loup. Rencontres familiales, producteurs locaux, jeunes talents... Il partage sa passion pour une cuisine généreuse, ancrée dans le terroir et la saisonnalité.\r\rPrésentation : Emmanuelle Delteil \rRéalisation : Emmanuelle Delteil (Monaco/France, 2024)",
+       "shortDescription": "Le chef étoilé Alain Llorca, à la tête du restaurant qui porte son nom, guide un parcours gastronomique entre La Colle-sur-Loup, Nice, Saint-Paul-de-Vence et Tourrettes-sur-Loup. Rencontres familiales, producteurs locaux, jeunes talents... Il partage sa passion pour une cuisine généreuse, ancrée dans le terroir et la saisonnalité.",
+       "images": [
+        {
+         "orientation": "LANDSCAPE",
+         "type": "other",
+         "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107570332_74079A/posters/daba7807c1516a7c8c5080a980bd6c80/daba7807c1516a7c8c5080a980bd6c80.jpg",
+         "width": 1920
+        }
+       ],
+       "locale": "fr",
+       "title": "La balade d'Emma et Alain"
+      }
+     ],
+     "publications": [
+      {
+       "countries": [],
+       "fromDate": "2026-07-01T22:00:00Z",
+       "products": [
+        "channel-59_74079A"
+       ],
+       "publicationDate": "2026-07-01T22:00:00Z",
+       "toDate": "2028-04-08T21:59:59Z"
+      },
+      {
+       "countries": [],
+       "fromDate": "2026-07-01T22:00:00Z",
+       "products": [
+        "channel-61_74079A"
+       ],
+       "publicationDate": "2026-07-01T22:00:00Z",
+       "toDate": "2028-04-08T21:59:59Z"
+      },
+      {
+       "countries": [],
+       "fromDate": "2026-07-01T22:00:00Z",
+       "products": [
+        "channel-62_74079A"
+       ],
+       "publicationDate": "2026-07-01T22:00:00Z",
+       "toDate": "2028-04-08T21:59:59Z"
+      }
+     ]
+    },
+    {
+     "assetId": "107570333_74079A",
+     "duration": 1495960,
+     "episode": "5",
+     "localized": [
+      {
+       "description": "La balade d'Emma et Alfonso (1/2)\r\rRencontre intime et gourmande au coeur de la Campanie. Le chef étoilé Alfonso Iaccarino ouvre les portes de son restaurant Don Alfonso 1890, temple de la cuisine méditerranéenne, où se perpétue une tradition familiale vieille de cinq générations. L'occasion de goûter une cuisine enracinée dans le terroir.\r\rPrésentation : Emmanuelle Delteil \rRéalisation : Emmanuelle Delteil (Monaco/France, 2024)",
+       "shortDescription": "Rencontre intime et gourmande au coeur de la Campanie. Le chef étoilé Alfonso Iaccarino ouvre les portes de son restaurant Don Alfonso 1890, temple de la cuisine méditerranéenne, où se perpétue une tradition familiale vieille de cinq générations. L'occasion de goûter une cuisine enracinée dans le terroir.",
+       "images": [
+        {
+         "orientation": "LANDSCAPE",
+         "type": "other",
+         "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107570333_74079A/posters/838d3a156e7ac2bc28fe0d8878876d8a/838d3a156e7ac2bc28fe0d8878876d8a.jpg",
+         "width": 1920
+        }
+       ],
+       "locale": "fr",
+       "title": "La balade d'Emma et Alfonso (1/2)"
+      }
+     ],
+     "publications": [
+      {
+       "countries": [],
+       "fromDate": "2026-07-01T22:00:00Z",
+       "products": [
+        "channel-59_74079A"
+       ],
+       "publicationDate": "2026-07-01T22:00:00Z",
+       "toDate": "2028-04-08T21:59:59Z"
+      },
+      {
+       "countries": [],
+       "fromDate": "2026-07-01T22:00:00Z",
+       "products": [
+        "channel-61_74079A"
+       ],
+       "publicationDate": "2026-07-01T22:00:00Z",
+       "toDate": "2028-04-08T21:59:59Z"
+      },
+      {
+       "countries": [],
+       "fromDate": "2026-07-01T22:00:00Z",
+       "products": [
+        "channel-62_74079A"
+       ],
+       "publicationDate": "2026-07-01T22:00:00Z",
+       "toDate": "2028-04-08T21:59:59Z"
+      }
+     ]
+    },
+    {
+     "assetId": "107570334_74079A",
+     "duration": 1496960,
+     "episode": "6",
+     "localized": [
+      {
+       "description": "La balade d'Emma et Alfonso (2/2)\r\rImmersion en Campanie, entre traditions, saveurs authentiques et gastronomie d'exception. En compagnie d'Alfonso Iaccarino, rencontre avec Tonino Santa Rosa, pêcheur local ; Giovanni et Giuseppe, artisans glaciers... Une étape qui se termine dans le restaurant étoilé Don Alfonso 1890, autour d'un plat de pâtes à la rascasse.\r\rPrésentation : Emmanuelle Delteil \rRéalisation : Emmanuelle Delteil (Monaco/France, 2024)",
+       "shortDescription": "Immersion en Campanie, entre traditions, saveurs authentiques et gastronomie d'exception. En compagnie d'Alfonso Iaccarino, rencontre avec Tonino Santa Rosa, pêcheur local ; Giovanni et Giuseppe, artisans glaciers... Une étape qui se termine dans le restaurant étoilé Don Alfonso 1890, autour d'un plat de pâtes à la rascasse.",
+       "images": [
+        {
+         "orientation": "LANDSCAPE",
+         "type": "other",
+         "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107570334_74079A/posters/41e6d0c54e168938bd27cfab10fad3f3/41e6d0c54e168938bd27cfab10fad3f3.jpg",
+         "width": 1920
+        }
+       ],
+       "locale": "fr",
+       "title": "La balade d'Emma et Alfonso (2/2)"
+      }
+     ],
+     "publications": [
+      {
+       "countries": [],
+       "fromDate": "2026-07-01T22:00:00Z",
+       "products": [
+        "channel-59_74079A"
+       ],
+       "publicationDate": "2026-07-01T22:00:00Z",
+       "toDate": "2028-04-08T21:59:59Z"
+      },
+      {
+       "countries": [],
+       "fromDate": "2026-07-01T22:00:00Z",
+       "products": [
+        "channel-61_74079A"
+       ],
+       "publicationDate": "2026-07-01T22:00:00Z",
+       "toDate": "2028-04-08T21:59:59Z"
+      },
+      {
+       "countries": [],
+       "fromDate": "2026-07-01T22:00:00Z",
+       "products": [
+        "channel-62_74079A"
+       ],
+       "publicationDate": "2026-07-01T22:00:00Z",
+       "toDate": "2028-04-08T21:59:59Z"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

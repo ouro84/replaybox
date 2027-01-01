@@ -375,7 +375,7 @@ Already known, and kept for the addenda:
 | Listing | At most once in 24 h, 40 requests at most: the 14 pages, then whole lists of 200, « Tous les programmes » first, then the longest. Lists are found in the answers. | `RmcCatalogue` alone changes. |
 | Past 200 titles | A known limit, not an incomplete listing. A failed request is one: what was listed stays. | A few Programmes missing. |
 | Failures | More than 5, or a 401, 403 or 429, and nothing more is asked. Among the 14 pages the refresh fails; among the whole lists the pages make an incomplete listing. A 404 or a 400 is a page gone; more than two make the listing incomplete. | A constant each. |
-| After a failure | `RmcPause`, on the device: 1 h after a failed refresh, 24 h after a 401, 403 or 429, for the listing and the pins read in the background. A pin that fails waits 1 h alone, so a broken page never blocks the listing. Nothing after a lost network; a sign-in clears it. | A new title shows a day late. |
+| After a failure | `RefreshPause`, on the device: 1 h after a failed refresh, 24 h after a 401, 403 or 429, for the listing and the pins read in the background. A pin that fails waits 1 h alone, so a broken page never blocks the listing. Nothing after a lost network; a sign-in clears it. | A new title shows a day late. |
 | Same title | The same video: one Programme, under its numeric id. No common video within one list: numbered in its order, « 7 à la maison (2) ». Ids do not change. | The numbers are not Saisons for sure. |
 | Text of a Programme | From the tiles with its own id, or its title. A tile with another id and another title is an Épisode's: nothing of it is used but its date and its Genre. | A missing synopsis. |
 | Pins | `keepsUnlistedPins`, not `listsRecentOnly`: a pin outside the lists is read from its page, and a Programme without a Genre can still be found by Recherche. | One line. |
@@ -413,29 +413,72 @@ Already known, and kept for the addenda:
 
 ## Addendum: PR 7, TV5MONDE+ replay (`feat/116-tv5monde-replay`)
 
-**Status:** draft of 2026-12-31, waits for `tv5plus_lecture.py` (run by Arnaud) and for Arnaud's approval. No code before both.
+**Status:** coded, stacked on PR 6, reviewed once (the rulings below follow that review). On 2027-01-01 Arnaud asked to write the plans and code both replays in parallel, without a separate approval.
 
-Measured by Claude on 2026-12-31, on `api.tv5mondeplus.com/v1/customer/TV5MONDE/businessunit/TV5MONDEplus` (public, no account, no `/play`; its `robots.txt` answers 403, so it states no rule):
+Catalogue, measured by Claude on 2026-12-31 and 2027-01-01 (base `v1/customer/TV5MONDE/businessunit/TV5MONDEplus` of `api.tv5mondeplus.com`, public, no account; its `robots.txt` answers 403, so it states no rule):
 
-- `content/asset?assetType=TV_SHOW|MOVIE&onlyPublished=true&allowedCountry=FR`: 716 Programmes and 574 films. Pages of 100, about 110 KB each on the wire with `fieldSet=PARTIAL&includeFields=tags`: 14 requests, about 1.5 MB.
-- `content/asset/<id>?includeSeasons=true&includeEpisodes=true`: the Saisons and their Épisodes in one request (12 KB for 6 Épisodes).
-- `content/search/query/<text>?types=TV_SHOW,MOVIE`: the search, one request.
-- Titles, texts and images per language, French always there on the 200 read. Categories in the tags `category_new`. Audio `fr`. Épisodes with up to eight subtitle languages.
-- `publications[]`: dates, countries, `rights.downloadBlocked`, `rights.maxAds` (0 on the Épisode read).
+- `content/asset?assetType=TV_SHOW|MOVIE&pageSize=100&pageNumber=N&onlyPublished=true&allowedCountry=FR`: 706 Programmes and 546 films, so 8 + 6 = 14 requests. `fieldSet=PARTIAL` gives images without their type: no poster can be told from them. Naming `localized.images.type` and the other nested fields in `includeFields` gives it back: 185 KB on the wire and 610 KB of JSON for 100 films.
+- `content/asset/<id>?includeSeasons=true&includeEpisodes=true`: one request for a Programme, 6 to 9 KB, provided each `seasons.…` field is named.
+- `content/search/query/<text>?types=TV_SHOW,MOVIE&allowedCountry=FR`: results under `items[].asset`, fields asked for with the prefix `asset.`. It honours the country.
+- **What France gets.** A publication belongs to products (`channel-XX_74079A`, one per regional signal) and has its own countries and dates. France is served by `channel-61` and `channel-29` alone: with « `countries` is empty or holds FR » on one of those two, 100 Programmes of 100 and 38 films of 38 agree with the server's own filter. That filter ignores the dates: of the 76 French titles of a page, 2 were not online yet and 1 no longer was. The same test without the product would list Épisodes that do not play in France.
+- Two Saisons of one Programme may have the same number (« Le journal Afrique », two « 2025 »). News and magazines number their Saisons by year. An end in the year 3999 or 4000 means none.
+- An unknown id answers 404 `UNKNOWN_ASSET`.
 
-| Subject | Rule |
-|---|---|
-| Account | None. An anonymous session, as on the site. |
-| Listing | `allowedCountry=FR`, once a day at most. |
-| Genres | From `category_new`, by a table like `ArteFamilies`. News programmes go to « Sport et info ». |
-| Search | Local listing first, then the server, as on Arte. |
-| Flux | `entitle`, then the Flux of the answer. Licence header, highest definition and text tracks: to be measured. |
-| Subtitles | French first when the setting asks for them; the seven others in Options. |
-| Downloads | Not in this PR. `downloadBlocked` would have to be obeyed. |
-| Direct to replay | None: TV5MONDE's Direct comes from France TV, whose ids are not those of TV5MONDE+. |
-| Nightly probe | Catalogue only (one page, one Programme): `*/play` is closed to robots on the site, so the probe does not ask for a Flux. |
+Playback, measured by Arnaud on 2027-01-01: an anonymous session of 30 days (`POST v2/…/auth/anonymous`), then `entitle` and `play`. 5 videos of 5: one DASH format, Widevine, to 1080p, H.264 and AAC, one Period, no stitched ads, WebVTT tracks in the manifest when there are any.
 
-Both PRs add a chip on Home, an entry in Paramètres and a Santé line with the components that exist: no new screen, no mockup.
+Not measured: the licence answer, the refusals of `play` (country, expired), a smaller size of the images.
+
+| Subject | Ruling | Cost if wrong |
+|---|---|---|
+| Ids | `tv5:<asset>` for a Programme and an Épisode, `tv5:<asset>:<n>` for a Saison, as on Arte. | |
+| Listing | Once a day (`listingMaxAgeMs` 24 h), one page at a time, 20 requests a day at most, retries included. A failed page, or an empty one where titles are announced, is missing. A refusal, a lost network or more than 2 missing pages end the pass; whatever was read is stored with `complete = false`, which drops nothing. `Tv5Day`, on the device, keeps the missing pages and the count: an hour later they alone are asked. Only a pass without one page fails. | A new Programme shows a day late, and is found by Recherche meanwhile. |
+| After a failure | `RefreshPause`, shared with RMC+: 1 h after a failed refresh, 24 h after a refusal, for the listing and the Programmes read in the background. Never for what the viewer opens, nor after a lost network. | |
+| Dates in the listing | Countries and dates are asked with the listing, and a title outside its dates is not listed. | A title that opens during the day shows the next day. |
+| Recherche | Each server's answer shows when it arrives. The results on screen move once at most: the second server's go after. | The best title of the slower server sits under the others. |
+| France | The two products above. Other products are ignored. | If TV5MONDE adds a product for France, its Épisodes are missing until the list is corrected. |
+| Saisons | Same number: one Saison. Numbered by year (1900 and more): the title of TV5MONDE, without a number, newest Épisode first and no Épisode suivant, as the magazines of Arte. | A fiction numbered by year would read from its end. |
+| Genres | Table on `category_new`. Info et société, Sport → Sport & Info; Culture et art de vivre → Documentaire, as Arte's Découverte and Culture pop. `subcategory_new` only refines films and series (policier, comédie, drame) and takes music and shows to Concerts & Spectacles. No known category: no Genre. | A cookery show sits in Documentaire. |
+| Pins | Not kept after the Programme leaves the listing, as on TF1+ and France TV: this listing is the whole catalogue. | |
+| Session | Random id made by the app, encrypted file `replaybox_tv5monde_session`, outside the accounts, the Synchro and the local handoff. Renewed once per press, after a 401 or a 403 whose word names the session or the token. | If TV5MONDE+ refuses a session by a 403 without a word, no Flux plays until the session ends. |
+| Licence | Raw Widevine answer, no header of ours (`licenseResponseField = null`), set in `Tv5Parsers.stream` alone. | No TV5MONDE+ Flux plays until it is corrected there. |
+| Refusals | `GEO…` → GEOBLOCKED, `…EXPIRED` (not a session) and 404 → EXPIRED, read in the `message` of the answer, whose 404 shape alone is measured. Anything else: the generic sentence. | A refusal by country reads as a generic failure. |
+| Downloads | None: one rule, `DownloadOffer.allows`, shared with RMC+, for the Épisode and for the Saison. | |
+| Direct to replay | None: TV5MONDE's Direct comes from France TV, whose ids are not those of TV5MONDE+. | |
+| Nightly probe | One listing page, then the first of 8 Programmes with a Saison. A 403 is « not checked ». No session, no Flux. | |
+
+It adds a chip on Home, an entry in Paramètres and a Santé line with the components that exist: no new screen, no mockup.
+
+### Task 13: the catalogue
+
+**Files:** create `provider/tv5monde/Tv5Http.kt`, `Tv5Parsers.kt`, `Tv5Genres.kt`, `Tv5Provider.kt`, `Tv5Day.kt`, `provider/api/RefreshPause.kt` (from `RmcPause`), `KeptState.kt`, `Stamp.kt`. Tests `Tv5ParsersTest`, `Tv5GenresTest`, `Tv5ProviderTest`, `OkHttpTv5TransportTest`. Fixtures `tv5_*.json`, cut from real answers.
+
+**Interfaces:**
+- `Tv5Transport.send(Tv5Request): String`; `Tv5HttpException(code, reason)`, `Tv5UnreachableException`, `Tv5UnreadableException`.
+- `Tv5Http.listing(type, number, mayRetry)`, `programme(id)`, `search(text)`: the answer as text, parsed by `Tv5Provider`.
+- `Tv5Parsers.page(text, now): Tv5Page`, `programme(text, show, now): List<Tv5Season>`, `search(text, now)`, `stream(text)`.
+- `ServerReached` (`provider/api/`, from PR 6): shared with Arte and RMC+.
+- `Tv5Genres.map(categories, subcategories): Set<Genre>`.
+- `Tv5Provider(http, sessionStore, pause, day, clock) : Provider`, `CHANNEL_ID = "tv5mondeplus"`.
+
+- [ ] Tests: ``a listing reads every page of both types, one at a time``, ``a failed page leaves the listing incomplete``, ``an hour later the missing pages alone are asked, by another process too``, ``too many failed pages end the pass, which keeps what it read``, ``no more than twenty requests a day, retries included``, ``a refusal is not asked again and ends the pass, which keeps what it read``, ``the listing holds what France can watch now, dated by France alone``, ``an Épisode not published for France is left out``, ``two Saisons of the same number are one``, ``a Saison numbered by year reads newest first``, ``a film is one Épisode``.
+
+### Task 14: the session and the Flux
+
+**Files:** create `provider/tv5monde/Tv5Session.kt`; modify `app/ReplayboxApplication.kt`, `app/ui/PlayerScreen.kt`. Tests `Tv5SessionTest`, `Tv5StreamTest`, `SharedPrefsTv5SessionStoreTest`, `ReplayErrorsTest` (the player).
+
+**Interfaces:** `Tv5SessionStore { load(); save(Tv5SavedSession) }`; `Tv5Session.token(refused: String? = null): String`; `Tv5Http.signIn(deviceId)`, `play(asset, token)`; `ReplayErrors` (PR 6) knows `Tv5HttpException`, for the player.
+
+- [ ] Tests: ``one sign-in for callers arriving together``, ``the session is kept until it ends, across processes``, ``a refused session is renewed once``, ``a second refusal is told, without a third request``, ``a refusal by country is no reason to sign in again``, ``a 403 is the session's fault only when it says so``, ``nothing secret in an error or in a text``.
+
+### Task 15: the app around it
+
+**Files:** modify `ProviderGroups.kt`, `Providers.kt` (`all`, `resolveShow`, `groupOfId`), `GenreGridScreen.kt`, `HomeScreen.kt` (`staleNotice`), `SearchScreen.kt` (`openShow`, `SearchFusion.search`), `SearchModel.kt`, `ShowScreen.kt`, `DownloadRows.kt`, `core/download/DownloadRules.kt`, `strings.xml`. Tests `Tv5RoutingTest`, `LiveSourcesTest`, `StaleNoticeTest`, `DownloadRowsTest`, `DownloadRulesTest`.
+
+- [ ] Tests: ``tv5 ids go to TV5MONDE+``, ``its chip has its own name``, ``tv5mondePlusIsNamed``, ``a result of a Chaîne that asks its server is listed before its page opens``, ``no download for an Épisode of TV5MONDE+``, ``each server's answer shows when it arrives, and the search ends with the last``, ``the results move once at most, later answers go after what is on screen``.
+
+### Task 16: the nightly probe and SPEC
+
+**Files:** create `healthCheck/…/Tv5Probe.kt`; modify `Probes.kt`, `.github/scripts/healthcheck-status.js` and its test, the choices of `.github/workflows/healthcheck.yml`, `SPEC.md`.
 
 ## Before the release
 

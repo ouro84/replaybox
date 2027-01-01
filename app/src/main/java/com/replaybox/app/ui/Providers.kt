@@ -35,6 +35,8 @@ import com.replaybox.provider.tf1.Tf1Channels
 import com.replaybox.provider.tf1.Tf1Http
 import com.replaybox.provider.tf1.Tf1Provider
 import com.replaybox.provider.tf1.tf1CatalogueIndex
+import com.replaybox.provider.tv5monde.Tv5Parsers
+import com.replaybox.provider.tv5monde.Tv5Provider
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -160,6 +162,14 @@ object Providers {
         cached(ProviderGroups.ARTE, ArteProvider(arteHttp, ReplayboxApplication.arteLinks))
     }
 
+    /** Lazy, as Arte: its session file is opened by the first Flux alone. */
+    private val tv5monde: CachedProvider by lazy {
+        cached(
+            ProviderGroups.TV5MONDE,
+            Tv5Provider(sessionStore = ReplayboxApplication.tv5Session, pause = ReplayboxApplication.tv5Pause, day = ReplayboxApplication.tv5Day),
+        )
+    }
+
     /** Read by the live sources, through ReplayboxApplication.liveCatalog for everyone else. */
     val liveClock = ServerClock(elapsed = SystemClock::elapsedRealtime)
 
@@ -183,8 +193,8 @@ object Providers {
 
     /**
      * Every listed Chaîne; the local ones after the national ones of France TV, for the Profile that chose
-     * them, and the ones of M6 and RMC+ only while their account is stored. Arte comes last: the
-     * listings refresh in this order, so a slow Arte delays no other Chaîne. The M6+ account
+     * them, and the ones of M6 and RMC+ only while their account is stored. Arte then TV5MONDE+ come last:
+     * the listings refresh in this order, so a slow one delays no other Chaîne. The M6+ account
      * remembers its answer at its first read: a read during the local handoff import would keep
      * a « no account » the import is about to change. Code that can run before the startup gate
      * opens reads [afterHandoff]; the other screens open only once the Profiles are read, which
@@ -192,7 +202,7 @@ object Providers {
      */
     val all: List<Provider>
         get() = alwaysOn + chosenAntennas().map(::localProvider) +
-            withAccount(ReplayboxApplication.m6Auth to m6Group, ReplayboxApplication.rmcAuth to listOf(rmc)) + arte
+            withAccount(ReplayboxApplication.m6Auth to m6Group, ReplayboxApplication.rmcAuth to listOf(rmc)) + arte + tv5monde
 
     /** [all], once the local handoff import is over (SPEC « Transfert local ») and the current Profile's local antennas read. */
     suspend fun afterHandoff(): List<Provider> {
@@ -216,7 +226,7 @@ object Providers {
     /**
      * Routes a namespaced id back to its provider: France TV `ftv::`, M6 `m6:` (Saisons,
      * Épisodes and Flux carry the M6 service in the id, so the first M6 provider serves them),
-     * RMC+ `rmc:`, Arte `arte:`; TF1 keeps bare ids, and its Seasons, Épisodes and Flux do not depend on the
+     * RMC+ `rmc:`, Arte `arte:`, TV5MONDE+ `tv5:`; TF1 keeps bare ids, and its Seasons, Épisodes and Flux do not depend on the
      * Chaîne: the first TF1 provider serves them.
      */
     fun resolveShow(id: String): Provider = when (groupOfId(id)) {
@@ -224,6 +234,7 @@ object Providers {
         ProviderGroups.M6 -> m6Group.first()
         ProviderGroups.RMC -> rmc
         ProviderGroups.ARTE -> arte
+        ProviderGroups.TV5MONDE -> tv5monde
         else -> tf1Group.first()
     }
 
@@ -258,5 +269,6 @@ internal fun groupOfId(id: String): String = when {
     id.startsWith(M6Parsers.ID_PREFIX) -> ProviderGroups.M6
     id.startsWith(RmcParsers.ID_PREFIX) -> ProviderGroups.RMC
     id.startsWith(ArteParsers.ID_PREFIX) -> ProviderGroups.ARTE
+    id.startsWith(Tv5Parsers.ID_PREFIX) -> ProviderGroups.TV5MONDE
     else -> ProviderGroups.TF1
 }

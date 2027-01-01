@@ -1,0 +1,387 @@
+{
+ "items": [
+  {
+   "asset": {
+    "assetId": "106674604_74079A",
+    "localized": [
+     {
+      "description": "Aktuelle Nachrichten aus Afrika, eine Sendung von TV5MONDE.",
+      "images": [],
+      "locale": "de",
+      "title": "Le journal Afrique"
+     },
+     {
+      "description": "Toute l'actualité africaine proposée par la rédaction de TV5MONDE.",
+      "images": [
+       {
+        "type": "logo-selected",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106674604_74079A/posters/62a8a404263a456e90e1c9b099e6cf56/62a8a404263a456e90e1c9b099e6cf56.svg"
+       },
+       {
+        "type": "poster",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106674604_74079A/posters/f408e38b44c28765260dac367287ab4e/f408e38b44c28765260dac367287ab4e.jpg"
+       },
+       {
+        "type": "thumbnail",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106674604_74079A/posters/3053dce153df73364a668f427ea52e25/3053dce153df73364a668f427ea52e25.jpg"
+       },
+       {
+        "type": "image-4-3",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106674604_74079A/posters/99e5bba6e6e9ab6cf70bd59712fab244/99e5bba6e6e9ab6cf70bd59712fab244.jpg"
+       },
+       {
+        "type": "logo",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106674604_74079A/posters/79752d45a1cdc5631f30c3c06c7ce110/79752d45a1cdc5631f30c3c06c7ce110.png"
+       },
+       {
+        "type": "square-clean",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106674604_74079A/posters/517fc6aaf13a5e363a85d491cd3c83ed/517fc6aaf13a5e363a85d491cd3c83ed.jpg"
+       },
+       {
+        "type": "square",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106674604_74079A/posters/d4f489d5ba4cae2d7366626a7a585465/d4f489d5ba4cae2d7366626a7a585465.jpg"
+       },
+       {
+        "type": "titre-svg",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106674604_74079A/posters/ec393fe4fcfdeff4e98569959f3b07b0/ec393fe4fcfdeff4e98569959f3b07b0.png"
+       },
+       {
+        "type": "cover",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106674604_74079A/posters/ba042e30c4c5991c3359ce90a73f1a63/ba042e30c4c5991c3359ce90a73f1a63.jpg"
+       }
+      ],
+      "locale": "fr",
+      "title": "Le journal Afrique"
+     }
+    ],
+    "publications": [
+     {
+      "countries": [],
+      "fromDate": "2026-05-13T22:00:00Z",
+      "products": [
+       "channel-29_74079A"
+      ],
+      "publicationDate": "2026-05-13T22:00:00Z",
+      "toDate": "4000-01-01T04:56:00Z"
+     },
+     {
+      "countries": [],
+      "fromDate": "2026-12-25T22:42:30Z",
+      "products": [
+       "channel-33_74079A"
+      ],
+      "publicationDate": "2026-12-25T22:42:30Z",
+      "toDate": "2027-01-07T23:36:00Z"
+     }
+    ],
+    "tags": [
+     {
+      "tagValues": [
+       {
+        "tagId": "cat_new_info-et-societe_74079A"
+       }
+      ],
+      "type": "category_new"
+     },
+     {
+      "tagValues": [
+       {
+        "tagId": "subcat_new_journaux-televises_74079A"
+       }
+      ],
+      "type": "subcategory_new"
+     }
+    ],
+    "type": "TV_SHOW"
+   }
+  },
+  {
+   "asset": {
+    "assetId": "106753935_74079A",
+    "localized": [
+     {
+      "description": "Die Nachrichtensendung von RTS.",
+      "images": [],
+      "locale": "de",
+      "title": "Le journal de la RTS"
+     },
+     {
+      "description": "Le journal télévisé proposé par la rédaction de la RTS.",
+      "images": [
+       {
+        "type": "logo",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753935_74079A/posters/6f16f456c93fe2be47197c2eaa5f2b3d/6f16f456c93fe2be47197c2eaa5f2b3d.png"
+       },
+       {
+        "type": "logo-selected",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753935_74079A/posters/a11ec3b0ea0da321bffc864a20a0914a/a11ec3b0ea0da321bffc864a20a0914a.svg"
+       },
+       {
+        "type": "poster",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753935_74079A/posters/31e6101543b091f55997637cf8a63918/31e6101543b091f55997637cf8a63918.jpg"
+       },
+       {
+        "type": "cover",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753935_74079A/posters/a6d1cf687b72bc7d5d1ef7e8ccf08efb/a6d1cf687b72bc7d5d1ef7e8ccf08efb.jpg"
+       },
+       {
+        "type": "thumbnail",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753935_74079A/posters/14ce2cd93af916a9eded3ae81dd944a5/14ce2cd93af916a9eded3ae81dd944a5.jpg"
+       },
+       {
+        "type": "titre-svg",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753935_74079A/posters/824e2ab2a02a3bec6552d454f3fa9ba8/824e2ab2a02a3bec6552d454f3fa9ba8.png"
+       },
+       {
+        "type": "square",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753935_74079A/posters/4bea339eaf50cc1c8e2ad648396b5034/4bea339eaf50cc1c8e2ad648396b5034.jpg"
+       },
+       {
+        "type": "logo",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753935_74079A/posters/a11ec3b0ea0da321bffc864a20a0914a/a11ec3b0ea0da321bffc864a20a0914a.svg"
+       }
+      ],
+      "locale": "fr",
+      "title": "Le journal de la RTS"
+     }
+    ],
+    "publications": [
+     {
+      "countries": [],
+      "fromDate": "2026-12-25T19:26:00Z",
+      "products": [
+       "channel-29_74079A"
+      ],
+      "publicationDate": "2026-12-25T19:26:00Z",
+      "toDate": "2027-01-07T19:26:00Z"
+     },
+     {
+      "countries": [],
+      "fromDate": "2026-12-25T19:26:00Z",
+      "products": [
+       "channel-33_74079A"
+      ],
+      "publicationDate": "2026-12-25T19:26:00Z",
+      "toDate": "2027-01-07T19:26:00Z"
+     }
+    ],
+    "tags": [
+     {
+      "tagValues": [
+       {
+        "tagId": "cat_new_info-et-societe_74079A"
+       }
+      ],
+      "type": "category_new"
+     },
+     {
+      "tagValues": [
+       {
+        "tagId": "origin_suisse_4C66CB"
+       }
+      ],
+      "type": "origin"
+     },
+     {
+      "tagValues": [
+       {
+        "tagId": "subcat_new_journaux-televises_74079A"
+       }
+      ],
+      "type": "subcategory_new"
+     }
+    ],
+    "type": "TV_SHOW"
+   }
+  },
+  {
+   "asset": {
+    "assetId": "106753938_74079A",
+    "localized": [
+     {
+      "description": "Das Neueste aus aller Welt, die Nachrichtensendung von RTBF.",
+      "images": [],
+      "locale": "de",
+      "title": "Le journal de la RTBF"
+     },
+     {
+      "description": "Toute l'actualité internationale proposée et présentée par la rédaction de la RTBF.",
+      "images": [
+       {
+        "type": "square",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753938_74079A/posters/81c40ab07649514f1fef135493503cfc/81c40ab07649514f1fef135493503cfc.jpg"
+       },
+       {
+        "type": "cover",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753938_74079A/posters/c508bb32855b29ee7293fb15820ba01a/c508bb32855b29ee7293fb15820ba01a.jpg"
+       },
+       {
+        "type": "logo",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753938_74079A/posters/f99a3e82cc8e1eb0919d8f02e364ef21/f99a3e82cc8e1eb0919d8f02e364ef21.png"
+       },
+       {
+        "type": "image-4-3",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753938_74079A/posters/df6a6fcef02fa48216a4ace51e46ed86/df6a6fcef02fa48216a4ace51e46ed86.jpg"
+       },
+       {
+        "type": "titre-svg",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753938_74079A/posters/3f8c3c48cbb009e943eda7e0a02805ec/3f8c3c48cbb009e943eda7e0a02805ec.png"
+       },
+       {
+        "type": "poster",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753938_74079A/posters/68156f516bda60366eb20f1caed8bbe4/68156f516bda60366eb20f1caed8bbe4.jpg"
+       },
+       {
+        "type": "thumbnail",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753938_74079A/posters/1fcd32a0be910886c8c7671dea7da4f6/1fcd32a0be910886c8c7671dea7da4f6.jpg"
+       }
+      ],
+      "locale": "fr",
+      "title": "Le journal de la RTBF"
+     }
+    ],
+    "publications": [
+     {
+      "countries": [],
+      "fromDate": "2026-12-25T12:59:00Z",
+      "products": [
+       "channel-29_74079A"
+      ],
+      "publicationDate": "2026-12-25T12:59:00Z",
+      "toDate": "2027-01-07T12:59:00Z"
+     },
+     {
+      "countries": [],
+      "fromDate": "2026-12-25T12:59:00Z",
+      "products": [
+       "channel-33_74079A"
+      ],
+      "publicationDate": "2026-12-25T12:59:00Z",
+      "toDate": "2027-01-07T12:59:00Z"
+     }
+    ],
+    "tags": [
+     {
+      "tagValues": [
+       {
+        "tagId": "cat_new_info-et-societe_74079A"
+       }
+      ],
+      "type": "category_new"
+     },
+     {
+      "tagValues": [
+       {
+        "tagId": "origin_belgique_4C66CB"
+       }
+      ],
+      "type": "origin"
+     },
+     {
+      "tagValues": [
+       {
+        "tagId": "subcat_new_journaux-televises_74079A"
+       }
+      ],
+      "type": "subcategory_new"
+     }
+    ],
+    "type": "TV_SHOW"
+   }
+  },
+  {
+   "asset": {
+    "assetId": "106753939_74079A",
+    "localized": [
+     {
+      "description": "Die Fernsehnachrichten der Redaktion von France 2.",
+      "images": [],
+      "locale": "de",
+      "title": "Le journal de France 2"
+     },
+     {
+      "description": "Le journal télévisé proposé par la rédaction de France 2.",
+      "images": [
+       {
+        "type": "logo",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753939_74079A/posters/dfbbd514b9fc1c4feab428246cbbac1c/dfbbd514b9fc1c4feab428246cbbac1c.png"
+       },
+       {
+        "type": "square",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753939_74079A/posters/148a0284c781cf933f369b2399327f83/148a0284c781cf933f369b2399327f83.jpg"
+       },
+       {
+        "type": "logo-selected",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753939_74079A/posters/de5ad8fddc63428caba4466585467de9/de5ad8fddc63428caba4466585467de9.svg"
+       },
+       {
+        "type": "poster",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753939_74079A/posters/80c786bcf2305945055d425f0f68fa85/80c786bcf2305945055d425f0f68fa85.jpg"
+       },
+       {
+        "type": "cover",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753939_74079A/posters/c5c57403dc3faefe01e2e13bc7f12306/c5c57403dc3faefe01e2e13bc7f12306.jpg"
+       },
+       {
+        "type": "thumbnail",
+        "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106753939_74079A/posters/bdb3a726bff8300cb99efbf793b6fe55/bdb3a726bff8300cb99efbf793b6fe55.jpg"
+       }
+      ],
+      "locale": "fr",
+      "title": "Le journal de France 2"
+     }
+    ],
+    "publications": [
+     {
+      "countries": [],
+      "fromDate": "2026-12-25T19:56:00Z",
+      "products": [
+       "channel-29_74079A"
+      ],
+      "publicationDate": "2026-12-25T19:56:00Z",
+      "toDate": "2027-01-07T19:56:00Z"
+     },
+     {
+      "countries": [],
+      "fromDate": "2026-12-25T19:56:00Z",
+      "products": [
+       "channel-33_74079A"
+      ],
+      "publicationDate": "2026-12-25T19:56:00Z",
+      "toDate": "2027-01-07T19:56:00Z"
+     }
+    ],
+    "tags": [
+     {
+      "tagValues": [
+       {
+        "tagId": "cat_new_info-et-societe_74079A"
+       }
+      ],
+      "type": "category_new"
+     },
+     {
+      "tagValues": [
+       {
+        "tagId": "origin_france_4C66CB"
+       }
+      ],
+      "type": "origin"
+     },
+     {
+      "tagValues": [
+       {
+        "tagId": "subcat_new_journaux-televises_74079A"
+       }
+      ],
+      "type": "subcategory_new"
+     }
+    ],
+    "type": "TV_SHOW"
+   }
+  }
+ ],
+ "pageNumber": 1,
+ "pageSize": 20,
+ "totalCount": 4
+}

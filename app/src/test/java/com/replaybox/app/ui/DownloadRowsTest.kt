@@ -5,6 +5,7 @@ import com.replaybox.app.download.DownloadItem
 import com.replaybox.app.download.DownloadStatus
 import com.replaybox.core.data.FreshnessBadge
 import com.replaybox.core.download.DownloadFailure
+import com.replaybox.core.download.DownloadOffer
 import com.replaybox.core.download.DownloadRecord
 import com.replaybox.core.download.DownloadSource
 import com.replaybox.core.model.Episode
@@ -86,6 +87,11 @@ class DownloadRowsTest {
         assertThat(season.episodes.map { it.title }).containsExactly("e3", "e4").inOrder()
         assertThat(season.bytes).isEqualTo(450_000_000)
         assertThat(DownloadRows.season(episodes, emptyMap(), emptyList(), "me") { true }).isNull()
+    }
+
+    @Test fun `no Saison of TV5MONDE+ is offered`() {
+        val episodes = listOf(episode("a", 1).copy(id = EpisodeId("tv5:1_7")), episode("b", 2).copy(id = EpisodeId("tv5:2_7")))
+        assertThat(DownloadRows.season(episodes, emptyMap(), emptyList(), "me") { !DownloadOffer.allows(it) }).isNull()
     }
 
     @Test fun `without every number a Saison keeps the order of its page`() {

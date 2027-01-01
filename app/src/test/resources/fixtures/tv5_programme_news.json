@@ -1,0 +1,461 @@
+{
+ "assetId": "106674604_74079A",
+ "localized": [
+  {
+   "description": "Aktuelle Nachrichten aus Afrika, eine Sendung von TV5MONDE.",
+   "images": [],
+   "locale": "de",
+   "title": "Le journal Afrique"
+  },
+  {
+   "description": "Toute l'actualité africaine proposée par la rédaction de TV5MONDE.",
+   "images": [
+    {
+     "orientation": "LANDSCAPE",
+     "type": "logo-selected",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106674604_74079A/posters/62a8a404263a456e90e1c9b099e6cf56/62a8a404263a456e90e1c9b099e6cf56.svg",
+     "width": 185
+    },
+    {
+     "orientation": "PORTRAIT",
+     "type": "poster",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106674604_74079A/posters/f408e38b44c28765260dac367287ab4e/f408e38b44c28765260dac367287ab4e.jpg",
+     "width": 940
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "thumbnail",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106674604_74079A/posters/3053dce153df73364a668f427ea52e25/3053dce153df73364a668f427ea52e25.jpg",
+     "width": 2560
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "image-4-3",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106674604_74079A/posters/99e5bba6e6e9ab6cf70bd59712fab244/99e5bba6e6e9ab6cf70bd59712fab244.jpg",
+     "width": 2560
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "logo",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106674604_74079A/posters/79752d45a1cdc5631f30c3c06c7ce110/79752d45a1cdc5631f30c3c06c7ce110.png",
+     "width": 578
+    },
+    {
+     "orientation": "SQUARE",
+     "type": "square-clean",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106674604_74079A/posters/517fc6aaf13a5e363a85d491cd3c83ed/517fc6aaf13a5e363a85d491cd3c83ed.jpg",
+     "width": 1000
+    },
+    {
+     "orientation": "SQUARE",
+     "type": "square",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106674604_74079A/posters/d4f489d5ba4cae2d7366626a7a585465/d4f489d5ba4cae2d7366626a7a585465.jpg",
+     "width": 1000
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "titre-svg",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106674604_74079A/posters/ec393fe4fcfdeff4e98569959f3b07b0/ec393fe4fcfdeff4e98569959f3b07b0.png",
+     "width": 1102
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "cover",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106674604_74079A/posters/ba042e30c4c5991c3359ce90a73f1a63/ba042e30c4c5991c3359ce90a73f1a63.jpg",
+     "width": 2560
+    }
+   ],
+   "locale": "fr",
+   "title": "Le journal Afrique"
+  }
+ ],
+ "publications": [
+  {
+   "countries": [],
+   "fromDate": "2026-05-13T22:00:00Z",
+   "products": [
+    "channel-29_74079A"
+   ],
+   "publicationDate": "2026-05-13T22:00:00Z",
+   "toDate": "4000-01-01T04:56:00Z"
+  },
+  {
+   "countries": [],
+   "fromDate": "2026-12-25T22:42:30Z",
+   "products": [
+    "channel-33_74079A"
+   ],
+   "publicationDate": "2026-12-25T22:42:30Z",
+   "toDate": "2027-01-07T23:36:00Z"
+  }
+ ],
+ "tags": [
+  {
+   "tagValues": [
+    {
+     "tagId": "cat_new_info-et-societe_74079A"
+    }
+   ],
+   "type": "category_new"
+  },
+  {
+   "tagValues": [
+    {
+     "tagId": "subcat_new_journaux-televises_74079A"
+    }
+   ],
+   "type": "subcategory_new"
+  }
+ ],
+ "type": "TV_SHOW",
+ "seasons": [
+  {
+   "season": "2025",
+   "seasonId": "107491216_74079A",
+   "localized": [
+    {
+     "locale": "de",
+     "title": "2025-2026"
+    },
+    {
+     "locale": "fr",
+     "title": "2025-2026"
+    }
+   ],
+   "episodes": [
+    {
+     "assetId": "107491260_74079A",
+     "duration": 1556840,
+     "episode": "43",
+     "localized": [
+      {
+       "description": "Toute l'actualité africaine proposée par la rédaction de TV5MONDE. Le journal des sports avec Lise-Laure Étia. \r\rInvités : Gilles Yabi, fondateur du think tank Wathi (en visio) ; Fally Ipupa, Mélanie Bokata, pour le film « Rumba Royale »\r\rPrésentation : Patrice Férus",
+       "shortDescription": "Toute l'actualité africaine proposée par la rédaction de TV5MONDE. Le journal des sports avec Lise-Laure Étia. \r\rInvités : Gilles Yabi, fondateur du think tank Wathi (en visio) ; Fally Ipupa, Mélanie Bokata, pour le film « Rumba Royale »",
+       "images": [
+        {
+         "orientation": "LANDSCAPE",
+         "type": "other",
+         "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107491260_74079A/posters/5590787689cd1f8b009ae8338e1eee8c/5590787689cd1f8b009ae8338e1eee8c.jpg",
+         "width": 1920
+        }
+       ],
+       "locale": "fr",
+       "title": "EDITION DU 07/12/25"
+      }
+     ],
+     "publications": []
+    }
+   ]
+  },
+  {
+   "season": "2025",
+   "seasonId": "107544853_74079A",
+   "localized": [
+    {
+     "locale": "de",
+     "title": "2025-2026"
+    },
+    {
+     "locale": "fr",
+     "title": "2025-2026"
+    }
+   ],
+   "episodes": [
+    {
+     "assetId": "107544899_74079A",
+     "duration": 1520240,
+     "episode": "46",
+     "localized": [
+      {
+       "description": "Toute l'actualité africaine proposée par la rédaction de TV5MONDE. Le choix de la rédaction : Côte d'Ivoire, une académie pour lutter contre le terrorisme. La rubrique économie avec Thibaud Vadjoux, journaliste à « Jeune Afrique ».\r\rInvité : Thomas Nicolon, photojournaliste et explorateur pour National Geographic, auteur de « Kongo », un livre de photos et une ode à la forêt tropicale\r\rPrésentation : Namouri Dosso",
+       "shortDescription": "Toute l'actualité africaine proposée par la rédaction de TV5MONDE. Le choix de la rédaction : Côte d'Ivoire, une académie pour lutter contre le terrorisme. La rubrique économie avec Thibaud Vadjoux, journaliste à « Jeune Afrique ».\r\rInvité : Thomas Nicolon, photojournaliste et explorateur pour National Geographic, auteur de « Kongo », un livre de photos et une ode à la forêt tropicale",
+       "images": [
+        {
+         "orientation": "LANDSCAPE",
+         "type": "other",
+         "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107544899_74079A/posters/9c5d71be00e08c29512750dd07e651e1/9c5d71be00e08c29512750dd07e651e1.jpg",
+         "width": 1920
+        }
+       ],
+       "locale": "fr",
+       "title": "EDITION DU 13/05/2026"
+      }
+     ],
+     "publications": [
+      {
+       "countries": [],
+       "fromDate": "2026-05-13T22:00:00Z",
+       "products": [
+        "channel-29_74079A"
+       ],
+       "publicationDate": "2026-05-13T22:00:00Z",
+       "toDate": "3999-12-30T23:00:00Z"
+      }
+     ]
+    },
+    {
+     "assetId": "107544900_74079A",
+     "duration": 1554360,
+     "episode": "47",
+     "localized": [
+      {
+       "description": "Toute l'actualité africaine proposée par la rédaction de TV5MONDE. Le choix de la rédaction : Cameroun, la peur constante de Boko Haram.\r\rInvitée : Sadia Mandjo, journaliste, autrice du rapport « Désinformation genrée au Sénégal et en Côte d'Ivoire »\r\rPrésentation : Namouri Dosso",
+       "shortDescription": "Toute l'actualité africaine proposée par la rédaction de TV5MONDE. Le choix de la rédaction : Cameroun, la peur constante de Boko Haram.\r\rInvitée : Sadia Mandjo, journaliste, autrice du rapport « Désinformation genrée au Sénégal et en Côte d'Ivoire »",
+       "images": [
+        {
+         "orientation": "LANDSCAPE",
+         "type": "other",
+         "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107544900_74079A/posters/63f357b08be9c9d8f1e292d8288595f6/63f357b08be9c9d8f1e292d8288595f6.jpg",
+         "width": 1920
+        }
+       ],
+       "locale": "fr",
+       "title": "EDITION DU 14/05/2026"
+      }
+     ],
+     "publications": [
+      {
+       "countries": [],
+       "fromDate": "2026-05-14T22:00:00Z",
+       "products": [
+        "channel-29_74079A"
+       ],
+       "publicationDate": "2026-05-14T22:00:00Z",
+       "toDate": "3999-12-30T23:00:00Z"
+      }
+     ]
+    },
+    {
+     "assetId": "107544916_74079A",
+     "duration": 1528040,
+     "episode": "63",
+     "localized": [
+      {
+       "description": "Toute l'actualité africaine proposée par la rédaction de TV5MONDE. Le choix de la rédaction : au Tchad, dix ans après la condamnation d'Hissène Habré, les victimes attendent toujours d'être indemnisées. Le journal des sports avec Lise-Laure Étia.\r\rInvité : docteur Rufin Boumpoutou, médecin du sport\r\rPrésentation : Patrice Férus",
+       "shortDescription": "Toute l'actualité africaine proposée par la rédaction de TV5MONDE. Le choix de la rédaction : au Tchad, dix ans après la condamnation d'Hissène Habré, les victimes attendent toujours d'être indemnisées. Le journal des sports avec Lise-Laure Étia.\r\rInvité : docteur Rufin Boumpoutou, médecin du sport",
+       "images": [
+        {
+         "orientation": "LANDSCAPE",
+         "type": "other",
+         "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107544916_74079A/posters/43a2987b4ae318e250f2fd200eb8b4c5/43a2987b4ae318e250f2fd200eb8b4c5.jpg",
+         "width": 1920
+        }
+       ],
+       "locale": "fr",
+       "title": "EDITION DU 30/05/2026"
+      }
+     ],
+     "publications": []
+    },
+    {
+     "assetId": "107544920_74079A",
+     "duration": 1610120,
+     "episode": "67",
+     "localized": [
+      {
+       "description": "Toute l'actualité africaine proposée par la rédaction de TV5MONDE. La rubrique économie, avec Noé Hochet-Bodin du « Monde Afrique » : le Zimbabwe et son lithium. Objectif Mondial 2026, avec Salah-Eddine Gakou : la Côte d'Ivoire espère passer le 1er tour.\r\rInvité : Kommander Samo Samo, artiste\r\rPrésentation : Nidhya Paliakara",
+       "shortDescription": "Toute l'actualité africaine proposée par la rédaction de TV5MONDE. La rubrique économie, avec Noé Hochet-Bodin du « Monde Afrique » : le Zimbabwe et son lithium. Objectif Mondial 2026, avec Salah-Eddine Gakou : la Côte d'Ivoire espère passer le 1er tour.\r\rInvité : Kommander Samo Samo, artiste",
+       "images": [
+        {
+         "orientation": "LANDSCAPE",
+         "type": "other",
+         "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107544920_74079A/posters/8931c2ae69c56e97eeeedebf27400484/8931c2ae69c56e97eeeedebf27400484.jpg",
+         "width": 1920
+        }
+       ],
+       "locale": "fr",
+       "title": "EDITION DU 03/06/2026"
+      }
+     ],
+     "publications": [
+      {
+       "countries": [],
+       "fromDate": "2026-06-03T22:00:00Z",
+       "products": [
+        "channel-29_74079A"
+       ],
+       "publicationDate": "2026-06-03T22:00:00Z",
+       "toDate": "3999-12-30T23:00:00Z"
+      }
+     ]
+    },
+    {
+     "assetId": "107544921_74079A",
+     "duration": 1598800,
+     "episode": "68",
+     "localized": [
+      {
+       "description": "Toute l'actualité africaine proposée par la rédaction de TV5MONDE. Le choix de la rédaction : Souleymane Diallo, mort d'une figure de la presse guinéenne ; Objectif Mondial 2026, avec Salah-Eddine Gakou : l'Égypte veut dépasser la phase de groupes.\r\rInvités : Kamel Jendoubi, militant pour les droits humains, ancien ministre tunisien (e visio) ; Camille Yembe, chanteuse et compositrice belgo-congolaise\r\rPrésentation : Nidhya Paliakara",
+       "shortDescription": "Toute l'actualité africaine proposée par la rédaction de TV5MONDE. Le choix de la rédaction : Souleymane Diallo, mort d'une figure de la presse guinéenne ; Objectif Mondial 2026, avec Salah-Eddine Gakou : l'Égypte veut dépasser la phase de groupes.\r\rInvités : Kamel Jendoubi, militant pour les droits humains, ancien ministre tunisien (e visio) ; Camille Yembe, chanteuse et compositrice belgo-congolaise",
+       "images": [
+        {
+         "orientation": "LANDSCAPE",
+         "type": "other",
+         "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107544921_74079A/posters/524b421ca370d6151881f0cff684d0cd/524b421ca370d6151881f0cff684d0cd.jpg",
+         "width": 1920
+        }
+       ],
+       "locale": "fr",
+       "title": "EDITION DU 04/06/2026"
+      }
+     ],
+     "publications": [
+      {
+       "countries": [],
+       "fromDate": "2026-06-04T22:00:00Z",
+       "products": [
+        "channel-29_74079A"
+       ],
+       "publicationDate": "2026-06-04T22:00:00Z",
+       "toDate": "3999-12-30T23:00:00Z"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "season": "2026",
+   "seasonId": "107597397_74079A",
+   "localized": [
+    {
+     "locale": "de",
+     "title": "2026-2027"
+    },
+    {
+     "locale": "fr",
+     "title": "2026-2027"
+    }
+   ],
+   "episodes": [
+    {
+     "assetId": "107597460_74079A",
+     "duration": 1620760,
+     "episode": "63",
+     "localized": [
+      {
+       "shortDescription": "Au sommaire : Tchad, attaque meurtrière de Boko Haram ; Kinshasa, la visite de la CNDH reportée ; Mauritanie, la guerre aux sites de jeux d'argent en ligne...\rInvités : Remadji Hoinathy, anthropologue ; Pytshens Kambilo, chercheur et guitariste congolais",
+       "images": [
+        {
+         "orientation": "LANDSCAPE",
+         "type": "other",
+         "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107597460_74079A/posters/abc5231c2898e2ad2f759c12eb653540/abc5231c2898e2ad2f759c12eb653540.jpg",
+         "width": 1920
+        }
+       ],
+       "locale": "fr",
+       "title": "EDITION DU 26/12/2026"
+      }
+     ],
+     "publications": [
+      {
+       "countries": [],
+       "fromDate": "2026-12-26T22:28:03Z",
+       "products": [
+        "channel-33_74079A"
+       ],
+       "publicationDate": "2026-12-26T22:28:03Z",
+       "toDate": "2027-01-02T22:28:03Z"
+      },
+      {
+       "countries": [],
+       "fromDate": "2026-12-26T23:39:11Z",
+       "products": [
+        "channel-29_74079A"
+       ],
+       "publicationDate": "2026-12-26T23:39:11Z",
+       "toDate": "2027-01-02T23:39:11Z"
+      }
+     ]
+    },
+    {
+     "assetId": "107597464_74079A",
+     "duration": 1527840,
+     "episode": "67",
+     "localized": [
+      {
+       "shortDescription": "Au sommaire : RD Congo, la joie des proches de Mokoko et Salissa ; Sahel, les défis sécuritaires du Tchad ; le Gabon veut expulser une centaine de sans-papiers ; gastronomie, rencontre avec « cheffe Fatou »...\rInvités : Gassim Chérif Mahamat, porte-parole du gouvernement tchadien ; Fatoumata Sow, cheffe",
+       "images": [
+        {
+         "orientation": "LANDSCAPE",
+         "type": "other",
+         "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107597464_74079A/posters/3ae4e2dc2fd049241439ca49fd83824a/3ae4e2dc2fd049241439ca49fd83824a.jpg",
+         "width": 1920
+        }
+       ],
+       "locale": "fr",
+       "title": "EDITION DU 30/12/2026"
+      }
+     ],
+     "publications": [
+      {
+       "countries": [],
+       "fromDate": "2026-12-30T22:26:00Z",
+       "products": [
+        "channel-33_74079A"
+       ],
+       "publicationDate": "2026-12-30T22:26:00Z",
+       "toDate": "2027-01-06T22:26:00Z"
+      },
+      {
+       "countries": [],
+       "fromDate": "2026-12-31T04:56:00Z",
+       "products": [
+        "channel-29_74079A"
+       ],
+       "publicationDate": "2026-12-31T04:56:00Z",
+       "toDate": "2027-01-07T04:56:00Z"
+      }
+     ]
+    },
+    {
+     "assetId": "107597465_74079A",
+     "duration": 1550000,
+     "episode": "68",
+     "localized": [
+      {
+       "images": [
+        {
+         "orientation": "LANDSCAPE",
+         "type": "other",
+         "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107597465_74079A/posters/97fc980b3d8a96a31bd3207956500f5a/97fc980b3d8a96a31bd3207956500f5a.jpg",
+         "width": 1920
+        }
+       ],
+       "locale": "fr",
+       "title": "EDITION DU 31/12/2026"
+      }
+     ],
+     "publications": [
+      {
+       "countries": [],
+       "fromDate": "2026-12-31T23:36:00Z",
+       "products": [
+        "channel-33_74079A"
+       ],
+       "publicationDate": "2026-12-31T23:36:00Z",
+       "toDate": "2027-01-07T23:36:00Z"
+      },
+      {
+       "countries": [],
+       "fromDate": "2027-01-01T00:25:38Z",
+       "products": [
+        "channel-29_74079A"
+       ],
+       "publicationDate": "2027-01-01T00:25:38Z",
+       "toDate": "2027-01-01T04:56:00Z"
+      },
+      {
+       "countries": [],
+       "fromDate": "2027-01-01T04:56:00Z",
+       "products": [
+        "channel-29_74079A"
+       ],
+       "publicationDate": "2027-01-01T04:56:00Z",
+       "toDate": "2027-01-08T04:56:00Z"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
