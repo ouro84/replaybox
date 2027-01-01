@@ -144,6 +144,34 @@ class Tv5ProviderTest {
         assertThrows(IOException::class.java) { listing() }
     }
 
+    @Test
+    fun `a type without a title is a failure, never half a catalogue`() {
+        for (body in listOf("{}", tv5Page(0))) {
+            val server = FakeTv5().apply {
+                on(page("TV_SHOW", 1), body)
+                on(page("MOVIE", 1), tv5Page(1, tv5Item("film", "Film", "MOVIE")))
+            }
+            assertThrows(IOException::class.java) { blocking { Tv5Provider(Tv5Http(server, retryDelayMs = 0)) { now }.listing() } }
+        }
+    }
+
+    @Test
+    fun `a page without its list is a failed one`() {
+        catalogue()
+        tv5.on(page("TV_SHOW", 2), "{}")
+
+        assertThat(listing().complete).isFalse()
+    }
+
+    @Test
+    fun `a refresh that ended keeps no page for the next`() {
+        catalogue()
+        listing()
+        assertThat(listing().shows).hasSize(5)
+
+        assertThat(tv5.urls).hasSize(10)
+    }
+
     // ---- Programme page ----
 
     @Test
