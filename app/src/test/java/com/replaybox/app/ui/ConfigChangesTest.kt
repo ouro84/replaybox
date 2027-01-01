@@ -3,7 +3,9 @@ package com.replaybox.app.ui
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.ActivityInfo
-import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.text.font.FontFamily
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
@@ -43,20 +45,27 @@ class ConfigChangesTest {
         assertWithMessage("changes that recreate the activity").that(recreating).isEmpty()
     }
 
+    /**
+     * Compose keeps the old size of a plain text when the scale changes under it, seen on an emulator.
+     * Robolectric measures no real text: what is checked is the new resolver, which makes each measure again.
+     */
     @Test
-    fun `a new text size applies to the texts already on screen`() {
-        // Robolectric measures no real text: what counts is the scale of its last layout.
-        var laidOutAt = 0f
+    fun `a new text size measures the texts again and keeps the screens`() {
+        var fonts: FontFamily.Resolver? = null
+        var screen: Any? = null
         val robot = ComposeRobot()
         try {
             robot.show {
                 WindowLayout(mobile = true, inPip = false) {
-                    BasicText("Recommencer", style = RbType.body, onTextLayout = { laidOutAt = it.layoutInput.density.fontScale })
+                    fonts = LocalFontFamilyResolver.current
+                    screen = remember { Any() }
                 }
             }
-            assertThat(laidOutAt).isEqualTo(1f)
+            val before = fonts
+            val kept = screen
             robot.fontScale(1.5f)
-            assertThat(laidOutAt).isEqualTo(1.5f)
+            assertThat(screen).isSameInstanceAs(kept)
+            assertThat(fonts).isNotSameInstanceAs(before)
         } finally {
             robot.close()
             // The resources outlive the activity: the next test starts at the usual size.
