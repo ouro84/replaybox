@@ -88,6 +88,11 @@ class DownloadRowsTest {
         assertThat(DownloadRows.season(episodes, emptyMap(), emptyList(), "me") { true }).isNull()
     }
 
+    @Test fun `no Saison of TV5MONDE+ is offered`() {
+        val episodes = listOf(episode("a", 1).copy(id = EpisodeId("tv5:1_7")), episode("b", 2).copy(id = EpisodeId("tv5:2_7")))
+        assertThat(DownloadRows.season(episodes, emptyMap(), emptyList(), "me") { false }).isNull()
+    }
+
     @Test fun `without every number a Saison keeps the order of its page`() {
         val season = DownloadRows.season(listOf(episode("b", 2), episode("a", null)), emptyMap(), emptyList(), "me") { false }!!
         assertThat(season.episodes.map { it.title }).containsExactly("b", "a").inOrder()

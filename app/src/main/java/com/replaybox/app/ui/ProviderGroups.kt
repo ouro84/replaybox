@@ -33,6 +33,7 @@ object ProviderGroups {
     const val M6 = "m6"
     const val RMC = "rmc"
     const val ARTE = "arte"
+    const val TV5MONDE = "tv5monde"
 
     /** The replay of France TV: its national Chaînes, then its local pages. */
     internal val FTV_CHANNEL_IDS: List<String> = CatalogStore.FTV_CHANNEL_IDS + FtvRegions.PAGES

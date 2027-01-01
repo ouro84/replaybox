@@ -24,6 +24,10 @@ object DownloadKeys {
     private fun prefix(episodeId: String) = "$episodeId|"
 }
 
+object DownloadOffer {
+    fun allowed(episodeId: String): Boolean = true
+}
+
 /** What an Épisode will weigh at 720p, before anything is asked from its Provider. */
 object DownloadSizes {
     /** Bytes per hour, rounded from what 2 minutes weighed (SPEC « Essai : lire sans réseau »). */

@@ -1,0 +1,250 @@
+{
+ "assetId": "106752524_74079A",
+ "localized": [
+  {
+   "description": "In der Stadt und auf dem Land, tagsüber und nachts lädt der taxifahrende Moderator Jérôme Colin eine berühmte Persönlichkeit zu einer Autofahrt ein, bei der das Gespräch mitunter schnell einen vertrauten Charakter erhält.  \r\rModeration: Jérôme Colin.",
+   "images": [],
+   "locale": "de",
+   "title": "Hep taxi !"
+  },
+  {
+   "description": "À la ville ou à la campagne, le jour ou la nuit, Jérôme Colin l'animateur-taximan embarque son client prestigieux dans une promenade à quatre roues propice aux confidences.\r\rPrésentation : Jérôme Colin.",
+   "images": [
+    {
+     "orientation": "LANDSCAPE",
+     "type": "cover",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106752524_74079A/posters/736d3dba1389a61ccc2a6bbc86f08af3/736d3dba1389a61ccc2a6bbc86f08af3.jpg",
+     "width": 2560
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "banner",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106752524_74079A/posters/f13e7a48e5ead22564c4af3061f4f708/f13e7a48e5ead22564c4af3061f4f708.jpg",
+     "width": 2560
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "thumbnail",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106752524_74079A/posters/e41c12f4662fc83a327c7cb6a6a52db0/e41c12f4662fc83a327c7cb6a6a52db0.jpg",
+     "width": 2560
+    },
+    {
+     "orientation": "PORTRAIT",
+     "type": "poster",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106752524_74079A/posters/fad1453db7ae8fc50d20d0ae9ec2f442/fad1453db7ae8fc50d20d0ae9ec2f442.jpg",
+     "width": 940
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "titre-svg",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106752524_74079A/posters/b7f149c82e480ae06c7fcf4a31fed9d9/b7f149c82e480ae06c7fcf4a31fed9d9.png",
+     "width": 782
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "image-4-3",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106752524_74079A/posters/5f009bc1c863158962126440d47a8b7f/5f009bc1c863158962126440d47a8b7f.jpg",
+     "width": 2560
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "logo",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/106752524_74079A/posters/4d7753a72b2409ecdd4a2092b44c191b/4d7753a72b2409ecdd4a2092b44c191b.png",
+     "width": 578
+    }
+   ],
+   "locale": "fr",
+   "title": "Hep taxi !"
+  }
+ ],
+ "publications": [],
+ "tags": [
+  {
+   "tagValues": [
+    {
+     "tagId": "cat_new_info-et-societe_74079A"
+    }
+   ],
+   "type": "category_new"
+  },
+  {
+   "tagValues": [
+    {
+     "tagId": "origin_belgique_4C66CB"
+    }
+   ],
+   "type": "origin"
+  },
+  {
+   "tagValues": [
+    {
+     "tagId": "subcat_new_portraits_74079A"
+    }
+   ],
+   "type": "subcategory_new"
+  }
+ ],
+ "type": "TV_SHOW",
+ "seasons": [
+  {
+   "season": "2026",
+   "seasonId": "107596164_74079A",
+   "localized": [
+    {
+     "locale": "de",
+     "title": "2026-2027"
+    },
+    {
+     "locale": "fr",
+     "title": "2026-2027"
+    }
+   ],
+   "episodes": [
+    {
+     "assetId": "107609350_74079A",
+     "duration": 1745720,
+     "episode": "1",
+     "localized": [
+      {
+       "description": "Mentissa\r\rRévélée au grand public par \"The Voice France\", Mentissa a construit un parcours personnel entre succès populaire et écriture sincère. À bord du taxi, la chanteuse revient sur sa carrière et le lien qu'elle entretient avec son public. \r\rPrésentation : Jérôme Colin",
+       "shortDescription": "Révélée au grand public par \"The Voice France\", Mentissa a construit un parcours personnel entre succès populaire et écriture sincère. À bord du taxi, la chanteuse revient sur sa carrière et le lien qu'elle entretient avec son public",
+       "images": [
+        {
+         "orientation": "LANDSCAPE",
+         "type": "other",
+         "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107609350_74079A/posters/1d89064b8bd39a1f7d64d56a47080c05/1d89064b8bd39a1f7d64d56a47080c05.jpg",
+         "width": 1920
+        }
+       ],
+       "locale": "fr",
+       "title": "Mentissa"
+      }
+     ],
+     "publications": [
+      {
+       "countries": [],
+       "fromDate": "2026-11-16T23:00:00Z",
+       "products": [
+        "channel-59_74079A"
+       ],
+       "publicationDate": "2026-11-16T23:00:00Z",
+       "toDate": "2028-10-08T22:00:00Z"
+      },
+      {
+       "countries": [],
+       "fromDate": "2026-11-16T23:00:00Z",
+       "products": [
+        "channel-62_74079A"
+       ],
+       "publicationDate": "2026-11-16T23:00:00Z",
+       "toDate": "2028-10-08T22:00:00Z"
+      },
+      {
+       "countries": [
+        "PT",
+        "CA",
+        "CH",
+        "US",
+        "FR"
+       ],
+       "fromDate": "2026-11-16T23:00:00Z",
+       "products": [
+        "channel-61_74079A"
+       ],
+       "publicationDate": "2026-11-16T23:00:00Z",
+       "toDate": "2028-10-08T22:00:00Z"
+      }
+     ]
+    },
+    {
+     "assetId": "107609351_74079A",
+     "duration": 1839280,
+     "episode": "2",
+     "localized": [
+      {
+       "description": "Clément Viktorovitch\r\rÀ travers ses livres et ses interventions dans les médias, Clément Viktorovitch décrypte depuis plusieurs années les discours qui façonnent le débat public. Rencontre avec un passionné du langage, pour qui comprendre les mots permet souvent de mieux appréhender son époque.\r\rPrésentation : Jérôme Colin",
+       "shortDescription": "À travers ses livres et ses interventions dans les médias, Clément Viktorovitch décrypte depuis plusieurs années les discours qui façonnent le débat public. Rencontre avec un passionné du langage, pour qui comprendre les mots permet souvent de mieux appréhender son époque.",
+       "images": [
+        {
+         "orientation": "LANDSCAPE",
+         "type": "other",
+         "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107609351_74079A/posters/9f3ff62914c587c47407f78eeed7c6e3/9f3ff62914c587c47407f78eeed7c6e3.jpg",
+         "width": 1920
+        }
+       ],
+       "locale": "fr",
+       "title": "Clément Viktorovitch"
+      }
+     ],
+     "publications": [
+      {
+       "countries": [],
+       "fromDate": "2026-11-16T23:00:00Z",
+       "products": [
+        "channel-59_74079A"
+       ],
+       "publicationDate": "2026-11-16T23:00:00Z",
+       "toDate": "2028-10-08T22:00:00Z"
+      },
+      {
+       "countries": [],
+       "fromDate": "2026-11-16T23:00:00Z",
+       "products": [
+        "channel-62_74079A"
+       ],
+       "publicationDate": "2026-11-16T23:00:00Z",
+       "toDate": "2028-10-08T22:00:00Z"
+      },
+      {
+       "countries": [
+        "PT",
+        "CA",
+        "CH",
+        "US",
+        "FR"
+       ],
+       "fromDate": "2026-11-16T23:00:00Z",
+       "products": [
+        "channel-61_74079A"
+       ],
+       "publicationDate": "2026-11-16T23:00:00Z",
+       "toDate": "2028-10-08T22:00:00Z"
+      }
+     ]
+    },
+    {
+     "assetId": "107609356_74079A",
+     "duration": 1847600,
+     "episode": "7",
+     "localized": [
+      {
+       "description": "Damien Gillard\r\rFigure incontournable de l'émission « Le Grand Cactus », Damien Gillard s'est imposé au fil des années grâce à son autodérision et sa galerie de personnages hauts en couleurs, dont l'irrésistible Fabrizio. Il revient sur son parcours et évoque « Rude », son nouveau spectacle, un seul en scène corrosif.\r\rPrésentation : Jérôme Colin",
+       "shortDescription": "Figure incontournable de l'émission « Le Grand Cactus », Damien Gillard s'est imposé au fil des années grâce à son autodérision et sa galerie de personnages hauts en couleurs, dont l'irrésistible Fabrizio. Il revient sur son parcours et évoque « Rude », son nouveau spectacle, un seul en scène corrosif.",
+       "images": [
+        {
+         "orientation": "LANDSCAPE",
+         "type": "other",
+         "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107609356_74079A/posters/748ad8be1ddc259f9dbf41d4fefe92eb/748ad8be1ddc259f9dbf41d4fefe92eb.jpg",
+         "width": 1920
+        }
+       ],
+       "locale": "fr",
+       "title": "Damien Gillard"
+      }
+     ],
+     "publications": [
+      {
+       "countries": [],
+       "fromDate": "2026-12-18T00:57:48Z",
+       "products": [
+        "channel-33_74079A"
+       ],
+       "publicationDate": "2026-12-18T00:57:48Z",
+       "toDate": "2027-01-02T00:57:48Z"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

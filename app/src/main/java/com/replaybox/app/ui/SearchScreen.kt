@@ -148,6 +148,8 @@ object SearchFusion {
         return hits.copy(channels = hits.channels + answered)
     }
 
+    fun toRemember(channelId: String?, providers: List<Provider>): String? = null
+
     private suspend fun cachedOrEmpty(read: suspend () -> List<Show>): List<Show> = try {
         read()
     } catch (error: kotlinx.coroutines.CancellationException) {

@@ -1,0 +1,33 @@
+{
+ "assetId": "107620193_74079A",
+ "audioOnly": false,
+ "durationInMilliseconds": 1647560,
+ "formats": [
+  {
+   "drm": {
+    "com.widevine.alpha": {
+     "certificateUrl": "",
+     "licenseServerUrl": "https://exposure.api.redbee.live/v2/license/customer/TV5MONDE/businessunit/TV5MONDEplus/widevine?contentId=107620193_74079A&ls_session=MASKED"
+    }
+   },
+   "format": "DASH",
+   "mediaLocator": "https://vod.tv5mondeplus.com/tv5monde/tv5mondeplus/assets/107620193_74079A/materials/CYVdQsR1tH_74079A/vod-2-6688452_FRA-idx.ism/.mpd"
+  }
+ ],
+ "productId": "channel-29_74079A",
+ "streamInfo": {
+  "static": true,
+  "live": false,
+  "event": false,
+  "persistent": false,
+  "ssai": false
+ },
+ "subtitles": [
+  {
+   "language": "fra",
+   "label": "Français",
+   "url": "https://vod.tv5mondeplus.com/tv5monde/tv5mondeplus/assets/107620193_74079A/materials/CYVdQsR1tH_74079A/vod-2-6688452_FRA-idx.ism/dash/textstream_fra=1000.webvtt",
+   "aiGenerated": false
+  }
+ ]
+}

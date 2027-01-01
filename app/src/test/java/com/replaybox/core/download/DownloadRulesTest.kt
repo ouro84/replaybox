@@ -45,6 +45,11 @@ class DownloadRulesTest {
         assertThat(DownloadSizes.estimate("m6:m6replay:clip_1", 3600)).isEqualTo(1_300_000_000L)
     }
 
+    @Test fun `no download for an Épisode of TV5MONDE+`() {
+        assertThat(DownloadOffer.allowed("tv5:107570329_74079A")).isFalse()
+        for (id in listOf("ftv::ab", "koh-lanta::x", "arte:1", "m6:m6replay:clip_1")) assertThat(DownloadOffer.allowed(id)).isTrue()
+    }
+
     @Test fun `no length, no estimate`() {
         assertThat(DownloadSizes.estimate("ftv::ab", null)).isNull()
         assertThat(DownloadSizes.estimate("ftv::ab", 0)).isNull()

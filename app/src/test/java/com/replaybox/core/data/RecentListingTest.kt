@@ -38,6 +38,22 @@ class RecentListingTest {
     }
 
     @Test
+    fun `a daily listing is not asked again after twelve hours by a Genre, nor at launch`() = blocking<Unit> {
+        val network = FakeProvider(channel = Channel("tv5mondeplus", "TV5MONDE+"), showsResult = listOf(show("a", "A")), listingMaxAgeMs = 24 * hour)
+        val cached = CachedProvider(network, catalog)
+        catalog.refreshListings(listOf(cached))
+
+        now += 23 * hour
+        assertThat(cached.shows(null).map { it.title }).containsExactly("A")
+        catalog.refreshListings(listOf(cached))
+        assertThat(network.showsCalls).isEqualTo(1)
+
+        now += hour
+        cached.shows(null)
+        assertThat(network.showsCalls).isEqualTo(2)
+    }
+
+    @Test
     fun `a failed refresh is tried again at the next launch`() = blocking<Unit> {
         val down = provider(error = java.io.IOException("offline"))
         assertThat(catalog.refreshListings(listOf(down))).isEqualTo(1)

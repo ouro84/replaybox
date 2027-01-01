@@ -1,0 +1,111 @@
+{
+ "assetId": "107527474_74079A",
+ "localized": [
+  {
+   "description": "In Australien flieht Trott, der von der Polizei verfolgt wird, an Bord eines Frachtschiffs. Nach mehreren Abenteuern begegnet er Lilian, die ebenfalls gesucht wird. Sie verlieben sich ineinander und träumen davon, die Insel Togobu im Pazifischen Ozean zu erreichen.\n\nRegie: Maurice Gleize (Frankreich, 1938)\nDrehbuch: Charles Spaak, nach dem Roman von Jean Martet\nBesetzung: Jean Gabin (Trott Lennard), Michèle Morgan (Lilian White), Pierre Renoir (Abboy), Saturnin Fabre (Hobson), Gina Manès (Maria), Julien Carette (Havelock)\nGenre: Action",
+   "images": [],
+   "locale": "de",
+   "title": "Le récif de corail"
+  },
+  {
+   "description": "En Australie, traqué par la police, Trott s'enfuit à bord d'un cargo. Après plusieurs péripéties, il rencontre Lilian, elle-même recherchée. Ils tombent amoureux et rêvent de rejoindre l'île de Togobu dans l'océan Pacifique.\rCe film d'aventures, tardivement redécouvert, réunit Michèle Morgan et Jean Gabin dans une promesse de vie paradisiaque.\r\rRéalisation : Maurice Gleize (France, 1938)\rScénario : Charles Spaak, d'après le roman de Jean Martet\rDistribution : Jean Gabin (Trott Lennard), Michèle Morgan (Lilian White), Pierre Renoir (Abboy), Saturnin Fabre (Hobson), Gina Manès (Maria), Julien Carette (Havelock)\rGenre : action",
+   "images": [
+    {
+     "orientation": "SQUARE",
+     "type": "square",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107527474_74079A/posters/06bdde6adc96947bdd7c6377ca7012ef/06bdde6adc96947bdd7c6377ca7012ef.jpg",
+     "width": 1000
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "logo",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107527474_74079A/posters/64b77da49666a4075c9ac05169005c0b/64b77da49666a4075c9ac05169005c0b.png",
+     "width": 578
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "thumbnail",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107527474_74079A/posters/3764fc59acc50a9557ba5f5b0af65667/3764fc59acc50a9557ba5f5b0af65667.jpg",
+     "width": 2560
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "cover",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107527474_74079A/posters/4382cf59069f4e98e52cc3a98f94ed7d/4382cf59069f4e98e52cc3a98f94ed7d.jpg",
+     "width": 2560
+    },
+    {
+     "orientation": "PORTRAIT",
+     "type": "poster",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107527474_74079A/posters/d604fc6e37f61a03d085e18f40c26316/d604fc6e37f61a03d085e18f40c26316.jpg",
+     "width": 940
+    },
+    {
+     "orientation": "LANDSCAPE",
+     "type": "other",
+     "url": "https://assets.tv5mondeplus.com/imagescaler002/tv5monde/tv5mondeplus/assets/107527474_74079A/posters/79d6bf621d427c46a49f4ab1f539a37b/79d6bf621d427c46a49f4ab1f539a37b.jpg",
+     "width": 1920
+    }
+   ],
+   "locale": "fr",
+   "title": "Le récif de corail"
+  }
+ ],
+ "publications": [
+  {
+   "countries": [],
+   "fromDate": "2026-11-03T23:00:00Z",
+   "products": [
+    "channel-59_74079A"
+   ],
+   "publicationDate": "2026-11-03T23:00:00Z",
+   "toDate": "2028-04-29T22:00:00Z"
+  },
+  {
+   "countries": [],
+   "fromDate": "2026-11-03T23:00:00Z",
+   "products": [
+    "channel-61_74079A"
+   ],
+   "publicationDate": "2026-11-03T23:00:00Z",
+   "toDate": "2028-04-29T22:00:00Z"
+  },
+  {
+   "countries": [],
+   "fromDate": "2026-11-03T23:00:00Z",
+   "products": [
+    "channel-62_74079A"
+   ],
+   "publicationDate": "2026-11-03T23:00:00Z",
+   "toDate": "2028-04-29T22:00:00Z"
+  }
+ ],
+ "tags": [
+  {
+   "tagValues": [
+    {
+     "tagId": "cat_new_films_74079A"
+    }
+   ],
+   "type": "category_new"
+  },
+  {
+   "tagValues": [
+    {
+     "tagId": "origin_france_4C66CB"
+    }
+   ],
+   "type": "origin"
+  },
+  {
+   "tagValues": [
+    {
+     "tagId": "subcat_new_policier-et-suspense_74079A"
+    }
+   ],
+   "type": "subcategory_new"
+  }
+ ],
+ "type": "MOVIE",
+ "duration": 5526760
+}
