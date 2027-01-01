@@ -1,5 +1,6 @@
 package com.replaybox.provider.tf1
 
+import com.replaybox.provider.api.Deadlines
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
@@ -23,7 +24,11 @@ class Tf1HttpException(message: String, val code: Int? = null) : Exception(messa
  * Delivery: GET https://mediainfo.tf1.fr/mediainfocombo/<media id>?pver=5010000
  * — exact chain of yt-dlp's wat.py extractor, no account, no DRM.
  */
-open class Tf1Http(private val client: OkHttpClient = defaultClient()) {
+open class Tf1Http(
+    private val client: OkHttpClient = defaultClient(),
+    private val requestMs: Long = Deadlines.REQUEST_MS,
+    private val bigPageMs: Long = Deadlines.BIG_PAGE_MS,
+) {
 
     open suspend fun graphql(queryId: String, variables: JsonObject): JsonObject = get(
         "$GRAPHQL?id=$queryId&variables=${encode(variables.toString())}",

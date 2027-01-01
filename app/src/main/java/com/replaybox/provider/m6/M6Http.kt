@@ -1,5 +1,6 @@
 package com.replaybox.provider.m6
 
+import com.replaybox.provider.api.Deadlines
 import com.replaybox.provider.tf1.Tf1Http
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -18,7 +19,10 @@ data class M6Response(val body: String, val totalCount: Int?)
  * browser UA; nothing in this layer needs an account. Lists are capped at [PAGE_SIZE] per
  * call and paged by item `offset`.
  */
-open class M6Http(private val client: OkHttpClient = defaultClient()) {
+open class M6Http(
+    private val client: OkHttpClient = defaultClient(),
+    private val requestMs: Long = Deadlines.REQUEST_MS,
+) {
 
     /** GET [path] (relative to [HOST]); non-2xx → [M6HttpException] (the Index retries it). */
     open suspend fun get(path: String): M6Response = withContext(Dispatchers.IO) {

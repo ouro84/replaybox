@@ -7,6 +7,7 @@ import com.replaybox.core.account.AccountSession
 import com.replaybox.core.account.Jwt
 import com.replaybox.core.account.ProviderAccount
 import com.replaybox.core.account.StoredCredentials
+import com.replaybox.provider.api.Deadlines
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -37,6 +38,7 @@ class Tf1Auth(
     private val client: OkHttpClient = defaultClient(),
     elapsed: () -> Long = SystemClock::elapsedRealtime,
     private val wallClock: () -> Long = System::currentTimeMillis,
+    private val requestMs: Long = Deadlines.REQUEST_MS,
 ) : ProviderAccount {
 
     private val session = AccountSession(store, scope, elapsed, ::authenticate)

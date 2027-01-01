@@ -1,5 +1,6 @@
 package com.replaybox.provider.francetv
 
+import com.replaybox.provider.api.Deadlines
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.DeserializationStrategy
@@ -31,6 +32,8 @@ open class FtvHttp(
     private val client: OkHttpClient = FtvHttp.defaultClient(),
     private val jsonMaxBytes: Long = JSON_MAX_BYTES,
     private val programPageMaxBytes: Long = PROGRAM_PAGE_MAX_BYTES,
+    private val requestMs: Long = Deadlines.REQUEST_MS,
+    private val bigPageMs: Long = Deadlines.BIG_PAGE_MS,
 ) {
 
     suspend fun channel(slug: String): JsonObject = get(channelUrl(slug))
