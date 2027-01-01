@@ -1,6 +1,7 @@
 package com.replaybox.app.ui
 
 import android.app.Dialog
+import android.content.res.Configuration
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -54,6 +55,16 @@ internal class ComposeRobot {
         Snapshot.sendApplyNotifications()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
         frames.sendFrame(SystemClock.uptimeMillis() * 1_000_000)
+    }
+
+    /** Android's text size becomes [scale] while the activity stays (ConfigChangesTest). */
+    fun fontScale(scale: Float) {
+        val activity = controller.get()
+        val configuration = Configuration(activity.resources.configuration).apply { fontScale = scale }
+        @Suppress("DEPRECATION") // What the system does to an activity it does not recreate.
+        activity.resources.updateConfiguration(configuration, activity.resources.displayMetrics)
+        activity.window.decorView.dispatchConfigurationChanged(configuration)
+        settle()
     }
 
     /** What is left above and below the focused element, in dp. */

@@ -723,7 +723,7 @@ class MainActivity : ComponentActivity() {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WindowLayout(mobile: Boolean, inPip: Boolean, content: @Composable () -> Unit) {
+internal fun WindowLayout(mobile: Boolean, inPip: Boolean, content: @Composable () -> Unit) {
     // The box never reads the configuration here: no root recomposition on its config changes.
     val configuration = if (mobile) LocalConfiguration.current else null
     val heightDp = configuration?.screenHeightDp ?: 0
