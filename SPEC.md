@@ -1005,7 +1005,8 @@ neuve à chaque Flux. Fixtures : `rmc_direct_page.json`, `rmc_player_*.json` (je
   Un Épisode qui finit écran éteint attend le retour dans l'app avant le suivant. Compose
   n'est plus sûr pendant ce temps : après une coupure, le Flux suivant du Direct s'ouvre depuis l'état du
   modèle, dans la même session (`LiveSession`), et la lecture tient lieu de première image. Un Épisode coupé
-  du réseau redemande le même Flux toutes les 10 s pendant une minute ; toute autre erreur attend le retour.
+  du réseau redemande le même Flux toutes les 10 s pendant une minute, et seules 30 s de lecture cumulée en
+  rouvrent une ; toute autre erreur attend le retour. En pause, rien n'est redemandé avant la reprise.
   Le service n'a pas d'`intent-filter` : Media3 lui enverrait les touches média de la box. L'attente de la Synchro suit la lecture.
 - **Erreurs** : une résolution ratée est retentée une fois ; une erreur de lecture signe un nouveau Flux
   à la même heure, une deuxième affiche « Flux indisponible ». Hors de la fenêtre, une chance de plus :
@@ -1526,8 +1527,21 @@ fin est passée (`isExpired`) n'a aucun badge. Une date null saute sa règle.
 
 Media3/ExoPlayer, DASH et HLS auto-détectés. **Sous-titres FR activés par défaut** quand la piste
 existe (choix produit, PRD §utilisateurs), toggle en un appui. Erreur de résolution → 1 retry (aucun
-après un refus ou un blocage de zone) → écran d'erreur avec bouton Réessayer. Reprendre : position sauvegardée à 5 s d'intervalle + à la
-pause.
+après un refus ou un blocage de zone) → écran d'erreur avec bouton Réessayer. Reprendre : position
+sauvegardée à 5 s d'intervalle + à la pause, qu'elle vienne du spectateur, d'un appel, d'une autre app ou de la session média. Un déplacement
+fait pendant la pause est écrit dans les 5 s.
+
+Erreurs de lecture (`PlaybackRecovery`, issue #173, remplace « Round 8 Q2 ») : la règle du Direct.
+- La première signe un nouveau Flux en silence, à la même position ; une deuxième avant 30 s de lecture
+  cumulée affiche « Flux indisponible ». Pauses et remises en tampon ne comptent pas comme de la lecture ;
+  « Réessayer » remet le compte à zéro.
+- Pendant une pause, rien n'est demandé avant la reprise, d'où qu'elle vienne (télécommande, fenêtre PiP,
+  session média) : elle part de là où l'on s'est déplacé entre-temps. Sous « Reprendre / Débuter », la
+  question reste posée et la réponse ouvre le nouveau Flux.
+- Une coupure réseau (`LiveConnection`) ne compte pas dans ces 30 s, tant que « Connexion perdue » n'existe
+  pas ici : elle est rattrapée en silence, sauf si aucune image n'est revenue depuis l'erreur précédente, ou
+  à la septième en moins de 30 s de lecture (un serveur qui raccroche toujours, pas un Wi-Fi instable).
+- La relance garde la vitesse et le Profil qui regardait.
 
 Sous-titres (mesuré, lot 5/6 M1) : France TV → WebVTT side-loadé (`Stream.subtitleUrl`,
 `SELECTION_FLAG_DEFAULT`, le manifest retire lui-même ses pistes texte, cf. §Provider France TV) ;
@@ -1546,7 +1560,7 @@ rangée sans choix est masquée. Audio : Français / Version originale / Audiode
 ci-dessus). Sous-titres : Désactivés + pistes. Une autre langue porte son nom français, quel que soit
 celui de la playlist, plus ce qui la distingue (« Allemand (malentendants) ») ; le nom de la playlist ne
 sert que si la langue est inconnue (`qfr`, `mul`…), voir DESIGN.md « Options panel ». Qualité : Auto + hauteurs ≥ 576 présentes, appliquées
-en plafond (`setMaxVideoSize`). Vitesse : 0,75× à 1,5×, remise à 1× à chaque Épisode. Le type
+en plafond (`setMaxVideoSize`). Vitesse : 0,75× à 1,5×, remise à 1× à chaque Épisode, gardée quand le Flux est relancé. Le type
 d'audio et le plafond de qualité sont mémorisés sur l'appareil (SharedPreferences `playback`).
 TF1 : pistes à valider une fois connecté (Q10).
 
