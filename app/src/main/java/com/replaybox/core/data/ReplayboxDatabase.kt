@@ -212,11 +212,14 @@ abstract class ReplayboxDatabase : RoomDatabase() {
             MIGRATION_8_9,
         )
 
-        /** The app's database, as the app opens it: MigrationTest goes through here too. */
+        /**
+         * The app's database, as the app opens it: MigrationTest goes through here too. No
+         * destructive fallback: a missing migration must fail in that test, never empty the
+         * household's Profils, Progression and Favoris.
+         */
         fun open(context: Context, name: String = "replaybox.db"): ReplayboxDatabase =
             Room.databaseBuilder(context, ReplayboxDatabase::class.java, name)
                 .addMigrations(*MIGRATIONS)
-                .fallbackToDestructiveMigration()
                 // The Bbox reports ro.config.low_ram, so Room's AUTOMATIC mode picks a rollback
                 // journal there and every listing write blocked Home's reads for seconds at
                 // launch. WAL lets the cached Home read while a refresh writes.
