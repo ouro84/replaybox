@@ -79,7 +79,7 @@ internal object FtvProgramPages {
      * while its previous page was full; thematic repeats on later pages are skipped. At most
      * [maxPages] pages are read, so a misbehaving API cannot loop forever.
      */
-    fun collect(pageSize: Int, maxPages: Int, fetch: (page: Int) -> Page): JsonObject {
+    inline fun collect(pageSize: Int, maxPages: Int, fetch: (page: Int) -> Page): JsonObject {
         val labels = LinkedHashMap<String, String?>()
         val itemsByKey = LinkedHashMap<String, MutableList<JsonObject>>()
         var open: Set<String> = emptySet()

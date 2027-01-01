@@ -7,6 +7,8 @@ import com.replaybox.core.account.AccountSession
 import com.replaybox.core.account.Jwt
 import com.replaybox.core.account.ProviderAccount
 import com.replaybox.core.account.StoredCredentials
+import com.replaybox.provider.api.Deadlines
+import com.replaybox.provider.api.fetch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -37,6 +39,7 @@ class Tf1Auth(
     private val client: OkHttpClient = defaultClient(),
     elapsed: () -> Long = SystemClock::elapsedRealtime,
     private val wallClock: () -> Long = System::currentTimeMillis,
+    private val requestMs: Long = Deadlines.REQUEST_MS,
 ) : ProviderAccount {
 
     private val session = AccountSession(store, scope, elapsed, ::authenticate)
@@ -103,33 +106,36 @@ class Tf1Auth(
         AccountSession.Fresh(token, AccountSession.lifetimeOf(token, wallClock))
     }
 
-    private fun postGet(url: String): JsonObject = client.newCall(
+    private suspend fun postGet(url: String): JsonObject = client.fetch(
         Request.Builder().url(url).header("User-Agent", Tf1Http.BROWSER_UA).get().build(),
-    ).execute().use { response ->
+        requestMs,
+    ) { response ->
         val body = response.body?.string() ?: throw Tf1AuthException("Empty TF1 auth response")
         if (!response.isSuccessful) throw Tf1AuthException("TF1 auth HTTP ${response.code}")
         Tf1Json.parse(body)
     }
 
-    private fun postForm(url: String, fields: Map<String, String>): JsonObject {
+    private suspend fun postForm(url: String, fields: Map<String, String>): JsonObject {
         val form = FormBody.Builder()
         fields.forEach { (k, v) -> form.add(k, v) }
-        return client.newCall(
+        return client.fetch(
             Request.Builder().url(url).header("User-Agent", Tf1Http.BROWSER_UA).post(form.build()).build(),
-        ).execute().use { response ->
+            requestMs,
+        ) { response ->
             val payload = response.body?.string() ?: throw Tf1AuthException("Empty TF1 auth response")
             if (!response.isSuccessful) throw Tf1AuthException("TF1 auth HTTP ${response.code}")
             Tf1Json.parse(payload)
         }
     }
 
-    private fun postJson(url: String, json: JsonObject): JsonObject {
+    private suspend fun postJson(url: String, json: JsonObject): JsonObject {
         val media = "application/json".toMediaType()
         val body = okhttp3.RequestBody.create(media, json.toString())
-        return client.newCall(
+        return client.fetch(
             Request.Builder().url(url).header("User-Agent", Tf1Http.BROWSER_UA)
                 .header("Content-Type", "application/json").post(body).build(),
-        ).execute().use { response ->
+            requestMs,
+        ) { response ->
             val payload = response.body?.string() ?: throw Tf1AuthException("Empty TF1 auth response")
             if (!response.isSuccessful) throw Tf1AuthException("TF1 auth HTTP ${response.code}")
             Tf1Json.parse(payload)

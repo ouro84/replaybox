@@ -9,6 +9,8 @@ import com.replaybox.core.account.AccountFailure
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.provider.arte.ArteHttpException
 import com.replaybox.provider.rmc.RmcHttpException
+import com.replaybox.provider.tf1.StreamResolutionException
+import com.replaybox.provider.tf1.Tf1Parsers
 import com.replaybox.provider.tv5monde.Tv5HttpException
 import com.replaybox.provider.tv5monde.Tv5UnreadableException
 import org.junit.Test
@@ -53,5 +55,15 @@ class ReplayErrorsTest {
         for (error in listOf(Tv5HttpException(503), IOException("timeout"))) assertThat(ReplayErrors.isRefusal(error)).isFalse()
         assertThat(text(Tv5HttpException(403, "NOT_ENTITLED"), "tv5:1_7")).isEmpty()
         assertThat(text(Tv5UnreadableException(), "tv5:1_7")).isEqualTo("Réponse illisible de TV5MONDE+.")
+    }
+
+    @Test
+    fun `an Episode TF1 blocks in this region is not asked again, and keeps its sentence`() {
+        fun failure(code: String, geo: Boolean) =
+            StreamResolutionException(Tf1Parsers.Delivery.Failure(403, code, "Contenu bloqué", geoBlocked = geo, accountOrDrm = !geo))
+
+        assertThat(ReplayErrors.isRefusal(failure("GEOBLOCKED", geo = true))).isTrue()
+        assertThat(text(failure("GEOBLOCKED", geo = true), "hpi:1")).isEqualTo("Contenu bloqué")
+        assertThat(ReplayErrors.isRefusal(failure("PERMISSION_DENIED", geo = false))).isFalse()
     }
 }

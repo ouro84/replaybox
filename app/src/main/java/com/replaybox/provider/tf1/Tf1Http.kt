@@ -1,5 +1,7 @@
 package com.replaybox.provider.tf1
 
+import com.replaybox.provider.api.Deadlines
+import com.replaybox.provider.api.fetch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
@@ -23,11 +25,16 @@ class Tf1HttpException(message: String, val code: Int? = null) : Exception(messa
  * Delivery: GET https://mediainfo.tf1.fr/mediainfocombo/<media id>?pver=5010000
  * — exact chain of yt-dlp's wat.py extractor, no account, no DRM.
  */
-open class Tf1Http(private val client: OkHttpClient = defaultClient()) {
+open class Tf1Http(
+    private val client: OkHttpClient = defaultClient(),
+    private val requestMs: Long = Deadlines.REQUEST_MS,
+    private val bigPageMs: Long = Deadlines.BIG_PAGE_MS,
+) {
 
     open suspend fun graphql(queryId: String, variables: JsonObject): JsonObject = get(
         "$GRAPHQL?id=$queryId&variables=${encode(variables.toString())}",
         referer = REFERER,
+        withinMs = if (queryId == Tf1QueryIds.PROGRAMS) bigPageMs else requestMs,
     )
 
     /** `LiveContainerDocument`: every live channel with its current and next programmes. */
@@ -57,18 +64,20 @@ open class Tf1Http(private val client: OkHttpClient = defaultClient()) {
         referer: String?,
         token: String? = null,
         onHeaders: (Headers) -> Unit = {},
+        withinMs: Long = requestMs,
     ): JsonObject = withContext(Dispatchers.IO) {
         val builder = Request.Builder().url(url).header("User-Agent", BROWSER_UA)
         referer?.let { builder.header("Referer", it) }
         token?.let { builder.header("Authorization", "Bearer $it") }
-        client.newCall(builder.build()).execute().use { response ->
+        val body = client.fetch(builder.build(), withinMs) { response ->
             if (response.isSuccessful) onHeaders(response.headers)
-            val body = response.body?.string()
-            if (!response.isSuccessful || body == null) {
+            val text = response.body?.string()
+            if (!response.isSuccessful || text == null) {
                 throw Tf1HttpException("HTTP ${response.code} for $url", response.code)
             }
-            Tf1Json.parse(body)
+            text
         }
+        Tf1Json.parse(body)
     }
 
     /**
