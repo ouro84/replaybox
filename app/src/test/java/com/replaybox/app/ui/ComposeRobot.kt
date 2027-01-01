@@ -5,12 +5,17 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.KeyEvent
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.android.asCoroutineDispatcher
@@ -49,6 +54,16 @@ internal class ComposeRobot {
         Snapshot.sendApplyNotifications()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
         frames.sendFrame(SystemClock.uptimeMillis() * 1_000_000)
+    }
+
+    /** What is left above and below the focused element, in dp. */
+    fun focusedMargins(): Pair<Float, Float> {
+        val content = controller.get().findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ViewGroup
+        val root = content.getChildAt(0) as RootForTest
+        val node = root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
+            .single { it.config.getOrNull(SemanticsProperties.Focused) == true }
+        val bounds = node.boundsInRoot
+        return with(root.density) { bounds.top.toDp().value to (content.height - bounds.bottom).toDp().value }
     }
 
     /** [ms] of timers, without the frames in between. */

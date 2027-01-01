@@ -64,7 +64,7 @@ fun TerritoryScreen(onDone: () -> Unit) {
  * focus. Three columns, one in portrait.
  */
 @Composable
-private fun AntennaChoices(
+internal fun AntennaChoices(
     title: String,
     hint: String,
     none: String,
