@@ -3,8 +3,6 @@ package com.replaybox.app
 import android.app.Application
 import android.content.Context
 import android.util.Log
-import androidx.room.Room
-import androidx.room.RoomDatabase
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import com.replaybox.app.download.DownloadCleaner
@@ -549,16 +547,7 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
             accounts = credentialStores(),
         )
 
-        private val database: ReplayboxDatabase by lazy {
-            Room.databaseBuilder(instance, ReplayboxDatabase::class.java, "replaybox.db")
-                .addMigrations(*ReplayboxDatabase.MIGRATIONS)
-                .fallbackToDestructiveMigration()
-                // The Bbox reports ro.config.low_ram, so Room's AUTOMATIC mode picks a rollback
-                // journal there and every listing write blocked Home's reads for seconds at
-                // launch. WAL lets the cached Home read while a refresh writes.
-                .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
-                .build()
-        }
+        private val database: ReplayboxDatabase by lazy { ReplayboxDatabase.open(instance) }
 
         /** Santé observed on this box (catalogue refreshes and Flux resolutions per Provider group). */
         val localHealth: LocalHealthStore by lazy { SharedPrefsLocalHealthStore(instance) }

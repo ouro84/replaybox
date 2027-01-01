@@ -1,6 +1,8 @@
 package com.replaybox.core.data
 
+import android.content.Context
 import androidx.room.Database
+import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
@@ -204,10 +206,24 @@ abstract class ReplayboxDatabase : RoomDatabase() {
             }
         }
 
-        /** Every migration, oldest first (ReplayboxApplication registers them all). */
+        /** Every migration, oldest first ([open] registers them all). */
         val MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
             MIGRATION_8_9,
         )
+
+        /**
+         * The app's database, as the app opens it: MigrationTest goes through here too. No
+         * destructive fallback: a missing migration must fail in that test, never empty the
+         * household's Profils, Progression and Favoris.
+         */
+        fun open(context: Context, name: String = "replaybox.db"): ReplayboxDatabase =
+            Room.databaseBuilder(context, ReplayboxDatabase::class.java, name)
+                .addMigrations(*MIGRATIONS)
+                // The Bbox reports ro.config.low_ram, so Room's AUTOMATIC mode picks a rollback
+                // journal there and every listing write blocked Home's reads for seconds at
+                // launch. WAL lets the cached Home read while a refresh writes.
+                .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+                .build()
     }
 }
