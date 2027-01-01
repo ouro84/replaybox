@@ -408,8 +408,9 @@ It adds a chip on Home, an entry in Paramètres and a Santé line with the compo
 
 **Interfaces:**
 - `Tv5Transport.send(Tv5Request): String`; `Tv5HttpException(code, reason)`, `Tv5UnreachableException`, `Tv5UnreadableException`.
-- `Tv5Http.listing(type, page, mayRetry): Tv5Page`, `programme(id)`, `search(text)`.
-- `Tv5Parsers.page`, `programme(text, show, now): List<Tv5Season>`, `search`, `stream`.
+- `Tv5Http.listing(type, number, mayRetry)`, `programme(id)`, `search(text)`: the answer as text, parsed by `Tv5Provider`.
+- `Tv5Parsers.page(text, now): Tv5Page`, `programme(text, show, now): List<Tv5Season>`, `search(text, now)`, `stream(text)`.
+- `ReachedServer` (`provider/api/`): taken out of Arte's transport, which uses it too.
 - `Tv5Genres.map(categories, subcategories): Set<Genre>`.
 - `Tv5Provider(http, sessionStore, clock) : Provider`, `CHANNEL_ID = "tv5mondeplus"`.
 
@@ -417,7 +418,7 @@ It adds a chip on Home, an entry in Paramètres and a Santé line with the compo
 
 ### Task 11: the session and the Flux
 
-**Files:** create `provider/tv5monde/Tv5Session.kt`; modify `app/ReplayboxApplication.kt`, `app/ui/PlayerScreen.kt`. Tests `Tv5SessionTest`, `Tv5StreamTest`, `SharedPrefsTv5SessionStoreTest`, `FluxRefusalTest`.
+**Files:** create `provider/tv5monde/Tv5Session.kt`; modify `app/ReplayboxApplication.kt`, `app/ui/PlayerScreen.kt`. Tests `Tv5SessionTest`, `Tv5StreamTest`, `SharedPrefsTv5SessionStoreTest`, `Tv5RoutingTest` (the player).
 
 **Interfaces:** `Tv5SessionStore { load(); save(Tv5SavedSession) }`; `Tv5Session.token(refused: String? = null): String`; `Tv5Http.signIn(deviceId)`, `play(asset, token)`; `isFluxRefusal(error)`, `fluxErrorText(error)` for the player.
 
@@ -425,9 +426,9 @@ It adds a chip on Home, an entry in Paramètres and a Santé line with the compo
 
 ### Task 12: the app around it
 
-**Files:** modify `ProviderGroups.kt`, `Providers.kt` (`all`, `resolveShow`, `groupOfId`), `GenreGridScreen.kt`, `HomeScreen.kt` (`staleNotice`), `SearchScreen.kt` (`openShow`), `ShowScreen.kt`, `DownloadRows.kt`, `core/download/DownloadRules.kt`, `strings.xml`. Tests `Tv5RoutingTest`, `LiveSourcesTest`, `StaleNoticeTest`, `GenreFiltersTest`, `SearchFusionTest`, `DownloadRowsTest`, `DownloadRulesTest`.
+**Files:** modify `ProviderGroups.kt`, `Providers.kt` (`all`, `resolveShow`, `groupOfId`), `GenreGridScreen.kt`, `HomeScreen.kt` (`staleNotice`), `SearchScreen.kt` (`openShow`), `ShowScreen.kt`, `DownloadRows.kt`, `core/download/DownloadRules.kt`, `strings.xml`. Tests `Tv5RoutingTest`, `LiveSourcesTest`, `StaleNoticeTest`, `DownloadRowsTest`, `DownloadRulesTest`.
 
-- [ ] Tests: ``tv5 ids go to TV5MONDE+``, ``the chip and the notice name TV5MONDE+``, ``a result of a searched server is listed before its page opens``, ``no download for an Épisode of TV5MONDE+``.
+- [ ] Tests: ``tv5 ids go to TV5MONDE+``, ``its chip has its own name``, ``tv5mondePlusIsNamed``, ``a result of a Chaîne that asks its server is listed before its page opens``, ``no download for an Épisode of TV5MONDE+``.
 
 ### Task 13: the nightly probe and SPEC
 

@@ -2,7 +2,8 @@ package com.replaybox.healthcheck
 
 /**
  * Nightly health-check (SPEC §CI, ADR 0002): one Épisode per Provider pushed
- * through the real Provider chain up to its Flux (signed manifest URL).
+ * through the real Provider chain up to its Flux (signed manifest URL), TV5MONDE+
+ * up to its Épisodes only.
  *
  * This is the only real-network test of the project. Its sources are compiled
  * and run only with `-PhealthCheck` (see app/build.gradle.kts) — never as part
@@ -17,6 +18,7 @@ object Probes {
         FtvProbe(),
         M6Probe(),
         ArteProbe(),
+        Tv5Probe(),
     )
 }
 

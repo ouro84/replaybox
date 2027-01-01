@@ -21,17 +21,18 @@ provider.tf1    implémentation TF1+
 provider.francetv  implémentation France TV
 provider.m6     implémentation M6+ (listée seulement avec un compte M6+)
 provider.arte   implémentation Arte (anonyme)
+provider.tv5monde  implémentation TV5MONDE+ (session anonyme)
 provider.rmc    RMC/BFM en Direct et compte RMC+ (pas encore de replay)
 ```
 
 ```kotlin
 interface Provider {
     val channel: Channel
-    val listingMaxAgeMs: Long                                // 0 : relu à chaque lancement ; Arte : 12 h
+    val listingMaxAgeMs: Long                                // 0 : relu à chaque lancement ; Arte : 12 h ; TV5MONDE+ : 24 h
     val listsRecentOnly: Boolean                             // shows() ne donne que le récent (Arte)
-    val searchesRemotely: Boolean                            // search() interroge le serveur (Arte)
+    val searchesRemotely: Boolean                            // search() interroge le serveur (Arte, TV5MONDE+)
     suspend fun shows(genre: Genre?): List<Show>
-    suspend fun listing(): Listing                           // shows(null) + « complet ? » (Arte)
+    suspend fun listing(): Listing                           // shows(null) + « complet ? » (Arte, TV5MONDE+)
     suspend fun refineListing(): Listing?                    // le même, mieux regroupé, plus tard (Arte)
     suspend fun currentId(show: ShowId): ShowId              // l'id actuel d'un Programme (Arte)
     suspend fun show(id: ShowId): Show?                      // un épinglé absent du listing (Arte)
@@ -1276,6 +1277,68 @@ Direct d'Arte (non retenu, voir Direct) — `P/config/fr/LIVE` : HLS 720p, fenê
 piste de sous-titres déclarée. Certains programmes n'ont pas les droits du Direct
 (`livestreamRights: false` dans `E/pages/TV_GUIDE/`) ; l'effet sur le Flux de France TV est non vérifié.
 
+## Provider TV5MONDE+
+
+Replay de TV5MONDE, sans compte ni publicité : une Chaîne « TV5MONDE+ » (`tv5mondeplus`), groupe `tv5monde`.
+Le Direct « TV5MONDE » vient de France TV (§Direct France TV) et n'y est pas relié : ses ids sont d'un autre
+catalogue.
+
+### API (mesurée les 2026-12-31 et 2027-01-01)
+
+Base `V1` = `https://api.tv5mondeplus.com/v1/customer/TV5MONDE/businessunit/TV5MONDEplus`, `V2` = la même en `v2`.
+C'est la plateforme de Red Bee Media. Le catalogue est public ; `robots.txt` répond 403, donc aucune règle lue.
+
+- **Listing** — `GET V1/content/asset?assetType=TV_SHOW|MOVIE&pageSize=100&pageNumber=N&onlyPublished=true&allowedCountry=FR`
+  → `items[]`, `totalCount` : 706 Programmes et 546 films, soit 8 + 6 = 14 requêtes. `fieldSet=PARTIAL` rend les
+  images sans leur `type` ; il revient quand `includeFields` nomme chaque champ (`localized.images.type`…). 100
+  films : 185 Ko sur le réseau, 610 Ko de JSON. Fixtures `tv5_shows_page1.json`, `tv5_movies_page1.json`.
+- **Programme** — `GET V1/content/asset/<id>?includeSeasons=true&includeEpisodes=true` : Saisons et Épisodes en une
+  requête, 6 à 9 Ko, à condition de nommer les champs `seasons.…`. Un id inconnu : 404,
+  `{"httpCode":404,"message":"UNKNOWN_ASSET"}`. Fixtures `tv5_programme_*.json`.
+- **Recherche** — `GET V1/content/search/query/<texte>?types=TV_SHOW,MOVIE&allowedCountry=FR` → `items[].asset` ;
+  les champs se demandent avec le préfixe `asset.`. Fixture `tv5_search.json`.
+- **Session anonyme** — `POST V2/auth/anonymous`, JSON `{deviceId, device}` → `sessionToken`,
+  `expirationDateTime` (30 jours).
+- **Flux** — avec `Authorization: Bearer <sessionToken>` : `GET V2/entitlement/<id>/entitle`, puis
+  `/play?supportedFormats=dash&supportedDrms=widevine` → `formats[]`. 5 vidéos sur 5 : un seul format DASH,
+  Widevine, jusqu'à 1080p, H.264 et AAC, une Period, pas de publicité insérée. L'adresse de licence porte sa propre
+  session (`ls_session`). Sous-titres WebVTT dans le manifest : français sur 2 vidéos sur 5, aucun sur 2, d'autres
+  langues seulement sur 1. Fixture `tv5_play.json`, session masquée.
+
+**Ce que la France reçoit.** Une publication appartient à des `products` (`channel-XX_74079A`, un par signal
+régional), avec ses pays et ses dates. La France est servie par `channel-61` et `channel-29` seuls : avec
+« `countries` vide ou contenant FR » sur l'un des deux, 100 Programmes sur 100 et 38 films sur 38 donnent la même
+réponse que le filtre du serveur. `allowedCountry` ne filtre pas les Épisodes d'un Programme : l'app le fait.
+
+**Non mesuré :**
+- la réponse de licence : elle est prise comme du Widevine brut, sans en-tête ajouté (`licenseResponseField` nul,
+  dans `Tv5Parsers.stream` seulement). Si c'est faux, aucun Flux TV5MONDE+ ne se lit tant que ce n'est pas corrigé ;
+- les refus du Flux (pays, Épisode expiré, session refusée) : aucune réponse vue, les mots attendus sont plus bas ;
+- une image plus petite : les adresses données vont jusqu'à 2560x1440 ;
+- le téléchargement. `rights.downloadBlocked` existe, vrai ou faux selon les titres.
+
+### Implémentation (`provider.tv5monde`)
+
+- **Ids** : `tv5:<asset>` (Programme et Épisode), `tv5:<asset>:<n>` (Saison ; `n` vide pour un film).
+- **Listing** : une fois par jour (`listingMaxAgeMs` 24 h), une page à la fois, 20 requêtes au plus, reprises
+  comprises. Une page en échec est redemandée une fois (réseau ou 5xx). Jusqu'à 2 pages manquantes : listing incomplet,
+  rien n'est retiré. Au-delà, ou si la première page d'un type manque (elle seule dit combien suivent) : échec ;
+  l'essai suivant, une heure après, ne demande que les pages manquantes. Un refus (401, 403, 429) arrête la passe.
+- **Textes** : français, sinon le titre d'origine sans synopsis. Le synopsis perd le titre répété et le générique.
+- **Genres** (`Tv5Genres`) : `category_new`. Films, Séries, Jeunesse, Divertissement ; Documentaires et Culture et
+  art de vivre → Documentaire ; Info et société et Sport → Sport & Info. `subcategory_new` précise films et séries
+  (policier, comédie, drame) et range musique et spectacles dans Concerts & Spectacles. Catégorie inconnue : sans Genre.
+- **Saisons** : deux Saisons du même numéro n'en font qu'une (« Le journal Afrique », deux « 2025 »). Numérotée
+  par année : titre de TV5MONDE, sans numéro, Épisode le plus récent d'abord. Un film = un Épisode.
+- **Dates** : des publications qui se suivent n'en font qu'une ; une fin en 3999 ou 4000 veut dire « aucune ». Un
+  Épisode pas encore ou plus publié pour la France n'est pas listé.
+- **Session** (`Tv5Session`) : id d'appareil aléatoire fait par l'app, jamais celui de l'appareil. Fichier chiffré
+  `replaybox_tv5monde_session`, hors Synchro, transfert local et sauvegarde. Une seule ouverture à la fois ;
+  renouvelée une heure avant sa fin, et une fois quand le Flux est refusé (401, 403). Ni session ni id dans une erreur.
+- **Refus** : lus dans `message`. `GEO…` → géobloqué ; `…EXPIRED` (hors session) et 404 → expiré. Le reste : la
+  phrase générale du lecteur, et un refus n'est pas relancé sans le spectateur.
+- **Téléchargement** : aucun (`DownloadOffer`).
+
 ## Cache et mode dégradé (ADR 0002)
 
 Démarrage à froid (mesuré sur la box le 2026-11-07, build release, `adb logcat -s ReplayboxStartup`) :
@@ -1301,8 +1364,9 @@ jour, même hors ligne. Le mapping propre à un Provider (mots-clés TF1, slugs)
 un nouvel Index : `refreshListings` recrawle les Chaînes à chaque lancement, sans
 regarder le TTL, et l'installation d'un APK redémarre le processus ; tant que ce crawl échoue,
 l'ancien Index reste servi (ADR 0002). Pas de version de mapping à incrémenter. Seule exception :
-une Chaîne dont le listing est plus jeune que son `listingMaxAgeMs` (Arte, 12 h) est laissée telle
-quelle ; son mapping suit donc au plus 12 h après la mise à jour.
+une Chaîne dont le listing est plus jeune que son `listingMaxAgeMs` (Arte, 12 h ; TV5MONDE+, 24 h) est laissée telle
+quelle ; son mapping suit donc au plus 12 h ou 24 h après la mise à jour. Ouvrir un Genre ne la relit pas plus tôt :
+son listing vaut la plus longue des deux durées, les 12 h du TTL ou la sienne.
 
 Listing partiel (`listsRecentOnly`, Arte) : ce que le foyer a épinglé, ou regardé depuis moins de
 30 jours, reste listé depuis le cache quand il sort des pages récentes, sans Genre : il vit dans
@@ -1407,6 +1471,9 @@ l'app officielle (§Provider Arte). En 720p H.264, 1294 kb/s en moyenne : 53 min
 compris ceux marqués `downloadable: false` ; Arte, 72 h au plus, hors de ses CGU ; M6+ avec un compte gratuit,
 alors que des sites tiers réservent le téléchargement à l'offre M6+ MAX (pages officielles non lues).
 
+**TV5MONDE+** (2027-01-01) : rien n'est proposé. Licence persistante non mesurée, et certains titres portent
+`downloadBlocked: true` (§Provider TV5MONDE+).
+
 ### Essai : lire sans réseau (2026-12-28)
 
 Mesuré sur le Pixel (Android 17), comptes TF1+ et M6+ connectés, avec un APK d'essai jamais fusionné. Un
@@ -1447,7 +1514,7 @@ searchPrograms distant (une fois, pas cinq), à partir de 3 caractères seulemen
 recherche découverte). Arte : recherche distante, en deux temps. Les réponses locales s'affichent
 d'abord, avec ce que le cache d'Arte contient ; le serveur d'Arte est interrogé après 1,2 s sans touche, 5 s
 au plus. Ce qu'il trouve s'affiche toujours, après les titres qui contiennent la requête. En échec ou trop lent, le cache d'Arte reste, sans message. Quand le focus est déjà dans les
-résultats, ceux d'Arte se placent après. Classement (`SearchRanking`) : titre qui commence par la requête, puis titre
+résultats, ceux d'Arte se placent après. TV5MONDE+ suit la même règle, à partir de 3 caractères. Classement (`SearchRanking`) : titre qui commence par la requête, puis titre
 qui la contient ; égalités départagées par `recentEpisodeCount` décroissant, puis ordre d'arrivée.
 Les rails Genre de la Home sont plafonnés à 40 cartes.
 
@@ -1943,11 +2010,11 @@ pourraient perdre une clé. Au-delà des 15 s, le transfert est abandonné s'il 
 - **PR** : `./gradlew assembleDebug testDebugUnitTest` — **en local** pour l'instant (décision du
   06/11 : pas de workflow de PR sur GitHub ; les releases aussi se construisent en local, §Releases).
 - **Nightly health-check** : un épisode TF1, France TV, M6+ et Arte poussés
-  **jusqu'à l'URL du manifest** ; échec → alerte. C'est le seul test d'intégration réel ; tout le reste est sur fixtures.
+  **jusqu'à l'URL du manifest**, TV5MONDE+ jusqu'à ses Épisodes ; échec → alerte. C'est le seul test d'intégration réel ; tout le reste est sur fixtures.
 
 Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
 - Cron `0 2 * * *` (03:00 Paris l'hiver) + `workflow_dispatch` avec `simulate_failure`
-  (`none`/`tf1`/`francetv`/`m6`/`arte`/`live-lci`) pour exercer l'alerte. Runner `ubuntu-latest`, JDK 17.
+  (`none`/`tf1`/`francetv`/`m6`/`arte`/`tv5monde`/`live-lci`) pour exercer l'alerte. Runner `ubuntu-latest`, JDK 17.
 - Code : `app/src/healthCheck/` (sondes `ProviderProbe` listées dans `Probes.all` — ajouter un
   Provider = une entrée, plus `KNOWN_PROVIDERS` du script de statut), compilé et lancé **uniquement** avec `./gradlew testDebugUnitTest -PhealthCheck` ;
   sans ce flag la suite unitaire les exclut explicitement (zéro réseau en test). Chaque sonde
@@ -1976,6 +2043,9 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
   les 3 premiers programmes seuls, `seasons` → `episodes` → `stream` jusqu'à l'URL du manifest. Un
   programme disparu laisse la place au suivant. Si tous sont refusés et l'un d'eux géobloqué (le runner
   est aux US), la nuit compte comme non vérifiée : ni OK ni KO, Arte absente du statut public.
+- **TV5MONDE+** (`tv5monde`, « TV5MONDE+ (catalogue) ») : 8 requêtes au plus. `shows` (une page) puis, pour le
+  premier des 3 premiers Programmes qui a une Saison, `seasons` → `episodes`. Ni session ni Flux : une nuit OK ne dit rien de
+  la lecture. Réponse du catalogue à un runner US : non mesurée.
 - **Direct** : `NightlyLiveCheck`, un résultat par Chaîne (`LiveProbes.all`, 58 Chaînes), à part des
   Providers. Étapes nommées comme les méthodes de `LiveSource` :
   - France TV (9 Chaînes) : `liveChannels` → `liveStream` → `signature`, arrêt à l'URL signée comme en
@@ -2038,7 +2108,7 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
     ]
   }
   ```
-  Dates ISO-8601 UTC à la seconde. `provider` = nom de la sonde (`tf1`, `francetv`, `m6`, `arte`).
+  Dates ISO-8601 UTC à la seconde. `provider` = nom de la sonde (`tf1`, `francetv`, `m6`, `arte`, `tv5monde`).
   `step`/`error` valent `null` quand `ok`. `detail` n'est pas publié. Un Provider sans résultat (build
   cassé, sonde absente) ou non vérifié (`checked: false`) n'est **pas** publié : on ne sait rien de lui, et
   l'app, 1.1.2 comprise, affiche « État inconnu ». Jusqu'au 2026-12-22 il était publié KO à l'étape
@@ -2064,7 +2134,7 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
 
 Paramètres liste les Provider (`ProviderGroups.all`), une page chacun avec sa Santé puis son compte
 quand il en faut un. Un groupe = un diffuseur : `id` = nom de la sonde du health-check (`tf1`,
-`francetv`, `m6`, `arte`), ses Chaînes, son `ProviderAccount` optionnel (TF1+ : `Tf1Auth`, M6+ : `M6Auth`,
+`francetv`, `m6`, `arte`, `tv5monde`), ses Chaînes, son `ProviderAccount` optionnel (TF1+ : `Tf1Auth`, M6+ : `M6Auth`,
 RMC+ : `RmcAuth`). RMC+ (`rmc`) n'a ni replay ni sonde de Provider : sa Santé reste « État inconnu ».
   Les échecs de compte (`AccountException`, `AccountFailure`) s'affichent en français dans le
   formulaire ; le message anglais de l'exception reste aux logs et à la Santé.

@@ -18,6 +18,7 @@ const KNOWN_PROVIDERS = [
   { provider: 'francetv', label: 'France TV — france-2 (anonyme)' },
   { provider: 'm6', label: 'M6+ (anonyme)' },
   { provider: 'arte', label: 'Arte (anonyme)' },
+  { provider: 'tv5monde', label: 'TV5MONDE+ (catalogue)' },
 ];
 
 /** ISO-8601 UTC, second precision. */
