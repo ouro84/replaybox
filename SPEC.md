@@ -538,7 +538,8 @@ périmé : source « M6+ ».
 Épisodes commencés sur un autre appareil. Sans le compte qu'il demande, un Épisode commencé n'est ni dans
 « À suivre » ni en haut de l'Accueil, comme les Favoris (`homeUpNext`, `accountMissing`). Sa Progression reste
 enregistrée et synchronisée : il revient dès que le compte est là. Exception : un Téléchargement terminé, dont
-la licence court encore, reste affiché, car il se lit sans le compte (`ReplayboxApplication.keptEpisodes`).
+la licence court encore, reste affiché, car il se lit sans le compte (`ReplayboxApplication.keptEpisodes`). À sa fin, le
+lecteur n'enchaîne que sur un Épisode lui aussi téléchargé (`Offline.goesOn`).
 
 Images : fichiers bruts de 120 à 400 Ko. Coil (`AsyncImage` sans taille explicite) décode à la
 taille de la mise en page (contraintes) avec sous-échantillonnage : la mémoire suit la taille de la

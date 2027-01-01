@@ -133,8 +133,11 @@ fun PlayerScreen(
     // Épisode suivant, looked up while the Flux resolves and plays (the next Saison's
     // Épisodes load now), so the panel never waits on the network. Needs the Programme.
     var next by remember { mutableStateOf<SeasonEpisode?>(null) }
+    // The account of this broadcaster is missing here: a Téléchargement plays, what follows it may not.
+    var noAccount by remember { mutableStateOf(false) }
     LaunchedEffect(episodeId) {
         val showId = progressContext?.showId ?: return@LaunchedEffect
+        noAccount = withContext(Dispatchers.IO) { accountMissing(episodeId.value, Providers.all.map { it.channel.id }) }
         next = withContext(Dispatchers.IO) {
             runCatching { ReplayboxApplication.catalog.nextEpisode(provider, showId, episodeId) }.getOrNull()
         }
@@ -284,8 +287,8 @@ fun PlayerScreen(
             progressContext = progressContext,
             // After a recovery, resume at once (Round 8 Q2): no second prompt.
             autoResume = autoResume || recovery.resumeAtMs != null,
-            // Without a network, only one that is here: else the player closes at the end.
-            next = next?.takeIf { !offline || Offline.plays(it.episode.id, downloadItems, System.currentTimeMillis()) },
+            // Without a network or the account, only one that is here: else the player closes at the end.
+            next = next?.takeIf { Offline.goesOn(it.episode.id, downloadItems, System.currentTimeMillis(), reachable = !offline && !noAccount) },
             onPlayNext = onPlayNext,
             onFinished = onFinished,
             onBack = leave,

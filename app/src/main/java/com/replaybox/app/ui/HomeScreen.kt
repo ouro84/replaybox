@@ -834,7 +834,7 @@ internal data class HomeTop(
 
 /** What Home shows while it reads its Genre rails again: [top] just read, over the rails of [shown] or [carried]. */
 internal fun homeMeanwhile(top: HomeData, shown: HomeData?, carried: List<GenreRail>?): HomeData? = when {
-    shown != null -> shown
+    shown != null -> top.copy(genres = shown.genres)
     // After a Profil switch the Genre rails (shared catalogue) come along at once, so the
     // new Profil's Home never waits on them behind a skeleton.
     carried != null -> top.copy(genres = carried)
