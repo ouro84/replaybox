@@ -177,7 +177,7 @@ fun PlayerScreen(
                     val account = error is StreamResolutionException && error.accountOrDrmRequired
                     // Account steps (sign-in, M6+ upfront token) explain themselves in French.
                     val message = when (error) {
-                        is AccountException -> accountErrorText(context, if (isM6) "M6+" else "TF1+", error)
+                        is AccountException -> accountErrorText(context, accountNameOf(episodeId.value), error)
                         is ArteHttpException -> "" // « HTTP 503 » says nothing here: the generic line does
                         else -> error.message ?: "error"
                     }

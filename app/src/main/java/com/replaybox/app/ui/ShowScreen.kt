@@ -470,7 +470,7 @@ fun ShowScreen(
 
     val marks = SeasonMarks.of(list.orEmpty(), progress)
     val seasonLeft = remember(list, progress, downloadItems, profile.id) {
-        downloadItems?.let { DownloadRows.season(list.orEmpty(), progress, it, profile.id, ReplayboxApplication.downloadStore::isRefused) }
+        downloadItems?.let { DownloadRows.season(list.orEmpty(), progress, it, profile.id, ::noDownload) }
     }
 
     fun download(wanted: List<Episode>) {
@@ -619,7 +619,7 @@ private fun downloadAction(episode: Episode, items: List<DownloadItem>, mine: Do
             ReplayboxApplication.downloads.retry(id)
         }
     }
-    if (ReplayboxApplication.downloadStore.isRefused(id)) return null
+    if (noDownload(id)) return null
     // Already here for another Profile: nothing more to download, no size to tell.
     val size = if (items.any { it.record.episodeId == id && it.status !is DownloadStatus.Failed }) null else DownloadSizes.estimate(id, episode.durationSeconds)
     return DialogAction(size?.let { stringResource(R.string.download_sized, sizeText(it)) } ?: stringResource(R.string.download_confirm)) {

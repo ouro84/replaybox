@@ -1,7 +1,5 @@
 package com.replaybox.provider.rmc
 
-import com.replaybox.core.account.AccountException
-import com.replaybox.core.account.AccountFailure
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
@@ -10,12 +8,9 @@ import com.replaybox.core.model.StreamType
 import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.api.UnknownLiveChannelException
 import com.replaybox.provider.m6.M6Parsers
-import com.replaybox.provider.m6.M6Provider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
 import java.time.OffsetDateTime
 
 /** A Chaîne of RMC/BFM: [code] is RMC+'s. */
@@ -76,21 +71,9 @@ class RmcLiveSource(
         false
     }
 
-    /** A new answer for each Flux. A refusal renews the token once; the same token is not sent twice. */
-    private suspend fun accountStream(known: RmcLiveChannel): Stream {
-        val first = token(null) ?: throw AccountException(AccountFailure.NOT_SIGNED_IN, "RMC+ account not signed in")
-        ask(known, first)?.let { return it }
-        val renewed = token(first) ?: throw AccountException(AccountFailure.NOT_SIGNED_IN, "RMC+ account not signed in")
-        return renewed.takeIf { it != first }?.let { ask(known, it) }
-            ?: throw AccountException(AccountFailure.NOT_ALLOWED, "RMC+ gives no Flux for ${known.name}")
-    }
-
-    /** Null when RMC+ turns the token down: a 401, a 403, or its answer to someone without an account. */
-    private suspend fun ask(known: RmcLiveChannel, token: String): Stream? = try {
-        RmcLive.stream(http.player(known.code, token), known)
-    } catch (error: RmcHttpException) {
-        if (error.code == 401 || error.code == 403) null else throw error
-    }
+    /** A new answer for each Flux. */
+    private suspend fun accountStream(known: RmcLiveChannel): Stream =
+        RmcPlayer.withToken(token, known.name) { RmcLive.stream(http.player(known.code, it), known) }
 
     private companion object {
         /** Sign-in and answer together. A sign-in cut short goes on, for the next time. */
@@ -114,11 +97,9 @@ object RmcLive {
     /** What a sign-out takes away. */
     val ACCOUNT_IDS: Set<LiveChannelId> = CHANNELS.filter { it.publicManifest == null }.map { it.id }.toSet()
 
-    private val json = Json { ignoreUnknownKeys = true }
-
     /** The Chaînes of the timetable, each with what is on air at [now]. */
     internal fun channels(body: String, now: Long): List<LiveChannel> {
-        val rows = M6Parsers.objects(M6Parsers.get(parse(body), "sections"))
+        val rows = M6Parsers.objects(M6Parsers.get(RmcPlayer.parse(body), "sections"))
             .filter { M6Parsers.str(it, "type") == "epg" }
             .flatMap { M6Parsers.objects(M6Parsers.get(it, "items")) }
             .associateBy { M6Parsers.str(it, "id_chaine") }
@@ -132,26 +113,8 @@ object RmcLive {
     }
 
     /** The Flux of a player answer, null when it has no `video`. */
-    internal fun stream(body: String, channel: RmcLiveChannel): Stream? {
-        val video = M6Parsers.get(parse(body), "video") as? JsonObject ?: return null
-        val manifest = M6Parsers.str(video, "stream", "hls") ?: throw unusable(channel, "no HLS")
-        val drm = M6Parsers.get(video, "drm") as? JsonObject ?: return Stream(manifest, StreamType.HLS)
-        return Stream(
-            manifestUrl = manifest,
-            type = StreamType.HLS,
-            licenseUrl = M6Parsers.str(drm, "widevine", "license_server_url") ?: throw unusable(channel, "no Widevine licence"),
-            // The same licence service as M6+'s.
-            licenseHeaders = mapOf(M6Provider.LICENSE_TOKEN_HEADER to (M6Parsers.str(drm, "play_token") ?: throw unusable(channel, "no play token"))),
-            licenseResponseField = M6Provider.LICENSE_RESPONSE_FIELD,
-        )
-    }
-
-    /** The parser's own error quotes the answer, which holds a play token. */
-    private fun parse(body: String): JsonElement =
-        runCatching { json.parseToJsonElement(body) }.getOrNull() ?: throw RmcHttpException(200, "answer is not JSON")
-
-    private fun unusable(channel: RmcLiveChannel, what: String) =
-        AccountException(AccountFailure.SERVICE, "RMC+ player of ${channel.name}: $what")
+    internal fun stream(body: String, channel: RmcLiveChannel): Stream? =
+        RmcPlayer.stream(RmcPlayer.parse(body), channel.name, StreamType.HLS)
 
     /** Null when the title or a time is missing. */
     private fun programme(item: JsonElement): LiveProgramme? {

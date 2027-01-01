@@ -190,6 +190,7 @@ internal fun filterLabel(groupId: String?): Int = when (groupId) {
     null -> R.string.filter_all
     ProviderGroups.TF1 -> R.string.filter_tf1
     ProviderGroups.FRANCETV -> R.string.filter_francetv
+    ProviderGroups.RMC -> R.string.filter_rmc
     ProviderGroups.ARTE -> R.string.filter_arte
     else -> R.string.filter_m6
 }

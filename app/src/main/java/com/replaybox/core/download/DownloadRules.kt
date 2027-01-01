@@ -3,6 +3,7 @@ package com.replaybox.core.download
 import com.replaybox.provider.arte.ArteParsers
 import com.replaybox.provider.francetv.FtvParsers
 import com.replaybox.provider.m6.M6Parsers
+import com.replaybox.provider.rmc.RmcParsers
 
 /**
  * What a downloaded file is stored under. Media3 would use the whole address, signature included:
@@ -46,7 +47,8 @@ object DownloadSizes {
 }
 
 object DownloadOffer {
-    fun allows(episodeId: String): Boolean = true
+    /** Not RMC+: whether its licence may be kept was not measured. */
+    fun allows(episodeId: String): Boolean = !episodeId.startsWith(RmcParsers.ID_PREFIX)
 }
 
 /** Room on the device: the downloads never take the last [KEPT_FREE] bytes. */

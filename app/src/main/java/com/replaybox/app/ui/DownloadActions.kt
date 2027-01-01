@@ -33,6 +33,7 @@ import com.replaybox.app.ReplayboxApplication
 import com.replaybox.app.download.AddResult
 import com.replaybox.app.download.DownloadItem
 import com.replaybox.app.download.DownloadStatus
+import com.replaybox.core.download.DownloadOffer
 import com.replaybox.core.download.DownloadRecord
 import com.replaybox.core.download.DownloadSpace
 
@@ -46,6 +47,10 @@ internal fun rememberDownloadItems(): List<DownloadItem>? {
     val items by flow.collectAsState(initial = null)
     return items
 }
+
+/** No Téléchargement of this Épisode is offered: its Provider has none, or refused it. */
+internal fun noDownload(episodeId: String): Boolean =
+    !DownloadOffer.allows(episodeId) || ReplayboxApplication.downloadStore.isRefused(episodeId)
 
 /** Asks for Téléchargements for the current Profile: the room first, then once in the app's life the notification. */
 internal class DownloadRequests(private val askPermission: () -> Unit) {
