@@ -4,8 +4,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.ActivityInfo
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
@@ -47,28 +45,22 @@ class ConfigChangesTest {
 
     @Test
     fun `a new text size applies to the texts already on screen`() {
-        fun height(before: Float, then: Float?): Int {
-            var height = 0
-            val robot = ComposeRobot()
-            try {
-                robot.fontScale(before)
-                robot.show {
-                    WindowLayout(mobile = true, inPip = false) {
-                        BasicText("Recommencer", Modifier.onSizeChanged { height = it.height }, RbType.body)
-                    }
+        // Robolectric measures no real text: what counts is the scale of its last layout.
+        var laidOutAt = 0f
+        val robot = ComposeRobot()
+        try {
+            robot.show {
+                WindowLayout(mobile = true, inPip = false) {
+                    BasicText("Recommencer", style = RbType.body, onTextLayout = { laidOutAt = it.layoutInput.density.fontScale })
                 }
-                then?.let(robot::fontScale)
-                return height
-            } finally {
-                robot.close()
-                // The resources outlive the activity: the next one starts at the usual size.
-                RuntimeEnvironment.setFontScale(1f)
             }
+            assertThat(laidOutAt).isEqualTo(1f)
+            robot.fontScale(1.5f)
+            assertThat(laidOutAt).isEqualTo(1.5f)
+        } finally {
+            robot.close()
+            // The resources outlive the activity: the next test starts at the usual size.
+            RuntimeEnvironment.setFontScale(1f)
         }
-
-        val small = height(1f, then = null)
-        val large = height(1.5f, then = null)
-        assertThat(large).isGreaterThan(small)
-        assertThat(height(1f, then = 1.5f)).isEqualTo(large)
     }
 }
