@@ -1,0 +1,7 @@
+{
+ "id": "rmc_story",
+ "endpoint": "/composant/contenu/rmc_story?source=cms&type=player",
+ "titre": "LE GRAND BÊTISIER",
+ "type": "player",
+ "authent": true
+}

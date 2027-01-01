@@ -21,6 +21,7 @@ provider.tf1    implémentation TF1+
 provider.francetv  implémentation France TV
 provider.m6     implémentation M6+ (listée seulement avec un compte M6+)
 provider.arte   implémentation Arte (anonyme)
+provider.rmc    RMC/BFM en Direct et compte RMC+ (pas encore de replay)
 ```
 
 ```kotlin
@@ -230,9 +231,9 @@ Chaîne authentifiée (mesurée, validée en lecture réelle le 05/11) :
    Re-login silencieux à l'expiration du JWT ; sur un refus, régénérer le token une fois. Règles de
    connexion communes à TF1+ et M6+ : voir « Comptes ».
 
-### Comptes (TF1+ et M6+)
+### Comptes (TF1+, M6+ et RMC+)
 
-`AccountSession` porte les règles des deux connexions, pour le replay comme pour le Direct :
+`AccountSession` porte les règles des trois connexions, pour le replay comme pour le Direct :
 - **Enregistrement** : e-mail et mot de passe ne sont enregistrés qu'une fois la connexion réussie. Une
   faute de frappe laisse le compte en place, et n'en crée pas. Quitter la page pendant la connexion
   l'abandonne.
@@ -255,6 +256,7 @@ Chaîne authentifiée (mesurée, validée en lecture réelle le 05/11) :
   | 401020, 401021 (non mesurés) | captcha après trop d'échecs | `ACCOUNT_LOCKED` |
   | autre | inconnu | `REJECTED` |
 
+- **Codes RMC+** : voir « Compte RMC+ ».
 - **Renouvellement** : l'appelant donne le jeton refusé. Si un autre l'a déjà remplacé, il reçoit le
   nouveau ; un jeton de moins d'une minute n'est pas renouvelé. Limite acceptée : un jeton vraiment
   révoqué dans sa première minute donne `NOT_ALLOWED` ou `REJECTED` jusqu'à la fin de cette minute.
@@ -573,8 +575,8 @@ Arte publie son propre Direct (720p, 30 min, voir Provider Arte) : le Flux de Fr
 ### Sources et LiveCatalog
 
 `FtvLiveSource` (France 2 à 5, Arte, LCP-Public Sénat, franceinfo, TV5MONDE, France 24), `Tf1LiveSource` (LCI, et six autres
-avec le compte TF1+) et `M6LiveSource` (quatre, toutes avec le compte M6+) donnent leurs Chaînes et le
-programme en cours. Id, nom et numéro sont dans le code ; logo, programme et image viennent
+avec le compte TF1+), `M6LiveSource` (quatre, toutes avec le compte M6+) et `RmcLiveSource` (BFM TV, et
+trois autres avec le compte RMC+) donnent leurs Chaînes et le programme en cours. Id, nom et numéro sont dans le code ; logo, programme et image viennent
 de l'API. `LiveProgramme.title` est le Programme, `subtitle` l'Épisode quand il dit autre chose. Une
 réponse sans `items`, ou sans aucune des Chaînes connues de France TV, est un échec, pas un Direct vide.
 
@@ -800,6 +802,67 @@ Mesuré avec un compte gratuit le 2026-12-22 :
   La fenêtre de 2 min ne permet pas de revenir plus loin.
 
 Coupure pub ou changement de Period pendant la lecture, TF1+ comme M6+ : non vérifié.
+
+### Compte RMC+
+
+`RmcAuth`, mesuré le 2026-12-31 avec un compte gratuit. Une seule requête :
+`POST https://connect.rmcbfm.com/api/gateway`, corps
+`{"endpoint":"sign_in","payload":{"email","password","clientId"},"withRawResponse":true}`. Le `clientId`
+est public, la page de connexion l'envoie pour tout le monde. La passerelle refuse une requête sans
+l'origine de sa page (403 `CSRF_ORIGIN_REJECTED`) : `Origin: https://connect.rmcbfm.com` part donc avec
+cette requête, et avec elle seule (décision d'Arnaud, 2026-12-31). Rien d'autre n'est imité ; un nouveau
+refus s'affiche, sans autre contournement.
+
+Réponse : les jetons d'Amazon Cognito. `AuthenticationResult.AccessToken` (60 min) est la session ;
+ensuite, l'app se reconnecte avec le compte enregistré. Le renouvellement par `RefreshToken` est refusé
+(400 `UnsupportedOperationException`), et inutile ici. Un refus se lit dans `__type`, `error` ou
+`ChallengeName`. Seul `CSRF_ORIGIN_REJECTED` est mesuré, les autres codes viennent de la documentation de
+Cognito :
+
+| Code | Refus |
+|---|---|
+| `NotAuthorizedException`, `UserNotFoundException` | `INVALID_CREDENTIALS` |
+| `NotAuthorizedException` avec « attempts exceeded », `TooManyRequestsException`, `LimitExceededException` | `ACCOUNT_LOCKED` |
+| autre | `REJECTED`, avec le code |
+| HTTP 5xx, quel que soit le code | `SERVICE` |
+
+### Direct RMC/BFM
+
+`RmcLiveSource`, mesuré le 2026-12-31. Numéros de la TNT : 13, 23, 24, 25.
+
+**Liste**, sans compte : `GET https://bff.rmcplus.fr/v1/page?page_type=direct&page_id=bfmtv&model=web`. La
+section `epg` porte 16 Chaînes de RMC+, dont les quatre gardées (`bfmtv`, `rmc_story`, `rmc_decouverte`,
+`rmc_life`) : logo (`header.foreground_image`), puis le programme en cours et les suivants (`titre`,
+`debut_programme`, `fin_programme` en UTC, `programme_image`). Le programme affiché est celui de l'heure
+du Direct, dans la liste comme dans le lecteur. Pas de sous-titre d'Épisode, ni de lien vers le replay pour l'instant.
+
+**Flux**, avec le compte :
+`GET https://bff.rmcplus.fr/v1/composant/contenu/{code}?source=cms&type=player&model=web`, avec
+`Authorization: Bearer {AccessToken}`. `video.stream.hls`, et pour les Chaînes protégées `video.drm` :
+`play_token` (24 h) et l'adresse de la licence Widevine, le même serveur drmtoday que M6+ (`x-dt-auth-token`,
+réponse JSON `license`). Une réponse sans `video` est celle donnée à quelqu'un sans compte. Une réponse
+neuve à chaque Flux. Fixtures : `rmc_direct_page.json`, `rmc_player_*.json` (jeton masqué).
+
+| | Définition | DRM | Retour en arrière |
+|---|---|---|---|
+| BFM TV sans compte | 270p à 540p | non | 63 s |
+| BFM TV | 540p à 1080p | non | 63 s |
+| RMC Story, RMC Découverte | 540p à 1080p | Widevine (SAMPLE-AES) | 63 s |
+| RMC Life | 360p à 1080p | Widevine (SAMPLE-AES) | 345 s, 3 discontinuités |
+
+- **Sans compte**, BFM TV se lit à son adresse publique
+  (`https://live-cdn-stream-euw1.bfmtv.bct.nextradiotv.com/master.m3u8`), sans rien demander à RMC+. Avec
+  un compte, elle y revient si RMC+ ou la connexion échoue, ou ne répond pas en 5 s.
+- Un 401, un 403 ou une réponse sans `video` renouvelle le jeton, une fois. Limite connue : si RMC+
+  déplaçait `video`, l'app le prendrait pour un compte sans droit, sans rien noter dans la Santé, et la
+  sonde de nuit, sans compte, ne le verrait pas.
+- Aucune piste de sous-titres. « Recommencer » disparaît dès que le début sort de la fenêtre.
+- `PROGRAM-DATE-TIME` de BFM TV est en avance de 17 jours : à plus de 24 h de l'heure du Direct, l'heure du
+  Flux ne sert plus à trouver le programme (`LiveProgrammes.guideTime`), la grille la remplace.
+  « Recommencer » n'apparaît donc jamais sur BFM TV. Le retard, la pause et « Revenir au direct » n'utilisent
+  que des écarts, et ne changent pas.
+- `connect.rmcbfm.com/robots.txt` autorise tout ; `bff.rmcplus.fr` n'en a pas (404).
+- **Non vérifié** : la licence dans le lecteur, et la lecture sur un appareil.
 
 ### Lecteur du Direct
 
@@ -1866,7 +1929,9 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
   - Chaînes à compte : seulement encore listées par l'API anonyme. TF1, TMC, TFX, TF1 Séries Films,
     NOVO19 et L'Équipe avec le droit `BASIC` ; M6, W9, 6ter et Gulli avec un asset `delta_dashcenc_h264`
     qui a une URL. Aucun compte dans la CI. Les listes sont celles de l'app (`Tf1Live`, `M6Live`) : si
-    aucune Chaîne M6 n'a d'asset lisible, les quatre sont KO à `liveChannels`.
+    aucune Chaîne M6 n'a d'asset lisible, les quatre sont KO à `liveChannels`. RMC Story, RMC Découverte et
+    RMC Life : encore dans la grille.
+  - BFM TV : jusqu'à son manifest HLS public.
 
   **Non vérifié : le Direct depuis un runner US**, pour France TV (k7 et hdfauth ne sont mesurés de là-bas
   qu'en replay), pour LCI (sans `geolock`, mais la GET du manifest n'a pas été mesurée) et pour les listes
@@ -1939,7 +2004,8 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
 
 Paramètres liste les Provider (`ProviderGroups.all`), une page chacun avec sa Santé puis son compte
 quand il en faut un. Un groupe = un diffuseur : `id` = nom de la sonde du health-check (`tf1`,
-`francetv`, `m6`, `arte`), ses Chaînes, son `ProviderAccount` optionnel (TF1+ : `Tf1Auth`, M6+ : `M6Auth`).
+`francetv`, `m6`, `arte`), ses Chaînes, son `ProviderAccount` optionnel (TF1+ : `Tf1Auth`, M6+ : `M6Auth`,
+RMC+ : `RmcAuth`). RMC+ (`rmc`) n'a ni replay ni sonde de Provider : sa Santé reste « État inconnu ».
   Les échecs de compte (`AccountException`, `AccountFailure`) s'affichent en français dans le
   formulaire ; le message anglais de l'exception reste aux logs et à la Santé.
 - **Comptes** : `CredentialStore(context, providerId)`, EncryptedSharedPreferences avec clé

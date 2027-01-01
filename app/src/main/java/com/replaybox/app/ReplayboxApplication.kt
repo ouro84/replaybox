@@ -107,6 +107,7 @@ import com.replaybox.provider.arte.ArteBudget
 import com.replaybox.provider.arte.SharedPrefsArteLedgerStore
 import com.replaybox.provider.arte.SharedPrefsArteLinksStore
 import com.replaybox.provider.m6.M6Auth
+import com.replaybox.provider.rmc.RmcAuth
 import com.replaybox.provider.tf1.Tf1Auth
 import java.util.UUID
 
@@ -206,6 +207,12 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
          */
         val m6Auth: M6Auth by lazy { M6Auth(m6Credentials, appScope, deviceId = ::m6DeviceId) }
 
+        /**
+         * RMC+ sign-in session (Paramètres > RMC+): three Chaînes in Direct, and BFM TV in HD. Its store
+         * is not part of the local handoff: com.replaybox never had this account.
+         */
+        val rmcAuth: RmcAuth by lazy { RmcAuth(CredentialStore(instance, "rmc"), appScope) }
+
         /** One store per account, shared by its sign-in session and the local handoff. */
         private val tf1Credentials: CredentialStore by lazy { CredentialStore(instance, "tf1") }
         private val m6Credentials: CredentialStore by lazy { CredentialStore(instance, "m6") }
@@ -244,7 +251,7 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         /** One instance: its [M6DeviceIdStore.getOrCreate] is synchronized on it. */
         private val m6DeviceStore: M6DeviceIdStore by lazy { M6DeviceIdStore(instance) }
 
-        /** The Providers' credential stores by Provider id: every account the local handoff carries. */
+        /** The credential stores of the accounts the local handoff carries, by Provider id. */
         private fun credentialStores(): Map<String, StoredCredentials> = mapOf("tf1" to tf1Credentials, "m6" to m6Credentials)
 
         private lateinit var handoffGate: HandoffGate

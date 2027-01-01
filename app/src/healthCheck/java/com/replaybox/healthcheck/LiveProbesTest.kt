@@ -1,6 +1,7 @@
 package com.replaybox.healthcheck
 
 import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.google.FakeHttp
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.Stream
@@ -8,11 +9,13 @@ import com.replaybox.core.model.StreamType
 import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.francetv.FtvLive
 import com.replaybox.provider.m6.M6Live
+import com.replaybox.provider.rmc.RmcLive
 import com.replaybox.provider.tf1.StreamResolutionException
 import com.replaybox.provider.tf1.Tf1Live
 import com.replaybox.provider.tf1.Tf1Parsers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.IOException
 
@@ -111,6 +114,18 @@ class LiveProbesTest {
     }
 
     @Test
+    fun `an HLS manifest is a playlist, not a page`() {
+        val http = FakeHttp()
+        http.enqueueBody(200, "#EXTM3U\n#EXT-X-VERSION:6\n")
+        Manifests.checkHls("https://cdn.example/master.m3u8", http.client)
+
+        http.enqueueBody(200, "<html>")
+        assertThrows(IllegalStateException::class.java) { Manifests.checkHls("https://cdn.example/master.m3u8", http.client) }
+        http.enqueueBody(403, "")
+        assertThrows(ManifestHttpException::class.java) { Manifests.checkHls("https://cdn.example/master.m3u8", http.client) }
+    }
+
+    @Test
     fun `no signature in a public error`() {
         assertThat(publicError("IOException: HTTP 500 for https://cdn.example/a/b.mpd?token=secret\nJSON input: x"))
             .isEqualTo("IOException: HTTP 500 for https://cdn.example/…")
@@ -141,7 +156,8 @@ class LiveProbesTest {
         assertThat(ids).containsNoDuplicates()
         assertThat(ids).containsAtLeast("live-france-2", "live-arte", "live-lcp", "live-lci", "live-tf1", "live-m6")
         // The app's own lists: a Chaîne added there is probed too.
-        val known = FtvLive.CHANNELS.map { it.id } + Tf1Live.channels(signedIn = true).map { it.id } + M6Live.CHANNELS.map { it.id }
+        val known = FtvLive.CHANNELS.map { it.id } + Tf1Live.channels(signedIn = true).map { it.id } + M6Live.CHANNELS.map { it.id } +
+            RmcLive.CHANNELS.map { it.id }
         assertThat(LiveProbes.all.map { it.channel }).containsExactlyElementsIn(known)
     }
 }

@@ -9,6 +9,9 @@ import com.replaybox.provider.francetv.FtvLive
 import com.replaybox.provider.francetv.FtvLiveSource
 import com.replaybox.provider.m6.M6Http
 import com.replaybox.provider.m6.M6Live
+import com.replaybox.provider.rmc.RmcHttp
+import com.replaybox.provider.rmc.RmcLive
+import com.replaybox.provider.rmc.RmcLiveSource
 import com.replaybox.provider.tf1.StreamResolutionException
 import com.replaybox.provider.tf1.Tf1Http
 import com.replaybox.provider.tf1.Tf1Live
@@ -27,7 +30,7 @@ import java.util.concurrent.TimeUnit
  */
 class LiveProbe(
     val channel: LiveChannelId,
-    /** The source that carries it: `francetv`, `tf1`, `m6`. */
+    /** The source that carries it: `francetv`, `tf1`, `m6`, `rmc`. */
     val group: String,
     name: String,
     private val chain: suspend (Steps) -> String,
@@ -45,7 +48,7 @@ class LiveProbe(
 
 object LiveProbes {
 
-    val all: List<LiveProbe> by lazy { franceTv() + tf1() + m6() }
+    val all: List<LiveProbe> by lazy { franceTv() + tf1() + m6() + rmc() }
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -101,6 +104,27 @@ object LiveProbes {
         }
         return M6Live.CHANNELS.map { known ->
             LiveProbe(known.id, "m6", known.name) { steps -> listing(steps, known.id, listed) }
+        }
+    }
+
+    /**
+     * BFM TV up to its public manifest; the account Chaînes up to the timetable, read without
+     * [RmcLiveSource], which leaves them out without an account.
+     */
+    private fun rmc(): List<LiveProbe> {
+        val http = RmcHttp(client)
+        val source = RmcLiveSource("rmc", http, signedIn = { false }, token = { null }, now = clock::now)
+        val listed = Once { RmcLive.channels(http.timetable(), clock.now()).map { it.id }.toSet() }
+        return RmcLive.CHANNELS.map { known ->
+            LiveProbe(known.id, source.groupId, known.name) { steps ->
+                if (known.id in RmcLive.ACCOUNT_IDS) {
+                    listing(steps, known.id, listed)
+                } else {
+                    flux(steps, known.id, source, listed) { stream ->
+                        steps.step("manifest") { retried { Manifests.checkHls(stream.manifestUrl, client) } }
+                    }
+                }
+            }
         }
     }
 

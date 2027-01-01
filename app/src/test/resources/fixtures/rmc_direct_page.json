@@ -1,0 +1,249 @@
+{
+ "id": "bfmtv",
+ "titre": "Direct",
+ "sections": [
+  {
+   "id": "bfmtv",
+   "endpoint": "/composant/contenu/bfmtv?source=cms&type=player",
+   "titre": "BFM Grand Soir",
+   "type": "player",
+   "authent": true
+  },
+  {
+   "id": "epg",
+   "type": "epg",
+   "endpoint": "/composant/contenu/epg?source=epg&type=epg",
+   "items": [
+    {
+     "id": "7DvzfJ_O-bDZ0AHQxFD1FE7YnCcGA0yp",
+     "id_chaine": "bfmtv",
+     "endpoint": "/page?page_type=direct&page_id=bfmtv",
+     "url": "/direct/bfmtv",
+     "options_filtre": [
+      "Toutes-les-chaines",
+      "Info"
+     ],
+     "header": {
+      "id": "dBBgi02BTH5w9IhFbRBn6s6S_gmLdYzH",
+      "background_image": {
+       "id": "JuGZbGNB3GDtxHCP8eV_DgfbLPzy5sD_",
+       "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/bfmtv_9C860Fb/posters/be64ab4c09f5e1223e4f91445857b8e8/be64ab4c09f5e1223e4f91445857b8e8.png",
+       "alt": "epg-bfmtv"
+      },
+      "foreground_image": {
+       "id": "YTYL-_Fdd05gRTuu-aivBbyGrsASxtTF",
+       "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/bfmtv_9C860Fb/posters/59d8e29ff4658dc3df1efeef91f94c01/59d8e29ff4658dc3df1efeef91f94c01.png",
+       "alt": "epg-bfmtv"
+      }
+     },
+     "items": [
+      {
+       "id": "877Vy_D0vIcu-aN-ICoXkvmNLK1IqH3W",
+       "titre": "BFM Grand Soir",
+       "debut_programme": "2026-12-31T20:00:00.000+00:00",
+       "fin_programme": "2026-12-31T23:00:00.000+00:00",
+       "programme_image": {
+        "id": "ckNM3hanRj5sSjsqHJhgvN-yPqYic4V4",
+        "url": "https://images.bfmtv.com/VwqRdgd8_6-AQlkVIgywxeKdijg=/0x0:1920x1080/1920x1080/emission/BFM-Grand-Soir-web-874_5.jpg",
+        "alt": "BFM Grand Soir"
+       }
+      }
+     ],
+     "total_items": 1
+    },
+    {
+     "id": "5QthkvLZ6kZUq-MkdLQ946LMoxsIK4Jc",
+     "id_chaine": "rmc_story",
+     "endpoint": "/page?page_type=direct&page_id=rmc_story",
+     "url": "/direct/rmc_story",
+     "options_filtre": [
+      "Toutes-les-chaines",
+      "Divertissement"
+     ],
+     "header": {
+      "id": "dBBgi02BTH5w9IhFbRBn6s6S_gmLdYzH",
+      "background_image": {
+       "id": "JuGZbGNB3GDtxHCP8eV_DgfbLPzy5sD_",
+       "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/rmc_story_9C860Fb/posters/14f13436abcd59ec27631085f99c33bc/14f13436abcd59ec27631085f99c33bc.png",
+       "alt": "epg-rmc_story"
+      },
+      "foreground_image": {
+       "id": "YTYL-_Fdd05gRTuu-aivBbyGrsASxtTF",
+       "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/rmc_story_9C860Fb/posters/c09c2a679b54c41fa3f6c1029806e091/c09c2a679b54c41fa3f6c1029806e091.png",
+       "alt": "epg-rmc_story"
+      }
+     },
+     "items": [
+      {
+       "id": "I_C_AoCfuKmIKf0citsAi8Q5NetnYX9L",
+       "titre": "LE GRAND BÊTISIER",
+       "debut_programme": "2026-12-31T20:14:01.000+00:00",
+       "fin_programme": "2026-12-31T22:44:05.000+00:00",
+       "programme_image": {
+        "id": "ckNM3hanRj5sSjsqHJhgvN-yPqYic4V4",
+        "url": "https://images.bfmtv.com/vOSloB-wDzbt0T8N_poVJ3gTv08=/0x0:1920x1080/1920x1080/grille/grilleEvenement/16-9-3610439_3.jpg",
+        "alt": "LE GRAND BÊTISIER"
+       }
+      },
+      {
+       "id": "ROAy4ToGPRyiI6v8ms05Iv4y199ubQSj",
+       "titre": "LE SUPER BÊTISIER",
+       "debut_programme": "2026-12-31T22:44:05.000+00:00",
+       "fin_programme": "2026-12-31T23:00:00.000+00:00",
+       "programme_image": {
+        "id": "ckNM3hanRj5sSjsqHJhgvN-yPqYic4V4",
+        "url": "https://images.bfmtv.com/HSsR8z1Alfic9y7ciApf1NRhJkY=/0x0:1920x1080/1920x1080/grille/grilleEvenement/16-9-3610441_3.jpg",
+        "alt": "LE SUPER BÊTISIER"
+       }
+      }
+     ],
+     "total_items": 2
+    },
+    {
+     "id": "yKDLm7arXGOKlIX7XupLL8HCFUJcqNEI",
+     "id_chaine": "rmc_decouverte",
+     "endpoint": "/page?page_type=direct&page_id=rmc_decouverte",
+     "url": "/direct/rmc_decouverte",
+     "options_filtre": [
+      "Toutes-les-chaines",
+      "Documentaire"
+     ],
+     "header": {
+      "id": "dBBgi02BTH5w9IhFbRBn6s6S_gmLdYzH",
+      "background_image": {
+       "id": "JuGZbGNB3GDtxHCP8eV_DgfbLPzy5sD_",
+       "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/rmc_decouverte_9C860Fb/posters/1055b67ed22fdc1a2ae3e99ade114c39/1055b67ed22fdc1a2ae3e99ade114c39.png",
+       "alt": "epg-rmc_decouverte"
+      },
+      "foreground_image": {
+       "id": "YTYL-_Fdd05gRTuu-aivBbyGrsASxtTF",
+       "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/rmc_decouverte_9C860Fb/posters/97d95facff631553b58fc2cc1cfa23d4/97d95facff631553b58fc2cc1cfa23d4.png",
+       "alt": "epg-rmc_decouverte"
+      }
+     },
+     "items": [
+      {
+       "id": "SGP2PG9auZhbx6BqKhBZBr-FuktpMqTi",
+       "titre": "LA SECONDE GUERRE MONDIALE AVEC TOM HANKS",
+       "debut_programme": "2026-12-31T20:56:27.000+00:00",
+       "fin_programme": "2026-12-31T21:40:47.000+00:00",
+       "programme_image": {
+        "id": "ckNM3hanRj5sSjsqHJhgvN-yPqYic4V4",
+        "url": "https://images.bfmtv.com/NtfOGc8oe6JLO3CwWqDrxzKhAMo=/0x0:1920x1080/1920x1080/grille/grilleEvenement/16-9-3595993_7.jpg",
+        "alt": "LA SECONDE GUERRE MONDIALE AVEC TOM HANKS"
+       }
+      },
+      {
+       "id": "2U_wFyl4QtW6KdGmNQgDGr7amweOY49L",
+       "titre": "LA SECONDE GUERRE MONDIALE AVEC TOM HANKS",
+       "debut_programme": "2026-12-31T21:40:47.000+00:00",
+       "fin_programme": "2026-12-31T22:30:49.000+00:00",
+       "programme_image": {
+        "id": "ckNM3hanRj5sSjsqHJhgvN-yPqYic4V4",
+        "url": "https://images.bfmtv.com/e9ThAlcCgBrj3OQXaPTufQrGvcg=/0x0:1920x1080/1920x1080/grille/grilleEvenement/16-9-3595995_7.jpg",
+        "alt": "LA SECONDE GUERRE MONDIALE AVEC TOM HANKS"
+       }
+      }
+     ],
+     "total_items": 3
+    },
+    {
+     "id": "U0MANrFlN36OFurwgTdMD6IewXS9t1UC",
+     "id_chaine": "rmc_life",
+     "endpoint": "/page?page_type=direct&page_id=rmc_life",
+     "url": "/direct/rmc_life",
+     "options_filtre": [
+      "Toutes-les-chaines",
+      "Divertissement"
+     ],
+     "header": {
+      "id": "dBBgi02BTH5w9IhFbRBn6s6S_gmLdYzH",
+      "background_image": {
+       "id": "JuGZbGNB3GDtxHCP8eV_DgfbLPzy5sD_",
+       "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/rmc_life_9C860Fb/posters/8ee9fd25d6609a902b1a5c0bce1d2743/8ee9fd25d6609a902b1a5c0bce1d2743.png",
+       "alt": "epg-rmc_life"
+      },
+      "foreground_image": {
+       "id": "YTYL-_Fdd05gRTuu-aivBbyGrsASxtTF",
+       "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/rmc_life_9C860Fb/posters/83be83cda60f48e636728aaf71fe0f81/83be83cda60f48e636728aaf71fe0f81.png",
+       "alt": "epg-rmc_life"
+      }
+     },
+     "items": [
+      {
+       "id": "TIgUlFvY5IT_6EZcJ1IEzGKOQcrMaAVm",
+       "titre": "PLEIN LES YEUX",
+       "debut_programme": "2026-12-31T20:14:17.000+00:00",
+       "fin_programme": "2026-12-31T22:03:41.000+00:00",
+       "programme_image": {
+        "id": "ckNM3hanRj5sSjsqHJhgvN-yPqYic4V4",
+        "url": "https://images.bfmtv.com/sBnHmaYVGIR8RipOUWhEOHGy39E=/0x0:1920x1080/1920x1080/grille/grilleEvenement/16-9-3584273_10.jpg",
+        "alt": "PLEIN LES YEUX"
+       }
+      },
+      {
+       "id": "629QmU8OxxUdamCASFLV-3aGesX2_tkT",
+       "titre": "PLEIN LES YEUX",
+       "debut_programme": "2026-12-31T22:03:41.000+00:00",
+       "fin_programme": "2026-12-31T23:00:00.000+00:00",
+       "programme_image": {
+        "id": "ckNM3hanRj5sSjsqHJhgvN-yPqYic4V4",
+        "url": "https://images.bfmtv.com/5JE5R-eoBfnJyltZHvJkx6jbPXo=/0x0:1920x1080/1920x1080/grille/grilleEvenement/16-9-3584283_10.jpg",
+        "alt": "PLEIN LES YEUX"
+       }
+      }
+     ],
+     "total_items": 2
+    },
+    {
+     "id": "SZYa-oE8Ta-Oss9o3XcYaViZgZAnWCqP",
+     "id_chaine": "bfm_business",
+     "endpoint": "/page?page_type=direct&page_id=bfm_business",
+     "url": "/direct/bfm_business",
+     "options_filtre": [
+      "Toutes-les-chaines",
+      "Info"
+     ],
+     "header": {
+      "id": "dBBgi02BTH5w9IhFbRBn6s6S_gmLdYzH",
+      "background_image": {
+       "id": "JuGZbGNB3GDtxHCP8eV_DgfbLPzy5sD_",
+       "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/bfm_business_9C860Fb/posters/256053bfd813545e21156e53835cfa96/256053bfd813545e21156e53835cfa96.png",
+       "alt": "epg-bfm_business"
+      },
+      "foreground_image": {
+       "id": "YTYL-_Fdd05gRTuu-aivBbyGrsASxtTF",
+       "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/bfm_business_9C860Fb/posters/0ec7ea178ae910628ecf4df90f19c13d/0ec7ea178ae910628ecf4df90f19c13d.png",
+       "alt": "epg-bfm_business"
+      }
+     },
+     "items": [
+      {
+       "id": "7M1k2bY-Ui_fb2XbS0vGGkxst5oui7YX",
+       "titre": "Podcast des indépendants",
+       "debut_programme": "2026-12-31T20:30:00.000+00:00",
+       "fin_programme": "2026-12-31T21:30:00.000+00:00",
+       "programme_image": {
+        "id": "ckNM3hanRj5sSjsqHJhgvN-yPqYic4V4",
+        "url": "https://images.bfmtv.com/lr7gRK0N8iQLU8zf0bcguJTGe6k=/0x0:1920x1080/1920x1080/emission/Podcast-des-independants-web-781_2.jpg",
+        "alt": "Podcast des indépendants"
+       }
+      },
+      {
+       "id": "Vep7tuoIygVvUr5vzUIZFVQw_cdUMRE2",
+       "titre": "Les experts de l'immo",
+       "debut_programme": "2026-12-31T21:30:00.000+00:00",
+       "fin_programme": "2026-12-31T22:00:00.000+00:00",
+       "programme_image": {
+        "id": "ckNM3hanRj5sSjsqHJhgvN-yPqYic4V4",
+        "url": "https://images.bfmtv.com/fAvimOOXSABmgUcu6Zkl2H7TkGs=/0x0:1920x1080/1920x1080/emission/Les-experts-de-l-immo-web-783_2.jpg",
+        "alt": "Les experts de l'immo"
+       }
+      }
+     ],
+     "total_items": 3
+    }
+   ]
+  }
+ ]
+}

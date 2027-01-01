@@ -22,7 +22,12 @@ object Manifests {
     fun host(url: String): String = runCatching { URI(url).host }.getOrNull() ?: "?"
 
     /** GET the manifest: HTTP 200 and a DASH MPD body. */
-    fun checkDash(url: String, client: OkHttpClient = this.client) {
+    fun checkDash(url: String, client: OkHttpClient = this.client) = checkBody(url, client, "<MPD", "a DASH MPD")
+
+    /** GET the manifest: HTTP 200 and an HLS playlist. */
+    fun checkHls(url: String, client: OkHttpClient = this.client) = checkBody(url, client, "#EXTM3U", "an HLS playlist")
+
+    private fun checkBody(url: String, client: OkHttpClient, marker: String, what: String) {
         val request = Request.Builder().url(url).header("User-Agent", BROWSER_UA).build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
@@ -32,7 +37,7 @@ object Manifests {
                 source.request(64 * 1024)
                 source.buffer.snapshot().utf8()
             }.orEmpty()
-            check(head.contains("<MPD")) { "manifest at ${host(url)} is not a DASH MPD" }
+            check(head.contains(marker)) { "manifest at ${host(url)} is not $what" }
         }
     }
 

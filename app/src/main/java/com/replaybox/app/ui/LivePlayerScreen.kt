@@ -353,14 +353,14 @@ fun LivePlayerScreen(
     val seenNow by rememberUpdatedState(seen)
     fun onScreen(): LiveOnScreen {
         val at = position.takeUnless { state.settling }
-        val watchedAt = at?.wallClockMs
-        // Without the stream's clock (Flux on its way, no time in the manifest): what the guide says.
         val guideAt = catalog.now()
+        // Without the stream's clock (Flux on its way, no time in the manifest, or an absurd one): what the guide says.
+        val watchedAt = LiveProgrammes.guideTime(at?.wallClockMs, guideAt)
         return LiveOnScreen(
             channel = channel,
             programme = if (watchedAt != null) LiveProgrammes.at(seen, watchedAt) else channel.now?.takeIf { guideAt < it.endAt },
             watchedAtMs = watchedAt ?: guideAt,
-            onAirAtMs = watchedAt?.plus(at.behindMs) ?: guideAt,
+            onAirAtMs = watchedAt?.plus(at?.behindMs ?: 0) ?: guideAt,
             behindMs = at?.behindMs,
         )
     }
@@ -386,7 +386,7 @@ fun LivePlayerScreen(
             // Between two Chaînes the one before plays on, under the other one's banner.
             val at = playing.position()?.takeUnless { now.settling }
             // Without the stream's clock, the guide's, late by what the player says.
-            val time = at?.let { it.wallClockMs ?: (catalog.now() - it.behindMs) }
+            val time = at?.let { LiveProgrammes.guideTime(it.wallClockMs, catalog.now()) ?: (catalog.now() - it.behindMs) }
             if (time != null) replay.onScreen(now.channel, LiveProgrammes.at(seenNow, time))
             // Screen off, only the sound goes on: nothing is seen.
             val inSight = playing.isPlaying && !sound.active
@@ -410,7 +410,10 @@ fun LivePlayerScreen(
         }
     }
 
-    /** The start « Recommencer » goes back to: that of the programme on screen, behind the viewer. */
+    /**
+     * The start « Recommencer » goes back to: that of the programme on screen, behind the viewer. None when
+     * the stream's clock cannot be compared with the guide's.
+     */
     fun restartAt(): Long? {
         val at = position?.takeUnless { state.settling } ?: return null
         val watchedAt = at.wallClockMs ?: return null

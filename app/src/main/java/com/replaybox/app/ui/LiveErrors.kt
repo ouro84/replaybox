@@ -6,6 +6,7 @@ import com.replaybox.core.account.AccountException
 import com.replaybox.core.account.AccountFailure
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.provider.m6.M6Live
+import com.replaybox.provider.rmc.RmcLive
 import com.replaybox.provider.tf1.StreamResolutionException
 import com.replaybox.provider.tf1.Tf1Live
 
@@ -32,9 +33,10 @@ internal object LiveErrors {
         }
     }
 
-    /** The Provider group and name of the account behind a Chaîne; null for France TV's, which need none. */
+    /** The Provider group and name of the account behind a Chaîne; null for one that plays without. */
     private fun account(channel: LiveChannelId): Pair<String, String>? = when (channel) {
         in M6Live.ACCOUNT_IDS -> ProviderGroups.M6 to "M6+"
+        in RmcLive.ACCOUNT_IDS -> ProviderGroups.RMC to "RMC+"
         in TF1_IDS -> ProviderGroups.TF1 to "TF1+"
         else -> null
     }

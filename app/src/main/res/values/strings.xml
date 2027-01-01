@@ -281,7 +281,7 @@
     <string name="sync_summary_paused">%1$s · en pause</string>
     <string name="sync_summary_problem">%1$s · à vérifier</string>
     <string name="sync_intro">Retrouve tes Profils, ta Progression, tes épingles et tes réglages sur tes autres appareils.</string>
-    <string name="sync_privacy">Tout va dans un dossier caché de ton Google Drive. Tes comptes TF1+ et M6+ ne quittent jamais cet appareil.</string>
+    <string name="sync_privacy">Tout va dans un dossier caché de ton Google Drive. Tes comptes TF1+, M6+ et RMC+ ne quittent jamais cet appareil.</string>
     <string name="sync_first_merge">À la première Synchro, les données de cet appareil rejoignent celles déjà synchronisées, sans rien effacer.</string>
     <string name="sync_sign_in">Se connecter avec Google</string>
     <string name="sync_reconnect">Se reconnecter</string>

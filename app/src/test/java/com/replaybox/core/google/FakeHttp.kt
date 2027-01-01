@@ -1,5 +1,6 @@
 package com.replaybox.core.google
 
+import okhttp3.Headers
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -26,6 +27,7 @@ class FakeHttp {
         val authorization: String?,
         val contentType: String?,
         val body: String,
+        val headers: Headers,
     )
 
     private sealed class Reply {
@@ -63,6 +65,7 @@ class FakeHttp {
                 request.header("Authorization"),
                 request.body?.contentType()?.toString(),
                 body,
+                request.headers,
             )
             requests += recorded
             onRequest?.invoke(recorded)
