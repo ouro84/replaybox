@@ -210,7 +210,8 @@ depuis ~janvier 2026 — en anonyme, `mediainfocombo` répond `delivery.code=403
 « il vous suffit de vous connecter ». Seule une partie du catalogue reste jouable anonymement
 (vérifié : « Les 12 coups de midi », « Le 20h », flux DASH nodrm 200, MPD à 1 Period). Décision
 produit du 05/11 : sign-in TF1+ embarqué (M0.5). Les erreurs se mappent : `GEOBLOCKED` → zone,
-`PERMISSION_DENIED` / `DELIVERY_ERROR` 403-500 → compte requis, autre → indisponible.
+`PERMISSION_DENIED` / `DELIVERY_ERROR` 403-500 → compte requis, autre → indisponible. En replay, un
+blocage de zone ne coûte qu'une demande de Flux : ni nouveau jeton, ni second essai du lecteur.
 
 Chaîne authentifiée (mesurée, validée en lecture réelle le 05/11) :
 1. `GET https://compte.tf1.fr/accounts.webSdkBootstrap?apiKey=<gigya key du login web>&pageURL=…
@@ -1484,6 +1485,13 @@ Room : `shows`, `seasons`, `episodes`, `genre_map` + `progress`, `favorites`. TT
 démarrage en arrière-plan, priorité Home. Provider KO au refresh → servir le cache + bannière
 « Données du [date] ». La résolution du Flux reste toujours live (URLs signées, courte durée).
 
+Délais de TF1+, France TV et M6+ (`Deadlines`, connexions au compte comprises) : 20 s par requête, corps
+compris ; 60 s pour une page de l'Index TF1 (environ 3,3 Mo) et une page d'un Programme France TV (jusqu'à
+8,2 Mo). Valeurs de départ, pas encore mesurées sur la box. Le délai vaut pour un essai, pas pour un
+listing entier : une page de l'Index coupée est redemandée comme après une panne. Il passe par le délai
+d'appel d'OkHttp, donc échoue en `IOException`, jamais en annulation, et quitter l'écran annule la requête
+(`provider.api`, `fetch`). Arte, RMC+ et TV5MONDE+ ont leurs propres délais.
+
 Genres et mise à jour de l'app : `genre_map` garde les Genres tels que chaque Provider les a
 mappés ; les règles communes (`Genres.canonical` : Jeunesse exclusive) s'appliquent à la lecture
 par `CatalogStore`, donc un Index déjà stocké les suit dès la première lecture après la mise à
@@ -1518,9 +1526,9 @@ fin est passée (`isExpired`) n'a aucun badge. Une date null saute sa règle.
 ## Player
 
 Media3/ExoPlayer, DASH et HLS auto-détectés. **Sous-titres FR activés par défaut** quand la piste
-existe (choix produit, PRD §utilisateurs), toggle en un appui. Erreur de résolution → 1 retry →
-écran d'erreur avec bouton Réessayer. Reprendre : position sauvegardée à 5 s d'intervalle + à la
-pause, qu'elle vienne du spectateur, d'un appel, d'une autre app ou de la session média. Un déplacement
+existe (choix produit, PRD §utilisateurs), toggle en un appui. Erreur de résolution → 1 retry (aucun
+après un refus ou un blocage de zone) → écran d'erreur avec bouton Réessayer. Reprendre : position
+sauvegardée à 5 s d'intervalle + à la pause, qu'elle vienne du spectateur, d'un appel, d'une autre app ou de la session média. Un déplacement
 fait pendant la pause est écrit dans les 5 s.
 
 Erreurs de lecture (`PlaybackRecovery`, issue #173, remplace « Round 8 Q2 ») : la règle du Direct.

@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.data.blocking
 import com.replaybox.core.google.FakeHttp
 import com.replaybox.core.model.EpisodeId
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 /** The TF1+ account in replay: the same tokens as in Direct, asked through [Tf1Provider]'s tokenProvider. */
@@ -47,5 +48,26 @@ class Tf1ProviderTokenTest {
 
         assertThat(bearers).containsExactly("Bearer kept-token", "Bearer fresh-token").inOrder()
         assertThat(asked).containsExactly(null, "kept-token").inOrder()
+    }
+
+    @Test
+    fun `an Episode blocked in this region costs one Flux request`() {
+        http.enqueue(200, "tf1_video_by_slug.json")
+        repeat(2) { http.enqueueBody(200, """{"media":{"error_code":"GEOBLOCKED","error_desc":"Zone"},"delivery":{"code":403}}""") }
+
+        val error = assertThrows(StreamResolutionException::class.java) { play() }
+
+        assertThat(error.geoBlocked).isTrue()
+        assertThat(bearers).containsExactly("Bearer kept-token")
+    }
+
+    @Test
+    fun `a breakdown of the delivery is still asked once more`() {
+        http.enqueue(200, "tf1_video_by_slug.json")
+        http.enqueue(503)
+        http.enqueue(200, "tf1_mediainfo_ok.json")
+
+        assertThat(play().manifestUrl).isNotEmpty()
+        assertThat(bearers).hasSize(2)
     }
 }

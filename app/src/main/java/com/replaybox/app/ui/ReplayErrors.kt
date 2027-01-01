@@ -6,6 +6,7 @@ import com.replaybox.core.account.AccountException
 import com.replaybox.core.account.AccountFailure
 import com.replaybox.provider.arte.ArteHttpException
 import com.replaybox.provider.rmc.RmcHttpException
+import com.replaybox.provider.tf1.StreamResolutionException
 import com.replaybox.provider.tv5monde.Tv5HttpException
 
 /** What the player says when an Épisode gives no Flux. */
@@ -15,6 +16,7 @@ internal object ReplayErrors {
         is ArteHttpException -> error.isRefusal
         is RmcHttpException -> error.isRefusal
         is Tv5HttpException -> error.isRefusal
+        is StreamResolutionException -> error.geoBlocked
         else -> false
     }
 

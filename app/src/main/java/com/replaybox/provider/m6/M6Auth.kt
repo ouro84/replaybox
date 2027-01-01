@@ -7,9 +7,9 @@ import com.replaybox.core.account.AccountSession
 import com.replaybox.core.account.ProviderAccount
 import com.replaybox.core.account.RememberedPresence
 import com.replaybox.core.account.StoredCredentials
+import com.replaybox.provider.api.Deadlines
+import com.replaybox.provider.api.fetch
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
@@ -24,10 +24,12 @@ fun interface M6AuthTransport {
     suspend fun execute(request: Request): M6AuthResponse
 }
 
-class OkHttpM6AuthTransport(private val client: OkHttpClient = defaultClient()) : M6AuthTransport {
-    override suspend fun execute(request: Request): M6AuthResponse = withContext(Dispatchers.IO) {
-        client.newCall(request).execute().use { M6AuthResponse(it.code, it.body?.string().orEmpty()) }
-    }
+class OkHttpM6AuthTransport(
+    private val client: OkHttpClient = defaultClient(),
+    private val requestMs: Long = Deadlines.REQUEST_MS,
+) : M6AuthTransport {
+    override suspend fun execute(request: Request): M6AuthResponse =
+        client.fetch(request, requestMs) { M6AuthResponse(it.code, it.body?.string().orEmpty()) }
 
     companion object {
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
