@@ -49,10 +49,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.core.view.WindowCompat
 import com.replaybox.BuildConfig
 import com.replaybox.R
@@ -734,6 +737,11 @@ internal fun WindowLayout(mobile: Boolean, inPip: Boolean, content: @Composable 
     val upright = configuration != null && !inPip && DeviceKind.isPortraitWindow(configuration.screenWidthDp, heightDp)
     val statusBar = if (upright) WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding() else 0.dp
     val navigationBar = if (upright) WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding() else 0.dp
+    val density = CompactCanvas.density(LocalDensity.current, layout, heightDp)
+    // A text already measured keeps its old size when the density changes under it (Compose
+    // 1.5.0-beta01): a new resolver makes every text measure again, and rebuilds no screen.
+    val context = LocalContext.current
+    val fonts = remember(density.density, density.fontScale) { createFontFamilyResolver(context) }
     // One provider for every class, no branch: switching between an `if` that calls content()
     // and an `else` that provides the scaled density rebuilt every screen when the window crossed
     // 480 dp (a foldable folded mid-playback restarted the player). Never `return content()`
@@ -743,7 +751,8 @@ internal fun WindowLayout(mobile: Boolean, inPip: Boolean, content: @Composable 
         LocalUpright provides upright,
         LocalInsets provides Insets.of(layout, statusBar, navigationBar),
         LocalTypeScale provides TypeScale.of(layout),
-        LocalDensity provides CompactCanvas.density(LocalDensity.current, layout, heightDp),
+        LocalDensity provides density,
+        LocalFontFamilyResolver provides fonts,
         LocalTextRatio provides CompactCanvas.textRatio(layout, heightDp),
         LocalRail provides RailMetrics.of(layout, heightDp),
         content = content,
