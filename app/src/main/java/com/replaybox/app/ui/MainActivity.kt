@@ -684,7 +684,10 @@ class MainActivity : ComponentActivity() {
         if (hasFocus && mobile) applySystemBars()
     }
 
-    /** A rotation: the activity stays, its bars follow the new window. */
+    /**
+     * A rotation, the dark theme, the text size, a Bluetooth keyboard: the activity stays, so does
+     * the playback (ConfigChangesTest), and its bars follow the new window.
+     */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         if (mobile) applySystemBars()
