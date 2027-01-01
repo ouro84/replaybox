@@ -1323,7 +1323,8 @@ réponse que le filtre du serveur. `allowedCountry` ne filtre pas les Épisodes 
 - **Listing** : une fois par jour (`listingMaxAgeMs` 24 h), une page à la fois, 20 requêtes au plus, reprises
   comprises. Une page en échec est redemandée une fois (réseau ou 5xx). Jusqu'à 2 pages manquantes : listing incomplet,
   rien n'est retiré. Au-delà, ou si la première page d'un type manque (elle seule dit combien suivent) : échec ;
-  l'essai suivant, une heure après, ne demande que les pages manquantes. Un refus (401, 403, 429) arrête la passe.
+  l'essai suivant, une heure après, ne demande que les pages manquantes.
+  Un type sans aucun titre est un échec aussi. Un refus (401, 403, 429) arrête la passe.
 - **Textes** : français, sinon le titre d'origine sans synopsis. Le synopsis perd le titre répété et le générique.
 - **Genres** (`Tv5Genres`) : `category_new`. Films, Séries, Jeunesse, Divertissement ; Documentaires et Culture et
   art de vivre → Documentaire ; Info et société et Sport → Sport & Info. `subcategory_new` précise films et séries

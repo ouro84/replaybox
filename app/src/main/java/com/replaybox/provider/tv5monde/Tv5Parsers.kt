@@ -43,9 +43,11 @@ object Tv5Parsers {
 
     // ---- Listing and search ----
 
+    /** Throws [IllegalArgumentException] when the answer has no list: an empty page would drop what was listed before. */
     fun page(text: String, now: Instant): Tv5Page {
         val root = FtvJson.parse(text)
-        return Tv5Page(FtvJson.objects(FtvJson.array(root, "items")).mapNotNull { show(it, now) }, FtvJson.int(root, "totalCount") ?: 0)
+        val items = requireNotNull(FtvJson.array(root, "items")) { "no items" }
+        return Tv5Page(FtvJson.objects(items).mapNotNull { show(it, now) }, FtvJson.int(root, "totalCount") ?: 0)
     }
 
     /** Every result names its publications, so the country is checked here as well. */

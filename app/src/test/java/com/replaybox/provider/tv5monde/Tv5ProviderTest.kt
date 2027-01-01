@@ -156,6 +156,17 @@ class Tv5ProviderTest {
     }
 
     @Test
+    fun `an empty page is asked again by the next try`() {
+        catalogue()
+        tv5.on(page("MOVIE", 1), tv5Page(0))
+        assertThrows(IOException::class.java) { listing() }
+
+        now += hour
+        tv5.on(page("MOVIE", 1), tv5Page(1, tv5Item("film", "Film", "MOVIE")))
+        assertThat(listing().shows.map { it.title }).contains("Film")
+    }
+
+    @Test
     fun `a page without its list is a failed one`() {
         catalogue()
         tv5.on(page("TV_SHOW", 2), "{}")

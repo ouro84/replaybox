@@ -43,12 +43,15 @@ class Tv5Provider(
     private val session = Tv5Session(sessionStore, clock, http::signIn)
 
     /** Good pages of a refresh that failed: the next try, an hour later, only asks for the others. */
-    private val pages = ProgrammeMemo<Pair<Tv5Type, Int>, Tv5Page>(lifetimeMs = 2 * FAILED_MS, clock = clock)
+    @Volatile
+    private var pages = newPages()
     private val programmes = ProgrammeMemo<ShowId, List<Tv5Season>>(clock = clock)
     private val searches = ProgrammeMemo<String, List<Show>>(clock = clock)
 
     @Volatile
     private var failedAt: Long? = null
+
+    private fun newPages() = ProgrammeMemo<Pair<Tv5Type, Int>, Tv5Page>(lifetimeMs = 2 * FAILED_MS, clock = clock)
 
     private fun now(): Instant = Instant.ofEpochMilli(clock())
 
@@ -64,7 +67,11 @@ class Tv5Provider(
             throw RefreshPausedException("TV5MONDE+ : prochaine actualisation plus tard.")
         }
         try {
-            read().also { failedAt = null }
+            read().also {
+                failedAt = null
+                // The whole catalogue, for nothing: the next refresh is a day away.
+                pages = newPages()
+            }
         } catch (error: Tv5UnreachableException) {
             // The box has no network: TV5MONDE+ did not fail, « Réessayer » may ask at once.
             throw error
@@ -83,11 +90,12 @@ class Tv5Provider(
         val shows = ArrayList<Show>()
         for (type in Tv5Type.values()) {
             val first = pass.page(type, 1)
+            // One type gone missing is no catalogue: its Programmes would leave the listing.
+            if (first.shows.isEmpty()) throw IOException("Listing TV5MONDE+ vide")
             shows += first.shows
             val last = (first.total + Tv5Http.PAGE_SIZE - 1) / Tv5Http.PAGE_SIZE
             for (number in 2..last) pass.pageOrNull(type, number)?.let { shows += it.shows }
         }
-        if (shows.isEmpty()) throw IOException("Listing TV5MONDE+ vide")
         // A title published between two requests moves one from a page to the next.
         return Listing(shows.distinctBy { it.id }, complete = pass.missing == 0)
     }
@@ -104,7 +112,7 @@ class Tv5Provider(
             val body = http.listing(type, number) { error ->
                 (error !is Tv5UnreachableException && left > 0).also { if (it) left -= 1 }
             }
-            return http.parsed { Tv5Parsers.page(body, now()) }.also { pages.put(type to number, it) }
+            return http.parsed { Tv5Parsers.page(body, now()) }.also { if (it.shows.isNotEmpty()) pages.put(type to number, it) }
         }
 
         /** Null when this page is missing: what was listed before then stays (CatalogStore). */
