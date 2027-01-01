@@ -47,6 +47,14 @@ class HomeUpNextTest {
     }
 
     @Test
+    fun `the downloaded Episode shows under a newer one of its Programme that waits for the account`() = runBlocking<Unit> {
+        start(M6_EPISODE, "m6:s")
+        start("m6:m6replay:newer", "m6:s")
+
+        assertThat(shown(OPEN, kept = setOf(M6_EPISODE))).containsExactly(M6_EPISODE)
+    }
+
+    @Test
     fun `the hidden ones take no place on the rail`() = runBlocking<Unit> {
         start("tf1-e", "tf1-s")
         repeat(CatalogStore.RESUME_LIMIT) { start("m6:m6replay:$it", "m6:$it") }

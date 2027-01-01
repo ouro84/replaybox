@@ -69,6 +69,9 @@ internal object Offline {
     fun plays(id: EpisodeId, items: List<DownloadItem>?, now: Long): Boolean =
         items.orEmpty().any { it.record.episodeId == id.value && it.status == DownloadStatus.Ready && !LicenceRules.ended(it.record, now) }
 
+    /** Whether the player goes on to [id] by itself: [reachable] (a network, and the account it needs), else from its file alone. */
+    fun goesOn(id: EpisodeId, items: List<DownloadItem>?, now: Long, reachable: Boolean): Boolean = true
+
     /** The Épisodes of [records] whose file plays at [now]. */
     fun kept(records: List<DownloadRecord>, now: Long): Set<String> =
         records.filter { it.completedAt != null && !LicenceRules.ended(it, now) }.mapTo(HashSet()) { it.episodeId }

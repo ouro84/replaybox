@@ -388,14 +388,7 @@ fun HomeScreen(
         // Two steps: « À suivre » and Favoris read a few rows by id and show first; the
         // Genre rails read every listing (over a second on the Bbox) and follow.
         val top = withContext(Dispatchers.IO) { loadHomeTop(catalog) }
-        // After a Profil switch the Genre rails (shared catalogue) come along at once, so the
-        // new Profil's Home never waits on them behind a skeleton.
-        val carried = state.carriedGenres
-        if (data == null && carried != null) {
-            data = top.home.copy(genres = carried)
-        } else if (data == null && (top.upNext.isNotEmpty() || top.favorites.isNotEmpty())) {
-            data = top.home
-        }
+        data = homeMeanwhile(top.home, shown = data, carried = state.carriedGenres)
         val loaded = withContext(Dispatchers.IO) { top.copy(genres = catalog.genreRails(FtvRegions.withoutLocal(top.channelIds))) }
         state.data = loaded.home
         data = loaded.home
@@ -829,7 +822,7 @@ private fun LiveCatalog.featured(id: LiveChannelId, onAir: String): Featured? {
 }
 
 /** Home without its Genre rails, plus the Chaînes it was read for. */
-private data class HomeTop(
+internal data class HomeTop(
     val channelIds: List<String>,
     val upNext: List<UpNextItem>,
     val favorites: List<ChannelShow>,
@@ -839,9 +832,20 @@ private data class HomeTop(
     val home: HomeData get() = HomeData(upNext, favorites, genres, stale)
 }
 
-private suspend fun loadHomeTop(catalog: CatalogStore): HomeTop {
-    // Home composes under the startup lock, before the local handoff import is over.
-    val channelIds = Providers.afterHandoff().map { it.channel.id }
+/** What Home shows while it reads its Genre rails again: [top] just read, over the rails of [shown] or [carried]. */
+internal fun homeMeanwhile(top: HomeData, shown: HomeData?, carried: List<GenreRail>?): HomeData? = when {
+    shown != null -> shown
+    // After a Profil switch the Genre rails (shared catalogue) come along at once, so the
+    // new Profil's Home never waits on them behind a skeleton.
+    carried != null -> top.copy(genres = carried)
+    top.upNext.isNotEmpty() || top.favorites.isNotEmpty() -> top
+    else -> null
+}
+
+// Home composes under the startup lock, before the local handoff import is over.
+private suspend fun loadHomeTop(catalog: CatalogStore): HomeTop = homeTop(catalog, Providers.afterHandoff().map { it.channel.id })
+
+internal suspend fun homeTop(catalog: CatalogStore, channelIds: List<String>): HomeTop {
     return HomeTop(
         channelIds = channelIds,
         upNext = homeUpNext(catalog, channelIds, ReplayboxApplication.keptEpisodes(System.currentTimeMillis())),

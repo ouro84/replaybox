@@ -34,6 +34,15 @@ class OfflineTest {
         assertThat(Offline.plays(EpisodeId("a"), null, now)).isFalse()
     }
 
+    @Test fun `out of reach, for want of a network or of its account, the next Episode plays from its file alone`() {
+        val items = listOf(item("a"))
+        assertThat(Offline.goesOn(EpisodeId("b"), items, now, reachable = true)).isTrue()
+        assertThat(Offline.goesOn(EpisodeId("b"), items, now, reachable = false)).isFalse()
+        assertThat(Offline.goesOn(EpisodeId("a"), items, now, reachable = false)).isTrue()
+        // The box downloads nothing.
+        assertThat(Offline.goesOn(EpisodeId("a"), null, now, reachable = false)).isFalse()
+    }
+
     @Test fun `the kept Episodes are the ones whose file plays`() {
         val done = listOf(item("a"), item("c", licenceEndsAt = now), item("d", licenceEndsAt = now + 1)).map { it.record.copy(completedAt = 1) }
         assertThat(Offline.kept(done + item("b").record, now)).containsExactly("a", "d")
