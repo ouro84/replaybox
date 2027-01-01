@@ -32,6 +32,8 @@ class CachedProvider(
 
     override val searchesRemotely: Boolean get() = inner.searchesRemotely
 
+    override val searchSource: Any get() = inner.searchSource
+
     /** The network Provider behind the cache, for forced refreshes. */
     val origin: Provider get() = inner
 

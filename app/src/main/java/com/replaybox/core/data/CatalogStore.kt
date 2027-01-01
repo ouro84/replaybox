@@ -19,6 +19,8 @@ import com.replaybox.core.profile.Profiles
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.CoroutineScope
@@ -465,15 +467,18 @@ class CatalogStore(
         val wanted = Titles.normalize(query)
         if (wanted.isEmpty()) return emptyList()
         val matches = LinkedHashMap<String, Show>()
+        // The next letter cancels this search: thousands of titles would otherwise be read for nothing.
+        val context = currentCoroutineContext()
         for (channelId in channelIds) {
             for (show in listing(channelId)) {
+                context.ensureActive()
                 if (channelId in listedOnly && show.genres.isEmpty()) continue
                 if (Titles.normalize(show.title).contains(wanted)) {
                     matches.putIfAbsent(show.id.value, show)
                 }
             }
         }
-        return SearchRanking.rank(query, matches.values.toList())
+        return SearchRanking.rank(query, matches.values.toList()) { context.ensureActive() }
     }
 
     private fun tick() {

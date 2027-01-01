@@ -4,6 +4,8 @@ import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.model.Channel
 import com.replaybox.core.profile.RegionChoice
 import com.replaybox.provider.francetv.FtvRegions
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import org.junit.Test
 
 /** SPEC §Recherche: France TV search is a normalized-title cache filter. */
@@ -48,6 +50,26 @@ class CatalogSearchTest {
             dao.putListing("france-2", listOf(show("f2-a", "Alpha")), 0)
             assertThat(CatalogStore(dao).searchShows(listOf("france-2"), "  ")).isEmpty()
         }
+    }
+
+    @Test
+    fun `a search given up by the next letter stops on the way`() {
+        val dao = FakeCatalogDao()
+        var seen = 0
+        kotlinx.coroutines.runBlocking {
+            dao.putListing("arte", List(10) { show("s$it", "Guerre $it", com.replaybox.core.model.Genre.SERIES) }, 0)
+            val search = Job()
+            // Asked once per Programme read.
+            val listedOnly = object : Set<String> by emptySet<String>() {
+                override fun contains(element: String): Boolean {
+                    seen += 1
+                    if (seen == 3) search.cancel()
+                    return false
+                }
+            }
+            launch(search) { CatalogStore(dao).searchShows(listOf("arte"), "guerre", listedOnly) }.join()
+        }
+        assertThat(seen).isEqualTo(3)
     }
 
     @Test

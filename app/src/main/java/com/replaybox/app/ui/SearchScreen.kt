@@ -67,6 +67,7 @@ import com.replaybox.core.model.Show
 import com.replaybox.core.model.ShowId
 import com.replaybox.core.model.Titles
 import com.replaybox.provider.api.Provider
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -87,17 +88,25 @@ object SearchFusion {
     /** Local search is instant; the pause only spares one search per key while typing fast. */
     const val DEBOUNCE_MS = 150L
 
-    /** [chosen]: ids a Chaîne's server picked for the query, kept even when their title does not hold it. */
-    fun fuse(query: String, providerResults: List<List<Show>>, chosen: Set<ShowId> = emptySet()): List<Show> {
+    /**
+     * [chosen]: ids a Chaîne's server picked for the query, kept even when their title does not hold it.
+     * [check], called for each title read, may throw to give up ([SearchRanking.rank]).
+     */
+    fun fuse(query: String, providerResults: List<List<Show>>, chosen: Set<ShowId> = emptySet(), check: () -> Unit = {}): List<Show> {
         val wanted = Titles.normalize(query)
         val byTitle = LinkedHashMap<String, Show>()
+        // Every France TV Chaîne gives the same Programmes: each title is read once.
+        val read = HashSet<Pair<ShowId, String>>()
         for (shows in providerResults) {
             for (show in shows) {
-                if (show.id !in chosen && !Titles.normalize(show.title).contains(wanted)) continue
-                byTitle.putIfAbsent(Titles.normalize(show.title), show)
+                if (!read.add(show.id to show.title)) continue
+                check()
+                val title = Titles.normalize(show.title)
+                if (show.id !in chosen && !title.contains(wanted)) continue
+                byTitle.putIfAbsent(title, show)
             }
         }
-        val ranked = SearchRanking.rank(query, byTitle.values.toList())
+        val ranked = SearchRanking.rank(query, byTitle.values.toList(), check)
         val matching = ranked.mapTo(HashSet()) { it.id }
         return ranked + byTitle.values.filter { it.id in chosen && it.id !in matching }
     }
@@ -118,18 +127,20 @@ object SearchFusion {
      * stands. The last one is the answer of this function.
      * [inResults]: the viewer is already among the results, whose order then no longer changes. Nor does
      * it once a first server's answer was put among them: the next ones go after.
+     * The catalogue is read on [work]; [inResults] and [onHits] stay on the caller's thread.
      */
     suspend fun search(
         providers: List<Provider>,
         query: String,
         cached: suspend (channelId: String, query: String) -> List<Show>,
         inResults: () -> Boolean,
-        onHits: (SearchHits) -> Unit,
+        work: CoroutineDispatcher = Dispatchers.Default,
+        onHits: suspend (SearchHits) -> Unit,
     ): SearchHits {
         val (remote, local) = providers.partition { it.searchesRemotely }
-        val hits = search(local, query)
+        val hits = search(local, query, work)
         if (remote.isEmpty() || hits.query.isEmpty()) return hits
-        val fallback = remote.map { provider -> cachedOrEmpty { cached(provider.channel.id, hits.query) } }
+        val fallback = withContext(work) { remote.map { provider -> cachedOrEmpty { cached(provider.channel.id, hits.query) } } }
         val onTime = remote.mapIndexedTo(ArrayList()) { i, provider -> ChannelHits(provider.channel.id, fallback[i], pending = true) }
         val late = ArrayList<ChannelHits>()
         fun now() = hits.copy(channels = hits.channels + onTime + late)
@@ -140,7 +151,7 @@ object SearchFusion {
             remote.forEachIndexed { i, provider ->
                 launch {
                     try {
-                        arrivals.send(i to withTimeoutOrNull(REMOTE_TIMEOUT_MS) { search(listOf(provider), hits.query).channels.single().shows })
+                        arrivals.send(i to withTimeoutOrNull(REMOTE_TIMEOUT_MS) { search(listOf(provider), hits.query, work).channels.single().shows })
                     } catch (error: kotlinx.coroutines.CancellationException) {
                         // A cancelled child tells its parent nothing: without this the loop would wait for ever.
                         arrivals.close(error)
@@ -179,12 +190,20 @@ object SearchFusion {
         emptyList()
     }
 
-    /** Every Chaîne's answer to [query], kept apart so the Search filters apply before fusion. */
-    suspend fun search(providers: List<Provider>, query: String): SearchHits = coroutineScope {
+    /**
+     * Every Chaîne's answer to [query], kept apart so the Search filters apply before fusion. Asked on
+     * [work], once for all the Chaînes of a [Provider.searchSource].
+     */
+    suspend fun search(
+        providers: List<Provider>,
+        query: String,
+        work: CoroutineDispatcher = Dispatchers.Default,
+    ): SearchHits = coroutineScope {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return@coroutineScope SearchHits(trimmed, emptyList())
-        val outcomes: List<List<Show>?> = providers.map { provider ->
-            async {
+        val asked = providers.distinctBy { it.searchSource }
+        val outcomes: List<List<Show>?> = asked.map { provider ->
+            async(work) {
                 try {
                     provider.search(trimmed)
                 } catch (error: kotlinx.coroutines.CancellationException) {
@@ -194,7 +213,8 @@ object SearchFusion {
                 }
             }
         }.awaitAll()
-        SearchHits(trimmed, providers.mapIndexed { index, provider -> ChannelHits(provider.channel.id, outcomes[index]) })
+        val answers = asked.map { it.searchSource }.zip(outcomes).toMap()
+        SearchHits(trimmed, providers.map { ChannelHits(it.channel.id, answers[it.searchSource]) })
     }
 }
 
@@ -244,16 +264,19 @@ fun SearchScreen(
     // The selected group, or « Tout » once it is no longer listed (M6+ or RMC+ account removed).
     fun currentGroup(): ChannelFilter = GenreFilters.selected(groups, state.filter.groupId)
     fun currentFilter(): SearchFilter = state.filter.copy(groupId = currentGroup().groupId)
-    fun computeView(): SearchView {
-        val group = currentGroup()
-        val ids = if (group.groupId == null) null else group.channelIds.toSet()
-        return SearchViews.of(state.query, currentFilter(), ids, state.hits, state.browse, searching)
+    fun groupIds(): Set<String>? = currentGroup().let { if (it.groupId == null) null else it.channelIds.toSet() }
+    fun computeView(): SearchView =
+        SearchViews.of(state.query, currentFilter(), groupIds(), state.hits, state.browse, searching)
+    /** Shows [found], ranked for the current filter before the main thread reads it. */
+    suspend fun show(found: SearchHits) {
+        state.hits = found.prepared(groupIds(), state.filter.genre)
     }
     fun resumeShown(view: SearchView): Boolean =
         view.best != null && state.bestResume?.showId == view.best.show.id
 
     val filter = currentFilter()
-    // Fusion runs over thousands of titles for a short query: only when its inputs change.
+    // Fusion runs over thousands of titles for a short query: only when its inputs change, and
+    // ahead of time for new hits (SearchHits.prepared).
     val view = remember(state.query, filter, state.hits, state.browse, searching) { computeView() }
     val best = view.best
     val resume = state.bestResume?.takeIf { best != null && it.showId == best.show.id }
@@ -338,13 +361,14 @@ fun SearchScreen(
         }
         searching = true
         if (!fromRetry) delay(SearchFusion.DEBOUNCE_MS)
-        state.hits = SearchFusion.search(
+        val found = SearchFusion.search(
             providers = providers,
             query = state.query,
             cached = { channelId, query -> catalog.searchShows(listOf(channelId), query, listedOnly = recentOnly) },
             inResults = { state.inRightColumn },
-            onHits = { state.hits = it },
+            onHits = { show(it) },
         )
+        show(found)
         searching = false
         if (fromRetry) {
             // « Réessayer » left composition while loading: focus goes back into the results.
@@ -363,8 +387,12 @@ fun SearchScreen(
     // Captions name the Chaîne listing each result; otherwise the Provider that returned it
     // (remote TF1+ results). Never a guess.
     LaunchedEffect(state.hits) {
-        val ids = state.hits?.channels.orEmpty().flatMap { it.shows.orEmpty() }.map { it.id }.distinct()
-        if (ids.isNotEmpty()) state.listedChannels = catalog.channelsOf(ids, channelIds)
+        val channels = state.hits?.channels.orEmpty()
+        val listed = withContext(Dispatchers.Default) {
+            val ids = channels.flatMap { it.shows.orEmpty() }.map { it.id }.distinct()
+            if (ids.isEmpty()) null else catalog.channelsOf(ids, channelIds)
+        }
+        if (listed != null) state.listedChannels = listed
     }
     // « Reprendre » on the best result: read again on each arrival (back from the player).
     LaunchedEffect(best?.show?.id) {

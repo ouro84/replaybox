@@ -10,6 +10,10 @@ import com.replaybox.core.model.ResumeItem
 import com.replaybox.core.model.Show
 import com.replaybox.core.model.ShowId
 import com.replaybox.core.model.Titles
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 // ---- On-screen keyboard ----
 
@@ -87,23 +91,40 @@ data class SearchHits(val query: String, val channels: List<ChannelHits>) {
     /** Every Chaîne has answered, or failed. */
     val complete: Boolean get() = channels.none { it.pending }
 
+    /** The last answer of [filtered]: the screen asks for it again at each key. */
+    @Volatile
+    private var last: Filtered? = null
+
+    private class Filtered(val channelIds: Set<String>?, val genre: Genre?, val entries: List<SearchEntry>)
+
     /**
      * The ranked results under a Chaîne group ([channelIds], null: every Chaîne) and a [genre].
      * Filtering comes before the title fusion, as on « Tout voir »: a group keeps its own copy
-     * of a Programme another group also lists.
+     * of a Programme another group also lists. [check] as in [SearchFusion.fuse].
      */
-    fun filtered(channelIds: Set<String>?, genre: Genre?): List<SearchEntry> {
+    fun filtered(channelIds: Set<String>?, genre: Genre?, check: () -> Unit = {}): List<SearchEntry> {
+        last?.takeIf { it.channelIds == channelIds && it.genre == genre }?.let { return it.entries }
+        return fused(channelIds, genre, check).also { last = Filtered(channelIds, genre, it) }
+    }
+
+    /** These hits, once [filtered] has its answer ready for the screen, which reads it on the main thread. */
+    suspend fun prepared(channelIds: Set<String>?, genre: Genre?, work: CoroutineDispatcher = Dispatchers.Default): SearchHits {
+        withContext(work) { filtered(channelIds, genre) { ensureActive() } }
+        return this
+    }
+
+    private fun fused(channelIds: Set<String>?, genre: Genre?, check: () -> Unit): List<SearchEntry> {
         val kept = channels
             .filter { channelIds == null || it.channelId in channelIds }
             .map { hits -> hits.copy(shows = hits.shows.orEmpty().filter { genre == null || genre in it.genres }) }
         val (late, onTime) = kept.partition { it.late }
         val chosen = kept.filter { it.chosen }.flatMapTo(HashSet()) { hits -> hits.shows.orEmpty().map { it.id } }
         // Each late answer after the one before, in the order they arrived: nothing on screen moves.
-        val fused = late.fold(SearchFusion.fuse(query, onTime.map { it.shows.orEmpty() }, chosen)) { shown, hits ->
+        val fused = late.fold(SearchFusion.fuse(query, onTime.map { it.shows.orEmpty() }, chosen, check)) { shown, hits ->
             val titles = shown.mapTo(HashSet()) { Titles.normalize(it.title) }
             // By id too: the cache may hold a Programme under a title its server has changed since.
             val ids = shown.mapTo(HashSet()) { it.id }
-            shown + SearchFusion.fuse(query, listOf(hits.shows.orEmpty()), chosen).filter { it.id !in ids && Titles.normalize(it.title) !in titles }
+            shown + SearchFusion.fuse(query, listOf(hits.shows.orEmpty()), chosen, check).filter { it.id !in ids && Titles.normalize(it.title) !in titles }
         }
         val origin = HashMap<ShowId, String>()
         for (hits in kept) for (show in hits.shows.orEmpty()) origin.putIfAbsent(show.id, hits.channelId)
