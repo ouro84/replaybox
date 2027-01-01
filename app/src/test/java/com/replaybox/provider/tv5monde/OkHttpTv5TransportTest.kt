@@ -102,7 +102,8 @@ class OkHttpTv5TransportTest {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
         coroutineScope {
             val pending = async(Dispatchers.IO) { transport.send(Tv5Request(url())) }
-            server.takeRequest()
+            // Bounded: a transport that sends nothing fails here instead of hanging the suite.
+            assertThat(server.takeRequest(5, TimeUnit.SECONDS)).isNotNull()
             pending.cancelAndJoin()
         }
         val deadline = System.currentTimeMillis() + 2_000
