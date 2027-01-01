@@ -148,7 +148,9 @@ object SearchFusion {
         return hits.copy(channels = hits.channels + answered)
     }
 
-    fun toRemember(channelId: String?, providers: List<Provider>): String? = null
+    /** [channelId] when its server may find what its listing does not hold yet: the result is listed before its page opens. */
+    fun toRemember(channelId: String?, providers: List<Provider>): String? =
+        channelId?.takeIf { id -> providers.any { it.channel.id == id && it.searchesRemotely } }
 
     private suspend fun cachedOrEmpty(read: suspend () -> List<Show>): List<Show> = try {
         read()
@@ -247,7 +249,7 @@ fun SearchScreen(
 
     /** A result only its Chaîne's server knows is listed first: its page and a pin read the listing. */
     fun openShow(entry: SearchEntry) {
-        val channelId = entry.channelId?.takeIf { id -> providers.any { it.channel.id == id && it.listsRecentOnly } }
+        val channelId = SearchFusion.toRemember(entry.channelId, providers)
         if (channelId == null) {
             onOpenShow(entry.show.id, entry.show.title)
             return

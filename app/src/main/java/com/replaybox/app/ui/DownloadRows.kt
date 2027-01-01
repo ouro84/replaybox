@@ -5,6 +5,7 @@ import com.replaybox.app.download.DownloadStatus
 import com.replaybox.core.data.FreshnessBadge
 import com.replaybox.core.download.DownloadCleanup
 import com.replaybox.core.download.DownloadFailure
+import com.replaybox.core.download.DownloadOffer
 import com.replaybox.core.download.DownloadRecord
 import com.replaybox.core.download.DownloadSizes
 import com.replaybox.core.download.LicenceRules
@@ -96,7 +97,7 @@ internal object DownloadRows {
         val known = items.associateBy { it.record.episodeId }
         val left = episodes.filter {
             val id = it.id.value
-            progress[it.id]?.watched != true && known[id]?.record?.owners?.contains(profileId) != true && !refused(id)
+            progress[it.id]?.watched != true && known[id]?.record?.owners?.contains(profileId) != true && DownloadOffer.allowed(id) && !refused(id)
         }
         if (left.isEmpty()) return null
         val ordered = if (left.all { EpisodeLabels.real(it.number) != null }) left.sortedBy { it.number } else left

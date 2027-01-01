@@ -112,6 +112,8 @@ import com.replaybox.provider.arte.SharedPrefsArteLinksStore
 import com.replaybox.provider.m6.M6Auth
 import com.replaybox.provider.rmc.RmcAuth
 import com.replaybox.provider.tf1.Tf1Auth
+import com.replaybox.provider.tv5monde.SharedPrefsTv5SessionStore
+import com.replaybox.provider.tv5monde.Tv5SessionStore
 import java.util.UUID
 
 class ReplayboxApplication : Application(), ImageLoaderFactory {
@@ -549,6 +551,9 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
 
         /** What Arte was asked in the background, across processes (SPEC « Provider Arte »). */
         val arteBudget: ArteBudget by lazy { ArteBudget(SharedPrefsArteLedgerStore(instance)) }
+
+        /** The anonymous session of TV5MONDE+ (SPEC « Provider TV5MONDE+ »), apart from the accounts and the handoff. */
+        val tv5Session: Tv5SessionStore by lazy { SharedPrefsTv5SessionStore(instance) }
 
         /** Last night's CI check, from the public `status` branch (SPEC §Health-check). */
         val ciHealth: CiHealthSource by lazy { CiHealthSource(store = SharedPrefsCiHealthStore(instance)) }

@@ -79,7 +79,8 @@ class CatalogStore(
 
     suspend fun shows(provider: Provider, genre: Genre?): List<Show> {
         val channel = provider.channel.id
-        val fresh = dao.listingAt(channel)?.let { clock() - it < TTL_MS } == true
+        // A Chaîne listed once a day is not asked again in between by opening a Genre.
+        val fresh = dao.listingAt(channel)?.let { clock() - it < maxOf(TTL_MS, provider.listingMaxAgeMs) } == true
         if (!fresh) {
             try {
                 val listing = provider.listing()

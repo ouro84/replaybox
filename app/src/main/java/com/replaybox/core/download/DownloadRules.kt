@@ -3,6 +3,7 @@ package com.replaybox.core.download
 import com.replaybox.provider.arte.ArteParsers
 import com.replaybox.provider.francetv.FtvParsers
 import com.replaybox.provider.m6.M6Parsers
+import com.replaybox.provider.tv5monde.Tv5Parsers
 
 /**
  * What a downloaded file is stored under. Media3 would use the whole address, signature included:
@@ -24,8 +25,10 @@ object DownloadKeys {
     private fun prefix(episodeId: String) = "$episodeId|"
 }
 
+/** Which Épisodes can be kept on the device. */
 object DownloadOffer {
-    fun allowed(episodeId: String): Boolean = true
+    /** Not those of TV5MONDE+: its licence is not measured, and some say `downloadBlocked` (SPEC « Provider TV5MONDE+ »). */
+    fun allowed(episodeId: String): Boolean = !episodeId.startsWith(Tv5Parsers.ID_PREFIX)
 }
 
 /** What an Épisode will weigh at 720p, before anything is asked from its Provider. */
