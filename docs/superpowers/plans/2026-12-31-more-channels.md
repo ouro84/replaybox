@@ -373,12 +373,16 @@ Already known, and kept for the addenda:
 | After a sign-out | As M6+: pins leave Home and come back with the account, an Épisode in progress stays in « À suivre » and its Flux says that no account is stored. Santé keeps its last outcome. | One line per Provider in the shared code. |
 | Chaîne | One, `rmcplus`, in the group `rmc`; ids `rmc:<id>`. The Chaîne of origin is not shown: no place for it exists. | A later split changes no id. |
 | Listing | At most once in 24 h, 40 requests at most: the 14 pages, then whole lists of 200, « Tous les programmes » first, then the longest. Lists are found in the answers. | `RmcCatalogue` alone changes. |
-| Past 200 titles | A known limit, not an incomplete listing. A failed request is one: what was listed stays. More than 5 failures, or a 401, 403 or 429, end the refresh. | A few Programmes missing. |
+| Past 200 titles | A known limit, not an incomplete listing. A failed request is one: what was listed stays. | A few Programmes missing. |
+| Failures | More than 5, or a 401, 403 or 429, and nothing more is asked. Among the 14 pages the refresh fails; among the whole lists the pages make an incomplete listing. A 404 or a 400 is a page gone; more than two make the listing incomplete. | A constant each. |
+| After a failure | `RmcPause`, on the device: 1 h after a failed refresh, 24 h after a 401, 403 or 429, for the listing and the pins read in the background. A pin that fails waits 1 h alone, so a broken page never blocks the listing. Nothing after a lost network; a sign-in clears it. | A new title shows a day late. |
+| Same title | The same video: one Programme, under its numeric id. No common video within one list: numbered in its order, « 7 à la maison (2) ». Ids do not change. | The numbers are not Saisons for sure. |
+| Text of a Programme | From the tiles with its own id, or its title. A tile with another id and another title is an Épisode's: nothing of it is used but its date and its Genre. | A missing synopsis. |
 | Pins | `keepsUnlistedPins`, not `listsRecentOnly`: a pin outside the lists is read from its page, and a Programme without a Genre can still be found by Recherche. | One line. |
-| Genres | From `nature`, then `genre`; news, sport and talk shows go to « Sport et info ». A tile without a label takes the Genre of its list when all the labelled tiles of that list agree, else none. Téléfilms are films, as on France TV. | A table, `RmcGenres`. |
+| Genres | From `nature`, then `genre`; news, sport and talk shows go to « Sport et info ». A tile without a label takes the Genre of 80 % of the labelled tiles of its list, when there are 5 or more, else the one of a Programme with its title, else none. Téléfilms are films, as on France TV. | A table, `RmcGenres`. |
 | Search | Local, as M6+. | |
 | Saison | « Saison N » gives its number. « Replay » is one Saison « Épisodes » without numbers, though its tiles say « S1 E30 »: it mixes several Saisons. | The Épisode suivant is missing there. |
-| Flux | DASH. 404: « expiré ». No `video`: « expiré » or « pas encore disponible » when the dates of the answer say so; else one renewed token, then `NOT_ALLOWED`. An account without the right and a video withdrawn without a date look the same. | A wrong sentence in the player. |
+| Flux | DASH. 404: « expiré ». No `video`: « expiré » or « pas encore disponible » when the dates of the answer say so; else one renewed token, then `NOT_ALLOWED`. An account without the right and a video withdrawn without a date look the same: one sentence of the replay says both. | A vague sentence in the player. |
 | Advertising | None requested. | |
 | Downloads | Not offered (`DownloadOffer`). | |
 | Nightly probe | `rmc`, anonymous: the home page, one Programme, its Épisodes. No player. | |

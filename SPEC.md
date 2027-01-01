@@ -1121,7 +1121,7 @@ quoi la réponse est un 400.
 **Visible seulement avec un compte RMC+ enregistré**, comme M6+ (décision d'Arnaud, 2027-01-01 : ne pas
 donner de faux espoirs). Sans compte : pas de filtre RMC+, rien dans Genres ni Recherche, aucune requête de
 listing. Se connecter ou se déconnecter dans Paramètres suffit, sans redémarrage (`Providers.all`,
-`withAccount`). Après une déconnexion, comme pour M6+ : les Favoris quittent l'Accueil et reviennent avec le
+`withAccount`) ; un coffre de compte illisible vaut « pas de compte ». Après une déconnexion, comme pour M6+ : les Favoris quittent l'Accueil et reviennent avec le
 compte ; un Épisode commencé reste dans « À suivre » et répond « Aucun compte RMC+ enregistré » ; la Santé
 garde son dernier état.
 
@@ -1139,17 +1139,41 @@ affichée.
   `page_number=2` et `offset=50` sont ignorés. **Au-delà du 200e titre d'une liste, rien ne se lit** :
   « documentaires » en a 643. Les listes par thème en rattrapent une partie. C'est une limite connue, pas un
   listing incomplet.
-- Sur les réponses enregistrées, les 14 pages donnent 635 Programmes, et les deux seules listes entières
-  enregistrées (documentaires, Crimes) 42 de plus, soit 677. Sur 61 listes coupées, 53 sont distinctes, et 26
+- Sur les réponses enregistrées, les 14 pages donnent 631 Programmes, et les deux seules listes entières
+  enregistrées (documentaires, Crimes) 42 de plus, soit 673 (677 fiches). Sur 61 listes coupées, 53 sont distinctes, et 26
   tiennent dans les 40 requêtes. Ce qu'elles ajoutent en tout : non mesuré.
 - Une requête en échec : listing incomplet, rien de ce qui était listé ne disparaît. Plus de 5 échecs, ou un
-  401, un 403 ou un 429 : le listing précédent reste. Une page en 404 n'est pas un échec.
+  401, un 403 ou un 429, et plus rien n'est demandé. Dans les 14 pages, l'actualisation échoue et le listing
+  précédent reste ; dans les listes entières, les pages suffisent, et le listing est incomplet.
+- Un 404 ou un 400 : l'adresse n'existe plus, ce n'est pas un échec. Au-delà de deux, le listing est incomplet.
+- **Pause après un échec** (`RmcPause`, gardée sur l'appareil : `replaybox_rmc_pause`) : 1 h après une
+  actualisation ratée, 24 h après un 401, un 403 ou un 429. Elle retient le listing et la lecture des Favoris en
+  fond (`RefreshPausedException`, comme Arte), jamais ce que le spectateur demande. La fiche d'un Favori en
+  échec attend 1 h, sans retenir les autres. Sans réseau, rien n'a été demandé : pas de pause. Se connecter
+  dans Paramètres l'efface.
 - Un Favori absent des listes est lu sur sa fiche (`keepsUnlistedPins`), comme pour France TV.
 
 **Tuile** : titre dans `background_image.alt`, fiche dans l'action `lien`. `page_type=fip` donne l'id. Une page
 éditée (`fip-edito`) porte un nom ; sa tuile a alors l'id de la fiche ordinaire quand c'est un nombre (vérifié
-sur un seul Programme, 18395), sinon elle est laissée de côté. Sans action `lien`, ou de nature « Bonus » :
-un extrait, écarté. Le synopsis n'est là que pour deux Programmes sur trois, et l'image en largeur presque jamais.
+sur un seul Programme, 18395), sinon elle est laissée de côté. De nature « Bonus » : un extrait, écarté. Le
+synopsis n'est là que pour deux Programmes sur trois, et l'image en largeur presque jamais. Dans une liste
+`"format": "landscape"`, l'adresse unique est une image en largeur : elle sert d'affiche faute de mieux.
+
+Une tuile dont l'`id` n'est pas celui de la fiche, et dont le titre diffère, décrit un Épisode (« Volume 6 »
+pour « Le grand bêtisier ») : son titre, son synopsis, son image et sa date de fin ne servent pas au Programme.
+
+**Manque connu** : une tuile sans action `lien` n'a que `regarder`, donc aucune fiche, et n'est pas listée. Ce
+n'est pas toujours un extrait : « Spéciale Noël » (1 h 13), les entretiens du « Grand oral 2027 » (50 min à
+1 h). Combien de ces vidéos se retrouvent sous un Programme listé n'est pas mesuré.
+
+**Même titre** : l'app n'affiche qu'un Programme par titre.
+- Même titre et même vidéo `regarder` : un seul Programme, sous son id numérique (quatre cas, tous de BFM
+  Business et Tech&Co).
+- Même titre dans une même liste, sans vidéo commune : numérotés dans l'ordre de la liste, le premier sans
+  numéro. « 7 à la maison, l'intégrale ! » a 11 fiches au même titre, sans vidéo sur leurs tuiles : « 7 à la
+  maison » à « 7 à la maison (11) ». Ce que sont ces fiches (des Saisons, probablement) n'est pas mesuré.
+- Une 12e fiche « 7 à la maison », dans d'autres listes, annonce « 11 saisons ». Elle porte le même titre que la
+  première des 11 : une seule des deux s'affiche.
 
 **Genres** (`RmcGenres`), depuis `nature` puis `genre` :
 
@@ -1162,15 +1186,17 @@ un extrait, écarté. Le synopsis n'est là que pour deux Programmes sur trois, 
 | Fiction : Séries, Télénovelas | Séries |
 | Fiction : Documentaires | Documentaire |
 
-Les tuiles d'une liste entière n'ont pas ces champs : elles prennent le Genre de leur liste quand toutes les
-tuiles étiquetées de celle-ci s'accordent, sinon aucun. Un Programme sans Genre se trouve par la Recherche
-(locale, comme M6+), pas dans les rails. Leur nombre n'est pas mesuré.
+Les tuiles d'une liste entière n'ont pas ces champs : elles prennent le Genre qu'ont au moins 80 % des tuiles
+étiquetées de leur liste, s'il y en a au moins 5 ; sinon celui d'un Programme du même titre ; sinon aucun. Un
+Programme sans Genre se trouve par la Recherche (locale, comme M6+), pas dans les rails : 5 sur 673 dans les
+réponses enregistrées (« Sagas », « Rappeuses », « BFM Awards »…), 8 sur 631 avec les 14 pages seules.
 
 **Fiche** : `/page?page_type=fip&page_id=<id>`, une requête pour les Saisons et tous leurs Épisodes (150 Ko
 pour 65 Épisodes). `herobannerFIP`, puis des onglets :
 - « Épisodes » : une liste par Saison, « Saison N ».
 - « Replay » : une seule liste, donc une Saison « Épisodes » sans numéros. Ses tuiles disent pourtant
-  « S1 E30 » ou « S25 E10 » : plusieurs Saisons y sont mêlées, il n'y a pas d'Épisode suivant.
+  « S1 E30 » ou « S25 E10 » : plusieurs Saisons y sont mêlées, il n'y a pas d'Épisode suivant. Avec les deux
+  onglets, un Épisode déjà dans une Saison numérotée n'y est pas répété.
 - « Bonus » et « Titres similaires » : laissés de côté.
 - Sans onglet d'Épisodes, c'est un film : l'action `regarder` donne son seul Épisode.
 
@@ -1184,14 +1210,15 @@ en Direct. Une réponse neuve à chaque Flux. L'app ne demande aucune publicité
 - 404 : « expiré ». Réponse sans `video` : « expiré » si la fin est passée, « pas encore disponible » si la
   diffusion est à venir, sinon le jeton est renouvelé une fois, puis `NOT_ALLOWED`.
 - **Ce qui ne se distingue pas** : un compte sans droit et une vidéo retirée sans date donnent la même
-  réponse sans `video`. L'app parle alors du compte, et la Santé compte un échec de lecture, comme pour M6+.
+  réponse sans `video`. L'app dit alors « Cet Épisode est indisponible avec ce compte, ou n'est plus en
+  ligne. » (phrase du replay, M6+ compris ; le Direct garde la sienne), et la Santé compte un échec de lecture, comme pour M6+.
 
 Pas de Téléchargement (`DownloadOffer`) : ce que la licence permet n'est pas mesuré. Pas de lien depuis le
 Direct : la grille ne porte aucun id du replay.
 
 **Non vérifié** : la lecture sur un appareil et sa licence, les pistes (sous-titres, audiodescription), la
 définition, l'id d'une page éditée au-delà d'un cas, la taille des affiches. Fixtures : `rmc_page_accueil.json`,
-`rmc_list_crimes.json`, `rmc_fip_*.json`, `rmc_player_episode*.json` (jeton masqué).
+`rmc_page_fiction.json`, `rmc_list_crimes.json`, `rmc_fip_*.json`, `rmc_player_episode*.json` (jeton masqué).
 
 ## Provider Arte
 
@@ -2054,7 +2081,8 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
   ses territoires (paramètre `countries`), la GET serait refusée depuis un runner US. Mesuré depuis
   la France le 07/11 (lancement local de la sonde) : chaîne entière OK, et la GET du MPD répond 302
   puis 200 (`*.cdn.bedrock.tech`, `<MPD`, 1 Period).
-- **RMC+** (`rmc`, « RMC+ — catalogue (anonyme) ») : 4 requêtes au plus, sans compte, donc sans Flux.
+- **RMC+** (`rmc`, « RMC+ — catalogue (anonyme) ») : 4 requêtes au plus, sans compte, donc sans Flux. Le runner
+  américain est accepté (mesuré le 2027-01-01).
   `shows` (la page d'accueil seule) puis, pour les 3 premiers Programmes, `seasons` → `episodes` jusqu'au
   premier Épisode. Une panne des Flux seuls ne se voit pas ici.
 - **Arte** (`arte`, « Arte (anonyme) ») : 11 requêtes au plus. `shows` (une seule page, SCI) puis, pour
