@@ -45,6 +45,10 @@ object DownloadSizes {
     }
 }
 
+object DownloadOffer {
+    fun allows(episodeId: String): Boolean = true
+}
+
 /** Room on the device: the downloads never take the last [KEPT_FREE] bytes. */
 object DownloadSpace {
     const val KEPT_FREE = 500_000_000L

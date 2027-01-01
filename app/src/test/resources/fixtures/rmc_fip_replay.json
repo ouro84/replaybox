@@ -1,0 +1,357 @@
+{
+ "titre": "Faites entrer l'accusé",
+ "sections": [
+  {
+   "type": "herobannerFIP",
+   "endpoint": "/composant/contenu/18395?source=cms&type=herobannerfip",
+   "item": {
+    "id": "18395",
+    "titre": "Faites entrer l'accusé",
+    "background_image": {
+     "url": {
+      "square": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/18395_9C860Fb/posters/563dfa8617c71eceffd99e7466f5a8f9/563dfa8617c71eceffd99e7466f5a8f9.jpg",
+      "landscape": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/18395_9C860Fb/posters/fa0d25bf1aacdef046f8acca4cf300cd/fa0d25bf1aacdef046f8acca4cf300cd.jpg"
+     },
+     "alt": "Faites entrer l'accusé"
+    },
+    "description": "Chaque épisode de « Faites entrer l'accusé » retrace une affaire criminelle, des années 1950 à aujourd'hui, qu'elle soit célèbre ou méconnue du grand public.\nDe l'homicide au viol, du braquage à l'attaque terroriste, les équipes décryptent et analysent des dossiers définitivement jugés, à travers des témoignages, des archives et les récits des acteurs clés de l'enquête.\nAujourd'hui présentée par Christophe Delay, aux côtés de l'expert judiciaire Dominique Rizet, l'émission s'est imposée comme une référence du documentaire criminel français, notamment grâce à ses présentateurs emblématiques Christophe Hondelatte ou Frédérique Lantieri.\nDes affaires qui ont marqué la France, comme celles de Guy Georges, le tueur de l'Est parisien, Jean-Claude Romand, le faux médecin, ou Véronique Courjault et l'affaire des bébés congelés, aux faits divers plus récents, comme « Les démembreuses de Rouen », « Faites entrer l'accusé » plonge au cœur des enquêtes criminelles les plus marquantes.",
+    "etiquette": {
+     "langages": [],
+     "boutique": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-decouverte_9C860Fb/posters/824c73ba92830f45110b926ced49a250/824c73ba92830f45110b926ced49a250.png",
+      "alt": "RMC DECOUVERTE"
+     },
+     "genre": "Crimes",
+     "nature": "Documentaires"
+    },
+    "info_publication": {
+     "date": "2029-03-17T22:59:59.000+00:00",
+     "texte": "Disponible jusqu'au %DATE"
+    },
+    "call_to_actions": [
+     {
+      "type": "regarder",
+      "authent": false,
+      "endpoint": "/page?page_type=player&page_id=92163"
+     }
+    ],
+    "nombre_episodes": "65",
+    "nombre_saisons": "13",
+    "contenu": {
+     "id": "92163",
+     "titre": "Michel Fourniret et Monique Olivier, l'alliance diabolique"
+    }
+   }
+  },
+  {
+   "type": "onglet",
+   "affichage": "tab",
+   "items": [
+    {
+     "titre": "Replay",
+     "sections": [
+      {
+       "type": "rail",
+       "endpoint": "/composant/contenu/18395?source=cms&type=rail&page_id=accueil",
+       "type_tuile": "episode",
+       "items": [
+        {
+         "id": "92163",
+         "background_image": {
+          "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/92163_9C860Fb/posters/0e83f983015e43a48096449df5cf93dc/0e83f983015e43a48096449df5cf93dc.jpg",
+          "alt": "Michel Fourniret et Monique Olivier, l'alliance diabolique"
+         },
+         "call_to_actions": [
+          {
+           "type": "regarder",
+           "authent": false,
+           "endpoint": "/page?page_type=player&page_id=92163"
+          }
+         ],
+         "etiquette": {
+          "duree": "1h40m",
+          "saison_episode": "S1 E30",
+          "disponibilite": {
+           "texte": "NOUVEAU"
+          }
+         },
+         "description": "Enquête sur le duo diabolique Michel Fourniret et Monique Olivier. ",
+         "info_publication": {
+          "date": "2026-12-31T07:07:33.280+00:00",
+          "texte": "Diffusé le %DATE à %TIME"
+         },
+         "titre": "Michel Fourniret et Monique Olivier, l'alliance diabolique"
+        },
+        {
+         "id": "92165",
+         "background_image": {
+          "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/92165_9C860Fb/posters/5535bfee7bdee8e3ad35aadd8b8aebef/5535bfee7bdee8e3ad35aadd8b8aebef.jpg",
+          "alt": "Jean-Luc Blanche, le routard du viol"
+         },
+         "call_to_actions": [
+          {
+           "type": "regarder",
+           "authent": false,
+           "endpoint": "/page?page_type=player&page_id=92165"
+          }
+         ],
+         "etiquette": {
+          "duree": "1h20m",
+          "saison_episode": "S1 E21",
+          "disponibilite": {
+           "texte": "NOUVEAU"
+          }
+         },
+         "description": "Jean-Luc Blanche a enlevé, séquestré et violé des jeunes femmes.",
+         "info_publication": {
+          "date": "2026-12-31T00:51:57.400+00:00",
+          "texte": "Diffusé le %DATE à %TIME"
+         },
+         "titre": "Jean-Luc Blanche, le routard du viol"
+        },
+        {
+         "id": "979887264527",
+         "background_image": {
+          "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/979887264527_9C860Fb/posters/e9df73c909767ccb3db3f78652656b42/e9df73c909767ccb3db3f78652656b42.jpg",
+          "alt": "L'inconnue de Vernouillet"
+         },
+         "call_to_actions": [
+          {
+           "type": "regarder",
+           "authent": false,
+           "endpoint": "/page?page_type=player&page_id=979887264527"
+          }
+         ],
+         "etiquette": {
+          "duree": "1h16m",
+          "saison_episode": "S25 E10"
+         },
+         "description": "Un crime sans indices ni traces... Un casse-tête criminel qui aura duré 18 mois.",
+         "info_publication": {
+          "date": "2026-12-30T06:44:56.160+00:00",
+          "texte": "Diffusé le %DATE à %TIME"
+         },
+         "titre": "L'inconnue de Vernouillet"
+        }
+       ],
+       "total_items": 65
+      }
+     ]
+    },
+    {
+     "titre": "Bonus",
+     "sections": [
+      {
+       "type": "rail",
+       "endpoint": "/composant/contenu/18395?source=cms&type=rail&page_id=accueil",
+       "type_tuile": "episode",
+       "items": [
+        {
+         "id": "ba-fela-saison6-bruno-sulak",
+         "background_image": {
+          "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/ba-fela-saison6-bruno-sulak_9C860Fb/posters/dab1721934fab873fb0620b83180eee4/dab1721934fab873fb0620b83180eee4.jpg",
+          "alt": "Bande-annonce - L'affaire Bruno Sulak, un Arsène Lupin des temps modernes"
+         },
+         "call_to_actions": [
+          {
+           "type": "regarder",
+           "authent": false,
+           "endpoint": "/page?page_type=player&page_id=ba-fela-saison6-bruno-sulak"
+          }
+         ],
+         "etiquette": {
+          "duree": "1m"
+         },
+         "titre": "Bande-annonce - L'affaire Bruno Sulak, un Arsène Lupin des temps modernes"
+        },
+        {
+         "id": "bonus-fela-marlene-dietrich-l-ange-noir",
+         "background_image": {
+          "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/bonus-fela-marlene-dietrich-l-ange-noir_9C860Fb/posters/dd7a93d6c26509c122a1adc64e637928/dd7a93d6c26509c122a1adc64e637928.jpg",
+          "alt": "Bande-annonce : Elle a poussé l’un de ses amants à tuer l’autre."
+         },
+         "call_to_actions": [
+          {
+           "type": "regarder",
+           "authent": false,
+           "endpoint": "/page?page_type=player&page_id=bonus-fela-marlene-dietrich-l-ange-noir"
+          }
+         ],
+         "etiquette": {
+          "duree": "1m"
+         },
+         "titre": "Bande-annonce : Elle a poussé l’un de ses amants à tuer l’autre."
+        },
+        {
+         "id": "bonus-fela-saison26-le-piege-de-jean-marc-reiser",
+         "background_image": {
+          "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/bonus-fela-saison26-le-piege-de-jean-marc-reiser_9C860Fb/posters/0be27a175d0637dca43b83d0da555b6e/0be27a175d0637dca43b83d0da555b6e.jpg",
+          "alt": "Derrière de fausses annonces immobilières se cachait un tueur monstrueux."
+         },
+         "call_to_actions": [
+          {
+           "type": "regarder",
+           "authent": false,
+           "endpoint": "/page?page_type=player&page_id=bonus-fela-saison26-le-piege-de-jean-marc-reiser"
+          }
+         ],
+         "etiquette": {
+          "duree": "1m"
+         },
+         "titre": "Derrière de fausses annonces immobilières se cachait un tueur monstrueux."
+        }
+       ],
+       "total_items": 35
+      }
+     ]
+    },
+    {
+     "titre": "Titres similaires",
+     "sections": [
+      {
+       "type": "rail",
+       "endpoint": "/composant/contenu/18395?source=cms&type=titre-similaires&page_id=accueil",
+       "type_tuile": "default",
+       "items": [
+        {
+         "id": "1021156698508",
+         "background_image": {
+          "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1021156698508_9C860Fb/posters/a4bc4d7c04ee632523d4b2ea056e7954/a4bc4d7c04ee632523d4b2ea056e7954.jpg",
+          "alt": "Scènes de crime"
+         },
+         "call_to_actions": [
+          {
+           "type": "regarder",
+           "authent": false,
+           "endpoint": "/page?page_type=player&page_id=1021138411096"
+          },
+          {
+           "type": "lien",
+           "authent": false,
+           "endpoint": "/page?page_type=fip&page_id=1021156698508"
+          }
+         ],
+         "etiquette": {
+          "langages": [],
+          "disponibilite": {
+           "texte": "INTÉGRALE"
+          }
+         },
+         "infos_survol": {
+          "titre": "Scènes de crime",
+          "etiquette": {
+           "boutique": {
+            "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-story_9C860Fb/posters/7805cdeaa43a125f3eae0fc9fec79fa8/7805cdeaa43a125f3eae0fc9fec79fa8.png",
+            "alt": "RMC STORY"
+           },
+           "genre": "Crimes",
+           "nature": "Documentaires",
+           "langages": [],
+           "saisons": "3 saisons"
+          },
+          "call_to_actions": [
+           {
+            "type": "regarder",
+            "authent": false,
+            "endpoint": "/page?page_type=player&page_id=1021138411096"
+           }
+          ]
+         }
+        },
+        {
+         "id": "1021154310797",
+         "background_image": {
+          "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1021154310797_9C860Fb/posters/b5b153e8639c083ed393520703b6f1bb/b5b153e8639c083ed393520703b6f1bb.jpg",
+          "alt": "Rien de personnel"
+         },
+         "call_to_actions": [
+          {
+           "type": "regarder",
+           "authent": false,
+           "endpoint": "/page?page_type=player&page_id=1021138452683"
+          },
+          {
+           "type": "lien",
+           "authent": false,
+           "endpoint": "/page?page_type=fip&page_id=1021154310797"
+          }
+         ],
+         "etiquette": {
+          "langages": []
+         },
+         "infos_survol": {
+          "titre": "Rien de personnel",
+          "etiquette": {
+           "boutique": {
+            "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-story_9C860Fb/posters/7805cdeaa43a125f3eae0fc9fec79fa8/7805cdeaa43a125f3eae0fc9fec79fa8.png",
+            "alt": "RMC STORY"
+           },
+           "genre": "Crimes",
+           "nature": "Documentaires",
+           "langages": [],
+           "saisons": "1 saison"
+          },
+          "call_to_actions": [
+           {
+            "type": "regarder",
+            "authent": false,
+            "endpoint": "/page?page_type=player&page_id=1021138452683"
+           }
+          ]
+         }
+        },
+        {
+         "id": "1021138448694",
+         "background_image": {
+          "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1021138448694_9C860Fb/posters/491bfd0a566f47f429b6eb1f252b19d4/491bfd0a566f47f429b6eb1f252b19d4.jpg",
+          "alt": "Témoin expert"
+         },
+         "call_to_actions": [
+          {
+           "type": "regarder",
+           "authent": false,
+           "endpoint": "/page?page_type=player&page_id=1021138447391"
+          },
+          {
+           "type": "lien",
+           "authent": false,
+           "endpoint": "/page?page_type=fip&page_id=1021138448694"
+          }
+         ],
+         "etiquette": {
+          "langages": [],
+          "disponibilite": {
+           "texte": "INTÉGRALE"
+          }
+         },
+         "infos_survol": {
+          "titre": "Témoin expert",
+          "etiquette": {
+           "boutique": {
+            "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-story_9C860Fb/posters/7805cdeaa43a125f3eae0fc9fec79fa8/7805cdeaa43a125f3eae0fc9fec79fa8.png",
+            "alt": "RMC STORY"
+           },
+           "genre": "Crimes",
+           "nature": "Documentaires",
+           "langages": [],
+           "saisons": "4 saisons"
+          },
+          "call_to_actions": [
+           {
+            "type": "regarder",
+            "authent": false,
+            "endpoint": "/page?page_type=player&page_id=1021138447391"
+           }
+          ]
+         }
+        }
+       ],
+       "total_items": 30
+      }
+     ]
+    }
+   ],
+   "total_items": 3
+  }
+ ]
+}

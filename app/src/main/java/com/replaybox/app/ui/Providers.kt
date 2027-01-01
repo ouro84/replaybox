@@ -2,6 +2,7 @@ package com.replaybox.app.ui
 
 import android.os.SystemClock
 import com.replaybox.app.ReplayboxApplication
+import com.replaybox.core.account.ProviderAccount
 import com.replaybox.core.data.CatalogStore
 import com.replaybox.core.data.LiveMatcher
 import com.replaybox.core.model.Channel
@@ -225,6 +226,10 @@ object Providers {
         )
     }
 }
+
+internal fun <T> withAccount(vararg groups: Pair<ProviderAccount, List<T>>): List<T> = emptyList()
+
+internal fun accountNameOf(id: String): String = ""
 
 /** The ProviderGroups id behind a namespaced Programme, Saison or Épisode id ([Providers.resolveShow]). */
 internal fun groupOfId(id: String): String = when {

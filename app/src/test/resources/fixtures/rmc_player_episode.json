@@ -1,0 +1,58 @@
+{
+ "id": "80049",
+ "endpoint": "/composant/contenu/80049?source=cms&type=player",
+ "sous_titre": "Thomas Hamilton, tragédie au gymnase",
+ "type": "player",
+ "video": {
+  "stream": {
+   "dash": "https://transco.nextradiotv.com/assets/80049_9C860Fb/materials/C1LsUZdxpp_9C860Fb/vod-idx-14.ism/.mpd",
+   "hls": "https://transco.nextradiotv.com/assets/80049_9C860Fb/materials/C1LsUZdxpp_9C860Fb/vod-idx-14.ism/.m3u8"
+  },
+  "is_live": false,
+  "duration": 2740,
+  "drm": {
+   "play_token": "MASKED",
+   "play_token_expires_at": 1798839931,
+   "widevine": {
+    "license_server_url": "https://lic.drmtoday.com/license-proxy-widevine/cenc/"
+   }
+  }
+ },
+ "background_image": {
+  "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/80049_9C860Fb/posters/dbdf9d9535e2d93f112b35179fba5583/dbdf9d9535e2d93f112b35179fba5583.jpg",
+  "alt": "Thomas Hamilton, tragédie au gymnase"
+ },
+ "description": "Le matin du 13 mars 1996, la ville de Dunblane en Écosse se retrouve changée à jamais quand Thomas Hamilton pénètre dans une école primaire et ouvre le feu. Thomas Hamilton, le tireur, a tué seize élèves, ainsi que leur maîtresse. Martyn Dunn et Mick North, les parents de Charlotte et Sophie, 5 ans, ont perdu leur fille ce jour là. Ils racontent leur version, en évoquant la douleur causée par Thomas Hamilton ainsi que les effets permanents que ce crime atroce a laissés sur la ville de Dunblane.\r\n\r\n",
+ "info_publication": {
+  "date": "2028-11-29T22:59:59.000+00:00",
+  "texte": "Disponible jusqu'au %DATE"
+ },
+ "info_diffusion": {
+  "date": "2026-12-01T23:00:00.000+00:00",
+  "texte": "Diffusé le %DATE à %TIME sur RMC STORY"
+ },
+ "etiquette": {
+  "langages": [
+   "VF"
+  ],
+  "duree": "46m",
+  "annee_production": "2011",
+  "boutique": {
+   "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-story_9C860Fb/posters/7805cdeaa43a125f3eae0fc9fec79fa8/7805cdeaa43a125f3eae0fc9fec79fa8.png",
+   "alt": "RMC STORY"
+  },
+  "audio_description": "icon-audio-description",
+  "genre": "Crimes",
+  "nature": "Documentaires"
+ },
+ "call_to_actions": [],
+ "authent": true,
+ "page_parent": {
+  "image": {
+   "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/12469_9C860Fb/posters/f5df63641bb45d26c37ab3f0d9e41288/f5df63641bb45d26c37ab3f0d9e41288.jpg",
+   "alt": "Ces crimes qui ont choqué le monde (spécial Grande-Bretagne)"
+  },
+  "titre": "Ces crimes qui ont choqué le monde (spécial Grande-Bretagne)",
+  "endpoint": "/page?page_type=fip&page_id=12469"
+ }
+}

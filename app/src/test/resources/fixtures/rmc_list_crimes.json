@@ -1,0 +1,138 @@
+{
+ "id": "hybrid-carrousel-accueil-thematique-3",
+ "titre": "Crimes",
+ "sections": [
+  {
+   "type": "mosaique",
+   "endpoint": "/composant/contenu/hybrid-carrousel-accueil-thematique-3?source=cms&type=mosaique&page_id=accueil",
+   "type_tuile": "default",
+   "items": [
+    {
+     "id": "18395",
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/18395_9C860Fb/posters/f2ac0e4699fc4dd921e6bdcaa6645fe8/f2ac0e4699fc4dd921e6bdcaa6645fe8.jpg",
+      "alt": "Faites entrer l'accusé"
+     },
+     "call_to_actions": [
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip-edito&page_id=fip-edito-faites-entrer-l-accuse"
+      }
+     ],
+     "etiquette": {
+      "langages": []
+     }
+    },
+    {
+     "id": "1021026813965",
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1021026813965_9C860Fb/posters/4cf533f259f79d680c2f4720fd40f2d8/4cf533f259f79d680c2f4720fd40f2d8.jpg",
+      "alt": "Meurtres insolites"
+     },
+     "call_to_actions": [
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip&page_id=1021026813965"
+      }
+     ],
+     "etiquette": {
+      "langages": [],
+      "disponibilite": {
+       "texte": "INTÉGRALE"
+      }
+     }
+    },
+    {
+     "id": "1021026816633",
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1021026816633_9C860Fb/posters/16384fdc84159c0c1e1feb289e58f76d/16384fdc84159c0c1e1feb289e58f76d.jpg",
+      "alt": "Les disparus de l'hiver"
+     },
+     "call_to_actions": [
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip&page_id=1021026816633"
+      }
+     ],
+     "etiquette": {
+      "langages": []
+     }
+    },
+    {
+     "id": "1021156698508",
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1021156698508_9C860Fb/posters/a4bc4d7c04ee632523d4b2ea056e7954/a4bc4d7c04ee632523d4b2ea056e7954.jpg",
+      "alt": "Scènes de crime"
+     },
+     "call_to_actions": [
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip&page_id=1021156698508"
+      }
+     ],
+     "etiquette": {
+      "langages": [],
+      "disponibilite": {
+       "texte": "INTÉGRALE"
+      }
+     }
+    },
+    {
+     "id": "12469",
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/12469_9C860Fb/posters/6a23dba5818eef05556160f3c3e494b4/6a23dba5818eef05556160f3c3e494b4.jpg",
+      "alt": "Ces crimes qui ont choqué le monde (spécial Grande-Bretagne)"
+     },
+     "call_to_actions": [
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip&page_id=12469"
+      }
+     ],
+     "etiquette": {
+      "langages": [],
+      "disponibilite": {
+       "texte": "INTÉGRALE"
+      }
+     }
+    },
+    {
+     "id": "808502048527",
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/808502048527_9C860Fb/posters/d2d1796286ccb3576c7d99ef76bc1846/d2d1796286ccb3576c7d99ef76bc1846.jpg",
+      "alt": "Pablo Escobar : la traque du baron de la drogue"
+     },
+     "call_to_actions": [
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip&page_id=808502048527"
+      },
+      {
+       "type": "regarder",
+       "authent": false,
+       "endpoint": "/page?page_type=player&page_id=808502048527"
+      }
+     ],
+     "etiquette": {
+      "langages": [
+       "VF"
+      ],
+      "duree": "1h23m",
+      "audio_description": "icon-audio-description"
+     },
+     "info_diffusion": {
+      "date": "2028-06-12T21:59:59.000+00:00",
+      "texte": "Disponible jusqu'au %DATE"
+     }
+    }
+   ],
+   "total_items": 36
+  }
+ ]
+}

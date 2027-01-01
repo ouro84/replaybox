@@ -1,0 +1,582 @@
+{
+ "id": "accueil",
+ "titre": "Accueil",
+ "sections": [
+  {
+   "id": "herobanner-accueil-",
+   "endpoint": "/composant/contenu/herobanner-accueil-?source=cms&type=herobanner&page_id=accueil",
+   "type": "herobanner",
+   "items": [
+    {
+     "id": "1021126898311",
+     "background_image": {
+      "url": {
+       "square": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1021126898311_9C860Fb/posters/696bb8ed5bf7fdd874dc58508b7b8b24/696bb8ed5bf7fdd874dc58508b7b8b24.jpg",
+       "landscape": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1021126898311_9C860Fb/posters/baa9122ce499fad51eb8f71415568e82/baa9122ce499fad51eb8f71415568e82.jpg"
+      },
+      "alt": "Continental Split"
+     },
+     "description": "Une faille menace de couper les États-Unis en deux. Il faut éviter le pire.",
+     "etiquette": {
+      "boutique": {
+       "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-story_9C860Fb/posters/7805cdeaa43a125f3eae0fc9fec79fa8/7805cdeaa43a125f3eae0fc9fec79fa8.png",
+       "alt": "RMC STORY"
+      },
+      "genre": "Téléfilms",
+      "nature": "Fiction"
+     },
+     "call_to_actions": [
+      {
+       "type": "regarder",
+       "authent": false,
+       "endpoint": "/page?page_type=player&page_id=1021126898311"
+      },
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip&page_id=1021126898311"
+      }
+     ],
+     "contenu": {
+      "id": "1021126898311"
+     }
+    },
+    {
+     "id": "1021154499711",
+     "background_image": {
+      "url": {
+       "square": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1021154499711_9C860Fb/posters/9965a56c3cec1b851e9c5feab00634fa/9965a56c3cec1b851e9c5feab00634fa.jpg",
+       "landscape": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1021154499711_9C860Fb/posters/ca0645f3a8a25e7ea3f98604f54f606e/ca0645f3a8a25e7ea3f98604f54f606e.jpg"
+      },
+      "alt": "La Seconde Guerre mondiale avec Tom Hanks"
+     },
+     "description": "Revenez avec Tom Hanks sur le conflit le plus dévastateur de l'Histoire",
+     "etiquette": {
+      "boutique": {
+       "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-decouverte_9C860Fb/posters/824c73ba92830f45110b926ced49a250/824c73ba92830f45110b926ced49a250.png",
+       "alt": "RMC DECOUVERTE"
+      },
+      "genre": "Histoire",
+      "nature": "Documentaires"
+     },
+     "call_to_actions": [
+      {
+       "type": "regarder",
+       "authent": false,
+       "endpoint": "/page?page_type=player&page_id=1021135164140"
+      },
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip&page_id=1021154499711"
+      }
+     ],
+     "contenu": {
+      "id": "1021135164140",
+      "titre": "Le commencement"
+     }
+    }
+   ],
+   "total_items": 4
+  },
+  {
+   "type": "composant_simple",
+   "titre": "",
+   "endpoint": "/composant/contenu/rmc-bfm-play?source=cms&type=composant_simple",
+   "items": {
+    "id": "rmc-bfm-play",
+    "alias": "homepage-accueil-stories-front",
+    "type": "stories",
+    "titre": "",
+    "size": "small"
+   }
+  },
+  {
+   "id": "herobanner-accueil-",
+   "endpoint": "/composant/contenu/herobanner-accueil-?source=cms&type=herobanner&page_id=accueil",
+   "type": "herobanner",
+   "items": [
+    {
+     "id": "1020927440141",
+     "background_image": {
+      "url": {
+       "square": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1020927440141_9C860Fb/posters/2206aeb91a7d263addd4a65a79bb01d8/2206aeb91a7d263addd4a65a79bb01d8.jpg",
+       "landscape": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1020927440141_9C860Fb/posters/b62f1313f686b9c45bea60c4305ecc85/b62f1313f686b9c45bea60c4305ecc85.jpg"
+      },
+      "alt": "The Big Bang Theory"
+     },
+     "description": "Ils sont brillants en science. Pour le reste… c’est une autre théorie ! ",
+     "etiquette": {
+      "boutique": {
+       "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-story_9C860Fb/posters/7805cdeaa43a125f3eae0fc9fec79fa8/7805cdeaa43a125f3eae0fc9fec79fa8.png",
+       "alt": "RMC STORY"
+      },
+      "genre": "Séries",
+      "nature": "Fiction"
+     },
+     "call_to_actions": [
+      {
+       "type": "regarder",
+       "authent": false,
+       "endpoint": "/page?page_type=player&page_id=1020927421496"
+      },
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip-edito&page_id=the-big-bang-theory"
+      }
+     ],
+     "contenu": {
+      "id": "1020927421496",
+      "titre": "L'exercice de la transpiration"
+     }
+    },
+    {
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/configimages/a2f224b4-a223-431d-8100-584484d4bb0a.jpg",
+      "alt": "Wheeler dealers France"
+     },
+     "call_to_actions": [
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip-edito&page_id=fipeditowheelerdealersfrance"
+      }
+     ]
+    }
+   ],
+   "total_items": 4
+  },
+  {
+   "type_tuile": "default",
+   "titre": "Crimes",
+   "type": "rail",
+   "endpoint": "/composant/contenu/hybrid-carrousel-accueil-thematique-3?source=cms&type=rail&page_id=accueil",
+   "items": [
+    {
+     "id": "18395",
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/18395_9C860Fb/posters/f2ac0e4699fc4dd921e6bdcaa6645fe8/f2ac0e4699fc4dd921e6bdcaa6645fe8.jpg",
+      "alt": "Faites entrer l'accusé"
+     },
+     "call_to_actions": [
+      {
+       "type": "regarder",
+       "authent": false,
+       "endpoint": "/page?page_type=player&page_id=92163"
+      },
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip-edito&page_id=fip-edito-faites-entrer-l-accuse"
+      }
+     ],
+     "etiquette": {
+      "langages": []
+     },
+     "infos_survol": {
+      "titre": "Faites entrer l'accusé",
+      "etiquette": {
+       "boutique": {
+        "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-decouverte_9C860Fb/posters/824c73ba92830f45110b926ced49a250/824c73ba92830f45110b926ced49a250.png",
+        "alt": "RMC DECOUVERTE"
+       },
+       "genre": "Crimes",
+       "nature": "Documentaires",
+       "langages": [],
+       "saisons": "13 saisons"
+      },
+      "call_to_actions": [
+       {
+        "type": "regarder",
+        "authent": false,
+        "endpoint": "/page?page_type=player&page_id=92163"
+       }
+      ]
+     }
+    },
+    {
+     "id": "1021026813965",
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1021026813965_9C860Fb/posters/4cf533f259f79d680c2f4720fd40f2d8/4cf533f259f79d680c2f4720fd40f2d8.jpg",
+      "alt": "Meurtres insolites"
+     },
+     "call_to_actions": [
+      {
+       "type": "regarder",
+       "authent": false,
+       "endpoint": "/page?page_type=player&page_id=1020926208355"
+      },
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip&page_id=1021026813965"
+      }
+     ],
+     "etiquette": {
+      "langages": [],
+      "disponibilite": {
+       "texte": "INTÉGRALE"
+      }
+     },
+     "infos_survol": {
+      "titre": "Meurtres insolites",
+      "etiquette": {
+       "boutique": {
+        "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-story_9C860Fb/posters/7805cdeaa43a125f3eae0fc9fec79fa8/7805cdeaa43a125f3eae0fc9fec79fa8.png",
+        "alt": "RMC STORY"
+       },
+       "genre": "Crimes",
+       "nature": "Documentaires",
+       "langages": [],
+       "saisons": "1 saison"
+      },
+      "call_to_actions": [
+       {
+        "type": "regarder",
+        "authent": false,
+        "endpoint": "/page?page_type=player&page_id=1020926208355"
+       }
+      ]
+     }
+    },
+    {
+     "id": "1021026816633",
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1021026816633_9C860Fb/posters/16384fdc84159c0c1e1feb289e58f76d/16384fdc84159c0c1e1feb289e58f76d.jpg",
+      "alt": "Les disparus de l'hiver"
+     },
+     "call_to_actions": [
+      {
+       "type": "regarder",
+       "authent": false,
+       "endpoint": "/page?page_type=player&page_id=1020926211795"
+      },
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip&page_id=1021026816633"
+      }
+     ],
+     "etiquette": {
+      "langages": []
+     },
+     "infos_survol": {
+      "titre": "Les disparus de l'hiver",
+      "etiquette": {
+       "boutique": {
+        "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-story_9C860Fb/posters/7805cdeaa43a125f3eae0fc9fec79fa8/7805cdeaa43a125f3eae0fc9fec79fa8.png",
+        "alt": "RMC STORY"
+       },
+       "genre": "Crimes",
+       "nature": "Documentaires",
+       "langages": [],
+       "saisons": "1 saison"
+      },
+      "call_to_actions": [
+       {
+        "type": "regarder",
+        "authent": false,
+        "endpoint": "/page?page_type=player&page_id=1020926211795"
+       }
+      ]
+     }
+    }
+   ],
+   "total_items": 36,
+   "voir_plus": {
+    "background_image": {
+     "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/voir-plus_9C860Fb/posters/92f16d92aa81eaed8de01c9af756c405/92f16d92aa81eaed8de01c9af756c405.png",
+     "alt": "Voir plus"
+    },
+    "endpoint": "/page?page_type=mosaique&page_size=50&size=low&format=portrait&page_id=hybrid-carrousel-accueil-thematique-3&mosaique_page_id=accueil"
+   }
+  },
+  {
+   "type_tuile": "default",
+   "titre": "Cinéma et Fiction",
+   "type": "rail",
+   "endpoint": "/composant/contenu/hybrid-carrou-scheduled-thematiaque-4?source=cms&type=rail&page_id=accueil",
+   "items": [
+    {
+     "id": "d0f321cd-ebd5-4106-ab30-cd9235e08c3e",
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/d0f321cd-ebd5-4106-ab30-cd9235e08c3e_9C860Fb/posters/15911ca9cc1f9df0f1df1a41628654eb/15911ca9cc1f9df0f1df1a41628654eb.png",
+      "alt": "Il est malin... mais elle le connaît par cœur ! "
+     },
+     "call_to_actions": [
+      {
+       "type": "regarder",
+       "authent": false,
+       "endpoint": "/page?page_type=player&page_id=d0f321cd-ebd5-4106-ab30-cd9235e08c3e"
+      }
+     ],
+     "etiquette": {
+      "langages": [],
+      "duree": "1m"
+     },
+     "infos_survol": {
+      "titre": "Il est malin... mais elle le connaît par cœur ! ",
+      "etiquette": {
+       "boutique": {
+        "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-story_9C860Fb/posters/7805cdeaa43a125f3eae0fc9fec79fa8/7805cdeaa43a125f3eae0fc9fec79fa8.png",
+        "alt": "RMC STORY"
+       },
+       "genre": "Séries",
+       "nature": "Bonus",
+       "duree": "1m",
+       "langages": []
+      },
+      "call_to_actions": [
+       {
+        "type": "regarder",
+        "authent": false,
+        "endpoint": "/page?page_type=player&page_id=d0f321cd-ebd5-4106-ab30-cd9235e08c3e"
+       }
+      ]
+     }
+    },
+    {
+     "id": "1021144861451",
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1021144861451_9C860Fb/posters/277a835557364a799ad6d577093427cf/277a835557364a799ad6d577093427cf.jpg",
+      "alt": "Enfants de nulle part"
+     },
+     "call_to_actions": [
+      {
+       "type": "regarder",
+       "authent": false,
+       "endpoint": "/page?page_type=player&page_id=1021140492849"
+      },
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip-edito&page_id=fip-edito-enfants-de-nulle-part"
+      }
+     ],
+     "etiquette": {
+      "langages": [],
+      "disponibilite": {
+       "texte": "INTÉGRALE"
+      }
+     },
+     "infos_survol": {
+      "titre": "Enfants de nulle part",
+      "etiquette": {
+       "boutique": {
+        "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-life_9C860Fb/posters/d28c004c67e8e24b444f097e2947f4ea/d28c004c67e8e24b444f097e2947f4ea.png",
+        "alt": "RMC LIFE"
+       },
+       "genre": "Télénovelas",
+       "nature": "Fiction",
+       "langages": [],
+       "saisons": "1 saison"
+      },
+      "call_to_actions": [
+       {
+        "type": "regarder",
+        "authent": false,
+        "endpoint": "/page?page_type=player&page_id=1021140492849"
+       }
+      ]
+     }
+    },
+    {
+     "id": "1020954979786",
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1020954979786_9C860Fb/posters/b20395456e9afb7128d194bd203780b5/b20395456e9afb7128d194bd203780b5.jpg",
+      "alt": "Cold case : affaires classées"
+     },
+     "call_to_actions": [
+      {
+       "type": "regarder",
+       "authent": false,
+       "endpoint": "/page?page_type=player&page_id=1020941539527"
+      },
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip&page_id=1020954979786"
+      }
+     ],
+     "etiquette": {
+      "langages": []
+     },
+     "infos_survol": {
+      "titre": "Cold case : affaires classées",
+      "etiquette": {
+       "boutique": {
+        "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-life_9C860Fb/posters/d28c004c67e8e24b444f097e2947f4ea/d28c004c67e8e24b444f097e2947f4ea.png",
+        "alt": "RMC LIFE"
+       },
+       "genre": "Séries",
+       "nature": "Fiction",
+       "langages": [],
+       "saisons": "7 saisons"
+      },
+      "call_to_actions": [
+       {
+        "type": "regarder",
+        "authent": false,
+        "endpoint": "/page?page_type=player&page_id=1020941539527"
+       }
+      ]
+     }
+    }
+   ],
+   "total_items": 150,
+   "voir_plus": {
+    "background_image": {
+     "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/voir-plus_9C860Fb/posters/92f16d92aa81eaed8de01c9af756c405/92f16d92aa81eaed8de01c9af756c405.png",
+     "alt": "Voir plus"
+    },
+    "endpoint": "/page?page_type=mosaique&page_size=50&size=low&format=portrait&page_id=hybrid-carrou-scheduled-thematiaque-4&mosaique_page_id=accueil"
+   }
+  },
+  {
+   "type_tuile": "default",
+   "titre": "Aventure",
+   "type": "rail",
+   "endpoint": "/composant/contenu/hybrid-carrousel-accueil-thematique-1?source=cms&type=rail&page_id=accueil",
+   "items": [
+    {
+     "id": "1020933745013",
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1020933745013_9C860Fb/posters/264bb331fcd4ec99959eab6d9f672bce/264bb331fcd4ec99959eab6d9f672bce.jpg",
+      "alt": "Le mystère d'Oak Island : la course au trésor"
+     },
+     "call_to_actions": [
+      {
+       "type": "regarder",
+       "authent": false,
+       "endpoint": "/page?page_type=player&page_id=1020924775265"
+      },
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip-edito&page_id=fip-edito-le-mystere-d-oak-island"
+      }
+     ],
+     "etiquette": {
+      "langages": [],
+      "disponibilite": {
+       "texte": "INTÉGRALE"
+      }
+     },
+     "infos_survol": {
+      "titre": "Le mystère d'Oak Island : la course au trésor",
+      "etiquette": {
+       "boutique": {
+        "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-decouverte_9C860Fb/posters/824c73ba92830f45110b926ced49a250/824c73ba92830f45110b926ced49a250.png",
+        "alt": "RMC DECOUVERTE"
+       },
+       "genre": "Aventure",
+       "nature": "Divertissement",
+       "langages": [],
+       "saisons": "11 saisons"
+      },
+      "call_to_actions": [
+       {
+        "type": "regarder",
+        "authent": false,
+        "endpoint": "/page?page_type=player&page_id=1020924775265"
+       }
+      ]
+     }
+    },
+    {
+     "id": "1020933735908",
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1020933735908_9C860Fb/posters/9a90f665a2132fd346dee14739a755be/9a90f665a2132fd346dee14739a755be.jpg",
+      "alt": "Alaska, la ruée vers l'or"
+     },
+     "call_to_actions": [
+      {
+       "type": "regarder",
+       "authent": false,
+       "endpoint": "/page?page_type=player&page_id=1020932534665"
+      },
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip&page_id=1020933735908"
+      }
+     ],
+     "etiquette": {
+      "langages": []
+     },
+     "infos_survol": {
+      "titre": "Alaska, la ruée vers l'or",
+      "etiquette": {
+       "boutique": {
+        "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-decouverte_9C860Fb/posters/824c73ba92830f45110b926ced49a250/824c73ba92830f45110b926ced49a250.png",
+        "alt": "RMC DECOUVERTE"
+       },
+       "genre": "Aventure",
+       "nature": "Divertissement",
+       "langages": [],
+       "saisons": "13 saisons"
+      },
+      "call_to_actions": [
+       {
+        "type": "regarder",
+        "authent": false,
+        "endpoint": "/page?page_type=player&page_id=1020932534665"
+       }
+      ]
+     }
+    },
+    {
+     "id": "1021167288713",
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1021167288713_9C860Fb/posters/39a13a6867635f543e57fb42572418a3/39a13a6867635f543e57fb42572418a3.jpg",
+      "alt": "Charles et Mel testent les logements les plus extraordinaires"
+     },
+     "call_to_actions": [
+      {
+       "type": "regarder",
+       "authent": false,
+       "endpoint": "/page?page_type=player&page_id=1021166578307"
+      },
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip&page_id=1021167288713"
+      }
+     ],
+     "etiquette": {
+      "langages": []
+     },
+     "infos_survol": {
+      "titre": "Charles et Mel testent les logements les plus extraordinaires",
+      "etiquette": {
+       "boutique": {
+        "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-decouverte_9C860Fb/posters/824c73ba92830f45110b926ced49a250/824c73ba92830f45110b926ced49a250.png",
+        "alt": "RMC DECOUVERTE"
+       },
+       "genre": "Aventure",
+       "nature": "Divertissement",
+       "langages": [],
+       "saisons": "1 saison"
+      },
+      "call_to_actions": [
+       {
+        "type": "regarder",
+        "authent": false,
+        "endpoint": "/page?page_type=player&page_id=1021166578307"
+       }
+      ]
+     }
+    }
+   ],
+   "total_items": 28,
+   "voir_plus": {
+    "background_image": {
+     "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/voir-plus_9C860Fb/posters/92f16d92aa81eaed8de01c9af756c405/92f16d92aa81eaed8de01c9af756c405.png",
+     "alt": "Voir plus"
+    },
+    "endpoint": "/page?page_type=mosaique&page_size=50&size=low&format=portrait&page_id=hybrid-carrousel-accueil-thematique-1&mosaique_page_id=accueil"
+   }
+  }
+ ]
+}
