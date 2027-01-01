@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import android.net.Uri
+import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaSession
@@ -115,7 +116,7 @@ fun PlayerScreen(
     val isM6 = episodeId.value.startsWith(M6Parsers.ID_PREFIX)
     var state by remember { mutableStateOf<PlayerState>(PlayerState.Resolving) }
     var attempt by remember { mutableStateOf(0) }
-    val recovery = remember { PlaybackRecovery() }
+    val recovery = remember { PlaybackRecovery(SystemClock::elapsedRealtime) }
     val mobile = LocalMobile.current
     // The Téléchargement could not be read: the network then, for as long as this screen lives.
     var fileFailed by remember { mutableStateOf(false) }
@@ -298,13 +299,14 @@ fun PlayerScreen(
             season = season,
             downloads = downloads,
             listState = listState,
-            onPlaying = { recovery.onPlaying() },
+            onPlaying = { recovery.onPlaying(true) },
             onPlaybackError = { positionMs ->
                 if (current.kept != null) fileFailed = true
-                when (recovery.onError(positionMs)) {
+                when (recovery.onError(positionMs, paused = false, cut = false)) {
                     PlaybackRecovery.Action.RETRY -> attempt += 1
                     PlaybackRecovery.Action.SHOW_ERROR ->
                         failed(message = "", playback = true)
+                    PlaybackRecovery.Action.WAIT -> Unit
                 }
             },
         )
