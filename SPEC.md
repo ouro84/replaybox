@@ -1147,7 +1147,7 @@ affichée.
   401, un 403 ou un 429, et plus rien n'est demandé. Dans les 14 pages, l'actualisation échoue et le listing
   précédent reste ; dans les listes entières, les pages suffisent, et le listing est incomplet.
 - Un 404 ou un 400 : l'adresse n'existe plus, ce n'est pas un échec. Au-delà de deux, le listing est incomplet.
-- **Pause après un échec** (`RmcPause`, gardée sur l'appareil : `replaybox_rmc_pause`) : 1 h après une
+- **Pause après un échec** (`RefreshPause`, gardée sur l'appareil : `replaybox_rmc_pause`) : 1 h après une
   actualisation ratée, 24 h après un 401, un 403 ou un 429. Elle retient le listing et la lecture des Favoris en
   fond (`RefreshPausedException`, comme Arte), jamais ce que le spectateur demande. La fiche d'un Favori en
   échec attend 1 h, sans retenir les autres. Sans réseau, rien n'a été demandé : pas de pause. Se connecter
@@ -1400,7 +1400,8 @@ C'est la plateforme de Red Bee Media. Le catalogue est public ; `robots.txt` ré
 - **Listing** — `GET V1/content/asset?assetType=TV_SHOW|MOVIE&pageSize=100&pageNumber=N&onlyPublished=true&allowedCountry=FR`
   → `items[]`, `totalCount` : 706 Programmes et 546 films, soit 8 + 6 = 14 requêtes. `fieldSet=PARTIAL` rend les
   images sans leur `type` ; il revient quand `includeFields` nomme chaque champ (`localized.images.type`…). 100
-  films : 185 Ko sur le réseau, 610 Ko de JSON. Fixtures `tv5_shows_page1.json`, `tv5_movies_page1.json`.
+  films : 185 Ko sur le réseau, 610 Ko de JSON, mesurés avant que l'app demande aussi pays et dates. Fixtures
+  `tv5_shows_page1.json`, `tv5_shows_dates.json` et `tv5_movies_page1.json`, celle-ci enregistrée sans `products`.
 - **Programme** — `GET V1/content/asset/<id>?includeSeasons=true&includeEpisodes=true` : Saisons et Épisodes en une
   requête, 6 à 9 Ko, à condition de nommer les champs `seasons.…`. Un id inconnu : 404,
   `{"httpCode":404,"message":"UNKNOWN_ASSET"}`. Fixtures `tv5_programme_*.json`.
@@ -1417,7 +1418,8 @@ C'est la plateforme de Red Bee Media. Le catalogue est public ; `robots.txt` ré
 **Ce que la France reçoit.** Une publication appartient à des `products` (`channel-XX_74079A`, un par signal
 régional), avec ses pays et ses dates. La France est servie par `channel-61` et `channel-29` seuls : avec
 « `countries` vide ou contenant FR » sur l'un des deux, 100 Programmes sur 100 et 38 films sur 38 donnent la même
-réponse que le filtre du serveur. `allowedCountry` ne filtre pas les Épisodes d'un Programme : l'app le fait.
+réponse que le filtre du serveur. Ce filtre ne regarde pas les dates : sur les 76 titres français d'une page, 2 n'étaient
+pas encore en ligne et 1 ne l'était plus. Il ne filtre pas non plus les Épisodes d'un Programme. L'app fait les deux.
 
 **Non mesuré :**
 - la réponse de licence : elle est prise comme du Widevine brut, sans en-tête ajouté (`licenseResponseField` nul,
@@ -1429,11 +1431,16 @@ réponse que le filtre du serveur. `allowedCountry` ne filtre pas les Épisodes 
 ### Implémentation (`provider.tv5monde`)
 
 - **Ids** : `tv5:<asset>` (Programme et Épisode), `tv5:<asset>:<n>` (Saison ; `n` vide pour un film).
-- **Listing** : une fois par jour (`listingMaxAgeMs` 24 h), une page à la fois, 20 requêtes au plus, reprises
-  comprises. Une page en échec est redemandée une fois (réseau ou 5xx). Jusqu'à 2 pages manquantes : listing incomplet,
-  rien n'est retiré. Au-delà, ou si la première page d'un type manque (elle seule dit combien suivent) : échec ;
-  l'essai suivant, une heure après, ne demande que les pages manquantes.
-  Un type sans aucun titre est un échec aussi. Un refus (401, 403, 429) arrête la passe.
+- **Listing** : une fois par jour (`listingMaxAgeMs` 24 h), une page à la fois, 20 requêtes au plus par jour, reprises
+  comprises. Une page en échec est redemandée une fois (réseau ou 5xx). Une page vide alors que `totalCount` annonce
+  des titres, ou sans `totalCount`, manque aussi. Un refus (401, 403, 429), une coupure du réseau ou plus de 2 pages manquantes
+  arrêtent la passe. Ce qui a été lu est gardé : listing incomplet, rien n'est retiré. Une passe sans aucune page est un échec.
+- **Pages manquantes** (`Tv5Day`, gardé sur l'appareil : `replaybox_tv5monde_day`) : une heure après, l'app ne demande
+  qu'elles, même après un redémarrage ; `listingMaxAgeMs` vaut alors 1 h. Un titre retiré par TV5MONDE ce jour-là part à
+  la lecture complète du lendemain.
+- **Pause après un échec** (`RefreshPause`, partagée avec RMC+ : `replaybox_tv5monde_pause`) : 1 h après une actualisation
+  ratée, 24 h après un refus. Elle retient le listing et la lecture des Programmes en fond, jamais ce que le spectateur
+  ouvre. Un Programme en échec attend 1 h, sans retenir les autres. Sans réseau : pas de pause.
 - **Textes** : français, sinon le titre d'origine sans synopsis. Le synopsis perd le titre répété et le générique.
 - **Genres** (`Tv5Genres`) : `category_new`. Films, Séries, Jeunesse, Divertissement ; Documentaires et Culture et
   art de vivre → Documentaire ; Info et société et Sport → Sport & Info. `subcategory_new` précise films et séries
@@ -1441,10 +1448,11 @@ réponse que le filtre du serveur. `allowedCountry` ne filtre pas les Épisodes 
 - **Saisons** : deux Saisons du même numéro n'en font qu'une (« Le journal Afrique », deux « 2025 »). Numérotée
   par année : titre de TV5MONDE, sans numéro, Épisode le plus récent d'abord. Un film = un Épisode.
 - **Dates** : des publications qui se suivent n'en font qu'une ; une fin en 3999 ou 4000 veut dire « aucune ». Un
-  Épisode pas encore ou plus publié pour la France n'est pas listé.
+  Épisode ou un titre pas encore ou plus publié pour la France n'est pas listé. La date d'un titre est celle de la France.
 - **Session** (`Tv5Session`) : id d'appareil aléatoire fait par l'app, jamais celui de l'appareil. Fichier chiffré
   `replaybox_tv5monde_session`, hors Synchro, transfert local et sauvegarde. Une seule ouverture à la fois ;
-  renouvelée une heure avant sa fin, et une fois quand le Flux est refusé (401, 403). Ni session ni id dans une erreur.
+  renouvelée une heure avant sa fin, et une fois par appui quand le Flux est refusé par un 401, ou par un 403 dont le mot
+  nomme la session ou le jeton. Un autre 403 concerne l'Épisode : pas de nouvelle session. Ni session ni id dans une erreur.
 - **Refus** : lus dans `message`. `GEO…` → géobloqué ; `…EXPIRED` (hors session) et 404 → expiré. Le reste : la
   phrase générale du lecteur, et un refus n'est pas relancé sans le spectateur.
 - **Téléchargement** : aucun (`DownloadOffer`).
@@ -1475,8 +1483,7 @@ un nouvel Index : `refreshListings` recrawle les Chaînes à chaque lancement, s
 regarder le TTL, et l'installation d'un APK redémarre le processus ; tant que ce crawl échoue,
 l'ancien Index reste servi (ADR 0002). Pas de version de mapping à incrémenter. Seule exception :
 une Chaîne dont le listing est plus jeune que son `listingMaxAgeMs` (Arte, 12 h ; TV5MONDE+, 24 h) est laissée telle
-quelle ; son mapping suit donc au plus 12 h ou 24 h après la mise à jour. Ouvrir un Genre ne la relit pas plus tôt :
-son listing vaut la plus longue des deux durées, les 12 h du TTL ou la sienne.
+quelle ; son mapping suit donc au plus 12 h ou 24 h après la mise à jour.
 
 Listing partiel (`listsRecentOnly`, Arte) : ce que le foyer a épinglé, ou regardé depuis moins de
 30 jours, reste listé depuis le cache quand il sort des pages récentes, sans Genre : il vit dans
@@ -1624,7 +1631,9 @@ searchPrograms distant (une fois, pas cinq), à partir de 3 caractères seulemen
 recherche découverte). M6+ et RMC+ : listing stocké, sans recherche distante. Arte : recherche distante, en deux temps. Les réponses locales s'affichent
 d'abord, avec ce que le cache d'Arte contient ; le serveur d'Arte est interrogé après 1,2 s sans touche, 5 s
 au plus. Ce qu'il trouve s'affiche toujours, après les titres qui contiennent la requête. En échec ou trop lent, le cache d'Arte reste, sans message. Quand le focus est déjà dans les
-résultats, ceux d'Arte se placent après. TV5MONDE+ suit la même règle, à partir de 3 caractères. Classement (`SearchRanking`) : titre qui commence par la requête, puis titre
+résultats, ceux d'Arte se placent après. TV5MONDE+ suit la même règle, à partir de 3 caractères.
+Chaque serveur s'affiche dès qu'il répond, sans attendre l'autre ; la recherche se termine avec le dernier. Les résultats
+déjà à l'écran ne bougent qu'une fois au plus : la réponse du second serveur se place après. Classement (`SearchRanking`) : titre qui commence par la requête, puis titre
 qui la contient ; égalités départagées par `recentEpisodeCount` décroissant, puis ordre d'arrivée.
 Les rails Genre de la Home sont plafonnés à 40 cartes.
 
@@ -2157,9 +2166,10 @@ Health-check (`.github/workflows/healthcheck.yml`, seul workflow Actions) :
   les 3 premiers programmes seuls, `seasons` → `episodes` → `stream` jusqu'à l'URL du manifest. Un
   programme disparu laisse la place au suivant. Si tous sont refusés et l'un d'eux géobloqué (le runner
   est aux US), la nuit compte comme non vérifiée : ni OK ni KO, Arte absente du statut public.
-- **TV5MONDE+** (`tv5monde`, « TV5MONDE+ (catalogue) ») : 8 requêtes au plus. `shows` (une page) puis, pour le
-  premier des 3 premiers Programmes qui a une Saison, `seasons` → `episodes`. Ni session ni Flux : une nuit OK ne dit rien de
-  la lecture. Réponse du catalogue à un runner US : non mesurée.
+- **TV5MONDE+** (`tv5monde`, « TV5MONDE+ (catalogue) ») : 18 requêtes au plus. `shows` (une page) puis, pour le
+  premier des 8 premiers Programmes qui a une Saison, `seasons` → `episodes`. Ni session ni Flux : une nuit OK ne dit rien de
+  la lecture. Un 403 : nuit non vérifiée. Le catalogue répond à un runner US (run 53148867849 du 2027-01-01 : OK,
+  « Après quoi on court ? », 8 Épisodes).
 - **Direct** : `NightlyLiveCheck`, un résultat par Chaîne (`LiveProbes.all`, 58 Chaînes), à part des
   Providers. Étapes nommées comme les méthodes de `LiveSource` :
   - France TV (9 Chaînes) : `liveChannels` → `liveStream` → `signature`, arrêt à l'URL signée comme en

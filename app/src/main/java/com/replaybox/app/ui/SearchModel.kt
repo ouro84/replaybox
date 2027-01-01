@@ -67,7 +67,7 @@ data class SearchEntry(val show: Show, val channelId: String?)
 /**
  * What one Chaîne's Provider answered for a query; [shows] is null when it failed. [pending]: the
  * Chaîne's server has not answered yet, [shows] holds the cache. [late]: it answered while the
- * viewer was in the results, so its Programmes go after those already on screen.
+ * viewer was in the results, or after another server, so its Programmes go after those already on screen.
  */
 data class ChannelHits(
     val channelId: String,
@@ -98,12 +98,13 @@ data class SearchHits(val query: String, val channels: List<ChannelHits>) {
             .map { hits -> hits.copy(shows = hits.shows.orEmpty().filter { genre == null || genre in it.genres }) }
         val (late, onTime) = kept.partition { it.late }
         val chosen = kept.filter { it.chosen }.flatMapTo(HashSet()) { hits -> hits.shows.orEmpty().map { it.id } }
-        val first = SearchFusion.fuse(query, onTime.map { it.shows.orEmpty() }, chosen)
-        val titles = first.mapTo(HashSet()) { Titles.normalize(it.title) }
-        // By id too: the cache may hold a Programme under a title its server has changed since.
-        val ids = first.mapTo(HashSet()) { it.id }
-        val fused = first + SearchFusion.fuse(query, late.map { it.shows.orEmpty() }, chosen)
-            .filter { it.id !in ids && Titles.normalize(it.title) !in titles }
+        // Each late answer after the one before, in the order they arrived: nothing on screen moves.
+        val fused = late.fold(SearchFusion.fuse(query, onTime.map { it.shows.orEmpty() }, chosen)) { shown, hits ->
+            val titles = shown.mapTo(HashSet()) { Titles.normalize(it.title) }
+            // By id too: the cache may hold a Programme under a title its server has changed since.
+            val ids = shown.mapTo(HashSet()) { it.id }
+            shown + SearchFusion.fuse(query, listOf(hits.shows.orEmpty()), chosen).filter { it.id !in ids && Titles.normalize(it.title) !in titles }
+        }
         val origin = HashMap<ShowId, String>()
         for (hits in kept) for (show in hits.shows.orEmpty()) origin.putIfAbsent(show.id, hits.channelId)
         return fused.map { SearchEntry(it, origin[it.id]) }

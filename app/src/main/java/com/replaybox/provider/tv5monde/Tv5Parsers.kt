@@ -17,8 +17,8 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-/** One page of the listing; [total] counts every page of its type. */
-class Tv5Page(val shows: List<Show>, val total: Int, val count: Int = 0)
+/** One page of the listing: [count] titles, of which France can watch [shows] now; [total] counts every page of its type. */
+class Tv5Page(val shows: List<Show>, val total: Int, val count: Int)
 
 /** A Saison and the Épisodes France can watch. */
 class Tv5Season(val season: Season, val episodes: List<Episode>)
@@ -43,20 +43,23 @@ object Tv5Parsers {
 
     // ---- Listing and search ----
 
-    /** Throws [IllegalArgumentException] when the answer has no list: an empty page would drop what was listed before. */
+    /** Throws [IllegalArgumentException] when the answer has no list or no total: an empty page would drop what was listed before. */
     fun page(text: String, now: Instant): Tv5Page {
         val root = FtvJson.parse(text)
         val items = requireNotNull(FtvJson.array(root, "items")) { "no items" }
-        return Tv5Page(FtvJson.objects(items).mapNotNull { show(it, now) }, FtvJson.int(root, "totalCount") ?: 0)
+        val total = requireNotNull(FtvJson.int(root, "totalCount")) { "no total" }
+        return Tv5Page(FtvJson.objects(items).mapNotNull { show(it, now) }, total, items.size)
     }
 
-    /** Every result names its publications, so the country is checked here as well. */
     fun search(text: String, now: Instant): List<Show> =
-        FtvJson.objects(FtvJson.array(FtvJson.parse(text), "items")).mapNotNull { FtvJson.obj(it, "asset") }
-            .filter { window(it, now) != null }
-            .mapNotNull { show(it, now) }
+        FtvJson.objects(FtvJson.array(FtvJson.parse(text), "items")).mapNotNull { FtvJson.obj(it, "asset") }.mapNotNull { show(it, now) }
 
+    /**
+     * Null when France cannot watch it now: `allowedCountry` lets through titles that ended or have not
+     * begun, 3 of the 76 in French of a saved page.
+     */
     private fun show(asset: JsonObject, now: Instant): Show? {
+        window(asset, now) ?: return null
         // An id goes into paths and stored rows: one of another shape skips its item only.
         val id = FtvJson.string(asset, "assetId")?.takeIf(Tv5Http::isId) ?: return null
         val texts = texts(asset)
@@ -80,11 +83,8 @@ object Tv5Parsers {
             .mapNotNull { FtvJson.string(it, "tagId")?.takeIf { id -> id.startsWith(prefix) }?.removePrefix(prefix)?.substringBeforeLast('_') }
 
     /** A rerun announced for next week is already dated: it makes nothing recent today. */
-    private fun recency(asset: JsonObject, now: Instant): Long? {
-        val publications = publications(asset)
-        return publications.filter { it.forFrance || publications.none { other -> other.forFrance } }
-            .mapNotNull { it.published }.filterNot { it.isAfter(now) }.maxOrNull()?.toEpochMilli()
-    }
+    private fun recency(asset: JsonObject, now: Instant): Long? =
+        publications(asset).filter { it.forFrance }.mapNotNull { it.published }.filterNot { it.isAfter(now) }.maxOrNull()?.toEpochMilli()
 
     // ---- Texts and images ----
 

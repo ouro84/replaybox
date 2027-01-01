@@ -113,7 +113,8 @@ class Tv5Http(
         /** PARTIAL leaves these out, or gives them without what tells a poster from a logo. */
         private val IMAGES = listOf("url", "type", "orientation", "width").map { "localized.images.$it" }
         private val PUBLICATIONS = listOf("publicationDate", "fromDate", "toDate", "countries", "products").map { "publications.$it" }
-        private val LISTING_FIELDS = (listOf("tags") + IMAGES + listOf("publications.publicationDate", "publications.products")).joinToString(",")
+        private val TITLE_FIELDS = listOf("tags") + IMAGES + PUBLICATIONS
+        private val LISTING_FIELDS = TITLE_FIELDS.joinToString(",")
         private val PROGRAMME_FIELDS = (
             listOf("tags", "duration") + IMAGES + PUBLICATIONS +
                 listOf("season", "seasonId", "localized.locale", "localized.title").map { "seasons.$it" } +
@@ -122,7 +123,7 @@ class Tv5Http(
                         listOf("locale", "title", "description", "shortDescription").map { "localized.$it" } + IMAGES + PUBLICATIONS
                     ).map { "seasons.episodes.$it" }
             ).joinToString(",")
-        private val SEARCH_FIELDS = (listOf("tags") + IMAGES + PUBLICATIONS).joinToString(",") { "asset.$it" }
+        private val SEARCH_FIELDS = TITLE_FIELDS.joinToString(",") { "asset.$it" }
 
         /** Ids also arrive from stored rows (Favoris, Synchro): nothing but an id reaches a path. */
         private fun checked(id: String): String {
