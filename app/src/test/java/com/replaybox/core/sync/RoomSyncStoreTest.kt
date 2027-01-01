@@ -11,6 +11,7 @@ import com.replaybox.core.model.Episode
 import com.replaybox.core.data.CatalogStore
 import com.replaybox.core.data.FavoriteEntity
 import com.replaybox.core.data.ProfileEntity
+import com.replaybox.core.data.ProfileRegionEntity
 import com.replaybox.core.data.ProfileSettingsEntity
 import com.replaybox.core.data.ProgressEntity
 import com.replaybox.core.data.ReplayboxDatabase
@@ -294,6 +295,50 @@ class RoomSyncStoreTest {
 
         assertThat(profiles.settings("foyer")).isEqualTo(settings)
         assertThat(store.snapshot().profile("foyer").dismissals).containsExactly(SyncDismissal("s1", "e1", 43, 43))
+    }
+
+    @Test
+    fun `a region arriving from elsewhere is stored, unless this device chose since`() = runBlocking<Unit> {
+        profiles.putProfile(ProfileEntity("foyer", "Foyer", 2, createdAt = 10, updatedAt = 10))
+        val bretagne = ProfileRegionEntity("foyer", "france-3-bretagne", null, 42)
+        val remote = store.snapshot().let { local ->
+            local.copy(profiles = local.profiles.map { it.copy(region = SyncRegion("france-3-bretagne", null, 42)) })
+        }
+        val changes = SyncMerge.merge(store.snapshot(), remote, now = 1_000).changes
+
+        assertThat(store.apply(changes)).isEqualTo(changes)
+        assertThat(profiles.region("foyer")).isEqualTo(bretagne)
+        assertThat(store.snapshot().profile("foyer").region).isEqualTo(SyncRegion("france-3-bretagne", null, 42))
+
+        // Chosen on this device between the snapshot and the apply.
+        val alsace = bretagne.copy(region = "france-3-alsace", updatedAt = 60)
+        val late = SyncMerge.merge(
+            store.snapshot(),
+            remote.copy(profiles = remote.profiles.map { it.copy(region = SyncRegion("noa", null, 50)) }),
+            now = 1_000,
+        ).changes
+        profiles.putRegion(alsace)
+        assertThat(store.apply(late).regions).isEmpty()
+        assertThat(profiles.region("foyer")).isEqualTo(alsace)
+    }
+
+    @Test
+    fun `a deleted Profile keeps no region, here or elsewhere`() = runBlocking<Unit> {
+        for (id in listOf("foyer", "anna")) {
+            profiles.putProfile(ProfileEntity(id, id, 2, createdAt = 10, updatedAt = 10))
+            profiles.putRegion(ProfileRegionEntity(id, "france-3-bretagne", null, 42))
+        }
+        val local = store.snapshot()
+        assertThat(local.profile("foyer").region).isNotNull()
+        val remote = local.copy(
+            profiles = local.profiles.map { if (it.id == "foyer") SyncProfile("foyer", "foyer", 2, 10, 500, deletedAt = 500) else it },
+        )
+
+        store.apply(SyncMerge.merge(local, remote, now = 1_000).changes)
+        profiles.deleteProfile("anna", at = 600)
+
+        assertThat(profiles.region("foyer")).isNull()
+        assertThat(profiles.region("anna")).isNull()
     }
 
     @Test

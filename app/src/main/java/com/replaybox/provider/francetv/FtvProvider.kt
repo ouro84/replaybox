@@ -16,7 +16,7 @@ import com.replaybox.provider.api.UnreachableException
 import kotlinx.serialization.json.JsonObject
 
 /**
- * France TV provider (Chaîne France 2..5, franceinfo). Anonymous catalogue
+ * France TV provider (Chaîne France 2..5, franceinfo, and the page of a region). Anonymous catalogue
  * over yatta; Flux resolved live at k7 + hdfauth signing — no account, no DRM.
  * One instance per Chaîne shares one HTTP layer; seasons/episodes/stream do
  * not depend on the listing Chaîne (SPEC: program_path prefixes are navigation
@@ -27,22 +27,40 @@ class FtvProvider(
     override val channel: Channel,
     private val http: FtvHttp = FtvHttp(),
     private val localSearch: (suspend (String) -> List<Show>)? = null,
+    /** Among the Programmes given, those that a Chaîne listed before this one already has. */
+    private val heldElsewhere: suspend (List<ShowId>) -> Set<ShowId> = { emptySet() },
+    /** The Chaîne's logo, read on its listing. */
+    private val onLogo: (String) -> Unit = {},
 ) : Provider {
 
     private val flux = FtvFluxResolver(http)
     private val programCache = ProgrammeMemo<String, JsonObject>()
 
     override suspend fun shows(genre: Genre?): List<Show> {
-        val shows = FtvParsers.showsFromChannel(http.channel(listingChannel))
+        val page = http.channel(listingChannel)
+        FtvJson.obj(page, "item")?.let(FtvLive::logo)?.let(onLogo)
+        val listed = FtvParsers.showsFromChannel(page)
+        val held = heldElsewhere(listed.map { it.id })
+        val shows = listed.filter { it.id !in held }
         return if (genre == null) shows else shows.filter { genre in it.genres }
     }
 
     /** About half of what France TV broadcasts is in none of its listings (SPEC « Du Direct au replay »). */
     override val keepsUnlistedPins: Boolean get() = true
 
-    /** `france-5_…` goes to France 5; a path that names no listed Chaîne (`sport_…`) stays on this one. */
-    override fun homeOf(show: ShowId): String =
-        FtvParsers.programPath(show).substringBefore('_').takeIf { it in CatalogStore.FTV_CHANNEL_IDS } ?: channel.id
+    /** A region's page is read when it is chosen: Home, visited right after, does not ask for it again. */
+    override val listingMaxAgeMs: Long get() = if (channel.id in FtvRegions.PAGES) LOCAL_MAX_AGE_MS else 0
+
+    /**
+     * `france-3_bretagne_…` goes to the page of that region, chosen or not, `france-5_…` to France 5; a
+     * path that names no Chaîne (`sport_…`) stays on this one.
+     */
+    override fun homeOf(show: ShowId): String {
+        val path = FtvParsers.programPath(show)
+        return FtvRegions.PAGES.firstOrNull { path.startsWith("${it}_") }
+            ?: path.substringBefore('_').takeIf { it in CatalogStore.FTV_CHANNEL_IDS }
+            ?: channel.id
+    }
 
     override suspend fun show(id: ShowId): Show? = try {
         FtvParsers.showFromMeta(http.programMeta(FtvParsers.programPath(id)), id)
@@ -84,5 +102,9 @@ class FtvProvider(
         val detail = http.program(path)
         programCache.put(path, detail)
         return detail
+    }
+
+    private companion object {
+        const val LOCAL_MAX_AGE_MS = 15 * 60 * 1_000L
     }
 }

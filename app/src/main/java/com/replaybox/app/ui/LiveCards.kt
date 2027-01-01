@@ -185,7 +185,7 @@ internal fun LiveCard(
             modifier = Modifier.padding(top = CAPTION_TOP),
         )
         Text(
-            text = programme?.title ?: stringResource(R.string.live_on_air),
+            text = liveCardLine(channel, stringResource(R.string.live_on_air)),
             style = RbType.meta,
             color = Rb.textSecondary,
             maxLines = 1,
@@ -215,7 +215,7 @@ internal fun LiveChannelRow(channel: LiveChannel, clock: State<Long>, selected: 
     ) {
         Text(liveCardTitle(channel), style = RbType.cardTitle, color = Rb.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
-            programme?.title ?: stringResource(R.string.live_on_air),
+            liveCardLine(channel, stringResource(R.string.live_on_air)),
             style = RbType.meta,
             color = Rb.textSecondary,
             maxLines = 1,
@@ -275,7 +275,7 @@ private fun BoxScope.LiveLogo(url: String?, name: String, box: Modifier = Modifi
 }
 
 /**
- * Home's « En direct » row, in TNT order. The focus enters it, from any side, on [focus]'s target:
+ * Home's « En direct » row, in LiveCatalog's order. The focus enters it, from any side, on [focus]'s target:
  * the last Chaîne watched ([last]), or the card focused last since ([plays]). The row reads the
  * Chaînes itself, so a refresh composes only the cards that changed, never Home.
  */

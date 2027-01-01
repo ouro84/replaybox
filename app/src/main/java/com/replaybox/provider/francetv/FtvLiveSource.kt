@@ -6,6 +6,7 @@ import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
 import com.replaybox.core.model.LiveReplay
 import com.replaybox.core.model.Stream
+import com.replaybox.core.profile.RegionChoice
 import com.replaybox.provider.api.LiveSource
 import com.replaybox.provider.api.ServerClock
 import com.replaybox.provider.api.UnknownLiveChannelException
@@ -14,25 +15,55 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The Direct of France TV, anonymous (SPEC « Direct France TV »): its own Chaînes and those of its
- * partners Arte, LCP-Public Sénat, TV5MONDE and France 24. The Flux goes through k7 and hdfauth as in replay.
+ * partners Arte, LCP-Public Sénat, TV5MONDE and France 24, then the regional antenna of [choice], which
+ * France TV's own list never has. The Flux goes through k7 and hdfauth as in replay.
  */
 class FtvLiveSource(
     override val groupId: String,
     private val http: FtvHttp,
     private val clock: ServerClock,
+    /** The current Profile's, right once [choiceReady] has returned. */
+    private val choice: () -> RegionChoice = { RegionChoice() },
+    private val choiceReady: suspend () -> Unit = {},
+    /** The logo of a local page, once its replay listing gave it. */
+    private val localLogo: (page: String) -> String? = { null },
 ) : LiveSource {
 
     private val flux = FtvFluxResolver(http)
 
-    override val directory: List<LiveChannel> = FtvLive.CHANNELS.map { LiveChannel(it.id, it.name, it.number, logoUrl = null, now = null) }
+    private val national = FtvLive.CHANNELS.map { LiveChannel(it.id, it.name, it.number, logoUrl = null, now = null) }
 
-    override suspend fun liveChannels(): List<LiveChannel> = FtvLive.channels(http.directs(clock::answered))
+    override val directory: List<LiveChannel> get() = national + FtvRegions.chosen(choice()).map { local(it, logoUrl = null) }
 
-    override suspend fun liveStream(channel: LiveChannelId): Stream {
-        val known = FtvLive.CHANNELS.firstOrNull { it.id == channel }
-            ?: throw UnknownLiveChannelException(channel)
-        return flux.resolve(known.siId, unsignedFallback = false)
+    override suspend fun liveChannels(): List<LiveChannel> {
+        val channels = FtvLive.channels(http.directs(clock::answered))
+        choiceReady()
+        return channels + FtvRegions.chosen(choice()).map { local(it, localLogo(it.page)) }
     }
+
+    override suspend fun offers(channel: LiveChannelId): Boolean {
+        val antenna = FtvRegions.of(channel) ?: return true
+        choiceReady()
+        return antenna in FtvRegions.chosen(choice())
+    }
+
+    /** Any antenna plays, chosen or not: the player may hold one while the choice changes. */
+    override suspend fun liveStream(channel: LiveChannelId): Stream {
+        val siId = FtvLive.CHANNELS.firstOrNull { it.id == channel }?.siId
+            ?: FtvRegions.of(channel)?.siId
+            ?: throw UnknownLiveChannelException(channel)
+        return flux.resolve(siId, unsignedFallback = false)
+    }
+
+    private fun local(antenna: FtvRegions.Antenna, logoUrl: String?) = LiveChannel(
+        antenna.id,
+        antenna.name,
+        FtvRegions.REGION_NUMBER,
+        logoUrl,
+        now = null,
+        place = FtvRegions.REGION_PLACE,
+        antenna = antenna.label,
+    )
 }
 
 internal object FtvLive {
@@ -65,10 +96,13 @@ internal object FtvLive {
         }.toMap()
         val channels = CHANNELS.mapNotNull { known ->
             val (carrier, item) = onAir[known.siId] ?: return@mapNotNull null
-            LiveChannel(known.id, known.name, known.number, image(carrier, "logo", LOGO_WIDTH), programme(item))
+            LiveChannel(known.id, known.name, known.number, logo(carrier), programme(item))
         }
         return channels.ifEmpty { throw FtvHttpException("directs response has none of the known Chaînes") }
     }
+
+    /** The logo of a Chaîne, a partner or a local page. */
+    fun logo(owner: JsonObject): String? = image(owner, "logo", LOGO_WIDTH)
 
     private fun programme(item: JsonObject): LiveProgramme? {
         val startAt = FtvJson.long(item, "broadcast_begin_date") ?: return null

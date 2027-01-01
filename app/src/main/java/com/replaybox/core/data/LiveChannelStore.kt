@@ -1,6 +1,7 @@
 package com.replaybox.core.data
 
 import android.content.Context
+import com.replaybox.core.model.LiveAntenna
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import kotlinx.serialization.SerializationException
@@ -16,21 +17,49 @@ interface LiveChannelStore {
     fun write(channels: Map<String, List<LiveChannel>>)
 }
 
-/** One JSON object: group id to its Chaînes (id, name, number, logo). */
+/** One JSON object: group id to its Chaînes (id, name, number, logo; for a local antenna, its place, network and short name). */
 internal object LiveChannelCodec {
 
     @Serializable
-    private data class Row(val id: String, val name: String, val number: Int, val logo: String? = null)
+    private data class Row(
+        val id: String,
+        val name: String,
+        val number: Int,
+        val logo: String? = null,
+        val place: Int? = null,
+        val network: String? = null,
+        val short: String? = null,
+    )
 
     private val json = Json { ignoreUnknownKeys = true }
 
     fun encode(channels: Map<String, List<LiveChannel>>): String =
-        json.encodeToString(channels.mapValues { (_, list) -> list.map { Row(it.id.value, it.name, it.number, it.logoUrl) } })
+        json.encodeToString(channels.mapValues { (_, list) -> list.map(::row) })
+
+    private fun row(channel: LiveChannel) = Row(
+        channel.id.value,
+        channel.name,
+        channel.number,
+        channel.logoUrl,
+        channel.place.takeIf { it != channel.number },
+        channel.antenna?.network,
+        channel.antenna?.name,
+    )
+
+    private fun channel(row: Row) = LiveChannel(
+        LiveChannelId(row.id),
+        row.name,
+        row.number,
+        row.logo,
+        now = null,
+        place = row.place ?: row.number,
+        antenna = if (row.network != null && row.short != null) LiveAntenna(row.network, row.short) else null,
+    )
 
     /** An unreadable text is an empty list: the next refresh writes it anew. */
     fun decode(text: String): Map<String, List<LiveChannel>> = try {
         json.decodeFromString<Map<String, List<Row>>>(text).mapValues { (_, rows) ->
-            rows.map { LiveChannel(LiveChannelId(it.id), it.name, it.number, it.logo, now = null) }
+            rows.map(::channel)
         }
     } catch (_: SerializationException) {
         emptyMap()

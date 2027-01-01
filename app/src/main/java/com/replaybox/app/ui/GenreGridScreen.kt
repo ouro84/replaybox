@@ -101,7 +101,7 @@ class GenreGridUiState(val genre: Genre) {
 fun GenreGridScreen(state: GenreGridUiState, onOpenShow: (ShowId, String) -> Unit) {
     val catalog = Providers.catalog
     val updates by catalog.updates.collectAsState()
-    // Read once per visit, like Home: Providers.all follows the M6+ account.
+    // Read once per visit, like Home: Providers.all follows the M6+ account and the region.
     val providers = remember { Providers.all }
     val channelIds = remember { providers.map { it.channel.id } }
     val channelNames = remember { providers.associate { it.channel.id to it.channel.name } }

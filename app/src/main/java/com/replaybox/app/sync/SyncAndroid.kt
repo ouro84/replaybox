@@ -42,4 +42,4 @@ fun watchSyncedTables(db: RoomDatabase, onWrite: () -> Unit) {
     )
 }
 
-private val SYNCED_TABLES = arrayOf("profiles", "profile_settings", "progress", "favorites", "up_next_dismissals")
+private val SYNCED_TABLES = arrayOf("profiles", "profile_settings", "profile_regions", "progress", "favorites", "up_next_dismissals")

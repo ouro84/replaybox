@@ -3,6 +3,7 @@ package com.replaybox.core.data
 import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.account.AccountException
 import com.replaybox.core.account.AccountFailure
+import com.replaybox.core.model.LiveAntenna
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
@@ -50,7 +51,11 @@ class LiveCatalogTest {
 
         /** Every Chaîne it ever had, listed or not. */
         private val own = answer.map { it.id }
-        override val directory = answer.map { it.copy(now = null) }
+        private val always = answer.map { it.copy(now = null) }
+
+        /** Chaînes that a choice adds to the directory while the app runs. */
+        var extra: List<LiveChannel> = emptyList()
+        override val directory get() = always + extra
         var signedOut: Set<LiveChannelId> = emptySet()
 
         var offersError: Exception? = null
@@ -635,6 +640,53 @@ class LiveCatalogTest {
 
         assertThat(catalog.next(LiveChannelId("lci"), 1).id.value).isEqualTo("franceinfo")
         assertThat(catalog.next(LiveChannelId("lci"), -1).id.value).isEqualTo("france-2")
+    }
+
+    private fun region(id: String) =
+        LiveChannel(LiveChannelId(id), "France 3 Bretagne", 28, logoUrl = null, now = null, place = 3, antenna = LiveAntenna("France 3", "Bretagne"))
+
+    @Test
+    fun `a region sits after its national Chaîne and keeps its own number`() = live { catalog ->
+        ftv.answer = listOf(channel("france-3", 3, HOUR), channel("france-4", 4, HOUR), region("bretagne"))
+        catalog.refresh()
+
+        assertThat(catalog.ids()).containsExactly("france-3", "bretagne", "france-4", "lci").inOrder()
+        assertThat(catalog.next(LiveChannelId("france-3"), 1).id.value).isEqualTo("bretagne")
+        assertThat(catalog.next(LiveChannelId("france-4"), -1).id.value).isEqualTo("bretagne")
+        assertThat(catalog.numbered(28)?.id?.value).isEqualTo("bretagne")
+        assertThat(catalog.numbered(3)?.id?.value).isEqualTo("france-3")
+
+        // Down: a zap from it still goes to its neighbours in the row, not after 27.
+        catalog.hidden = setOf(LiveChannelId("bretagne"))
+        assertThat(catalog.next(LiveChannelId("bretagne"), 1).id.value).isEqualTo("france-4")
+        assertThat(catalog.next(LiveChannelId("bretagne"), -1).id.value).isEqualTo("france-3")
+    }
+
+    @Test
+    fun `a Chaîne without a guide does not ask again every minute`() {
+        ftv.answer = listOf(channel("france-2", 2, 30 * MINUTE), region("bretagne"))
+        tf1.answer = emptyList()
+        live { catalog ->
+            val screen = launch { catalog.keepFresh() }
+            advanceTimeBy(29 * MINUTE)
+
+            assertThat(ftv.listings).isEqualTo(1)
+
+            advanceTimeBy(2 * MINUTE)
+            assertThat(ftv.listings).isEqualTo(2)
+            screen.cancel()
+        }
+    }
+
+    @Test
+    fun `a number exists as soon as its region is chosen`() = live { catalog ->
+        assertThat(catalog.tntNumbers).doesNotContain(28)
+        assertThat(catalog.numbered(28)).isNull()
+
+        ftv.extra = listOf(region("bretagne"))
+
+        assertThat(catalog.tntNumbers).contains(28)
+        assertThat(catalog.numbered(28)?.name).isEqualTo("France 3 Bretagne")
     }
 
     private companion object {

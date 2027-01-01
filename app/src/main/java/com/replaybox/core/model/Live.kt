@@ -35,4 +35,14 @@ data class LiveChannel(
     val number: Int,
     val logoUrl: String?,
     val now: LiveProgramme?,
-)
+    /** Its rank among the Chaînes: a regional antenna sits right after its national Chaîne (3). */
+    val place: Int = number,
+    /** Set for a regional or overseas antenna, which has no programme guide. */
+    val antenna: LiveAntenna? = null,
+) {
+    /** Whether a missing [now] is worth asking again. */
+    val hasGuide: Boolean get() = antenna == null
+}
+
+/** A local antenna of [network] (« France 3 », « La 1ère »), known by its short [name] (« Bretagne »). */
+data class LiveAntenna(val network: String, val name: String)

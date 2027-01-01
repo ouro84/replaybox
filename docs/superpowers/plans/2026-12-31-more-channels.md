@@ -231,6 +231,20 @@ A pause longer than the 61 s window comes back to the Direct through the existin
 
 **Device check:** region chosen on Profil A only, switch to B and back; 28; a regional news Épisode; Sync between the emulator and a second device.
 
+**Mockups** of « Ma région » and « Mon territoire »: validated by Arnaud on 2026-12-31.
+
+**Rulings while coding PR 3:**
+
+| Plan | Code | Why |
+|---|---|---|
+| `LiveChannel.hasGuide`, stored | `LiveChannel.antenna` (network, short name), `hasGuide` derived from it | The card needs the short name and the network too; one field says the three. |
+| `core/data/ProfileRegions.kt` | `core/profile/ProfileRegions.kt`, on `ProfileValue`, taken out of `ProfileSettingsStore` | The same rules for both, written once. |
+| Alphabetical order of name | Of short name, NoA among the others | As in the validated mockups. |
+| `heldElsewhere()` gives a set | It is asked about the Programmes of the page | The catalogue answers for a list of ids without reading everything. |
+| `Providers.regionIds()` | `FtvRegions.withoutLocal()` | A pure function, tested. |
+| The logo asked once on its own | Read on the replay's listing | No extra request, nothing that can fail alone. |
+| One release build per PR | One final build, then the box | Arnaud, 2026-12-31. |
+
 ## PR 4: La 1ère (`feat/116-la-1ere`)
 
 ### Task 7: « Mon territoire »

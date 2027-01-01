@@ -71,6 +71,11 @@ class SyncConvergenceTest {
                     } else {
                         null
                     },
+                    region = if (deletedAt == null && random.nextBoolean()) {
+                        SyncRegion(listOf("france-3-bretagne", "noa", null).random(random), null, date())
+                    } else {
+                        null
+                    },
                     progress = if (deletedAt != null) emptyList() else List(random.nextInt(4)) { it }.distinct().map { n ->
                         val at = date()
                         SyncProgress("e$n", random.nextLong(0, 3) * 60, 3600, at, showId = "s$n", deletedAt = deleted(at))
@@ -102,6 +107,7 @@ fun SyncRows.applied(changes: LocalChanges): SyncRows {
     return SyncRows(
         profiles.with(changes.profiles) { it.id },
         settings.with(changes.settings) { it.profileId },
+        regions.with(changes.regions) { it.profileId },
         progress.with(changes.progress) { RowKey(it.profileId, it.episodeId) },
         favorites.with(changes.favorites) { RowKey(it.profileId, it.showId) },
         dismissals.with(changes.dismissals) { RowKey(it.profileId, it.showId) },

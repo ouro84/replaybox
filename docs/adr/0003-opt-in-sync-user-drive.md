@@ -1,7 +1,7 @@
 # Synchro facultative via le Drive de l'utilisateur, toujours aucun serveur à nous
 
 Replaybox peut synchroniser les Profils, la Progression, les épingles, les retraits de « À suivre » et
-les réglages de sous-titres et de piste audio entre les appareils d'un foyer. Les données sont écrites
+les réglages de sous-titres et de piste audio, et depuis la 1.6.0 la région choisie, entre les appareils d'un foyer. Les données sont écrites
 dans le dossier `appDataFolder` du Google Drive de l'utilisateur, avec le scope `drive.appdata` (non
 sensible, autorisé dans le flux OAuth des appareils à saisie limitée). Aucun serveur ne nous appartient
 et aucune donnée ne transite par nous. La synchro est désactivée par défaut et s'active dans

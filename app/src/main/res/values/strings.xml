@@ -185,6 +185,11 @@
     <string name="live_mark_hint_mobile" formatted="false">En automatique, un Épisode passe en « Vu » quand tu en as suivi 80 % en Direct. Les pauses et le son écran éteint ne comptent pas.</string>
     <string name="live_mark_download_hint">Un Épisode vu efface son Téléchargement.</string>
     <string name="live_mark_scope">Ce choix vaut pour le Profil %1$s, sur cet appareil.</string>
+    <!-- « Ma région » (Paramètres > Direct): a row, then its page of choices. -->
+    <string name="region_title">Ma région</string>
+    <string name="region_none">Aucune</string>
+    <string name="region_hint">Sa Chaîne s\u0027affiche après France 3, son replay dans Genres et Recherche.</string>
+    <string name="region_scope">Ce choix suit le Profil %1$s sur tes appareils synchronisés.</string>
     <string name="options_audio">Audio</string>
     <string name="options_subtitles">Sous-titres</string>
     <string name="options_quality">Qualité</string>

@@ -196,3 +196,15 @@ data class ProfileSettingsEntity(
     val audio: String?,
     val updatedAt: Long,
 )
+
+/**
+ * « Ma région » and « Mon territoire » of one Profile (schema v9): the ids of their Chaînes in
+ * Direct, null for « Aucune ». No row means that the Profile never chose.
+ */
+@Entity(tableName = "profile_regions")
+data class ProfileRegionEntity(
+    @PrimaryKey val profileId: String,
+    val region: String?,
+    val territory: String?,
+    val updatedAt: Long,
+)

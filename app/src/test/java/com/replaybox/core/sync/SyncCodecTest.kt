@@ -65,6 +65,15 @@ class SyncCodecTest {
         assertThat(SyncCodec.decode(text)).isEqualTo(SyncCodec.Decoded.Ok(document.canonical()))
     }
 
+    @Test
+    fun `a region survives the file, and a document without one reads as no choice`() {
+        val chosen = SyncProfile("foyer", "Foyer", 1, 10, 10, region = SyncRegion("france-3-bretagne", null, 40))
+
+        assertThat(SyncCodec.decode(SyncCodec.encode(SyncDocument(profiles = listOf(chosen)))))
+            .isEqualTo(SyncCodec.Decoded.Ok(SyncDocument(profiles = listOf(chosen))))
+        assertThat(fixture("conflict/box.json").profile("foyer").region).isNull()
+    }
+
     /**
      * 1.1.2 has this same codec: Arte's ids are plain strings in the fields it knows, so the
      * format and the shape must not move for them.

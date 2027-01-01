@@ -5,6 +5,7 @@ import com.replaybox.core.account.ProviderAccount
 import com.replaybox.core.data.CatalogStore
 import com.replaybox.provider.arte.ArteProvider
 import com.replaybox.core.model.LiveChannelId
+import com.replaybox.provider.francetv.FtvRegions
 import com.replaybox.provider.m6.M6Channels
 import com.replaybox.provider.m6.M6Live
 import com.replaybox.provider.rmc.RmcLive
@@ -33,6 +34,9 @@ object ProviderGroups {
     const val RMC = "rmc"
     const val ARTE = "arte"
 
+    /** The replay of France TV: its national Chaînes, then its local pages. */
+    internal val FTV_CHANNEL_IDS: List<String> = CatalogStore.FTV_CHANNEL_IDS + FtvRegions.PAGES
+
     val all: List<ProviderGroup> by lazy {
         of(ReplayboxApplication.tf1Auth, ReplayboxApplication.m6Auth, ReplayboxApplication.rmcAuth) { account, channels ->
             ReplayboxApplication.liveAccount(account, channels)
@@ -47,7 +51,7 @@ object ProviderGroups {
         live: (ProviderAccount, Set<LiveChannelId>) -> ProviderAccount,
     ): List<ProviderGroup> = listOf(
         ProviderGroup(TF1, "TF1+", Tf1Channels.GROUP.map { it.id }, live(tf1, Tf1Live.ACCOUNT_IDS)),
-        ProviderGroup(FRANCETV, "France TV", CatalogStore.FTV_CHANNEL_IDS, account = null),
+        ProviderGroup(FRANCETV, "France TV", FTV_CHANNEL_IDS, account = null),
         ProviderGroup(M6, "M6+", M6Channels.GROUP.map { it.id }, live(m6, M6Live.ACCOUNT_IDS)),
         ProviderGroup(RMC, "RMC+", channelIds = emptyList(), live(rmc, RmcLive.ACCOUNT_IDS)),
         ProviderGroup(ARTE, "Arte", listOf(ArteProvider.CHANNEL_ID), account = null),

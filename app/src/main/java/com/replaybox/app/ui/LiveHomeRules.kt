@@ -85,9 +85,18 @@ internal class LivePlacement(private val focus: LiveFocus) {
     }
 }
 
-/** « 2 · France 2 »; the name alone when the TNT number is unknown (0), as in the live player. */
-internal fun liveCardTitle(channel: LiveChannel): String =
-    if (channel.number > 0) "${channel.number} · ${channel.name}" else channel.name
+/**
+ * « 2 · France 2 », « 28 · Bretagne »; the name alone when the TNT number is unknown (0), as in the live
+ * player. A local antenna has its short name: [liveCardLine] says whose it is.
+ */
+internal fun liveCardTitle(channel: LiveChannel): String {
+    val name = channel.antenna?.name ?: channel.name
+    return if (channel.number > 0) "${channel.number} · $name" else name
+}
+
+/** The second line of a card: the programme, else [onAir] (« En direct »), after « France 3 » for its antennas. */
+internal fun liveCardLine(channel: LiveChannel, onAir: String): String =
+    channel.now?.title ?: channel.antenna?.let { "${it.network} · $onAir" } ?: onAir
 
 /** « 20:55 – 22:40 ». */
 internal fun hours(programme: LiveProgramme): String = "${clockTime(programme.startAt)} – ${clockTime(programme.endAt)}"

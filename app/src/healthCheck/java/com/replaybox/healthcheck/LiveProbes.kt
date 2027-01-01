@@ -7,6 +7,7 @@ import com.replaybox.provider.api.ServerClock
 import com.replaybox.provider.francetv.FtvHttp
 import com.replaybox.provider.francetv.FtvLive
 import com.replaybox.provider.francetv.FtvLiveSource
+import com.replaybox.provider.francetv.FtvRegions
 import com.replaybox.provider.m6.M6Http
 import com.replaybox.provider.m6.M6Live
 import com.replaybox.provider.rmc.RmcHttp
@@ -59,18 +60,27 @@ object LiveProbes {
 
     /**
      * Up to the signed URL, like the replay probe: there k7 and hdfauth answer a US runner while the
-     * CDN refuses it, so the manifest is not asked. Not measured in live from the US.
+     * CDN refuses it, so the manifest is not asked. Not measured in live from the US. The regional
+     * antennas are in no list of France TV's: their Flux alone is asked.
      */
     private fun franceTv(): List<LiveProbe> {
         val source = FtvLiveSource("francetv", FtvHttp(client), clock)
         val listed = listedBy(source)
-        return FtvLive.CHANNELS.map { known ->
+        val national = FtvLive.CHANNELS.map { known ->
             LiveProbe(known.id, source.groupId, known.name) { steps ->
-                flux(steps, known.id, source, listed) { stream ->
-                    steps.step("signature") { Manifests.checkFtvSignature(stream.manifestUrl) }
-                }
+                flux(steps, known.id, source, listed) { stream -> ftvSignature(steps, stream) }
             }
         }
+        val local = FtvRegions.FRANCE_3.map { antenna ->
+            LiveProbe(antenna.id, source.groupId, antenna.name) { steps ->
+                resolved(steps, antenna.id, source) { stream -> ftvSignature(steps, stream) }
+            }
+        }
+        return national + local
+    }
+
+    private suspend fun ftvSignature(steps: Steps, stream: Stream) {
+        steps.step("signature") { Manifests.checkFtvSignature(stream.manifestUrl) }
     }
 
     /**
@@ -136,7 +146,7 @@ object LiveProbes {
         return "listed"
     }
 
-    /** `liveChannels` then `liveStream`, as the app does, then [check] on the Flux. [NotChecked] when refused by country. */
+    /** `liveChannels`, then [resolved], as the app does. */
     internal suspend fun flux(
         steps: Steps,
         channel: LiveChannelId,
@@ -145,6 +155,16 @@ object LiveProbes {
         check: suspend (Stream) -> Unit,
     ): String {
         listing(steps, channel, listed)
+        return resolved(steps, channel, source, check)
+    }
+
+    /** `liveStream`, then [check] on the Flux. [NotChecked] when refused by country. */
+    private suspend fun resolved(
+        steps: Steps,
+        channel: LiveChannelId,
+        source: LiveSource,
+        check: suspend (Stream) -> Unit,
+    ): String {
         val stream = steps.step("liveStream") {
             try {
                 retried { source.liveStream(channel) }

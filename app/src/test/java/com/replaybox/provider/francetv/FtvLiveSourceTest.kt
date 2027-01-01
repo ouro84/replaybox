@@ -6,11 +6,14 @@ import com.replaybox.core.google.FakeHttp
 import com.replaybox.core.google.fixture
 import com.replaybox.core.model.Channel
 import com.replaybox.core.model.EpisodeId
+import com.replaybox.core.model.LiveAntenna
+import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
 import com.replaybox.core.model.LiveProgramme
 import com.replaybox.core.model.LiveReplay
 import com.replaybox.core.model.ShowId
 import com.replaybox.core.model.StreamType
+import com.replaybox.core.profile.RegionChoice
 import com.replaybox.provider.api.ServerClock
 import com.replaybox.provider.api.UnknownLiveChannelException
 import org.junit.Assert.assertThrows
@@ -238,6 +241,65 @@ class FtvLiveSourceTest {
             assertThat(replay.stream(EpisodeId("ftv::episode")).manifestUrl)
                 .isEqualTo("https://simulcast-b.ftven.fr/simulcast/France_2/dash_fr2/France_2.mpd")
         }
+    }
+
+    private val bretagne = LiveChannelId("france-3-bretagne")
+
+    private fun regional(
+        choice: RegionChoice = RegionChoice(region = bretagne.value),
+        ready: suspend () -> Unit = {},
+        logo: (String) -> String? = { null },
+    ) = FtvLiveSource("francetv", FtvHttp(http.client), clock, { choice }, ready, logo)
+
+    @Test
+    fun `the chosen region is listed after France 3, though France TV's list does not have it`() {
+        http.enqueue(200, "ftv_directs.json")
+        val source = regional(logo = { page -> "https://logo.example/$page.png" })
+
+        val region = blocking { source.liveChannels() }.single { it.id == bretagne }
+
+        assertThat(region).isEqualTo(
+            LiveChannel(
+                bretagne, "France 3 Bretagne", 28, "https://logo.example/france-3_bretagne.png", now = null,
+                place = 3, antenna = LiveAntenna("France 3", "Bretagne"),
+            ),
+        )
+        assertThat(source.directory.map { it.number }).contains(28)
+        assertThat(http.requests).hasSize(1)
+    }
+
+    @Test
+    fun `without a region nothing changes`() {
+        val source = regional(RegionChoice())
+        http.enqueue(200, "ftv_directs.json")
+
+        assertThat(blocking { source.liveChannels() }.map { it.number }).doesNotContain(28)
+        assertThat(source.directory.map { it.number }).containsExactly(2, 3, 4, 5, 7, 8, 16, 26, 27)
+        // A region this version does not know: chosen on a newer one.
+        assertThat(regional(RegionChoice("france-3-lune")).directory).hasSize(9)
+    }
+
+    @Test
+    fun `only the chosen region is offered, once the choice is read`() = blocking<Unit> {
+        var chosen = RegionChoice()
+        val source = FtvLiveSource("francetv", FtvHttp(http.client), clock, { chosen }, { chosen = RegionChoice(bretagne.value) })
+
+        assertThat(source.offers(bretagne)).isTrue()
+        assertThat(source.offers(LiveChannelId("france-3-alsace"))).isFalse()
+        assertThat(source.offers(LiveChannelId("france-2"))).isTrue()
+    }
+
+    @Test
+    fun `a region is HLS, asked under its own k7 id, even once another is chosen`() = blocking<Unit> {
+        for (source in listOf(regional(), regional(RegionChoice("france-3-alsace")))) {
+            http.enqueue(200, "ftv_k7_live_france-3-bretagne.json")
+            http.enqueueBody(200, """{"url":"https://cdn.example/bretagne.m3u8"}""")
+
+            assertThat(source.liveStream(bretagne).type).isEqualTo(StreamType.HLS)
+        }
+        assertThat(http.requests[0].url.encodedPath).isEqualTo("/videos/feb87a79-eccb-4091-bfe4-bdb1d07c585b")
+        assertThat(http.requests[1].url.queryParameter("url"))
+            .isEqualTo("https://simulcast-fr3regions-p.ftven.fr/simulcast/bretagne/hls_francedomtom_bretagne/master.m3u8")
     }
 
     @Test

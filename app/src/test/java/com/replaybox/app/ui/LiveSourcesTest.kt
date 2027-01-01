@@ -13,6 +13,7 @@ import com.replaybox.core.google.fixture
 import com.replaybox.core.health.InMemoryLocalHealthStore
 import com.replaybox.core.model.LiveChannel
 import com.replaybox.core.model.LiveChannelId
+import com.replaybox.core.profile.RegionChoice
 import com.replaybox.provider.api.HealthTrackingLiveSource
 import com.replaybox.provider.api.ServerClock
 import com.replaybox.provider.francetv.FtvHttp
@@ -31,6 +32,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -79,9 +81,12 @@ class LiveSourcesTest {
     private val m6 = FakeHttp()
     private val rmc = FakeHttp()
     private val ready = CompletableDeferred<Unit>()
+    private var region = RegionChoice()
+    private val regionsReady = CompletableDeferred<Unit>()
     private val sources = liveSourcesOf(
         FtvHttp(ftv.client), Tf1Http(tf1.client), M6Http(m6.client), RmcHttp(rmc.client), ServerClock({ 0 }, { 0 }),
         { tf1Auth }, { m6Auth }, { rmcAuth }, ready::await,
+        { region }, regionsReady::await, { page -> "https://logo.example/$page.png" },
     )
 
     @After
@@ -108,6 +113,18 @@ class LiveSourcesTest {
         { 0 },
         { 0 },
     )
+
+    @Test
+    fun `France TV lists the region of the Profile, once it is read`() = runBlocking<Unit> {
+        ftv.enqueue(200, "ftv_directs.json")
+        val listing = async(Dispatchers.Unconfined) { sources.single { it.groupId == "francetv" }.liveChannels() }
+        region = RegionChoice(region = "france-3-bretagne")
+        regionsReady.complete(Unit)
+
+        val bretagne = listing.await().single { it.number == 28 }
+        assertThat(bretagne.name).isEqualTo("France 3 Bretagne")
+        assertThat(bretagne.logoUrl).isEqualTo("https://logo.example/france-3_bretagne.png")
+    }
 
     @Test
     fun `each account opens its own Chaines`() {

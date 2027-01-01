@@ -25,8 +25,9 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.coroutineContext
 
 /**
- * Every Chaîne in Direct, all sources merged by TNT number (SPEC « Direct »). The Chaîne list comes
- * from [store] at once, then from the network; the current programme is read live only (accepted
+ * Every Chaîne in Direct, all sources merged by place, the TNT number but for a region (SPEC
+ * « Direct »). The Chaîne list comes from [store] at once, then from the network; the current
+ * programme is read live only (accepted
  * exception to ADR 0002) and leaves [channels] when it ends, refresh or not.
  */
 class LiveCatalog(
@@ -49,8 +50,8 @@ class LiveCatalog(
     /** Who carried each Chaîne, for the life of the process: one that left the listing may still play. */
     private val carriers = HashMap<LiveChannelId, LiveSource>()
 
-    /** The TNT number of each Chaîne, for the life of the process: to zap from one that is no longer listed. */
-    private val numbers = HashMap<LiveChannelId, Int>()
+    /** The place of each Chaîne, for the life of the process: to zap from one that is no longer listed. */
+    private val places = HashMap<LiveChannelId, Int>()
 
     /** Groups whose source failed in the last refresh. */
     private var failed: Set<String> = emptySet()
@@ -94,7 +95,7 @@ class LiveCatalog(
         synchronized(this@LiveCatalog) {
             if (outages == null) outages = down
             // Of all of them: the player may open on one whose account is gone, and zap from it.
-            sources.forEach { source -> stored[source.groupId]?.forEach { numbers[it.id] = it.number } }
+            sources.forEach { source -> stored[source.groupId]?.forEach { places[it.id] = it.place } }
             offered.forEach { (source, channels) -> channels?.let { keep(source, it) } }
             publish()
         }
@@ -108,8 +109,8 @@ class LiveCatalog(
         false
     }
 
-    /** The TNT numbers that lead somewhere, listed or not, account or not. */
-    val tntNumbers: Set<Int> = sources.flatMap { it.directory }.map { it.number }.toSet()
+    /** The TNT numbers that lead somewhere now, listed or not, account or not: a region's comes with its choice. */
+    val tntNumbers: Set<Int> get() = sources.flatMap { it.directory }.map { it.number }.toSet()
 
     /** Name and number of a Chaîne that [channels] may not have; null when no source carries it. */
     fun named(id: LiveChannelId): LiveChannel? = sources.firstNotNullOfOrNull { source -> source.directory.firstOrNull { it.id == id } }
@@ -166,7 +167,8 @@ class LiveCatalog(
 
     /**
      * Keeps [channels] fresh for as long as the caller runs it (a visible screen): now, at the
-     * earliest programme end, and every minute while a programme is missing or a source fails.
+     * earliest programme end, and every minute while a programme is missing or a source fails. A Chaîne
+     * without a guide never has a programme: it asks for nothing.
      */
     suspend fun keepFresh(): Nothing {
         refresh()
@@ -182,7 +184,7 @@ class LiveCatalog(
         val allowed = last + MIN_REFRESH_MS - elapsed()
         if (failed.isNotEmpty()) return allowed
         val at = clock()
-        val end = channels.value.minOfOrNull { it.now?.endAt ?: at } ?: at
+        val end = channels.value.filter { it.hasGuide }.minOfOrNull { it.now?.endAt ?: at } ?: at
         return maxOf(allowed, end - at)
     }
 
@@ -211,8 +213,8 @@ class LiveCatalog(
     }
 
     /**
-     * The Chaîne [step] places after [id] in TNT order, looping both ways. From a hidden Chaîne, or
-     * one that left the listing: its neighbours by TNT number; never seen, the first one going up and
+     * The Chaîne [step] places after [id] in the order of [channels], looping both ways. From a hidden
+     * Chaîne, or one that left the listing: its neighbours by place; never seen, the first one going up and
      * the last one going down. Throws [NoSuchElementException] when no Chaîne is known.
      */
     fun next(id: LiveChannelId, step: Int): LiveChannel {
@@ -221,19 +223,21 @@ class LiveCatalog(
         val index = all.indexOfFirst { it.id == id }
         if (index >= 0) return all[Math.floorMod(index + step, all.size)]
         // Its place in the list, between two Chaînes: one step up is the Chaîne that now holds it.
-        val number = synchronized(this) { numbers[id] } ?: named(id)?.number ?: 0
-        val place = all.count { it.number < number }
-        return all[Math.floorMod(if (step > 0) place + step - 1 else place + step, all.size)]
+        val gone = named(id)
+        val place = synchronized(this) { places[id] } ?: gone?.place ?: 0
+        val before = all.count { it.place < place || (it.place == place && it.number < (gone?.number ?: Int.MAX_VALUE)) }
+        return all[Math.floorMod(if (step > 0) before + step - 1 else before + step, all.size)]
     }
 
     /**
-     * Drops Chaînes a source no longer offers, on the device too and without network. For a sign-out:
-     * clear the account first, then forget its Chaînes, then `refresh(force = true)`.
+     * Drops Chaînes a source no longer offers, on the device too and without network. For a
+     * sign-out or another region: clear the account or change the choice first, then forget its
+     * Chaînes, then `refresh(force = true)`.
      */
     suspend fun forget(ids: Set<LiveChannelId>) {
         restored.join()
         drop(ids)
-        // A refresh begun with the account may bring them back.
+        // A refresh begun before may bring them back.
         synchronized(this) { running?.takeIf { it.isActive } }?.let {
             save()
             it.join()
@@ -279,7 +283,7 @@ class LiveCatalog(
         known[source.groupId] = channels
         channels.forEach {
             carriers[it.id] = source
-            numbers[it.id] = it.number
+            places[it.id] = it.place
         }
     }
 
@@ -289,7 +293,7 @@ class LiveCatalog(
         val merged = sources.flatMap { known[it.groupId].orEmpty() }
             .distinctBy { it.id }
             .filter { it.id !in hidden }
-            .sortedBy { it.number }
+            .sortedWith(compareBy({ it.place }, { it.number }))
             .map { channel -> if (channel.now != null && channel.now.endAt <= at) channel.copy(now = null) else channel }
         published.value = merged
         programmeEnd?.cancel()

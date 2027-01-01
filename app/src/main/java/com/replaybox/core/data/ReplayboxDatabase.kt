@@ -20,8 +20,9 @@ import kotlin.random.Random
         UpNextDismissalEntity::class,
         ProfileEntity::class,
         ProfileSettingsEntity::class,
+        ProfileRegionEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 abstract class ReplayboxDatabase : RoomDatabase() {
@@ -193,9 +194,20 @@ abstract class ReplayboxDatabase : RoomDatabase() {
             }
         }
 
+        /** v8 → v9: « Ma région » and « Mon territoire » (1.6.0). A new table alone: no row is touched. */
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `profile_regions` (`profileId` TEXT NOT NULL, `region` TEXT, " +
+                        "`territory` TEXT, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`profileId`))",
+                )
+            }
+        }
+
         /** Every migration, oldest first (ReplayboxApplication registers them all). */
         val MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
+            MIGRATION_8_9,
         )
     }
 }

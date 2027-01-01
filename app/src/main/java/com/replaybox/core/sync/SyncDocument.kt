@@ -51,6 +51,8 @@ data class SyncProfile(
     val deletedAt: Long? = null,
     /** Null: the Profile never changed its settings (today's defaults). */
     val settings: SyncSettings? = null,
+    /** Null: the Profile never chose a region or a territory. */
+    val region: SyncRegion? = null,
     val progress: List<SyncProgress> = emptyList(),
     val favorites: List<SyncFavorite> = emptyList(),
     val dismissals: List<SyncDismissal> = emptyList(),
@@ -64,6 +66,14 @@ data class SyncSettings(
     val subtitleSize: String,
     val subtitleBackground: String,
     val audio: String? = null,
+    val updatedAt: Long,
+)
+
+/** « Ma région » and « Mon territoire » of a Profile (1.6.0), merged as one unit: Chaîne ids, null for « Aucune ». */
+@Serializable
+data class SyncRegion(
+    val region: String? = null,
+    val territory: String? = null,
     val updatedAt: Long,
 )
 

@@ -81,6 +81,7 @@ import com.replaybox.core.model.Season
 import com.replaybox.core.model.SeasonId
 import com.replaybox.core.model.ShowId
 import com.replaybox.provider.api.BackgroundWork
+import com.replaybox.provider.francetv.FtvRegions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -174,8 +175,8 @@ fun ShowScreen(
 ) {
     val provider = Providers.resolveShow(showId.value)
     val catalog = Providers.catalog
-    val channelIds = remember { Providers.all.map { it.channel.id } }
-    val channelNames = remember { Providers.all.associate { it.channel.id to it.channel.name } }
+    val channelIds = remember { FtvRegions.withEveryPage(Providers.all.map { it.channel.id }) }
+    val channelNames = remember { Providers.channelNames(Providers.all) }
     val updates by catalog.updates.collectAsState()
     val scope = rememberCoroutineScope()
 

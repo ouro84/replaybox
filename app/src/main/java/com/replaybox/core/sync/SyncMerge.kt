@@ -2,6 +2,7 @@ package com.replaybox.core.sync
 
 import com.replaybox.core.data.FavoriteEntity
 import com.replaybox.core.data.ProfileEntity
+import com.replaybox.core.data.ProfileRegionEntity
 import com.replaybox.core.data.ProfileSettingsEntity
 import com.replaybox.core.data.ProgressEntity
 import com.replaybox.core.data.UpNextDismissalEntity
@@ -18,12 +19,14 @@ data class Change<T>(val before: T?, val after: T?)
 data class LocalChanges(
     val profiles: List<Change<ProfileEntity>> = emptyList(),
     val settings: List<Change<ProfileSettingsEntity>> = emptyList(),
+    val regions: List<Change<ProfileRegionEntity>> = emptyList(),
     val progress: List<Change<ProgressEntity>> = emptyList(),
     val favorites: List<Change<FavoriteEntity>> = emptyList(),
     val dismissals: List<Change<UpNextDismissalEntity>> = emptyList(),
 ) {
     val isEmpty: Boolean
-        get() = profiles.isEmpty() && settings.isEmpty() && progress.isEmpty() && favorites.isEmpty() && dismissals.isEmpty()
+        get() = profiles.isEmpty() && settings.isEmpty() && regions.isEmpty() && progress.isEmpty() && favorites.isEmpty() &&
+            dismissals.isEmpty()
 }
 
 /**
@@ -40,13 +43,14 @@ data class MergeResult(
 /**
  * The Sync merge (ADR 0003): last write wins per row, deletions included as dated tombstones.
  *
- * - Row keys: a Profile by its id, its settings as one unit, a Progress row by (Profile,
- *   Épisode), a pin and a dismissal by (Profile, Programme).
+ * - Row keys: a Profile by its id, its settings as one unit, its regions as another (a device before
+ *   1.6.0 writes none, which erases nothing), a Progress row by (Profile, Épisode), a pin and a
+ *   dismissal by (Profile, Programme).
  * - The greater `updatedAt` wins. On equal dates the tombstone wins, then the greater encoded
  *   row (plain string order): every device picks the same row whatever the order it merges in.
  * - Rule for a deleted Profile: its tombstone wins unless the Profile's own row changed later
  *   (a rename or a new colour, the only edits that date it). Activity under a deleted Profile —
- *   Progress, pins, dismissals, settings, even dated after the deletion — never brings it back
+ *   Progress, pins, dismissals, settings, regions, even dated after the deletion — never brings it back
  *   and is dropped with it. A rename later than the deletion brings the Profile back, with the
  *   rows the devices still hold.
  * - A « Foyer » nobody edited is dated [com.replaybox.core.profile.Profiles.PRISTINE_AT] (0), so
@@ -92,6 +96,7 @@ object SyncMerge {
             } else {
                 header.copy(
                     settings = same.mapNotNull { it.settings }.reduceOrNull(pickSettings),
+                    region = same.mapNotNull { it.region }.reduceOrNull(pickRegion),
                     progress = same.flatMap { it.progress }.filter { alive(it.deletedAt) }
                         .groupBy { it.episodeId }.values.map { it.reduce(pickProgress) },
                     favorites = same.flatMap { it.favorites }.filter { alive(it.deletedAt) }
@@ -116,6 +121,7 @@ object SyncMerge {
         return LocalChanges(
             profiles = diff(before.profiles, after.profiles),
             settings = diff(before.settings, after.settings),
+            regions = diff(before.regions, after.regions),
             progress = diff(before.progress, after.progress),
             favorites = diff(before.favorites, after.favorites),
             dismissals = diff(before.dismissals, after.dismissals),
@@ -124,10 +130,11 @@ object SyncMerge {
 
     /** The Profile's own fields: its rows are merged on their own. */
     private fun SyncProfile.header() =
-        copy(settings = null, progress = emptyList(), favorites = emptyList(), dismissals = emptyList())
+        copy(settings = null, region = null, progress = emptyList(), favorites = emptyList(), dismissals = emptyList())
 
     private val pickProfile = pick(SyncProfile.serializer(), { it.updatedAt }, { it.deletedAt != null })
     private val pickSettings = pick(SyncSettings.serializer(), { it.updatedAt }, { false })
+    private val pickRegion = pick(SyncRegion.serializer(), { it.updatedAt }, { false })
     private val pickProgress = pick(SyncProgress.serializer(), { it.updatedAt }, { it.deletedAt != null })
     private val pickFavorite = pick(SyncFavorite.serializer(), { it.updatedAt }, { it.deletedAt != null })
     private val pickDismissal = pick(SyncDismissal.serializer(), { it.updatedAt }, { it.deletedAt != null })
@@ -156,7 +163,7 @@ object SyncMerge {
 fun SyncDocument.newestDate(): Long {
     var newest = newestAt
     for (p in profiles) {
-        newest = maxOf(newest, p.createdAt, p.updatedAt, p.deletedAt ?: 0L, p.settings?.updatedAt ?: 0L)
+        newest = maxOf(newest, p.createdAt, p.updatedAt, p.deletedAt ?: 0L, p.settings?.updatedAt ?: 0L, p.region?.updatedAt ?: 0L)
         p.progress.forEach { newest = maxOf(newest, it.updatedAt, it.deletedAt ?: 0L) }
         p.favorites.forEach { newest = maxOf(newest, it.addedAt, it.updatedAt, it.deletedAt ?: 0L) }
         p.dismissals.forEach { newest = maxOf(newest, it.updatedAt, it.deletedAt ?: 0L) }

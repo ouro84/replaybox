@@ -1,6 +1,7 @@
 package com.replaybox.core.profile
 
 import com.replaybox.core.data.ProfileEntity
+import com.replaybox.core.data.ProfileRegionEntity
 import com.replaybox.core.data.ProfileSettingsEntity
 
 /**
@@ -17,12 +18,16 @@ interface ProfileDao {
 
     /**
      * Deletes Profile [id] at [at]: its row stays as a dated tombstone for the Sync, and its
-     * Progress, pins, « À suivre » dismissals and settings are removed from this device, in one
-     * transaction.
+     * Progress, pins, « À suivre » dismissals, settings and region are removed from this device, in
+     * one transaction.
      */
     suspend fun deleteProfile(id: String, at: Long)
 
     suspend fun settings(profileId: String): ProfileSettingsEntity?
 
     suspend fun putSettings(settings: ProfileSettingsEntity)
+
+    suspend fun region(profileId: String): ProfileRegionEntity?
+
+    suspend fun putRegion(row: ProfileRegionEntity)
 }

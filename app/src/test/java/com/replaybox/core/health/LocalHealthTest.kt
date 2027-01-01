@@ -26,6 +26,16 @@ class LocalHealthTest {
         }
 
     @Test
+    fun `a page no longer listed says nothing of its group`() {
+        val store = InMemoryLocalHealthStore()
+        store.record("francetv", LocalHealthStore.Kind.CATALOGUE, ok = false, error = "HTTP 503", at = 300, source = "france-3_bretagne")
+        store.record("francetv", LocalHealthStore.Kind.CATALOGUE, ok = true, error = null, at = 200, source = "france-3")
+
+        assertThat(store.read("francetv").catalogue?.ok).isFalse()
+        assertThat(store.read("francetv", leftOut = setOf("france-3_bretagne")).catalogue).isEqualTo(Outcome(ok = true, at = 200, error = null))
+    }
+
+    @Test
     fun anyChannelFailureMakesGroupKo() {
         blocking {
             val store = InMemoryLocalHealthStore()

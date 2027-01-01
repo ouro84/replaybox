@@ -2,6 +2,7 @@ package com.replaybox.core.sync
 
 import com.replaybox.core.data.FavoriteEntity
 import com.replaybox.core.data.ProfileEntity
+import com.replaybox.core.data.ProfileRegionEntity
 import com.replaybox.core.data.ProfileSettingsEntity
 import com.replaybox.core.data.ProgressEntity
 import com.replaybox.core.data.UpNextDismissalEntity
@@ -10,13 +11,14 @@ import com.replaybox.core.data.UpNextDismissalEntity
 data class RowKey(val profileId: String, val id: String)
 
 /**
- * The Sync's rows as Room stores them (schema v8), tombstones included, keyed per table. The
+ * The Sync's rows as Room stores them (schema v9), tombstones included, keyed per table. The
  * mapping is lossless both ways: a row read from Room, put in a [SyncDocument] and read back is
  * the same entity, so a change can say which stored row it replaces.
  */
 data class SyncRows(
     val profiles: Map<String, ProfileEntity> = emptyMap(),
     val settings: Map<String, ProfileSettingsEntity> = emptyMap(),
+    val regions: Map<String, ProfileRegionEntity> = emptyMap(),
     val progress: Map<RowKey, ProgressEntity> = emptyMap(),
     val favorites: Map<RowKey, FavoriteEntity> = emptyMap(),
     val dismissals: Map<RowKey, UpNextDismissalEntity> = emptyMap(),
@@ -24,6 +26,7 @@ data class SyncRows(
     /** The document of these rows. Rows of a Profile with no row of its own are left out. */
     fun toDocument(): SyncDocument {
         val settingsOf = settings.values.associateBy { it.profileId }
+        val regionOf = regions.values.associateBy { it.profileId }
         val progressOf = progress.values.groupBy { it.profileId }
         val favoritesOf = favorites.values.groupBy { it.profileId }
         val dismissalsOf = dismissals.values.groupBy { it.profileId }
@@ -39,6 +42,7 @@ data class SyncRows(
                     settings = settingsOf[p.id]?.let {
                         SyncSettings(it.subtitlesOn, it.subtitleKind, it.subtitleSize, it.subtitleBackground, it.audio, it.updatedAt)
                     },
+                    region = regionOf[p.id]?.let { SyncRegion(it.region, it.territory, it.updatedAt) },
                     progress = progressOf[p.id].orEmpty().map {
                         SyncProgress(
                             it.episodeId, it.positionSeconds, it.durationSeconds, it.updatedAt,
@@ -58,12 +62,14 @@ data class SyncRows(
         fun of(
             profiles: List<ProfileEntity>,
             settings: List<ProfileSettingsEntity>,
+            regions: List<ProfileRegionEntity>,
             progress: List<ProgressEntity>,
             favorites: List<FavoriteEntity>,
             dismissals: List<UpNextDismissalEntity>,
         ) = SyncRows(
             profiles.associateBy { it.id },
             settings.associateBy { it.profileId },
+            regions.associateBy { it.profileId },
             progress.associateBy { RowKey(it.profileId, it.episodeId) },
             favorites.associateBy { RowKey(it.profileId, it.showId) },
             dismissals.associateBy { RowKey(it.profileId, it.showId) },
@@ -75,6 +81,7 @@ data class SyncRows(
 fun SyncDocument.toRows(): SyncRows {
     val profileRows = ArrayList<ProfileEntity>()
     val settingsRows = ArrayList<ProfileSettingsEntity>()
+    val regionRows = ArrayList<ProfileRegionEntity>()
     val progressRows = ArrayList<ProgressEntity>()
     val favoriteRows = ArrayList<FavoriteEntity>()
     val dismissalRows = ArrayList<UpNextDismissalEntity>()
@@ -85,6 +92,7 @@ fun SyncDocument.toRows(): SyncRows {
                 p.id, it.subtitlesOn, it.subtitleKind, it.subtitleSize, it.subtitleBackground, it.audio, it.updatedAt,
             )
         }
+        p.region?.let { regionRows += ProfileRegionEntity(p.id, it.region, it.territory, it.updatedAt) }
         p.progress.mapTo(progressRows) {
             ProgressEntity(
                 p.id, it.episodeId, it.positionSeconds, it.durationSeconds, it.updatedAt,
@@ -94,5 +102,5 @@ fun SyncDocument.toRows(): SyncRows {
         p.favorites.mapTo(favoriteRows) { FavoriteEntity(p.id, it.showId, it.addedAt, it.updatedAt, it.deletedAt) }
         p.dismissals.mapTo(dismissalRows) { UpNextDismissalEntity(p.id, it.showId, it.episodeId, it.updatedAt, it.deletedAt) }
     }
-    return SyncRows.of(profileRows, settingsRows, progressRows, favoriteRows, dismissalRows)
+    return SyncRows.of(profileRows, settingsRows, regionRows, progressRows, favoriteRows, dismissalRows)
 }

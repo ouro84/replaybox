@@ -2,6 +2,7 @@ package com.replaybox.core.profile
 
 import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.data.ProfileEntity
+import com.replaybox.core.data.ProfileRegionEntity
 import com.replaybox.core.data.ProfileSettingsEntity
 import com.replaybox.core.data.blocking
 import org.junit.Test
@@ -399,6 +400,7 @@ class FakeProfileDao : ProfileDao {
     override suspend fun deleteProfile(id: String, at: Long) {
         rows[id]?.let { rows[id] = it.copy(updatedAt = at, deletedAt = at) }
         settingsRows.remove(id)
+        regionRows.remove(id)
         deletedRowsOf += id
     }
 
@@ -412,6 +414,20 @@ class FakeProfileDao : ProfileDao {
 
     override suspend fun putSettings(settings: ProfileSettingsEntity) {
         settingsRows[settings.profileId] = settings
+    }
+
+    val regionRows = HashMap<String, ProfileRegionEntity>()
+
+    /** Runs before each region read. */
+    var beforeRegionRead: suspend (profileId: String) -> Unit = {}
+
+    override suspend fun region(profileId: String): ProfileRegionEntity? {
+        beforeRegionRead(profileId)
+        return regionRows[profileId]
+    }
+
+    override suspend fun putRegion(row: ProfileRegionEntity) {
+        regionRows[row.profileId] = row
     }
 }
 

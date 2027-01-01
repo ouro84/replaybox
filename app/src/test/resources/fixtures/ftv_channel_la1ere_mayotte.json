@@ -1,0 +1,2445 @@
+{
+ "label": "Mayotte",
+ "item": {
+  "id": 14255,
+  "label": "Mayotte",
+  "type": "region",
+  "channel_path": "la1ere_mayotte",
+  "channel_url": "mayotte",
+  "images": [
+   {
+    "type": "background_16x9",
+    "urls": {
+     "w:1024": "https://medias.france.tv/ObeSioNLVr0wFZs0AHyaC5zjxus/1024x576/filters:quality(85)/n/h/o/phpbxmohn.jpg"
+    }
+   },
+   {
+    "type": "logo",
+    "urls": {
+     "w:0": "https://medias.france.tv/ThjBtroUHMq8bH9IJkNOZVTdHYI/0x0/filters:quality(85)/k/v/f/phpqoefvk.png",
+     "w:150": "https://medias.france.tv/ebreL7JPkzlqNE71Q_ttjr0wFKI/150x0/filters:quality(85)/k/v/f/phpqoefvk.png",
+     "w:300": "https://medias.france.tv/xDWF4GX_TE_HwYu-teXxeK_5-dI/300x0/filters:quality(85)/k/v/f/phpqoefvk.png",
+     "w:450": "https://medias.france.tv/bfQAXu_pCQaLsvxwWuAAkePdogc/450x0/filters:quality(85)/k/v/f/phpqoefvk.png",
+     "w:1024": "https://medias.france.tv/njM9LaiRawqFQ_tqHNrB7gB8z1Q/1024x0/filters:quality(85)/k/v/f/phpqoefvk.png"
+    }
+   },
+   {
+    "type": "vignette_16x9",
+    "urls": {
+     "w:1024": "https://medias.france.tv/lb4Y2miuHXuMxpabVZ85xZaf2rA/1024x576/filters:quality(85)/0/4/j/phpepxj40.jpg"
+    }
+   }
+  ]
+ },
+ "collections": [
+  {
+   "label": "Fictions mahoraises",
+   "type": "mise_en_avant",
+   "items": [
+    {
+     "id": 9041173,
+     "type": "unitaire",
+     "title": "Tama",
+     "episode_title": "Tama",
+     "si_id": "e8df1aa2-7ed0-40d4-be42-66c31f42288d",
+     "begin_date": 1793559600,
+     "description": "Shamy, jeune Mahoraise, apprend qu'elle est atteinte d'un cancer du sein. Entre la peur, le regard des autres et les tra",
+     "category": {
+      "label": "Cinéma",
+      "url_complete": "films"
+     },
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/1SBjvj_kZ1cvMXwt5puz18Y0sVA/1024x576/filters:quality(85)/s/a/m/phppktmas.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/NMBMjfYuHhCJBmsfHebZ_KwqdSk/1024x576/filters:quality(85)/6/6/f/4db30ae8071c4780a639da40a92bef66.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/daybfXyxY7SQOVuz-xBQiqAM3ns/1024x1365/filters:quality(85)/9/3/6/01119b513c464be59b8ba5793e54f639.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 9041215,
+     "type": "unitaire",
+     "title": "Wassi",
+     "episode_title": "Wassi",
+     "si_id": "32d94eb3-35c3-41f8-a37e-bc9434d28882",
+     "begin_date": 1793559600,
+     "description": "Quand deux jeunes parents adolescents peinent à s'occuper de leur enfant",
+     "category": {
+      "label": "Cinéma",
+      "url_complete": "films"
+     },
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Y6EGsB2lULMXbsdCcEB-JbCsgIo/1024x576/filters:quality(85)/q/k/s/phpmn8skq.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/U8PtcLmlnQFflTIGU40XuZlVBA0/1024x576/filters:quality(85)/9/f/9/868cb7aa201f4472bd9f95ee5fe359f9.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/hA0LoqR2b7xFuLMwOTdLMO9k14w/1024x1365/filters:quality(85)/7/f/3/f0786d119fb144c8958c7c7c97cec3f7.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 9041353,
+     "type": "unitaire",
+     "title": "Koungou",
+     "episode_title": "Koungou",
+     "si_id": "c6974c3a-603c-4b19-b5e6-2bb1017d36d4",
+     "begin_date": 1793559600,
+     "description": "<p>Koungou est un long-métrage, réalisé par Naftal Dylan Soibri et Mass Youssoufa, qui plonge dans le quotidien de deux ",
+     "category": {
+      "label": "Cinéma",
+      "url_complete": "films"
+     },
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/m_uRJcPeMuQxDPqbz_B4gh11w7U/1024x576/filters:quality(85)/z/c/q/phpfkxqcz.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/BMFCnXfqTGl-ub8Og_hTE8iL6qA/1024x576/filters:quality(85)/a/3/c/072b0b08c3ae4de0bce2e32593ec7c3a.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/JHDdBwGQtUooGl41vsRLS04IIaM/1024x1365/filters:quality(85)/1/b/2/5ff6738b231d449f8e7d4cbb6272a2b1.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 8591783,
+     "type": "unitaire",
+     "title": "Matsamiyo",
+     "episode_title": "Matsamiyo",
+     "si_id": "67a6bff9-d194-496e-bb03-f111fb007304",
+     "begin_date": 1782579051,
+     "description": "<p>Dans ce court métrage, réalisé par Mass Youssoufa, une mère et sa fille remettent en question la pratique du drap bla",
+     "category": {
+      "label": "Cinéma",
+      "url_complete": "films"
+     },
+     "sub_categories": [
+      {
+       "label": "Courts métrages",
+       "url_complete": "films_courts-metrages"
+      }
+     ],
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/3pQfZhlAjxBnnarJrq0-SDiPKRM/1024x576/filters:quality(85)/v/m/c/phppkacmv.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/KKCF3AK57_yei0CfKSXcRt2XlLE/1024x1365/filters:quality(85)/a/n/r/phplarrna.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 23911,
+     "label": "FBI Mayotte",
+     "type": "program",
+     "program_path": "la1ere_mayotte_fbi-mayotte",
+     "synopsis": "Série mahoraise | Un agent du FBI se retrouve dans une enquête pour homicide. Le suspect numéro n'est autre que son demi",
+     "description": "Un agent du FBI mahorais se retrouve dans une enquête pour homicide. Le suspect numéro n'est autre que son demi-frère qu",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "sub_categories": [
+      {
+       "label": "Séries thriller",
+       "url_complete": "series-et-fictions/series-thriller"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/3c2wXlEBSudQNuTcb4vHzaF0xvs/1024x576/filters:quality(85)/m/u/p/phpyj3pum.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/Z7IHFLav9AxpxibTyEN20HAJKIo/0x0/filters:quality(85)/z/n/m/phpzajmnz.png",
+        "w:150": "https://medias.france.tv/d5_bDavx9IdR0Xf65QRwUnt6TJg/150x0/filters:quality(85)/z/n/m/phpzajmnz.png",
+        "w:300": "https://medias.france.tv/UTY7xFCydeCV6ySlCEiWwZatlxU/300x0/filters:quality(85)/z/n/m/phpzajmnz.png",
+        "w:450": "https://medias.france.tv/7Jfs1tkzsQGoWzmfFqKqG8nDHiA/450x0/filters:quality(85)/z/n/m/phpzajmnz.png",
+        "w:1024": "https://medias.france.tv/NKoJcaP7fIRAFr9LE514-9sGXo4/1024x0/filters:quality(85)/z/n/m/phpzajmnz.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/xKwcbNx4yyxFc6w8ObJ3daNb2FQ/1024x576/filters:quality(85)/t/f/e/phps7yeft.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/lonV8n6tR3EZ1udJRZqKgmY9Ev8/1024x1365/filters:quality(85)/d/y/s/phptlssyd.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 26301,
+     "label": "Colocs!",
+     "type": "program",
+     "program_path": "la1ere_mayotte_colocs",
+     "synopsis": " Colocs!  : une comédie qui raconte l'histoire de quatre Mahoraises qui décident de vivre ensemble malgré le refus de le",
+     "description": " Les aventures de quatres jeunes Mahoraise, vivant en colocation, qui cherchent l'indépendance, la liberté et leur place",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "sub_categories": [
+      {
+       "label": "Séries drame",
+       "url_complete": "series-et-fictions/series-drame"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Xn1Q0CPo6HvGOKlHBLDpZ3vB7Uo/1024x576/filters:quality(85)/y/h/p/phpqvtphy.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/SKu62MogLxf3nM_FlQcbi2GSmrs/0x0/filters:quality(85)/m/b/b/phpc5ebbm.png",
+        "w:150": "https://medias.france.tv/i1-Vp0nA4JOQ3Qul6BJHLdd9WxY/150x0/filters:quality(85)/m/b/b/phpc5ebbm.png",
+        "w:300": "https://medias.france.tv/jhzI26BCJ2sYIMnKVYYdb_ZdZpU/300x0/filters:quality(85)/m/b/b/phpc5ebbm.png",
+        "w:450": "https://medias.france.tv/580SKxzd9fXCIEE1HMSYVa2Ta2E/450x0/filters:quality(85)/m/b/b/phpc5ebbm.png",
+        "w:1024": "https://medias.france.tv/YryfXX3Fp8w4RvEu0OBDis85Duw/1024x0/filters:quality(85)/m/b/b/phpc5ebbm.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/LxwZc2WWpMT5T6DM56Wz4agx-Ck/1024x576/filters:quality(85)/w/x/z/php9c5zxw.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Qb-XdWEH6qCbGFNZdBN4bjUYrrg/1024x1365/filters:quality(85)/4/0/c/phpu5rc04.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 14621,
+     "label": "Les aventures de Combo",
+     "type": "program",
+     "program_path": "la1ere_mayotte_les-aventures-de-m-combo",
+     "synopsis": "Combo est un chômeur mahorais qui gagne sa vie grâce au bricolage et au RSA. Polygame, il a huit enfants avec sa premièr",
+     "description": "",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "sub_categories": [
+      {
+       "label": "Séries comédie",
+       "url_complete": "series-et-fictions/series-comedie"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/rZveR1KHejh2VQv5D0wgEzZm89Y/1024x576/filters:quality(85)/f/l/h/phpsmlhlf.png"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/V1JaluUaLwYFfHusDp7ejqucGiM/0x0/filters:quality(85)/f/1/o/php6upo1f.png",
+        "w:150": "https://medias.france.tv/jrfIxf6d3o-sd20RInRWVVrUdss/150x0/filters:quality(85)/f/1/o/php6upo1f.png",
+        "w:300": "https://medias.france.tv/NaiaQzJh8-fpuDkQMIAu4i1SspQ/300x0/filters:quality(85)/f/1/o/php6upo1f.png",
+        "w:450": "https://medias.france.tv/z3w8UX-GUUiCKIw1-LRpyo6Dfaw/450x0/filters:quality(85)/f/1/o/php6upo1f.png",
+        "w:1024": "https://medias.france.tv/uRY1jD3IzMHqJhI_mSg1uum-VHY/1024x0/filters:quality(85)/f/1/o/php6upo1f.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/UFIuJZ7zcfGfFWGj1TERnaZVyDc/1024x576/filters:quality(85)/n/w/z/phpc2azwn.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/GxXE2DTyX_jkHAvG0qUnq5JQmUE/1024x1365/filters:quality(85)/8/m/r/phperlrm8.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Notre sélection",
+   "type": "playlist_mixed",
+   "items": [
+    {
+     "id": 9265741,
+     "type": "unitaire",
+     "title": "Les 40 ans de la télé : le concert des générations",
+     "episode_title": "Les 40 ans de la télé : le concert des générations",
+     "si_id": "54a01145-68a2-4342-9441-1c27f6c951b5",
+     "begin_date": 1798491600,
+     "description": null,
+     "category": {
+      "label": "Arts & spectacles",
+      "url_complete": "spectacles-et-culture"
+     },
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/WBb4HLwepbNNa0B_l06jF4BEw-8/1024x576/filters:quality(85)/4/8/d/d8b4987a3a6343388a7381ae4553fd84.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/EqrCuC0qIurJ_6G_BPfxKnb0GWA/1024x1365/filters:quality(85)/d/2/6/1187a19eee794cccbf1433816419162d.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 102013,
+     "label": "Femmes insulaires 360",
+     "type": "program",
+     "program_path": "la1ere_mayotte_femmes-insulaires-360",
+     "synopsis": "Une émission immersive et intimiste, pensée comme un espace de transmission et de valorisation des initiatives entrepren",
+     "description": "Une émission immersive et intimiste, pensée comme un espace de transmission et de valorisation des initiatives entrepren",
+     "category": {
+      "label": "Société",
+      "url_complete": "societe"
+     },
+     "sub_categories": [
+      {
+       "label": "Magazines d'actualité",
+       "url_complete": "societe/magazine-d-actualites"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/12IDoE9AHjFMJwst0xdEZAIfyPY/1024x576/filters:quality(85)/m/r/i/phpg7rirm.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/7v4Qvb5oh-wDyTiUqOjZkUIH0no/1024x576/filters:quality(85)/w/r/i/phpm25irw.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/LbdBQyk4g3smWkCDBH2EAx10fu8/1024x1365/filters:quality(85)/r/k/y/phpociykr.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 99363,
+     "label": "L'artiste",
+     "type": "program",
+     "program_path": "la1ere_mayotte_l-artiste",
+     "synopsis": "L'ARTISTE donne la parole aux artistes. Dans ce format dynamique, ils se livrent et partagent leur actualité.",
+     "description": "",
+     "category": {
+      "label": "Arts & spectacles",
+      "url_complete": "spectacles-et-culture"
+     },
+     "sub_categories": [
+      {
+       "label": "Émissions culturelles",
+       "url_complete": "spectacles-et-culture/emissions-culturelles"
+      },
+      {
+       "label": "Émissions de divertissement",
+       "url_complete": "jeux-et-divertissements/emissions-de-divertissement"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/JR3qp-QO6ZjzxNJXavdKunveBoY/1024x576/filters:quality(85)/f/a/m/phpsrnmaf.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/2E2DonshF_TyjZXFdi5Q7Q17USw/1024x576/filters:quality(85)/n/7/b/php80kb7n.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/6y6Fxp2l3VlRXFORDVnkngs_Dyk/1024x1365/filters:quality(85)/d/k/l/phpddxlkd.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 101090,
+     "label": "Mon métier, ma passion, mon engagement",
+     "type": "program",
+     "program_path": "la1ere_mayotte_mon-metier-ma-passion-mon-engagement",
+     "synopsis": "Un rendez-vous qui met en valeur les Mahorais à travers leur métier ou leur passion. Le récit de leur quotidien professi",
+     "description": "Un rendez-vous qui met en valeur les Mahorais à travers leur métier ou leur passion. Le récit de leur quotidien professi",
+     "category": {
+      "label": "Société",
+      "url_complete": "societe"
+     },
+     "sub_categories": [
+      {
+       "label": "Santé & bien être",
+       "url_complete": "societe/sante-et-bien-etre"
+      },
+      {
+       "label": "Documentaires science",
+       "url_complete": "documentaires/documentaires-science"
+      }
+     ],
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/brbg_2jtyDjpQUExoLf9LZ2SSR0/1024x576/filters:quality(85)/l/k/p/phpabipkl.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/uWF1AAHh6LbfwIyNXRmVFf5XAyc/1024x1365/filters:quality(85)/m/j/q/php5b6qjm.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 99861,
+     "label": "Les témoins de Mayotte",
+     "type": "program",
+     "program_path": "societe_les-temoins-de-mayotte",
+     "synopsis": "\"Les Témoins de Mayotte\" donne la parole à celles et ceux qui ont vu Mayotte évoluer, grandir et se construire au fil de",
+     "description": "",
+     "category": {
+      "label": "Société",
+      "url_complete": "societe"
+     },
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/u_0bhxGc4afSD3jjQpqAW3I9e4Y/1024x576/filters:quality(85)/v/a/5/phpicy5av.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/gVFLriXHh94x1LNZ9w3YfFif9d0/0x0/filters:quality(85)/e/n/f/phpgl4fne.png",
+        "w:150": "https://medias.france.tv/_36QJ7bvv-kYwbqRzdCOX6IcjTA/150x0/filters:quality(85)/e/n/f/phpgl4fne.png",
+        "w:300": "https://medias.france.tv/Xa0lAKXXAYUvpnDtHdrHK0GBam8/300x0/filters:quality(85)/e/n/f/phpgl4fne.png",
+        "w:450": "https://medias.france.tv/cZLRaFoygq7TgKWox-HukGiy_UA/450x0/filters:quality(85)/e/n/f/phpgl4fne.png",
+        "w:1024": "https://medias.france.tv/KsGQUzf8uaCpu6TqS8rNw364IEo/1024x0/filters:quality(85)/e/n/f/phpgl4fne.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/JyaY4kYl9IIqnWPgaVHLnvq3sXQ/1024x576/filters:quality(85)/s/b/o/phpqdkobs.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/T8dhRk-K5etUyRV6zr3otTrhcCE/1024x1365/filters:quality(85)/i/1/h/phpozqh1i.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 23751,
+     "label": "Artisan, mon métier",
+     "type": "program",
+     "program_path": "la1ere_mayotte_artisan-mon-metier",
+     "synopsis": null,
+     "description": "",
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/P2f83T4fXa6ZageaWyR96qpiNyA/1024x576/filters:quality(85)/2/c/y/phpqjayc2.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/uc8V_LirEMOkKCuxgBS6ZzK8Qc0/1024x1365/filters:quality(85)/f/z/m/phpvaemzf.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 45774,
+     "label": "Kalina, le trésor des ancêtres",
+     "type": "program",
+     "program_path": "la1ere_martinique_kalina-le-tresor-des-ancetres",
+     "synopsis": "Après trois éditions placées sous le signe de l’aventure et du dépassement de soi, Kalina revient pour une saison 4 rich",
+     "description": "",
+     "category": {
+      "label": "Divertissement",
+      "url_complete": "jeux-et-divertissements"
+     },
+     "sub_categories": [
+      {
+       "label": "Jeux",
+       "url_complete": "jeux-et-divertissements/jeux"
+      },
+      {
+       "label": "Émissions de divertissement",
+       "url_complete": "jeux-et-divertissements/emissions-de-divertissement"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/QXF6D3caaVrEptiPbCi_gHfdUgg/1024x576/filters:quality(85)/l/w/y/phpeawywl.jpg"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Pngw2Kmf2bnvs5gxPQUC7QjR2mc/1024x576/filters:quality(85)/1/1/d/phprjpd11.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/SibAvozOY1VwQjGRX9GjJQJ2jEo/1024x1365/filters:quality(85)/0/a/i/phpdwsia0.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 22327,
+     "label": "Maesha",
+     "type": "program",
+     "program_path": "la1ere_mayotte_maesha",
+     "synopsis": "Qu’elles soient entrepreneuses, artistes, sportives scientifiques, agricultrices, mères, soeurs, épouses… Elles se confi",
+     "description": "",
+     "category": {
+      "label": "Société",
+      "url_complete": "societe"
+     },
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/4H0x7HG10FtII51PHiX1cSJeBi8/1024x576/filters:quality(85)/n/f/w/phpln4wfn.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/E1SYiM0NVLiWj9nuErRIx9Xokks/0x0/filters:quality(85)/m/j/d/php6c3djm.png",
+        "w:150": "https://medias.france.tv/HlomRjgq1ME_FCShkyHWeo60v28/150x0/filters:quality(85)/m/j/d/php6c3djm.png",
+        "w:300": "https://medias.france.tv/OBDspeRyb5S9b7lerq40mjHN4xA/300x0/filters:quality(85)/m/j/d/php6c3djm.png",
+        "w:450": "https://medias.france.tv/JJ2vF6qlc5WbeIXhvWF2Zd5OBOw/450x0/filters:quality(85)/m/j/d/php6c3djm.png",
+        "w:1024": "https://medias.france.tv/0WmUmnc4jHPoH4uW59WDCadzcvg/1024x0/filters:quality(85)/m/j/d/php6c3djm.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/1YB0ODCxrlj44Toa_PQ60UgHYHk/1024x576/filters:quality(85)/6/c/e/phpjccec6.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/22PHlui3S3TINswRahtnXPZialI/1024x1365/filters:quality(85)/m/z/8/phpo8i8zm.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 97454,
+     "label": "Et je bouge",
+     "type": "program",
+     "program_path": "la1ere_mayotte_et-je-bouge",
+     "synopsis": "« Et je bouge » vous propose des exercices physiques simples, des conseils pour la santé et met en avant des initiatives",
+     "description": "",
+     "category": {
+      "label": "Sport",
+      "url_complete": "sport"
+     },
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/XiG2VU45wykGdA7z7DfB8aZ37No/1024x576/filters:quality(85)/h/f/x/phppibxfh.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/AsR7nu-Cdb7ZSFrkhgsyu2eQ_Q0/1024x1365/filters:quality(85)/6/w/l/phpyzjlw6.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Toute l'actu",
+   "type": "playlist_program",
+   "items": [
+    {
+     "id": 26173,
+     "label": "Le 19h à Mayotte",
+     "type": "program",
+     "program_path": "la1ere_mayotte_le-19h-a-mayotte",
+     "synopsis": "Retrouvez l'essentiel de l'actualité quotidienne de Mayotte ",
+     "description": "",
+     "category": {
+      "label": "Info",
+      "url_complete": "info"
+     },
+     "sub_categories": [
+      {
+       "label": "JT",
+       "url_complete": "info/jt"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/aBlNkXAGywqyLfy7iyi-UQJwepQ/1024x576/filters:quality(85)/a/s/u/phpuegusa.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/krCdqODlOLDxnXbDLTt7slucnfo/0x0/filters:quality(85)/b/f/d/phpiixdfb.png",
+        "w:150": "https://medias.france.tv/szVsFmh-Z7Oit3OQk3Ch7tle5D0/150x0/filters:quality(85)/b/f/d/phpiixdfb.png",
+        "w:300": "https://medias.france.tv/YEGhGRTgb0Cg0R1gKE7YNMSqfGs/300x0/filters:quality(85)/b/f/d/phpiixdfb.png",
+        "w:450": "https://medias.france.tv/xM_buwar8Cv_F0ZYeyMiuAbqCgI/450x0/filters:quality(85)/b/f/d/phpiixdfb.png",
+        "w:1024": "https://medias.france.tv/g_yfvMbQLB0EBGsjbPfAYxlCI9Y/1024x0/filters:quality(85)/b/f/d/phpiixdfb.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/54eHBN5KNt-sZitiPgYoGA5ZJMs/1024x576/filters:quality(85)/x/l/1/phply81lx.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Dn5XdRHg9ccTmTImlH4SxUa43-8/1024x1365/filters:quality(85)/v/j/s/phpnwbsjv.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 15285,
+     "label": "Kalaoidala",
+     "type": "program",
+     "program_path": "la1ere_mayotte_kala-oi-dala",
+     "synopsis": "Nos invités débattent du sujet principal à la une de l'actualité à Mayotte et dans la région",
+     "description": "Nos invités débattent du sujet principal à la une de l'actualité à Mayotte et dans la région",
+     "category": {
+      "label": "Info",
+      "url_complete": "info"
+     },
+     "sub_categories": [
+      {
+       "label": "Émission politique",
+       "url_complete": "info/emission-politique"
+      },
+      {
+       "label": "Magazines d'actualité",
+       "url_complete": "societe/magazine-d-actualites"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/XZR8nkNobSkyb2h2bIh1ffNtqRw/1024x576/filters:quality(85)/j/g/n/phpcptngj.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/eQ9Gc2HMog0zFIhEK-ZAuq0_uSA/0x0/filters:quality(85)/g/w/c/phpocwcwg.png",
+        "w:150": "https://medias.france.tv/oFm6HV7YbsQBhJYn-sqk6LWJeD0/150x0/filters:quality(85)/g/w/c/phpocwcwg.png",
+        "w:300": "https://medias.france.tv/rWu9EkcVP5G6kLXeFpoow9luYEE/300x0/filters:quality(85)/g/w/c/phpocwcwg.png",
+        "w:450": "https://medias.france.tv/oxx-azo-SwaI8xvOfZpFlanPPo0/450x0/filters:quality(85)/g/w/c/phpocwcwg.png",
+        "w:1024": "https://medias.france.tv/oFLRO881XTxXJLi_uS6LcBOxKb0/1024x0/filters:quality(85)/g/w/c/phpocwcwg.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/QCQlsmb83gsKeHu8rJwPqgZISzU/1024x576/filters:quality(85)/r/q/9/phpucx9qr.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/cj-QAmLURXOzB1e-QLSuxBVYEzA/1024x1365/filters:quality(85)/c/v/o/phppnwovc.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 22687,
+     "label": "Le 13h à Mayotte",
+     "type": "program",
+     "program_path": "la1ere_mayotte_le-13h-a-mayotte",
+     "synopsis": "L'essentiel de l'actualité de la mi-journée à Mayotte",
+     "description": "",
+     "category": {
+      "label": "Info",
+      "url_complete": "info"
+     },
+     "sub_categories": [
+      {
+       "label": "Météo",
+       "url_complete": "info/meteo"
+      },
+      {
+       "label": "JT",
+       "url_complete": "info/jt"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/RlAen2b3fk0bsckk9CZkhRvyZZ8/1024x576/filters:quality(85)/t/u/y/phpcu2yut.png"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/pODKW20IpCBPyzdWf0mab4CvLiw/0x0/filters:quality(85)/0/7/u/phpjtuu70.png",
+        "w:150": "https://medias.france.tv/_u8pg4fCn9qom65B_VsP_bZPmD8/150x0/filters:quality(85)/0/7/u/phpjtuu70.png",
+        "w:300": "https://medias.france.tv/ct7quLNSSyXVo_08jp1SQ9PlD3A/300x0/filters:quality(85)/0/7/u/phpjtuu70.png",
+        "w:450": "https://medias.france.tv/ipuR3C5P2AVZgUmLsfMIOoEjcPQ/450x0/filters:quality(85)/0/7/u/phpjtuu70.png",
+        "w:1024": "https://medias.france.tv/6WsdvAd1BA_SJNXRK2rZoijt75U/1024x0/filters:quality(85)/0/7/u/phpjtuu70.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Zya2L5u8H3I8zdJ8e9h2buEz8o0/1024x576/filters:quality(85)/o/s/9/php0lb9so.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/rHPooXJH3hTSulkJUpFnUwdxKcg/1024x1365/filters:quality(85)/j/c/z/phpagwzcj.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 22547,
+     "label": "Mahabari (Journal en shimaoré)",
+     "type": "program",
+     "program_path": "la1ere_mayotte_journal-mayotte-en-shimaore",
+     "synopsis": "Retrouvez, en shimaoré, l'essentiel de l'actualité quotidienne de Mayotte",
+     "description": "",
+     "category": {
+      "label": "Info",
+      "url_complete": "info"
+     },
+     "sub_categories": [
+      {
+       "label": "Météo",
+       "url_complete": "info/meteo"
+      },
+      {
+       "label": "JT",
+       "url_complete": "info/jt"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/mS4kTWWAoI-32-oM4-0j6yIsEBs/1024x576/filters:quality(85)/c/k/4/phpdmn4kc.png"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/_OOz_Mj1Kd4qwq9-yJ36--M_13g/0x0/filters:quality(85)/l/a/g/phpxgigal.png",
+        "w:150": "https://medias.france.tv/fPwJxtDeicV_Et0a_GTdrzX689c/150x0/filters:quality(85)/l/a/g/phpxgigal.png",
+        "w:300": "https://medias.france.tv/okimpsLXw83GU58xPSD_uNZFn0Y/300x0/filters:quality(85)/l/a/g/phpxgigal.png",
+        "w:450": "https://medias.france.tv/VyTkJbpZkTUXLmnL0Zx0nhPgCOQ/450x0/filters:quality(85)/l/a/g/phpxgigal.png",
+        "w:1024": "https://medias.france.tv/6Rrm5jwbzjTIk3GE7C_yEKqleFU/1024x0/filters:quality(85)/l/a/g/phpxgigal.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/QrTimOb-9GoSrARrNKfVBL-wyRc/1024x576/filters:quality(85)/g/q/h/phpwndhqg.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/qL682iktijQFizWEkyyfTWyHkRY/1024x1365/filters:quality(85)/2/t/6/php2k76t2.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 56014,
+     "label": "C pas si loin",
+     "type": "program",
+     "program_path": "france-5_c-pas-si-loin",
+     "synopsis": "Présenté par Karine Baste, ce magazine de société à dimension géopolitique propose de comprendre et de décrypter le rôle",
+     "description": "Présenté par Karine Baste, ce magazine de société à dimension géopolitique propose de comprendre et de décrypter le rôle",
+     "category": {
+      "label": "Info",
+      "url_complete": "info"
+     },
+     "sub_categories": [
+      {
+       "label": "Magazines d'actualité",
+       "url_complete": "societe/magazine-d-actualites"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/_SW50aRf7s8IY9ZjgedJ_cmE6OM/1024x576/filters:quality(85)/j/v/i/phplm2ivj.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/fb2szH4VT5b3qCk9uxB3OUKTtUU/0x0/filters:quality(85)/2/j/v/phpaqsvj2.png",
+        "w:150": "https://medias.france.tv/TxzSRqO8qNdnmCYjIDjPXQavHp4/150x0/filters:quality(85)/2/j/v/phpaqsvj2.png",
+        "w:300": "https://medias.france.tv/zMkAWoMXUJHo10ujNhgABAWNFdo/300x0/filters:quality(85)/2/j/v/phpaqsvj2.png",
+        "w:450": "https://medias.france.tv/iqOsg4TwGNly0RsMSNJDOEoM5QM/450x0/filters:quality(85)/2/j/v/phpaqsvj2.png",
+        "w:1024": "https://medias.france.tv/agpectemybkZCzmEGc_QA5srV8Y/1024x0/filters:quality(85)/2/j/v/phpaqsvj2.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/4JLYaF5z0x0MDh_HU_YBRY9b_uc/1024x576/filters:quality(85)/y/f/y/phpyqzyfy.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/iJyIW7W3qs0r_JvWStDllno4a0A/1024x1365/filters:quality(85)/9/v/l/phpqbjlv9.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 56182,
+     "label": "Cyclone Chido à Mayotte, 1 an après",
+     "type": "program",
+     "program_path": "la1ere_mayotte_cyclone-chido",
+     "synopsis": "Le 14 décembre 2024, le cyclone Chido frappait l'archipel de Mayotte avec une violence inédite, laissant derrière lui de",
+     "description": "Documentaires, concerts, reportages... comment l'île de Mayotte se reconstruit après le dévastateur cyclone Chido",
+     "category": {
+      "label": "Info",
+      "url_complete": "info"
+     },
+     "sub_categories": [
+      {
+       "label": "Décryptage & investigation",
+       "url_complete": "info/decryptage-et-investigation"
+      },
+      {
+       "label": "Magazines d'actualité",
+       "url_complete": "societe/magazine-d-actualites"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/HYrPQgCOB6c3A21Y_MTdQZL2ZGo/1024x576/filters:quality(85)/u/x/o/phpifpoxu.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/bbVXAJoZeNh17xkthiyg7b-2tDg/1024x576/filters:quality(85)/w/2/v/phpv8uv2w.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/l_uAZIh7Nk1Kpg7OaFWOiXWFljM/1024x1365/filters:quality(85)/l/g/w/phpui5wgl.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Voyage aux couleurs de Mayotte",
+   "type": "playlist_mixed",
+   "items": [
+    {
+     "id": 58492,
+     "label": "Maore yatru",
+     "type": "program",
+     "program_path": "la1ere_mayotte_maore-yatru",
+     "synopsis": "Maore Yatru, un programme immersif qui part à la rencontre des habitants au cœur des quartiers de Mayotte.",
+     "description": "",
+     "category": {
+      "label": "Société",
+      "url_complete": "societe"
+     },
+     "sub_categories": [
+      {
+       "label": "Magazines d'actualité",
+       "url_complete": "societe/magazine-d-actualites"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/cu2GStjvPtDuSNIc4-fgClvT55k/1024x576/filters:quality(85)/p/6/z/phpwdlz6p.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/pymHSl0KlFgopROMAPwSO5eMD_A/0x0/filters:quality(85)/v/f/z/phpsmxzfv.png",
+        "w:150": "https://medias.france.tv/nUIgQHzL_exxk1Uy_OLwq6hrLlM/150x0/filters:quality(85)/v/f/z/phpsmxzfv.png",
+        "w:300": "https://medias.france.tv/EQ9_zMnnjo2hWunrwkQhq6pAJGY/300x0/filters:quality(85)/v/f/z/phpsmxzfv.png",
+        "w:450": "https://medias.france.tv/glsU1A3iNH49jBEYcTvXXS0EYVk/450x0/filters:quality(85)/v/f/z/phpsmxzfv.png",
+        "w:1024": "https://medias.france.tv/XjkVSfPtPEL_ZBBJOeMdybDTpOA/1024x0/filters:quality(85)/v/f/z/phpsmxzfv.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/MaikxvDC4ZsQQmWI0W7YFOR-zGY/1024x576/filters:quality(85)/9/q/s/phpavzsq9.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/F_8RBpuECoVADwaFiJNKQ-EYeKM/1024x1365/filters:quality(85)/0/r/n/phptupnr0.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 62048,
+     "label": "Narin'gadzé",
+     "type": "program",
+     "program_path": "la1ere_mayotte_narin-gadze",
+     "synopsis": "Mayotte 1ère plonge, au coeur de l'île, à la rencontre de la population dans les lieux de passage et de vie de l'île (ma",
+     "description": "Mayotte 1ère plonge, au coeur de l'île, à la rencontre de la population dans les lieux de passage et de vie de l'île (ma",
+     "category": {
+      "label": "Divertissement",
+      "url_complete": "jeux-et-divertissements"
+     },
+     "sub_categories": [
+      {
+       "label": "Jeux",
+       "url_complete": "jeux-et-divertissements/jeux"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/O-j_Kfa56Zahxw5w37yVHx-JCNM/1024x576/filters:quality(85)/w/i/k/phphfjkiw.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/jnnZanyAgQc8FNJUcFefwhWwFdI/1024x576/filters:quality(85)/9/t/8/phpaj78t9.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/8UjCnrxGBPwOtRM48sUaJLFCiCI/1024x1365/filters:quality(85)/s/l/e/phplsxels.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 90546,
+     "label": "Ce que j'aime chez moi",
+     "type": "program",
+     "program_path": "la1ere_mayotte_ce-que-j-aime-chez-moi",
+     "synopsis": "Invitation à découvrir Mayotte à travers le regard d'un Mahorais ou d'une Mahoraise, qui parle de ce qu'il ou elle aime,",
+     "description": "Invitation à découvrir Mayotte à travers le regard d'un Mahorais ou d'une Mahoraise, qui parle de ce qu'il ou elle aime,",
+     "category": {
+      "label": "Société",
+      "url_complete": "societe"
+     },
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/PsXuWuS9ddydDtZqYHb77m0-by0/1024x576/filters:quality(85)/n/r/f/phpsfhfrn.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/JUCdBYfTnJbpAq4gxWETrTnI9oU/1024x1365/filters:quality(85)/b/o/j/phpsqmjob.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 8776200,
+     "type": "integrale",
+     "title": "Election de Miss Mayotte 2026",
+     "episode_title": "Election de Miss Mayotte 2026",
+     "si_id": "76edc701-26dc-4069-86a8-5ed52d165890",
+     "begin_date": 1788030325,
+     "description": "<p>Retour sur la belle élection de Miss Mayotte 2026. </p>",
+     "category": {
+      "label": "Divertissement",
+      "url_complete": "jeux-et-divertissements"
+     },
+     "sub_categories": [
+      {
+       "label": "Émissions de divertissement",
+       "url_complete": "jeux-et-divertissements_emissions-de-divertissement"
+      }
+     ],
+     "program": {
+      "label": "Miss Mayotte",
+      "program_path": "la1ere_mayotte_miss-mayotte"
+     },
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/SKQdL9tPyUHzHPY-nZt4dNQkz6Y/1024x576/filters:quality(85)/f/e/q/phpyh7qef.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/83QV0dqaVpV8VsDO6Q8x7NS2ASw/1024x1365/filters:quality(85)/t/l/j/phpwspjlt.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 8803674,
+     "type": "integrale",
+     "title": "Le Grand Mawlid à Chiconi",
+     "episode_title": "Le Grand Mawlid à Chiconi",
+     "si_id": "c5cd92e4-efbc-4e69-a6f4-93cf561feb17",
+     "begin_date": 1789247702,
+     "description": "A Mayotte, un événement culturel et spirituel, réunissant de nombreux groupes, le tout dans une ambiance à la fois solen",
+     "category": {
+      "label": "Société",
+      "url_complete": "societe"
+     },
+     "sub_categories": [
+      {
+       "label": "Émissions religieuses",
+       "url_complete": "societe_emissions-religieuses"
+      }
+     ],
+     "program": {
+      "label": "La nuit du grand Mawlid",
+      "program_path": "la1ere_mayotte_la-nuit-du-grand-mawlid"
+     },
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/BzlwxD0gh3CmUIivC9uN2qrU6Yo/1024x576/filters:quality(85)/x/9/p/phpguhp9x.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/CuAnwfOOJtFi7_x_jo5xNomk_As/1024x1365/filters:quality(85)/g/o/c/phpjsrcog.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 9487,
+     "label": "Radio village",
+     "type": "program",
+     "program_path": "la1ere_mayotte_radio-village",
+     "synopsis": "Radio Village est une programmation musicale aux sonorités locales, régionales, des créneaux réguliers de libre antenne ",
+     "description": "Radio Village est une programmation musicale aux sonorités locales, régionales, des créneaux réguliers de libre antenne ",
+     "category": {
+      "label": "Divertissement",
+      "url_complete": "jeux-et-divertissements"
+     },
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/bPGU15IJSZb93p4mmAwr46gywaQ/1024x576/filters:quality(85)/w/h/j/phpq1ljhw.png"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/Zu_I1seZ0l6IR94EF1dcF_P5st8/0x0/filters:quality(85)/y/m/i/phpj0wimy.png",
+        "w:150": "https://medias.france.tv/4_oLDxPWwRfJpoN6evoE3j_wEOg/150x0/filters:quality(85)/y/m/i/phpj0wimy.png",
+        "w:300": "https://medias.france.tv/fn4y9Ef4i8dc0qUeWavWSiktoZ4/300x0/filters:quality(85)/y/m/i/phpj0wimy.png",
+        "w:450": "https://medias.france.tv/X9N_gPCFMixn-vtW9oFQ5zL0qyY/450x0/filters:quality(85)/y/m/i/phpj0wimy.png",
+        "w:1024": "https://medias.france.tv/SQtctZLe9Ne_RBE8ILuUlqBWxO0/1024x0/filters:quality(85)/y/m/i/phpj0wimy.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/UE6r9I2FsLXvU2gHrrNvgLqUVrk/1024x576/filters:quality(85)/o/n/a/phpygcano.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/pDlXuO8j25HyXWKvr_uX4_WEijw/1024x1365/filters:quality(85)/b/b/x/phpmhvxbb.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 58288,
+     "label": "Au coeur de Mayotte",
+     "type": "program",
+     "program_path": "societe_au-coeur-de-mayotte",
+     "synopsis": null,
+     "description": "Explorez les villages de Mayotte : Histoire et traditions locales pendant le Ramadan",
+     "images": [
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/ftWHNbQbSMj_VUC7P6mgjp_AVos/1024x1365/filters:quality(85)/o/j/d/phpbyhdjo.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 31621,
+     "label": "J'irai futari chez vous !",
+     "type": "program",
+     "program_path": "la1ere_mayotte_j-irai-futari-chez-vous",
+     "synopsis": "Partageons en famille les moments conviviaux de préparations du repas de rupture de jeûne",
+     "description": "",
+     "category": {
+      "label": "Société",
+      "url_complete": "societe"
+     },
+     "sub_categories": [
+      {
+       "label": "Magazines d'actualité",
+       "url_complete": "societe/magazine-d-actualites"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/tPudRdtobExK-eALwAbD8QeHF_U/1024x576/filters:quality(85)/j/8/3/phpeau38j.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/4jL9ZWeSgZ7Vbsj2ALN0m-6Z1A4/0x0/filters:quality(85)/j/j/v/phpmv8vjj.png",
+        "w:150": "https://medias.france.tv/lltuXJugeac8KLKZtV2E0Iu5fC0/150x0/filters:quality(85)/j/j/v/phpmv8vjj.png",
+        "w:300": "https://medias.france.tv/hyUzVXOImu4CNZacIWNr5ALBoUQ/300x0/filters:quality(85)/j/j/v/phpmv8vjj.png",
+        "w:450": "https://medias.france.tv/zhQ32kYD44h9NXMNELKieBFYQ1I/450x0/filters:quality(85)/j/j/v/phpmv8vjj.png",
+        "w:1024": "https://medias.france.tv/a388I3FG_4YsIzY-0N4kkIpSM7w/1024x0/filters:quality(85)/j/j/v/phpmv8vjj.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/H0W9ecpeFzZ1Xm0c66jIoVM0X64/1024x576/filters:quality(85)/0/w/h/phphblhw0.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/4f7mpdZY78IBrRGtusQfhSFyyJU/1024x1365/filters:quality(85)/x/p/o/php7xjopx.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 57751,
+     "label": "Kalam",
+     "type": "program",
+     "program_path": "la1ere_mayotte_kalam",
+     "synopsis": null,
+     "description": "",
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/F5hmIu0wMY2c9Owml2ELn6x0CPc/1024x576/filters:quality(85)/g/k/i/phpc7hikg.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/G7YFfcqu7Jjg4C5mjQOAnPPjkuI/0x0/filters:quality(85)/1/5/c/phpaesc51.png",
+        "w:150": "https://medias.france.tv/ScmSpuoSHqhSa_K1DqWsArSH9bQ/150x0/filters:quality(85)/1/5/c/phpaesc51.png",
+        "w:300": "https://medias.france.tv/zs7401-ksjlx0B0EHA6OYx0K5nQ/300x0/filters:quality(85)/1/5/c/phpaesc51.png",
+        "w:450": "https://medias.france.tv/mAgE_8SsHnN_vRLpZekZSXYlnMA/450x0/filters:quality(85)/1/5/c/phpaesc51.png",
+        "w:1024": "https://medias.france.tv/urJ8ql3zVXCRuC9fYFcbaxk_L4A/1024x0/filters:quality(85)/1/5/c/phpaesc51.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/FIwEL1QSFIOrfbhVu-O8Fd-hAVQ/1024x576/filters:quality(85)/q/n/5/phpql15nq.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Qp2WUoaaWAajpplX5huCD2_mH_0/1024x1365/filters:quality(85)/r/7/r/phpxkxr7r.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 66785,
+     "label": "Maore mix",
+     "type": "program",
+     "program_path": "la1ere_mayotte_maore-mix",
+     "synopsis": "Un rendez-vous musical qui vous fait découvrir les musiques de Mayotte, de l'Océan indien et du monde.\n\n",
+     "description": "",
+     "category": {
+      "label": "Arts & spectacles",
+      "url_complete": "spectacles-et-culture"
+     },
+     "sub_categories": [
+      {
+       "label": "Émissions culturelles",
+       "url_complete": "spectacles-et-culture/emissions-culturelles"
+      },
+      {
+       "label": "Émissions de divertissement",
+       "url_complete": "jeux-et-divertissements/emissions-de-divertissement"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/1zNRVKTLFtTJUnQo-ORAZwlDg08/1024x576/filters:quality(85)/b/u/3/phpdqi3ub.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/Cq1sK4rKGs54FJbsGiXcek99epc/0x0/filters:quality(85)/2/d/e/php3fsed2.png",
+        "w:150": "https://medias.france.tv/djhVqAyQT4x1HT0DE4Ozm0pQIig/150x0/filters:quality(85)/2/d/e/php3fsed2.png",
+        "w:300": "https://medias.france.tv/fcrqq1Mt_u9iO0ecOjYrzji4jbM/300x0/filters:quality(85)/2/d/e/php3fsed2.png",
+        "w:450": "https://medias.france.tv/JlVxMMnhOw5oeILnHmpC3Me7hT8/450x0/filters:quality(85)/2/d/e/php3fsed2.png",
+        "w:1024": "https://medias.france.tv/ihU0jn6SlcLeMBh3-z4wz_G80cc/1024x0/filters:quality(85)/2/d/e/php3fsed2.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Ip5ZC0ds-wFz_tF8BezzWdnvA_4/1024x576/filters:quality(85)/s/l/t/php6nvtls.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/B8GmCU21ijjET5ikXVhGvcnP6oA/1024x1365/filters:quality(85)/m/3/i/phpthfi3m.jpg"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Magazines et documentaires",
+   "type": "playlist_mixed",
+   "items": [
+    {
+     "id": 21789,
+     "label": "À ta santé",
+     "type": "program",
+     "program_path": "la1ere_mayotte_a-ta-sante",
+     "synopsis": "Tout savoir sur la santé et la prévention à Mayotte",
+     "description": "",
+     "category": {
+      "label": "Société",
+      "url_complete": "societe"
+     },
+     "sub_categories": [
+      {
+       "label": "Santé & bien être",
+       "url_complete": "societe/sante-et-bien-etre"
+      },
+      {
+       "label": "Santé & bien être",
+       "url_complete": "societe/sante-et-bien-etre"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/M8MIjk3OmUo0Fgg2NRgmPozJPoA/1024x576/filters:quality(85)/8/2/h/phpnq4h28.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/y_OcH5xDEoT1eYEDDY8xB5lRxaw/0x0/filters:quality(85)/j/x/5/phpgnx5xj.png",
+        "w:150": "https://medias.france.tv/HY1FJ_BTGXXb58Vure-TdBhTQ5s/150x0/filters:quality(85)/j/x/5/phpgnx5xj.png",
+        "w:300": "https://medias.france.tv/74YFIzJWIGxqYPhrfpvsFDn6OuA/300x0/filters:quality(85)/j/x/5/phpgnx5xj.png",
+        "w:450": "https://medias.france.tv/nbaUPfVwPqk53OymHwXzh_9-Hoo/450x0/filters:quality(85)/j/x/5/phpgnx5xj.png",
+        "w:1024": "https://medias.france.tv/ijqHGfTlCdtSABQOzR0jPAcG2c0/1024x0/filters:quality(85)/j/x/5/phpgnx5xj.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/MKIIVlaPKz6csxpor-QThKN6c_I/1024x576/filters:quality(85)/y/c/g/phpa0sgcy.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/ePQyXnCrAX8H8GasZHzRN0fNer8/1024x1365/filters:quality(85)/x/m/s/phpidtsmx.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 22327,
+     "label": "Maesha",
+     "type": "program",
+     "program_path": "la1ere_mayotte_maesha",
+     "synopsis": "Qu’elles soient entrepreneuses, artistes, sportives scientifiques, agricultrices, mères, soeurs, épouses… Elles se confi",
+     "description": "",
+     "category": {
+      "label": "Société",
+      "url_complete": "societe"
+     },
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/4H0x7HG10FtII51PHiX1cSJeBi8/1024x576/filters:quality(85)/n/f/w/phpln4wfn.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/E1SYiM0NVLiWj9nuErRIx9Xokks/0x0/filters:quality(85)/m/j/d/php6c3djm.png",
+        "w:150": "https://medias.france.tv/HlomRjgq1ME_FCShkyHWeo60v28/150x0/filters:quality(85)/m/j/d/php6c3djm.png",
+        "w:300": "https://medias.france.tv/OBDspeRyb5S9b7lerq40mjHN4xA/300x0/filters:quality(85)/m/j/d/php6c3djm.png",
+        "w:450": "https://medias.france.tv/JJ2vF6qlc5WbeIXhvWF2Zd5OBOw/450x0/filters:quality(85)/m/j/d/php6c3djm.png",
+        "w:1024": "https://medias.france.tv/0WmUmnc4jHPoH4uW59WDCadzcvg/1024x0/filters:quality(85)/m/j/d/php6c3djm.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/1YB0ODCxrlj44Toa_PQ60UgHYHk/1024x576/filters:quality(85)/6/c/e/phpjccec6.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/22PHlui3S3TINswRahtnXPZialI/1024x1365/filters:quality(85)/m/z/8/phpo8i8zm.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 37204,
+     "label": "Muzuri",
+     "type": "program",
+     "program_path": "la1ere_mayotte_muzuri",
+     "synopsis": "La mise en beauté et la transformation des mariées mahoraises lors des grands mariages",
+     "description": "",
+     "category": {
+      "label": "Divertissement",
+      "url_complete": "jeux-et-divertissements"
+     },
+     "sub_categories": [
+      {
+       "label": "Lifestyle",
+       "url_complete": "jeux-et-divertissements/lifestyle"
+      },
+      {
+       "label": "Santé & bien être",
+       "url_complete": "societe/sante-et-bien-etre"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/juydde7fM9h7i1VDfR8IBHgE1pk/1024x576/filters:quality(85)/c/x/g/phpkqdgxc.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/2gCjR3zA2UQce8unAtljo7SksYg/0x0/filters:quality(85)/u/9/e/phpxz7e9u.png",
+        "w:150": "https://medias.france.tv/en6hQ4PnrUhUhS58k9KQL3VtiXY/150x0/filters:quality(85)/u/9/e/phpxz7e9u.png",
+        "w:300": "https://medias.france.tv/zZag-3TYRCqrWg2bfKzJsI4me7M/300x0/filters:quality(85)/u/9/e/phpxz7e9u.png",
+        "w:450": "https://medias.france.tv/8VJZZ9W-cDA44VThSj7eIu1NQyc/450x0/filters:quality(85)/u/9/e/phpxz7e9u.png",
+        "w:1024": "https://medias.france.tv/UbXdntgeZ-H5XF_1sHLNeso4MJg/1024x0/filters:quality(85)/u/9/e/phpxz7e9u.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/9E4PBmEKFN2cwHNJ2PEafgpI-OM/1024x576/filters:quality(85)/n/p/j/phpmytjpn.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Nq3iQu_UC690r32qJ-4WAMfDtBI/1024x1365/filters:quality(85)/g/w/3/php5c23wg.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 62975,
+     "label": "En cuisine avec Tata Yoyo",
+     "type": "program",
+     "program_path": "la1ere_mayotte_en-cuisine-avec-tata-yoyo",
+     "synopsis": "Yolande, jeune Mahoraise au cœur vibrant de créativité, mêle sa passion pour la mode, le design et la cuisine pour vous ",
+     "description": "Du lundi au vendredi à 18h55, retrouvez Yolande alias Tata Yo-Yo, pour une préparation des recettes de Mayotte autant sa",
+     "category": {
+      "label": "Société",
+      "url_complete": "societe"
+     },
+     "sub_categories": [
+      {
+       "label": "Lifestyle",
+       "url_complete": "jeux-et-divertissements/lifestyle"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/oQ6Raqq39pMr6bxsPUhY6ylE3JI/1024x576/filters:quality(85)/n/d/y/phpqg2ydn.jpg"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/X7rGzggR1k27JR69clLbsME_RXU/1024x576/filters:quality(85)/r/0/o/phphimo0r.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/7ZybCkFJRjQKiccWGBwT3D5K7mI/1024x1365/filters:quality(85)/e/x/f/php43afxe.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 60263,
+     "label": "Sur les routes de la Transe",
+     "type": "program",
+     "program_path": "la1ere_mayotte_sur-les-routes-de-la-transe",
+     "synopsis": "Un voyage immersif au cœur des cultures traditionnelles qui invite à comprendre l'influence multiculturelle de l'océan I",
+     "description": "Un voyage immersif au cœur des cultures traditionnelles qui invite à comprendre l'influence multiculturelle de l'océan I",
+     "category": {
+      "label": "Documentaires",
+      "url_complete": "documentaires"
+     },
+     "sub_categories": [
+      {
+       "label": "Documentaires société",
+       "url_complete": "documentaires/documentaires-societe"
+      },
+      {
+       "label": "Documentaires société",
+       "url_complete": "societe/documentaires-societe"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Y1tz5Ux9cmOpEmVcWdXKlqCadbs/1024x576/filters:quality(85)/f/q/j/phpvjzjqf.png"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/pzArVsmS9AfJIojPijg_Q1MMTV4/0x0/filters:quality(85)/w/j/q/phpnrwqjw.png",
+        "w:150": "https://medias.france.tv/N_gK1nTvBz2j_TOGaZkm1RmTygo/150x0/filters:quality(85)/w/j/q/phpnrwqjw.png",
+        "w:300": "https://medias.france.tv/p_MFwkqhZHIaGtcC4BwhVBuAv4A/300x0/filters:quality(85)/w/j/q/phpnrwqjw.png",
+        "w:450": "https://medias.france.tv/nxdFJwWOGYwx1SLU8UB9-f30fwc/450x0/filters:quality(85)/w/j/q/phpnrwqjw.png",
+        "w:1024": "https://medias.france.tv/usMEUqTP7crhXxjPU5Dj6kvS0e0/1024x0/filters:quality(85)/w/j/q/phpnrwqjw.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/5dR8GRmkr4VuBluKKrqRORR0-I0/1024x576/filters:quality(85)/y/o/v/phptuavoy.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/FujUm94VkGHwujlqdKHuhmw7wkY/1024x1365/filters:quality(85)/q/r/4/phphq94rq.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 66785,
+     "label": "Maore mix",
+     "type": "program",
+     "program_path": "la1ere_mayotte_maore-mix",
+     "synopsis": "Un rendez-vous musical qui vous fait découvrir les musiques de Mayotte, de l'Océan indien et du monde.\n\n",
+     "description": "",
+     "category": {
+      "label": "Arts & spectacles",
+      "url_complete": "spectacles-et-culture"
+     },
+     "sub_categories": [
+      {
+       "label": "Émissions culturelles",
+       "url_complete": "spectacles-et-culture/emissions-culturelles"
+      },
+      {
+       "label": "Émissions de divertissement",
+       "url_complete": "jeux-et-divertissements/emissions-de-divertissement"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/1zNRVKTLFtTJUnQo-ORAZwlDg08/1024x576/filters:quality(85)/b/u/3/phpdqi3ub.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/Cq1sK4rKGs54FJbsGiXcek99epc/0x0/filters:quality(85)/2/d/e/php3fsed2.png",
+        "w:150": "https://medias.france.tv/djhVqAyQT4x1HT0DE4Ozm0pQIig/150x0/filters:quality(85)/2/d/e/php3fsed2.png",
+        "w:300": "https://medias.france.tv/fcrqq1Mt_u9iO0ecOjYrzji4jbM/300x0/filters:quality(85)/2/d/e/php3fsed2.png",
+        "w:450": "https://medias.france.tv/JlVxMMnhOw5oeILnHmpC3Me7hT8/450x0/filters:quality(85)/2/d/e/php3fsed2.png",
+        "w:1024": "https://medias.france.tv/ihU0jn6SlcLeMBh3-z4wz_G80cc/1024x0/filters:quality(85)/2/d/e/php3fsed2.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Ip5ZC0ds-wFz_tF8BezzWdnvA_4/1024x576/filters:quality(85)/s/l/t/php6nvtls.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/B8GmCU21ijjET5ikXVhGvcnP6oA/1024x1365/filters:quality(85)/m/3/i/phpthfi3m.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 8240544,
+     "type": "integrale",
+     "title": "La polygamie à Mayotte",
+     "episode_title": "La polygamie à Mayotte",
+     "si_id": "1258faea-d8d3-4940-9e5a-f5ac34a72a78",
+     "begin_date": 1772992749,
+     "description": "<p>A Mayotte, territoire musulman à 95 %, la polygamie reste une pratique courante malgré l’ordonnance du 3 juin 2010 qu",
+     "category": {
+      "label": "Société",
+      "url_complete": "societe"
+     },
+     "sub_categories": [
+      {
+       "label": "Magazines d'actualité",
+       "url_complete": "societe_magazine-d-actualites"
+      }
+     ],
+     "program": {
+      "label": "Polygamie à Mayotte",
+      "program_path": "la1ere_mayotte_polygamie-a-mayotte"
+     },
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/-XKMDe6o2mfCrs_scRaGnLie6eE/1024x576/filters:quality(85)/b/b/d/d2ef68d51cb1463a9e6f00e3ee1e0dbb.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/SEjH6Iv7LLR44A6MtyNfR6_KCOY/1024x1365/filters:quality(85)/j/5/w/phpn2sw5j.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 55534,
+     "label": "Génération e-sport",
+     "type": "program",
+     "program_path": "la1ere_mayotte_generation-e-sport",
+     "synopsis": "Immersion aux côtés des meilleurs gamers ultramarins. Qu’ils soient originaires de Martinique, Guadeloupe, Saint-Pierre ",
+     "description": "Immersion aux côtés des meilleurs gamers ultramarins. Qu’ils soient originaires de Martinique, Guadeloupe, Saint-Pierre ",
+     "category": {
+      "label": "Documentaires",
+      "url_complete": "documentaires"
+     },
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/ij96Fb_jLvy34V9b8UWdV4iqNQQ/1024x576/filters:quality(85)/z/m/y/phpl5jymz.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/ROWkgdnW8p0eMoxW9Vj5NnEMAsU/1024x576/filters:quality(85)/n/e/w/phpvwiwen.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/CAHkgTqiX3YExvhQAibroEdbqOU/1024x1365/filters:quality(85)/t/k/x/phpqbmxkt.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Séries et télénovélas",
+   "type": "playlist_mixed",
+   "items": [
+    {
+     "id": 102494,
+     "label": "'Oro",
+     "type": "program",
+     "program_path": "la1ere_oro",
+     "synopsis": "En lutte contre une campagne expérimentale de forages sous-marins en Polynésie, les militants de l’association écologist",
+     "description": "‘Oro est une série thriller fantastique polynésienne en 4 épisodes. Intrigue, casting, diffusion sur France 2 et streami",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "images": [
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/vBe2OyCZ37JLsCZhmNuyKQHFwy8/0x0/filters:quality(85)/i/w/m/phppikmwi.png",
+        "w:150": "https://medias.france.tv/M8MssW0hHBOR6wpiTxAYhRJ7yd4/150x0/filters:quality(85)/i/w/m/phppikmwi.png",
+        "w:300": "https://medias.france.tv/z4VWjE3zjp1ZVXPpuuFnu0LJ88Y/300x0/filters:quality(85)/i/w/m/phppikmwi.png",
+        "w:450": "https://medias.france.tv/GptP-Nie-pmc-VLbYWWmsoD0-s4/450x0/filters:quality(85)/i/w/m/phppikmwi.png",
+        "w:1024": "https://medias.france.tv/ILlG_Bmfe8kqFLZTtnZHqvF7bOg/1024x0/filters:quality(85)/i/w/m/phppikmwi.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/fB0UmZKEO-Sn6sF5C64HCW27j0A/1024x1365/filters:quality(85)/m/g/k/phpv3lkgm.jpg"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/lOlWyhDd9os0bMigOgpLEVdE4jg/1024x576/filters:quality(85)/k/w/b/php6inbwk.jpg"
+       }
+      },
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/AGaFqpIR_4soIhw07WuF87y_UbI/1024x576/filters:quality(85)/z/l/j/phpazvjlz.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 9080071,
+     "type": "unitaire",
+     "title": "Keo’Ho",
+     "episode_title": "Keo’Ho",
+     "si_id": "85910e86-93b5-43fb-bf00-b8ce5c8a8c54",
+     "begin_date": 1794524400,
+     "description": "Tous les ans une course de chevaux tient en haleine toute la population marquisienne. Les meilleurs chevaux et les caval",
+     "category": {
+      "label": "Documentaires",
+      "url_complete": "documentaires"
+     },
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/QaBku2c_D9GjiQZRrEjX7jTHtSc/1024x576/filters:quality(85)/3/1/f/7820b8ccbdeb489288a9865f9a2a5f13.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/m5r6JeQIv1LuCrwCRbvGzjOeTAY/1024x1365/filters:quality(85)/a/d/0/c1cba75108974b3c85a74af2ebffe0da.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 101102,
+     "label": "Les racines du mensonge",
+     "type": "program",
+     "program_path": "la1ere_mayotte_les-racines-du-mensonge",
+     "synopsis": "Un héritage inattendu, des secrets enfouis et des passions qui pourraient tout bouleverser. Cette nouvelle série portuga",
+     "description": "",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "sub_categories": [
+      {
+       "label": "Séries drame",
+       "url_complete": "series-et-fictions/series-drame"
+      }
+     ],
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/UjfutwknQvYIRMLV1p4y80C2IV4/1024x576/filters:quality(85)/0/j/w/phpyg7wj0.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/gXLFwZs0-YC4_LJvf750F-F8VQM/1024x1365/filters:quality(85)/u/9/2/phpyvu29u.jpg"
+       }
+      },
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/HXNXFtyaX_8mG-sEcsyWVbOm8r0/1024x576/filters:quality(85)/y/b/v/php955vby.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 101686,
+     "label": "Tentation",
+     "type": "program",
+     "program_path": "la1ere_martinique_tempted",
+     "synopsis": "L'amour n'est qu'un jeu pour cet héritier d'une grande entreprise coréenne qui a parié avec un ami de séduire une étudia",
+     "description": "L'amour n'est qu'un jeu pour cet héritier d'une grande entreprise coréenne qui a parié avec un ami de séduire une étudia",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "sub_categories": [
+      {
+       "label": "feuilletons",
+       "url_complete": "series-et-fictions/feuilletons"
+      },
+      {
+       "label": "Séries drame",
+       "url_complete": "series-et-fictions/series-drame"
+      }
+     ],
+     "images": [
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/0b2_x7hbH2jFx1kH8YuRlzQvSs0/1024x1365/filters:quality(85)/6/1/d/e8acd478836c45bea5501823dd9a2d16.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/3CBK4LKZmFNU8bjmjD-U-wusj14/1024x576/filters:quality(85)/9/f/a/66cb2b0911a441aca90574c4d1affaf9.png"
+       }
+      },
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/vN5cL-mUitDi2idfdkVFkuGb5bw/1024x576/filters:quality(85)/e/e/d/e4c74adf0e5543438ddb674fc09cedee.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 99930,
+     "label": "Marimar et les coeurs brisés",
+     "type": "program",
+     "program_path": "la1ere_saint-pierre-et-miquelon_marimar-et-les-coeurs-brises",
+     "synopsis": "Sur l'île de La Réunion, la famille Payet est unie par une passion commune autour de la télénovela culte \"Les Coeurs bri",
+     "description": "Sur l'île de La Réunion, la famille Payet est unie par une passion commune autour de la télénovela culte \"Les Coeurs bri",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "sub_categories": [
+      {
+       "label": "Séries comédie",
+       "url_complete": "series-et-fictions/series-comedie"
+      }
+     ],
+     "images": [
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/PCjQ5i7J4ZEPsEgVOCqe0gfwCgQ/0x0/filters:quality(85)/h/z/6/phptyb6zh.png",
+        "w:150": "https://medias.france.tv/MF2-p6dcP4FjOTc1rlQFucVPxlQ/150x0/filters:quality(85)/h/z/6/phptyb6zh.png",
+        "w:300": "https://medias.france.tv/NSsq_aC6tt2pvLlg6YwlBYyz7U8/300x0/filters:quality(85)/h/z/6/phptyb6zh.png",
+        "w:450": "https://medias.france.tv/UBMQ2agL7vfM4CmRku23r-g1GxM/450x0/filters:quality(85)/h/z/6/phptyb6zh.png",
+        "w:1024": "https://medias.france.tv/2CgNOBIRIfutDm6E5H5Hxz_6iHU/1024x0/filters:quality(85)/h/z/6/phptyb6zh.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/CrkN3uv8y9VYifteoLb5ZjfAyb4/1024x1365/filters:quality(85)/v/4/c/phpdp7c4v.jpg"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/gVEoFmedY0v2xvXtVk-kEyUdUqU/1024x576/filters:quality(85)/3/r/m/phpxjtmr3.jpg"
+       }
+      },
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/n7Hos6gAgNwwDQh5F17jhanxTGI/1024x576/filters:quality(85)/4/y/z/phpqb6zy4.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 90069,
+     "label": "L'étoile du jour",
+     "type": "program",
+     "program_path": "la1ere_guadeloupe_l-etoile-du-jour",
+     "synopsis": "Dans le Rio de Janeiro des années 1950, Beatriz, une jeune femme audacieuse et déterminée, quitte sa ville natale pour r",
+     "description": "Télénovela brésilienne. Entre passions interdites, secrets de famille et mystères bouleversants.",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "sub_categories": [
+      {
+       "label": "feuilletons",
+       "url_complete": "series-et-fictions/feuilletons"
+      },
+      {
+       "label": "Séries drame",
+       "url_complete": "series-et-fictions/series-drame"
+      }
+     ],
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/QNa6q5SzMHnvh0fHihI-4ounnVk/1024x576/filters:quality(85)/b/i/b/phpxxpbib.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/2kyyvYXki1d76_VdlMuM2b5Cpd0/0x0/filters:quality(85)/f/m/y/phpuldymf.png",
+        "w:150": "https://medias.france.tv/uCiCaB9hBqPiJxGAQ4tJyAvuKEY/150x0/filters:quality(85)/f/m/y/phpuldymf.png",
+        "w:300": "https://medias.france.tv/r7l3Mpzhw6rsVOTEunwF2LytEvc/300x0/filters:quality(85)/f/m/y/phpuldymf.png",
+        "w:450": "https://medias.france.tv/NWbjLtFDpeoqT6knvaLAghIR2Oo/450x0/filters:quality(85)/f/m/y/phpuldymf.png",
+        "w:1024": "https://medias.france.tv/-reygeq3YtH3rF3kzneJ9p38exE/1024x0/filters:quality(85)/f/m/y/phpuldymf.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/T1V7FME6D6WiJGVyrxDEKCOf0iI/1024x1365/filters:quality(85)/r/f/z/phpnlezfr.jpg"
+       }
+      },
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/JiZexz0aJfIVjRxdq87JUPmLVO8/1024x576/filters:quality(85)/4/n/v/phpstvvn4.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 98823,
+     "label": "Velvet, le nouvel empire",
+     "type": "program",
+     "program_path": "la1ere_martinique_velvet-le-nouvel-empire",
+     "synopsis": "Dans les coulisses d'une prestigieuse maison de couture, chaque étoffe cache un secret, chaque collection scelle une all",
+     "description": "",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "sub_categories": [
+      {
+       "label": "Séries drame",
+       "url_complete": "series-et-fictions/series-drame"
+      }
+     ],
+     "images": [
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/J00xCZeoYF0K1G-th40SkMT7RCQ/0x0/filters:quality(85)/6/l/0/php1u50l6.png",
+        "w:150": "https://medias.france.tv/i8wVScdCiySJ9oVvHsoKmMxeZgs/150x0/filters:quality(85)/6/l/0/php1u50l6.png",
+        "w:300": "https://medias.france.tv/vOglkbL691sKLcfbQcTrkDhPFrg/300x0/filters:quality(85)/6/l/0/php1u50l6.png",
+        "w:450": "https://medias.france.tv/JAWawG3MdVyjFb782TzFhIU5hX4/450x0/filters:quality(85)/6/l/0/php1u50l6.png",
+        "w:1024": "https://medias.france.tv/Cjxc8kdyAwuc-jBvuoB4myoy4iM/1024x0/filters:quality(85)/6/l/0/php1u50l6.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/62YCh36BMkRxBzufkkoB0Q0-SBc/1024x1365/filters:quality(85)/r/h/6/phpit06hr.jpg"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/61XduEr31TsWljOiQetJsBFjOR4/1024x576/filters:quality(85)/o/p/b/phpfzbbpo.jpg"
+       }
+      },
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/hkb3JErzMPucz9tpWaeKNolPYnw/1024x576/filters:quality(85)/d/j/c/phpcducjd.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 41614,
+     "label": "Legacy",
+     "type": "program",
+     "program_path": "la1ere_martinique_legacy",
+     "synopsis": "Série sud-africaine I Il y a 30 ans, Sébastian Price a fondé un empire colossal. Aujourd’hui, le patriarche de cette ric",
+     "description": "Série sud-africaine I Il y a 30 ans, Sébastian Price a fondé un empire colossal. Aujourd’hui, le patriarche de cette ric",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "sub_categories": [
+      {
+       "label": "feuilletons",
+       "url_complete": "series-et-fictions/feuilletons"
+      }
+     ],
+     "images": [
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/YM1UF5NtB3lrg7Wudxm-xCwclLI/1024x1365/filters:quality(85)/r/t/o/php4ytotr.jpg"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/qRNJmt-K7zJMeDBdBkfX3h5-Ob0/1024x576/filters:quality(85)/u/1/g/phpakog1u.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/D-7o-VO6YiUe0SvQV3LdMj5wF5s/0x0/filters:quality(85)/i/g/v/phpq2kvgi.png",
+        "w:150": "https://medias.france.tv/Hl99NRFawG6UPVm1VApp5xE740A/150x0/filters:quality(85)/i/g/v/phpq2kvgi.png",
+        "w:300": "https://medias.france.tv/Qbr5K8DJ--7VcZrVMLMGjrKRe_s/300x0/filters:quality(85)/i/g/v/phpq2kvgi.png",
+        "w:450": "https://medias.france.tv/5vb5k34trslj8OYtgSLu09qzG1U/450x0/filters:quality(85)/i/g/v/phpq2kvgi.png",
+        "w:1024": "https://medias.france.tv/9yPqITPrmotGJD7ePNyhWq39Bv4/1024x0/filters:quality(85)/i/g/v/phpq2kvgi.png"
+       }
+      },
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/qbM5laHNSAVrmpCDANk1LL6RM0U/1024x576/filters:quality(85)/3/p/r/phpxvarp3.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 529,
+     "label": "CUT",
+     "type": "program",
+     "program_path": "la1ere_cut",
+     "synopsis": "Laura Park, 33 ans, est contrainte de quitter l'Hexagone pour retourner vivre au sein de sa belle-famille, à La Réunion.",
+     "description": "Série française tournée dans les décors somptueux de l'Ile de La Réunion ",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "images": [
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/DG_KV_2vBgwb5f18mcZlqLCjSLI/0x0/filters:quality(85)/a/1/z/phpopmz1a.png",
+        "w:150": "https://medias.france.tv/VSJb42xvnbqDPL8K42eQkegyU-o/150x0/filters:quality(85)/a/1/z/phpopmz1a.png",
+        "w:300": "https://medias.france.tv/GmKMsGvYsHpMBteiwm1ssK9gP3Y/300x0/filters:quality(85)/a/1/z/phpopmz1a.png",
+        "w:450": "https://medias.france.tv/ncQlFKLR2M_-xd81eQRiF7kvSoE/450x0/filters:quality(85)/a/1/z/phpopmz1a.png",
+        "w:1024": "https://medias.france.tv/8J4zYwTOCvesxWzp3WmpY-SFiro/1024x0/filters:quality(85)/a/1/z/phpopmz1a.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/CGVXgI7rFrFPutrPfvL3fACk1qI/1024x576/filters:quality(85)/l/z/h/phphlmhzl.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/tJvzVhTGwQJZ1cWM9FP3XYSOoQA/1024x1365/filters:quality(85)/r/x/t/phphfwtxr.jpg"
+       }
+      },
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/gf6CS14eIXTsPqLqj2M89UpYpuA/1024x576/filters:quality(85)/z/u/4/phppan4uz.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 24865,
+     "label": "OPJ",
+     "type": "program",
+     "program_path": "france-3_opj",
+     "synopsis": "Série française | Chaque enquête viendra bousculer nos policiers déjà bien secoués par les soubresauts de leurs vies pri",
+     "description": "Série française | Chaque enquête viendra bousculer nos policiers déjà bien secoués par les soubresauts de leurs vies pri",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "sub_categories": [
+      {
+       "label": "Séries policières",
+       "url_complete": "series-et-fictions/series-policieres"
+      }
+     ],
+     "images": [
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/TsMBlHhgSrTU4HNX_E0aqWcVDcQ/1024x1365/filters:quality(85)/h/1/v/phpjrxv1h.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/B3CvR9QysTMD616PTBj7JwX_rhQ/0x0/filters:quality(85)/a/j/g/phpuuqgja.png",
+        "w:150": "https://medias.france.tv/M2R6aGHNsuna2Ln1HLBiQhzMM00/150x0/filters:quality(85)/a/j/g/phpuuqgja.png",
+        "w:300": "https://medias.france.tv/QoQOl708HZyM2cL_uYktyoDDuAw/300x0/filters:quality(85)/a/j/g/phpuuqgja.png",
+        "w:450": "https://medias.france.tv/QNzCgPT_xghPGpCDA_HeFWgxJQA/450x0/filters:quality(85)/a/j/g/phpuuqgja.png",
+        "w:1024": "https://medias.france.tv/UtCMzAbiAcjIn_3vrCZKWJvSONE/1024x0/filters:quality(85)/a/j/g/phpuuqgja.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/RoBr5ML5SmdqwdsF4sX-3GVixic/1024x576/filters:quality(85)/i/5/s/phpqcxs5i.jpg"
+       }
+      },
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/DuW_dK7Ygx2tnrZSd4Ng_duNCSA/1024x576/filters:quality(85)/j/m/d/phpv5ddmj.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 5281,
+     "label": "Tupapa'u",
+     "type": "program",
+     "program_path": "la1ere_polynesie_tupapa-u",
+     "synopsis": "Une série où les légendes flirtent avec la réalité en Polynésie",
+     "description": "Une série où les légendes flirtent avec la réalité en Polynésie",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/v9sHlMGROnISlM1_zfj4Jalqzj8/1024x576/filters:quality(85)/4/z/j/phpd82jz4.jpg"
+       }
+      },
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/ODsMsVsOuqPKnqq2BC263nuw1zA/1024x576/filters:quality(85)/6/f/2/php1u52f6.png"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/apqlcGAP8ImZ9baCcz1dGi2Qb1E/0x0/filters:quality(85)/e/4/s/phps1es4e.png",
+        "w:150": "https://medias.france.tv/pf9pkBQHW-heM6zy-bNo_MG96Nw/150x0/filters:quality(85)/e/4/s/phps1es4e.png",
+        "w:300": "https://medias.france.tv/dW-us6xlq5WsSbuqFS74CCAReYI/300x0/filters:quality(85)/e/4/s/phps1es4e.png",
+        "w:450": "https://medias.france.tv/PtX5T4qAFwizQ82OGl58QUcGeP8/450x0/filters:quality(85)/e/4/s/phps1es4e.png",
+        "w:1024": "https://medias.france.tv/ROKJj7BanWe5rLz7pjvM30iRyIo/1024x0/filters:quality(85)/e/4/s/phps1es4e.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/BP9G4xEZNb6BRaH6Y0jqLw1l538/1024x1365/filters:quality(85)/1/e/6/phpzrj6e1.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 51536,
+     "label": "Jusqu'au bout du rêve",
+     "type": "program",
+     "program_path": "la1ere_jusqu-au-bout-du-reve",
+     "synopsis": "Après la mort de sa mère, la vie de Mareva, 16 ans, bascule. Elle part vivre chez son oncle maternel David à Tahiti. ",
+     "description": "Direction la Polynésie française et ses mythiques spots de surf pour cette fiction émouvante où sport rime avec famille,",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "images": [
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/oHNitkqUGiL_5R81md27O2cX5jk/1024x576/filters:quality(85)/k/z/7/phpzuu7zk.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/tnTgKwnQ_5Ov_1tdlkfcoFsxf9E/1024x1365/filters:quality(85)/n/k/z/phpns1zkn.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/xuCJbtY2FgQFjBj_XtHC3ahxKKE/0x0/filters:quality(85)/a/w/a/phpehzawa.png",
+        "w:150": "https://medias.france.tv/36OHuU3dwn9wzgndlVqHhJDr3A8/150x0/filters:quality(85)/a/w/a/phpehzawa.png",
+        "w:300": "https://medias.france.tv/u_b_zXK92tVf0UPJ1TMJo7UGFYw/300x0/filters:quality(85)/a/w/a/phpehzawa.png",
+        "w:450": "https://medias.france.tv/5cSc0J863XbPBEE20P59BgCnX5g/450x0/filters:quality(85)/a/w/a/phpehzawa.png",
+        "w:1024": "https://medias.france.tv/_nZuDirFKSoqJU6PF9EZCLAtDYk/1024x0/filters:quality(85)/a/w/a/phpehzawa.png"
+       }
+      },
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/80LRprKg825ahGBBEUVIcxOEK9g/1024x576/filters:quality(85)/c/d/a/php5qnadc.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 23911,
+     "label": "FBI Mayotte",
+     "type": "program",
+     "program_path": "la1ere_mayotte_fbi-mayotte",
+     "synopsis": "Série mahoraise | Un agent du FBI se retrouve dans une enquête pour homicide. Le suspect numéro n'est autre que son demi",
+     "description": "Un agent du FBI mahorais se retrouve dans une enquête pour homicide. Le suspect numéro n'est autre que son demi-frère qu",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "sub_categories": [
+      {
+       "label": "Séries thriller",
+       "url_complete": "series-et-fictions/series-thriller"
+      }
+     ],
+     "images": [
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/Z7IHFLav9AxpxibTyEN20HAJKIo/0x0/filters:quality(85)/z/n/m/phpzajmnz.png",
+        "w:150": "https://medias.france.tv/d5_bDavx9IdR0Xf65QRwUnt6TJg/150x0/filters:quality(85)/z/n/m/phpzajmnz.png",
+        "w:300": "https://medias.france.tv/UTY7xFCydeCV6ySlCEiWwZatlxU/300x0/filters:quality(85)/z/n/m/phpzajmnz.png",
+        "w:450": "https://medias.france.tv/7Jfs1tkzsQGoWzmfFqKqG8nDHiA/450x0/filters:quality(85)/z/n/m/phpzajmnz.png",
+        "w:1024": "https://medias.france.tv/NKoJcaP7fIRAFr9LE514-9sGXo4/1024x0/filters:quality(85)/z/n/m/phpzajmnz.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/lonV8n6tR3EZ1udJRZqKgmY9Ev8/1024x1365/filters:quality(85)/d/y/s/phptlssyd.jpg"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/xKwcbNx4yyxFc6w8ObJ3daNb2FQ/1024x576/filters:quality(85)/t/f/e/phps7yeft.jpg"
+       }
+      },
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/3c2wXlEBSudQNuTcb4vHzaF0xvs/1024x576/filters:quality(85)/m/u/p/phpyj3pum.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 52997,
+     "label": "En boucle",
+     "type": "program",
+     "program_path": "la1ere_en-boucle",
+     "synopsis": "Rien ne va plus dans la vie de François Françoise, fier Créole réunionnais qui ne se remet pas en question. Accidentelle",
+     "description": "Série réunionnaise | Comédie fantastique imprégnée de culture créole",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "sub_categories": [
+      {
+       "label": "Séries comédie",
+       "url_complete": "series-et-fictions/series-comedie"
+      }
+     ],
+     "images": [
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/F26daxn-3aroTrGM-p9A0LcWhyA/0x0/filters:quality(85)/l/x/6/phpdfd6xl.png",
+        "w:150": "https://medias.france.tv/MVtkrp3hVCQ7ulxC_6rNsv0A76Q/150x0/filters:quality(85)/l/x/6/phpdfd6xl.png",
+        "w:300": "https://medias.france.tv/uZ3jy-Hw50CdH0iURsXRWkVf580/300x0/filters:quality(85)/l/x/6/phpdfd6xl.png",
+        "w:450": "https://medias.france.tv/1_JWOJixfe4cP3BseSupEcGf6ZY/450x0/filters:quality(85)/l/x/6/phpdfd6xl.png",
+        "w:1024": "https://medias.france.tv/5jgS9mj0wQF_fVqmQPj0Thf8jAo/1024x0/filters:quality(85)/l/x/6/phpdfd6xl.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/RlnPec74pDW3qdeX_VKDOUbFuyU/1024x576/filters:quality(85)/s/j/9/phpljr9js.jpg"
+       }
+      },
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/1rFfDasZ2FdrbznA-amwDBFZ51I/1024x576/filters:quality(85)/g/f/j/phpfkhjfg.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Klj2zK8nBuz4AmF8Ohbna7kVSF0/1024x1365/filters:quality(85)/0/0/v/php2iov00.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 14167,
+     "label": "Tahiti PK.0",
+     "type": "program",
+     "program_path": "france-3_tahiti-pk0",
+     "synopsis": "Une enquête policière menée par deux personnalités bien différentes",
+     "description": "Une enquête policière en Polynésie menée par deux personnalités bien différentes",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "images": [
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/qP4saxz0BWw7VzHQtwyhytmHTGs/0x0/filters:quality(85)/x/m/a/phpfrqamx.png",
+        "w:150": "https://medias.france.tv/o-IZyn_z_wuid8Jrub2vY1FIV7A/150x0/filters:quality(85)/x/m/a/phpfrqamx.png",
+        "w:300": "https://medias.france.tv/dc2DbJU3QW2nHDIbr6xg838FI3k/300x0/filters:quality(85)/x/m/a/phpfrqamx.png",
+        "w:450": "https://medias.france.tv/JIl2uEwB4d0vehcuw7zP0yBrSrk/450x0/filters:quality(85)/x/m/a/phpfrqamx.png",
+        "w:1024": "https://medias.france.tv/IWx6O1HpOExG2MLErxekl0JjAh4/1024x0/filters:quality(85)/x/m/a/phpfrqamx.png"
+       }
+      },
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/4YUr1B7gEx5z6UzsS3U6QdNUgDU/1024x576/filters:quality(85)/p/p/c/phplvrcpp.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/pBBJrRJuy91-QqcrwY3-zTEvWiI/1024x576/filters:quality(85)/u/b/u/phpt0pubu.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/7wqeCfhvy7o9JLpgpcUum5XjR_U/1024x1365/filters:quality(85)/p/e/x/phpxpzxep.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "id": 26301,
+     "label": "Colocs!",
+     "type": "program",
+     "program_path": "la1ere_mayotte_colocs",
+     "synopsis": " Colocs!  : une comédie qui raconte l'histoire de quatre Mahoraises qui décident de vivre ensemble malgré le refus de le",
+     "description": " Les aventures de quatres jeunes Mahoraise, vivant en colocation, qui cherchent l'indépendance, la liberté et leur place",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "sub_categories": [
+      {
+       "label": "Séries drame",
+       "url_complete": "series-et-fictions/series-drame"
+      }
+     ],
+     "images": [
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Xn1Q0CPo6HvGOKlHBLDpZ3vB7Uo/1024x576/filters:quality(85)/y/h/p/phpqvtphy.jpg"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Qb-XdWEH6qCbGFNZdBN4bjUYrrg/1024x1365/filters:quality(85)/4/0/c/phpu5rc04.jpg"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/LxwZc2WWpMT5T6DM56Wz4agx-Ck/1024x576/filters:quality(85)/w/x/z/php9c5zxw.jpg"
+       }
+      },
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/SKu62MogLxf3nM_FlQcbi2GSmrs/0x0/filters:quality(85)/m/b/b/phpc5ebbm.png",
+        "w:150": "https://medias.france.tv/i1-Vp0nA4JOQ3Qul6BJHLdd9WxY/150x0/filters:quality(85)/m/b/b/phpc5ebbm.png",
+        "w:300": "https://medias.france.tv/jhzI26BCJ2sYIMnKVYYdb_ZdZpU/300x0/filters:quality(85)/m/b/b/phpc5ebbm.png",
+        "w:450": "https://medias.france.tv/580SKxzd9fXCIEE1HMSYVa2Ta2E/450x0/filters:quality(85)/m/b/b/phpc5ebbm.png",
+        "w:1024": "https://medias.france.tv/YryfXX3Fp8w4RvEu0OBDis85Duw/1024x0/filters:quality(85)/m/b/b/phpc5ebbm.png"
+       }
+      }
+     ]
+    },
+    {
+     "id": 53411,
+     "label": "Manmzel New York",
+     "type": "program",
+     "program_path": "la1ere_manmzel-new-york",
+     "synopsis": "Tout bascule le jour du mariage de l’influenceuse Iza 971 quand elle quitte en direct sur les réseaux son fiancé et ses ",
+     "description": "Les péripéties d'une jeune influenceuse guadeloupéenne en quête d'émancipation",
+     "category": {
+      "label": "séries & fictions",
+      "url_complete": "series-et-fictions"
+     },
+     "images": [
+      {
+       "type": "logo",
+       "urls": {
+        "w:0": "https://medias.france.tv/jQKqwm_P2ZLdW5KQlIXf-DERllg/0x0/filters:quality(85)/w/f/l/php299lfw.png",
+        "w:150": "https://medias.france.tv/sbOjforSA9hHxGDpJ16ZSB33odo/150x0/filters:quality(85)/w/f/l/php299lfw.png",
+        "w:300": "https://medias.france.tv/ksR4z4PIuFpQlkazJfn5MUxZw9w/300x0/filters:quality(85)/w/f/l/php299lfw.png",
+        "w:450": "https://medias.france.tv/22Io4WkePJaWm_4LEd2suLE-y1o/450x0/filters:quality(85)/w/f/l/php299lfw.png",
+        "w:1024": "https://medias.france.tv/Xnq4ieydyDTHthXwbIqeHnDRr5w/1024x0/filters:quality(85)/w/f/l/php299lfw.png"
+       }
+      },
+      {
+       "type": "vignette_3x4",
+       "urls": {
+        "w:1024": "https://medias.france.tv/jGjgRUY7S7dosOXx-NRZpZzvnJU/1024x1365/filters:quality(85)/p/h/o/phprhbohp.png"
+       }
+      },
+      {
+       "type": "vignette_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/pLxuMzx1ZpFsLVsvQuaYozR5x0A/1024x576/filters:quality(85)/2/l/f/phpt5ifl2.png"
+       }
+      },
+      {
+       "type": "background_16x9",
+       "urls": {
+        "w:1024": "https://medias.france.tv/Nbj6LUoISs55YsuLSiTHU-fcvvY/1024x576/filters:quality(85)/j/i/0/php1yk0ij.png"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
