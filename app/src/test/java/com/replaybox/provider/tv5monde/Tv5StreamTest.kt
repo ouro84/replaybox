@@ -75,12 +75,26 @@ class Tv5StreamTest {
 
     @Test
     fun `a second refusal is told, without a third request`() {
-        server(refused = setOf("secret-1", "secret-2")) { Tv5HttpException(403, "NOT_ENTITLED") }
+        server(refused = setOf("secret-1", "secret-2"))
 
         val error = assertThrows(Tv5HttpException::class.java) { stream() }
 
         assertThat(error.isRefusal).isTrue()
         assertThat(tv5.count("/entitle")).isEqualTo(2)
+        assertThat(signIns).isEqualTo(2)
+    }
+
+    @Test
+    fun `a 403 is the session's fault only when it says so`() {
+        for (word in listOf("NOT_ENTITLED", "FORBIDDEN", null)) {
+            server(refused = setOf("secret-1")) { Tv5HttpException(403, word) }
+            assertThrows(Tv5HttpException::class.java) { stream() }
+        }
+        assertThat(signIns).isEqualTo(1)
+        assertThat(tv5.count("/entitle")).isEqualTo(3)
+
+        server(refused = setOf("secret-1")) { Tv5HttpException(403, "INVALID_SESSION_TOKEN") }
+        stream()
         assertThat(signIns).isEqualTo(2)
     }
 

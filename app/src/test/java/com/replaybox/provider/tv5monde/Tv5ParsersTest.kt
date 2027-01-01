@@ -9,11 +9,11 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.time.Instant
 
-/** Fixtures: real answers of 2026-12-31 and 2027-01-01, cut to a few titles and to French and German. */
+/** Fixtures: real answers of 2026-12-31 and 2027-01-01, cut to a few titles and to French and German. The page of films has no `products` ([tv5Films]). */
 class Tv5ParsersTest {
 
     private fun shows() = Tv5Parsers.page(tv5Fixture("tv5_shows_page1.json"), TV5_NOW)
-    private fun films() = Tv5Parsers.page(tv5Fixture("tv5_movies_page1.json"), TV5_NOW)
+    private fun films() = Tv5Parsers.page(tv5Films(), TV5_NOW)
     private fun List<Show>.named(title: String) = single { it.title == title }
     private fun at(instant: String) = Instant.parse(instant).toEpochMilli()
 
@@ -83,7 +83,7 @@ class Tv5ParsersTest {
     }
 
     @Test
-    fun `a rerun already dated for next week makes nothing recent, nor does one of another country`() {
+    fun `a rerun already dated for next week makes nothing recent`() {
         val films = films().shows
 
         assertThat(films.named("Concert de Noël au Palais royal 2026").recencyAt).isEqualTo(at("2026-12-27T11:12:00Z"))
@@ -91,8 +91,29 @@ class Tv5ParsersTest {
     }
 
     @Test
+    fun `the listing holds what France can watch now, dated by France alone`() {
+        val page = Tv5Parsers.page(tv5Fixture("tv5_shows_dates.json"), TV5_NOW)
+
+        // « Les belges histoires » ended the day before, « Vous avez 1 nouveau message » opens the day after.
+        assertThat(page.shows.map { it.title }).containsExactly("64' Actu", "Rendez-vous en terre inconnue").inOrder()
+        assertThat(page.count).isEqualTo(4)
+        // Another signal published it an hour later.
+        assertThat(page.shows.first().recencyAt).isEqualTo(at("2026-12-25T17:25:50Z"))
+
+        val before = Tv5Parsers.page(tv5Fixture("tv5_shows_dates.json"), Instant.parse("2026-12-31T18:00:00Z"))
+        assertThat(before.shows.map { it.title }).contains("Les belges histoires")
+    }
+
+    @Test
+    fun `a page without its list or its total is unreadable`() {
+        for (text in listOf("{}", """{"totalCount":3}""", """{"items":[]}""", """{"items":[],"totalCount":"many"}""")) {
+            assertThrows(IllegalArgumentException::class.java) { Tv5Parsers.page(text, TV5_NOW) }
+        }
+    }
+
+    @Test
     fun `without a French text the title stands, without a synopsis in another language`() {
-        val item = """{"assetId":"1_74079A","type":"MOVIE","localized":[{"locale":"de","title":"Heimat","description":"Ein Dorf."}]}"""
+        val item = """{"assetId":"1_74079A","type":"MOVIE","publications":[{"products":["channel-61_74079A"]}],"localized":[{"locale":"de","title":"Heimat","description":"Ein Dorf."}]}"""
 
         val show = Tv5Parsers.page(tv5Page(1, item), TV5_NOW).shows.single()
 

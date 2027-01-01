@@ -105,16 +105,21 @@ import kotlinx.coroutines.flow.map
 import com.replaybox.core.data.LocalLogos
 import com.replaybox.core.data.RegionLiveFollower
 import com.replaybox.core.profile.ProfileRegions
+import com.replaybox.provider.api.KeptState
+import com.replaybox.provider.api.PauseLedger
+import com.replaybox.provider.api.RefreshPause
+import com.replaybox.provider.api.SharedPrefsState
 import com.replaybox.provider.arte.ArteLinksStore
 import com.replaybox.provider.arte.ArteBudget
 import com.replaybox.provider.arte.SharedPrefsArteLedgerStore
 import com.replaybox.provider.arte.SharedPrefsArteLinksStore
 import com.replaybox.provider.m6.M6Auth
 import com.replaybox.provider.rmc.RmcAuth
-import com.replaybox.provider.rmc.RmcPause
-import com.replaybox.provider.rmc.SharedPrefsRmcLedgerStore
+import com.replaybox.provider.rmc.RmcProvider
 import com.replaybox.provider.tf1.Tf1Auth
 import com.replaybox.provider.tv5monde.SharedPrefsTv5SessionStore
+import com.replaybox.provider.tv5monde.Tv5Day
+import com.replaybox.provider.tv5monde.Tv5Provider
 import com.replaybox.provider.tv5monde.Tv5SessionStore
 import java.util.UUID
 
@@ -221,7 +226,9 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         val rmcAuth: RmcAuth by lazy { RmcAuth(CredentialStore(instance, "rmc"), appScope, onSignedIn = { rmcPause.clear() }) }
 
         /** What RMC+ lately refused, across processes (SPEC « Provider RMC+ »). */
-        val rmcPause: RmcPause by lazy { RmcPause(SharedPrefsRmcLedgerStore(instance)) }
+        val rmcPause: RefreshPause by lazy { RmcProvider.newPause(pauseStore("replaybox_rmc_pause")) }
+
+        private fun pauseStore(file: String) = SharedPrefsState(instance, file, PauseLedger.serializer(), PauseLedger())
 
         /** One store per account, shared by its sign-in session and the local handoff. */
         private val tf1Credentials: CredentialStore by lazy { CredentialStore(instance, "tf1") }
@@ -559,6 +566,10 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
 
         /** The anonymous session of TV5MONDE+ (SPEC « Provider TV5MONDE+ »), apart from the accounts and the handoff. */
         val tv5Session: Tv5SessionStore by lazy { SharedPrefsTv5SessionStore(instance) }
+
+        /** What TV5MONDE+ lately refused, and how far its listing of the day went, across processes. */
+        val tv5Pause: RefreshPause by lazy { Tv5Provider.newPause(pauseStore("replaybox_tv5monde_pause")) }
+        val tv5Day: KeptState<Tv5Day> by lazy { SharedPrefsState(instance, "replaybox_tv5monde_day", Tv5Day.serializer(), Tv5Day()) }
 
         /** Last night's CI check, from the public `status` branch (SPEC §Health-check). */
         val ciHealth: CiHealthSource by lazy { CiHealthSource(store = SharedPrefsCiHealthStore(instance)) }

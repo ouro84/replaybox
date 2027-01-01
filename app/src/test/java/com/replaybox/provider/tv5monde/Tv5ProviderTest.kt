@@ -5,7 +5,11 @@ import com.replaybox.core.data.blocking
 import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.Genre
 import com.replaybox.core.model.SeasonId
+import com.replaybox.provider.api.BackgroundWork
+import com.replaybox.provider.api.InMemoryState
+import com.replaybox.provider.api.PauseLedger
 import com.replaybox.provider.api.RefreshPausedException
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.IOException
@@ -13,10 +17,16 @@ import java.io.IOException
 class Tv5ProviderTest {
     private val tv5 = FakeTv5()
     private var now = TV5_NOW.toEpochMilli()
-    private val provider = Tv5Provider(Tv5Http(tv5, retryDelayMs = 0)) { now }
+    private val ledger = InMemoryState(PauseLedger())
+    private val day = InMemoryState(Tv5Day())
+    private val provider = provider()
+
+    /** Another one is another process: the same device, nothing in memory. */
+    private fun provider() = Tv5Provider(Tv5Http(tv5, retryDelayMs = 0), pause = Tv5Provider.newPause(ledger) { now }, day = day) { now }
+
     private val hour = 3_600_000L
 
-    private fun listing() = blocking { provider.listing() }
+    private fun listing(from: Tv5Provider = provider()) = blocking { from.listing() }
     private fun page(type: String, number: Int) = "assetType=$type&pageSize=100&pageNumber=$number&"
 
     /** 250 Programmes on three pages, 150 films on two: one title a page is enough. */
@@ -75,35 +85,74 @@ class Tv5ProviderTest {
     }
 
     @Test
-    fun `too many failed pages fail the refresh, and the next one asks for them alone`() {
+    fun `an empty page that should hold titles is missing, one past the end is not`() {
+        catalogue()
+        tv5.on(page("TV_SHOW", 3), tv5Page(250))
+        assertThat(listing().complete).isFalse()
+
+        // Fifty titles left since the first page was read.
+        now += 24 * hour
+        tv5.on(page("TV_SHOW", 3), tv5Page(200))
+        assertThat(listing().complete).isTrue()
+    }
+
+    @Test
+    fun `an hour later the missing pages alone are asked, by another process too`() {
+        catalogue()
+        tv5.fail(page("TV_SHOW", 2))
+        assertThat(provider().listingMaxAgeMs).isEqualTo(24 * hour)
+        listing()
+        assertThat(provider().listingMaxAgeMs).isEqualTo(hour)
+        val asked = tv5.urls.size
+
+        now += hour
+        tv5.on(page("TV_SHOW", 2), tv5Page(250, tv5Item("2", "Programme 2")))
+        val rest = listing()
+
+        assertThat(rest.shows.map { it.title }).containsExactly("Programme 2")
+        // What was stored before stays: these are not all the pages.
+        assertThat(rest.complete).isFalse()
+        assertThat(tv5.urls.drop(asked)).hasSize(1)
+        assertThat(provider().listingMaxAgeMs).isEqualTo(24 * hour)
+
+        now += 24 * hour
+        assertThat(listing().complete).isTrue()
+    }
+
+    @Test
+    fun `too many failed pages end the pass, which keeps what it read`() {
         catalogue()
         tv5.on(page("TV_SHOW", 1), tv5Page(400, tv5Item("1", "Programme 1")))
         for (number in 2..4) tv5.fail(page("TV_SHOW", number))
-        assertThrows(Tv5HttpException::class.java) { listing() }
+
+        val first = listing()
+        assertThat(first.shows.map { it.title }).containsExactly("Programme 1")
+        assertThat(first.complete).isFalse()
         assertThat(tv5.count("MOVIE")).isEqualTo(0)
-        val asked = tv5.urls.size
 
-        // Not before an hour, and nothing leaves meanwhile.
-        now += hour - 1
-        assertThrows(RefreshPausedException::class.java) { listing() }
-        assertThat(tv5.urls).hasSize(asked)
-
-        now += 1
+        now += hour
         for (number in 2..4) tv5.on(page("TV_SHOW", number), tv5Page(400, tv5Item("$number", "Programme $number")))
-        assertThat(listing().shows).hasSize(6)
+        assertThat(listing().shows).hasSize(5)
         assertThat(tv5.count(page("TV_SHOW", 1))).isEqualTo(1)
     }
 
     @Test
-    fun `a type whose first page fails fails the refresh, never half a catalogue`() {
+    fun `a type whose first page fails is missing, never erased`() {
         catalogue()
-        tv5.fail(page("MOVIE", 1))
+        for (body in listOf("{}", tv5Page(0))) {
+            day.save(Tv5Day())
+            tv5.on(page("MOVIE", 1), body)
 
-        assertThrows(Tv5HttpException::class.java) { listing() }
+            val listing = listing()
+
+            assertThat(listing.shows).hasSize(3)
+            assertThat(listing.complete).isFalse()
+            assertThat(day.load().left).containsExactly(Tv5PageId(Tv5Type.MOVIE, 1))
+        }
     }
 
     @Test
-    fun `no more than twenty requests, retries included`() {
+    fun `no more than twenty requests a day, retries included`() {
         for (number in 1..30) tv5.on(page("TV_SHOW", number), tv5Page(1_500, tv5Item("$number")))
         for (number in 1..30) tv5.on(page("MOVIE", number), tv5Page(1_500, tv5Item("film$number", type = "MOVIE")))
         tv5.fail(page("TV_SHOW", 2))
@@ -114,15 +163,47 @@ class Tv5ProviderTest {
         assertThat(listing.complete).isFalse()
         // 14 pages of Programmes, one asked twice and lost, then 4 pages of films.
         assertThat(listing.shows).hasSize(18)
+        // Nothing more can be asked that day, so nothing is tried.
+        assertThat(provider().listingMaxAgeMs).isEqualTo(24 * hour)
+        now += hour
+        assertThrows(RefreshPausedException::class.java) { listing() }
+        assertThat(tv5.urls).hasSize(20)
+
+        now += 23 * hour
+        listing()
+        assertThat(tv5.urls).hasSize(40)
     }
 
     @Test
-    fun `a refusal is not asked again and ends the pass`() {
+    fun `a failed refresh waits an hour, a refused one a day, in another process too`() {
+        for ((error, wait) in listOf(Tv5HttpException(503) to hour, Tv5HttpException(429) to 24 * hour)) {
+            ledger.save(PauseLedger())
+            day.save(Tv5Day())
+            tv5.fail(page("TV_SHOW", 1), error)
+            tv5.fail(page("MOVIE", 1), error)
+            assertThrows(Tv5HttpException::class.java) { listing() }
+            val asked = tv5.urls.size
+
+            now += wait - 1
+            assertThrows(RefreshPausedException::class.java) { listing() }
+            assertThat(tv5.urls).hasSize(asked)
+
+            now += 1
+            assertThrows(Tv5HttpException::class.java) { listing() }
+            assertThat(tv5.urls.size).isGreaterThan(asked)
+        }
+    }
+
+    @Test
+    fun `a refusal is not asked again and ends the pass, which keeps what it read`() {
         catalogue()
         tv5.fail(page("TV_SHOW", 2), Tv5HttpException(429))
 
-        assertThrows(Tv5HttpException::class.java) { listing() }
+        assertThat(listing().shows.map { it.title }).containsExactly("Programme 1")
+        assertThat(tv5.urls).hasSize(2)
 
+        now += hour
+        assertThrows(RefreshPausedException::class.java) { listing() }
         assertThat(tv5.urls).hasSize(2)
     }
 
@@ -130,11 +211,13 @@ class Tv5ProviderTest {
     fun `without a network one request is enough, and « Réessayer » asks at once`() {
         catalogue()
         tv5.fail(page("TV_SHOW", 1), Tv5UnreachableException())
-        assertThrows(Tv5UnreachableException::class.java) { listing() }
-        assertThat(tv5.urls).hasSize(1)
+        repeat(30) { assertThrows(Tv5UnreachableException::class.java) { listing() } }
+        assertThat(tv5.urls).hasSize(30)
+        assertThat(ledger.load()).isEqualTo(PauseLedger())
 
+        // Nothing was asked of TV5MONDE+: the twenty requests of the day are all there.
         catalogue()
-        assertThat(listing().shows).hasSize(5)
+        assertThat(listing().complete).isTrue()
     }
 
     @Test
@@ -145,42 +228,11 @@ class Tv5ProviderTest {
     }
 
     @Test
-    fun `a type without a title is a failure, never half a catalogue`() {
-        for (body in listOf("{}", tv5Page(0))) {
-            val server = FakeTv5().apply {
-                on(page("TV_SHOW", 1), body)
-                on(page("MOVIE", 1), tv5Page(1, tv5Item("film", "Film", "MOVIE")))
-            }
-            assertThrows(IOException::class.java) { blocking { Tv5Provider(Tv5Http(server, retryDelayMs = 0)) { now }.listing() } }
-        }
-    }
-
-    @Test
-    fun `an empty page is asked again by the next try`() {
-        catalogue()
-        tv5.on(page("MOVIE", 1), tv5Page(0))
-        assertThrows(IOException::class.java) { listing() }
-
-        now += hour
-        tv5.on(page("MOVIE", 1), tv5Page(1, tv5Item("film", "Film", "MOVIE")))
-        assertThat(listing().shows.map { it.title }).contains("Film")
-    }
-
-    @Test
     fun `a page without its list is a failed one`() {
         catalogue()
         tv5.on(page("TV_SHOW", 2), "{}")
 
         assertThat(listing().complete).isFalse()
-    }
-
-    @Test
-    fun `a refresh that ended keeps no page for the next`() {
-        catalogue()
-        listing()
-        assertThat(listing().shows).hasSize(5)
-
-        assertThat(tv5.urls).hasSize(10)
     }
 
     // ---- Programme page ----
@@ -206,6 +258,37 @@ class Tv5ProviderTest {
         tv5.fail("/content/asset/2_74079A?")
         assertThrows(Tv5HttpException::class.java) { blocking { provider.seasons(tv5Show("2_74079A")) } }
         assertThat(tv5.count("2_74079A")).isEqualTo(2)
+    }
+
+    @Test
+    fun `a Programme that fails waits an hour in the background, alone, never for the viewer`() {
+        val background: (String) -> Unit = { id -> blocking { withContext(BackgroundWork) { provider().seasons(tv5Show(id)) } } }
+        tv5.fail("/content/asset/1_7?")
+        assertThrows(Tv5HttpException::class.java) { background("1_7") }
+        val asked = tv5.urls.size
+
+        assertThrows(RefreshPausedException::class.java) { background("1_7") }
+        assertThat(tv5.urls).hasSize(asked)
+        background("2_7")
+        assertThrows(Tv5HttpException::class.java) { blocking { provider().seasons(tv5Show("1_7")) } }
+        assertThat(tv5.urls.size).isGreaterThan(asked + 1)
+
+        now += hour
+        assertThrows(Tv5HttpException::class.java) { background("1_7") }
+    }
+
+    @Test
+    fun `a refused Programme holds the background back for a day, not the viewer`() {
+        catalogue()
+        tv5.fail("/content/asset/1_7?", Tv5HttpException(403))
+        assertThrows(Tv5HttpException::class.java) { blocking { provider().seasons(tv5Show("1_7")) } }
+
+        now += 24 * hour - 1
+        assertThrows(RefreshPausedException::class.java) { listing() }
+        assertThat(blocking { provider().seasons(tv5Show("2_7")) }).isEmpty()
+
+        now += 1
+        assertThat(listing().complete).isTrue()
     }
 
     @Test
@@ -246,7 +329,7 @@ class Tv5ProviderTest {
     @Test
     fun `shows follow the Genre asked for`() {
         tv5.on(page("TV_SHOW", 1), tv5Fixture("tv5_shows_page1.json").replace("\"totalCount\": 706", "\"totalCount\": 6"))
-        tv5.on(page("MOVIE", 1), tv5Fixture("tv5_movies_page1.json").replace("\"totalCount\": 546", "\"totalCount\": 5"))
+        tv5.on(page("MOVIE", 1), tv5Films().replace("\"totalCount\": 546", "\"totalCount\": 5"))
 
         assertThat(blocking { provider.shows(Genre.MOVIES) }.map { it.title }).containsExactly("Bootlegger")
     }

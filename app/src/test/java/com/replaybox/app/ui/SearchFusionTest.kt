@@ -6,6 +6,8 @@ import com.replaybox.core.model.Genre
 import com.replaybox.core.data.FakeProvider
 import com.replaybox.core.data.blocking
 import com.replaybox.core.model.Channel
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeout
 import org.junit.Test
 
 /** SPEC §Recherche: fusion by normalized title, first Chaîne wins. */
@@ -173,6 +175,80 @@ class SearchFusionTest {
         val late = arrive(inResults = true)
         assertThat(late.titles()).containsExactly("La guerre des mondes", "Guerre froide").inOrder()
         assertThat(late.filtered(setOf("arte"), null).map { it.channelId }.distinct()).containsExactly("arte")
+    }
+
+    /** Arte and TV5MONDE+, each answering when its gate opens; what the screen is given, in order. */
+    private class TwoServers(val inResults: () -> Boolean = { false }, arte: List<String>, tv5: List<String>) {
+        val arteGate = CompletableDeferred<Unit>()
+        val tv5Gate = CompletableDeferred<Unit>()
+        val shown = ArrayList<SearchHits>()
+        private val providers = listOf(
+            FakeProvider(channel = Channel("tf1", "TF1+"), showsResult = listOf(show("t", "Guerre et Paix"))),
+            server("arte", arte, arteGate),
+            server("tv5", tv5, tv5Gate),
+        )
+
+        private fun server(id: String, titles: List<String>, gate: CompletableDeferred<Unit>) =
+            object : com.replaybox.provider.api.Provider by FakeProvider(channel = Channel(id, id), searchesRemotely = true) {
+                override suspend fun search(query: String): List<com.replaybox.core.model.Show> {
+                    gate.await()
+                    return titles.map { show("$id:$it", it) }
+                }
+            }
+
+        /** [first] opens once the local answers show, [second] once the first answer does. */
+        fun run(first: CompletableDeferred<Unit>, second: CompletableDeferred<Unit>): SearchHits = blocking {
+            SearchFusion.search(providers, "guerre", { _, _ -> emptyList() }, inResults) {
+                shown += it
+                (if (shown.size == 1) first else second).complete(Unit)
+            }
+        }
+    }
+
+    @Test
+    fun `each server's answer shows when it arrives, and the search ends with the last`() {
+        for (arteFirst in listOf(true, false)) {
+            val servers = TwoServers(arte = listOf("La guerre"), tv5 = listOf("Une guerre"))
+            val gates = listOf(servers.arteGate, servers.tv5Gate).let { if (arteFirst) it else it.reversed() }
+
+            val last = servers.run(gates[0], gates[1])
+
+            assertThat(servers.shown).hasSize(2)
+            assertThat(servers.shown[1].titles()).containsExactly("Guerre et Paix", if (arteFirst) "La guerre" else "Une guerre").inOrder()
+            assertThat(servers.shown.map { it.complete }).containsExactly(false, false)
+            assertThat(last.titles()).containsExactly("Guerre et Paix", "La guerre", "Une guerre")
+            assertThat(last.complete).isTrue()
+        }
+    }
+
+    @Test
+    fun `the results move once at most, later answers go after what is on screen`() {
+        val servers = TwoServers(arte = listOf("Guerre froide"), tv5 = listOf("Guerre", "Guerre froide"))
+
+        val last = servers.run(servers.arteGate, servers.tv5Gate)
+
+        // « Guerre » would rank first.
+        assertThat(last.titles()).isEqualTo(servers.shown[1].titles() + "Guerre")
+    }
+
+    @Test
+    fun `among the results, each answer goes under the one before`() {
+        val servers = TwoServers(inResults = { true }, arte = listOf("La guerre"), tv5 = listOf("Guerre"))
+
+        val last = servers.run(servers.tv5Gate, servers.arteGate)
+
+        assertThat(last.titles()).containsExactly("Guerre et Paix", "Guerre", "La guerre").inOrder()
+    }
+
+    @Test
+    fun `a search given up by one server is given up, never left waiting`() {
+        val server = object : com.replaybox.provider.api.Provider by remote() {
+            override suspend fun search(query: String): List<com.replaybox.core.model.Show> = throw kotlinx.coroutines.CancellationException("new query")
+        }
+        val end = org.junit.Assert.assertThrows(kotlinx.coroutines.CancellationException::class.java) {
+            blocking { withTimeout(10_000) { SearchFusion.search(listOf(local, server), "guerre", { _, _ -> emptyList() }, { false }) {} } }
+        }
+        assertThat(end).hasMessageThat().contains("new query")
     }
 
     @Test

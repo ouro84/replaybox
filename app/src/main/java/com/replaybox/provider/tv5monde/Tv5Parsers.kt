@@ -18,7 +18,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /** One page of the listing; [total] counts every page of its type. */
-class Tv5Page(val shows: List<Show>, val total: Int)
+class Tv5Page(val shows: List<Show>, val total: Int, val count: Int = 0)
 
 /** A Saison and the Épisodes France can watch. */
 class Tv5Season(val season: Season, val episodes: List<Episode>)

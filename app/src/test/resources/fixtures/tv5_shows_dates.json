@@ -1,0 +1,221 @@
+{
+ "items": [
+  {
+   "assetId": "107519472_74079A",
+   "localized": [
+    {
+     "locale": "fr",
+     "title": "64' Actu"
+    }
+   ],
+   "publications": [
+    {
+     "countries": [],
+     "fromDate": "2026-12-25T17:25:50Z",
+     "products": [
+      "channel-29_74079A"
+     ],
+     "publicationDate": "2026-12-25T17:25:50Z",
+     "toDate": "2027-01-07T17:25:50Z"
+    },
+    {
+     "countries": [],
+     "fromDate": "2026-12-25T18:25:50Z",
+     "products": [
+      "channel-32_74079A"
+     ],
+     "publicationDate": "2026-12-25T18:25:50Z",
+     "toDate": "2027-01-07T18:25:50Z"
+    }
+   ],
+   "tags": [
+    {
+     "tagValues": [
+      {
+       "tagId": "cat_new_info-et-societe_74079A"
+      }
+     ],
+     "type": "category_new"
+    },
+    {
+     "tagValues": [
+      {
+       "tagId": "subcat_new_journaux-televises_74079A"
+      }
+     ],
+     "type": "subcategory_new"
+    }
+   ],
+   "type": "TV_SHOW"
+  },
+  {
+   "assetId": "107252675_74079A",
+   "localized": [
+    {
+     "locale": "fr",
+     "title": "Les belges histoires"
+    }
+   ],
+   "publications": [
+    {
+     "countries": [],
+     "fromDate": "2026-12-16T18:55:42Z",
+     "products": [
+      "channel-29_74079A"
+     ],
+     "publicationDate": "2026-12-16T18:55:42Z",
+     "toDate": "2026-12-31T18:55:42Z"
+    },
+    {
+     "countries": [],
+     "fromDate": "2026-12-28T13:29:37Z",
+     "products": [
+      "channel-33_74079A"
+     ],
+     "publicationDate": "2026-12-28T13:29:37Z",
+     "toDate": "2027-01-18T12:02:22Z"
+    }
+   ],
+   "tags": [
+    {
+     "tagValues": [
+      {
+       "tagId": "cat_new_culture-et-art-de-vivre_74079A"
+      }
+     ],
+     "type": "category_new"
+    },
+    {
+     "tagValues": [
+      {
+       "tagId": "origin_belgique_4C66CB"
+      }
+     ],
+     "type": "origin"
+    },
+    {
+     "tagValues": [
+      {
+       "tagId": "subcat_new_mode-de-vie_74079A"
+      }
+     ],
+     "type": "subcategory_new"
+    }
+   ],
+   "type": "TV_SHOW"
+  },
+  {
+   "assetId": "107380347_74079A",
+   "localized": [
+    {
+     "locale": "fr",
+     "title": "Vous avez 1 nouveau message"
+    }
+   ],
+   "publications": [
+    {
+     "countries": [],
+     "fromDate": "2027-01-02T03:00:14Z",
+     "products": [
+      "channel-29_74079A"
+     ],
+     "publicationDate": "2027-01-02T03:00:14Z",
+     "toDate": "2027-04-03T12:07:11Z"
+    },
+    {
+     "countries": [
+      "PT",
+      "BE",
+      "CA",
+      "CH",
+      "US",
+      "FR"
+     ],
+     "fromDate": "2026-10-23T07:38:54Z",
+     "products": [
+      "channel-32_74079A"
+     ],
+     "publicationDate": "2026-10-23T07:38:54Z",
+     "toDate": "2027-01-28T00:19:41Z"
+    }
+   ],
+   "tags": [
+    {
+     "tagValues": [
+      {
+       "tagId": "cat_new_documentaires_74079A"
+      }
+     ],
+     "type": "category_new"
+    },
+    {
+     "tagValues": [
+      {
+       "tagId": "origin_france_4C66CB"
+      }
+     ],
+     "type": "origin"
+    },
+    {
+     "tagValues": [
+      {
+       "tagId": "subcat_new_culture_74079A"
+      }
+     ],
+     "type": "subcategory_new"
+    }
+   ],
+   "type": "TV_SHOW"
+  },
+  {
+   "assetId": "107115417_74079A",
+   "localized": [
+    {
+     "locale": "fr",
+     "title": "Rendez-vous en terre inconnue"
+    }
+   ],
+   "publications": [
+    {
+     "countries": [],
+     "fromDate": "2026-12-30T21:57:05Z",
+     "products": [
+      "channel-29_74079A"
+     ],
+     "publicationDate": "2026-12-30T21:57:05Z",
+     "toDate": "2027-01-06T21:57:05Z"
+    }
+   ],
+   "tags": [
+    {
+     "tagValues": [
+      {
+       "tagId": "cat_new_documentaires_74079A"
+      }
+     ],
+     "type": "category_new"
+    },
+    {
+     "tagValues": [
+      {
+       "tagId": "origin_france_4C66CB"
+      }
+     ],
+     "type": "origin"
+    },
+    {
+     "tagValues": [
+      {
+       "tagId": "subcat_new_societe_74079A"
+      }
+     ],
+     "type": "subcategory_new"
+    }
+   ],
+   "type": "TV_SHOW"
+  }
+ ],
+ "pageNumber": 1,
+ "pageSize": 100,
+ "totalCount": 4
+}

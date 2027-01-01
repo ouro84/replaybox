@@ -12,6 +12,13 @@ fun tv5Fixture(name: String): String =
     (object {}.javaClass.getResourceAsStream("/fixtures/$name") ?: throw AssertionError("fixture not found: $name"))
         .readBytes().decodeToString()
 
+/**
+ * The page of films as the listing gives it. It was saved without `products`, before the app asked for
+ * them: each publication gets the one of France here.
+ */
+fun tv5Films(): String = tv5Fixture("tv5_movies_page1.json")
+    .replace("\"publicationDate\"", "\"products\": [\"channel-61_74079A\"], \"publicationDate\"")
+
 /** TV5MONDE+ without a network: answers by URL fragment, 404 for the rest; keeps what it was asked. */
 class FakeTv5 : Tv5Transport {
     val requests: MutableList<Tv5Request> = java.util.Collections.synchronizedList(ArrayList())
@@ -43,6 +50,6 @@ fun tv5Show(asset: String) = ShowId("tv5:$asset")
 
 /** A title as the listing gives it. */
 fun tv5Item(asset: String, title: String = "Titre $asset", type: String = "TV_SHOW"): String =
-    """{"assetId":"$asset","type":"$type","tags":[],"publications":[],"localized":[{"locale":"fr","title":"$title","images":[]}]}"""
+    """{"assetId":"$asset","type":"$type","tags":[],"publications":[{"products":["channel-61_74079A"]}],"localized":[{"locale":"fr","title":"$title","images":[]}]}"""
 
 fun tv5Page(total: Int, vararg items: String): String = """{"items":[${items.joinToString(",")}],"pageNumber":1,"pageSize":100,"totalCount":$total}"""

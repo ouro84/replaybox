@@ -164,7 +164,10 @@ object Providers {
 
     /** Lazy, as Arte: its session file is opened by the first Flux alone. */
     private val tv5monde: CachedProvider by lazy {
-        cached(ProviderGroups.TV5MONDE, Tv5Provider(sessionStore = ReplayboxApplication.tv5Session))
+        cached(
+            ProviderGroups.TV5MONDE,
+            Tv5Provider(sessionStore = ReplayboxApplication.tv5Session, pause = ReplayboxApplication.tv5Pause, day = ReplayboxApplication.tv5Day),
+        )
     }
 
     /** Read by the live sources, through ReplayboxApplication.liveCatalog for everyone else. */

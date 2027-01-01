@@ -12,9 +12,13 @@ import com.replaybox.core.model.Stream
 import com.replaybox.core.model.Titles
 import com.replaybox.provider.api.ContentUnavailableException
 import com.replaybox.provider.api.ContentUnavailableException.Reason
+import com.replaybox.provider.api.InMemoryState
+import com.replaybox.provider.api.KeptState
 import com.replaybox.provider.api.Listing
+import com.replaybox.provider.api.PauseLedger
 import com.replaybox.provider.api.ProgrammeMemo
 import com.replaybox.provider.api.Provider
+import com.replaybox.provider.api.RefreshPause
 import com.replaybox.provider.api.RefreshPausedException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -31,6 +35,8 @@ import java.time.Instant
 class Tv5Provider(
     private val http: Tv5Http = Tv5Http(),
     sessionStore: Tv5SessionStore = InMemoryTv5SessionStore(),
+    private val pause: RefreshPause = newPause(),
+    private val day: KeptState<Tv5Day> = InMemoryState(Tv5Day()),
     private val clock: () -> Long = System::currentTimeMillis,
 ) : Provider {
 
@@ -200,6 +206,12 @@ class Tv5Provider(
 
     companion object {
         const val CHANNEL_ID = "tv5mondeplus"
+
+        fun newPause(
+            store: KeptState<PauseLedger> = InMemoryState(PauseLedger()),
+            clock: () -> Long = System::currentTimeMillis,
+        ) = RefreshPause("TV5MONDE+", store, { (it as? Tv5HttpException)?.isRefusal == true }, clock)
+
         const val LISTING_MAX_AGE_MS = 24L * 60 * 60 * 1000
 
         /** One refresh, retries included; 14 pages on 2027-01-01. */
