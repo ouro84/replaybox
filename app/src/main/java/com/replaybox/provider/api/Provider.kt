@@ -37,6 +37,9 @@ interface Provider {
     /** True when [search] asks the Chaîne's server: Search shows the local answers without waiting for it. */
     val searchesRemotely: Boolean get() = false
 
+    /** Equal for the Chaînes whose [search] gives the same answer: Search asks one of them for all. */
+    val searchSource: Any get() = this
+
     suspend fun shows(genre: Genre?): List<Show>
 
     /** Every Programme for the stored listing: [shows], unless the Chaîne can tell that some are missing. */

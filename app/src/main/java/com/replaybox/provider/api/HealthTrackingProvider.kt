@@ -41,6 +41,8 @@ class HealthTrackingProvider(
 
     override val searchesRemotely: Boolean get() = inner.searchesRemotely
 
+    override val searchSource: Any get() = inner.searchSource
+
     override suspend fun shows(genre: Genre?): List<Show> =
         track(LocalHealthStore.Kind.CATALOGUE) { inner.shows(genre) }
 

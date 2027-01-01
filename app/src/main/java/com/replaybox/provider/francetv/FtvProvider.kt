@@ -96,6 +96,9 @@ class FtvProvider(
     override suspend fun search(query: String): List<Show> =
         localSearch?.invoke(query) ?: emptyList()
 
+    /** The app wires one search over every France TV Chaîne: each would read the same catalogue again. */
+    override val searchSource: Any get() = localSearch ?: this
+
     override suspend fun stream(episode: EpisodeId): Stream =
         flux.resolve(FtvParsers.siIdOf(episode), unsignedFallback = true)
 
