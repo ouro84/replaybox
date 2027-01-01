@@ -6,10 +6,11 @@ package com.replaybox.app.ui
  * have expired); a second one in a row shows « Flux indisponible ». Playing
  * again, or the user's « Réessayer », restores the silent retry.
  */
-class PlaybackRecovery {
-    enum class Action { RETRY, SHOW_ERROR }
+class PlaybackRecovery(private val elapsed: () -> Long) {
+    enum class Action { RETRY, SHOW_ERROR, WAIT }
 
     private var failures = 0
+    private var hidden = 0
 
     /**
      * Where the next resolution resumes: the position of the last error, 0
@@ -19,17 +20,33 @@ class PlaybackRecovery {
     var resumeAtMs: Long? = null
         private set
 
-    fun onError(positionMs: Long?): Action {
+    var speed: Float
+        get() = 1f
+        set(_) = Unit
+
+    fun watcher(current: String): String = current
+
+    fun onError(positionMs: Long?, paused: Boolean, cut: Boolean): Action {
         if (positionMs != null) resumeAtMs = positionMs
         failures += 1
         return if (failures == 1) Action.RETRY else Action.SHOW_ERROR
     }
 
-    fun onPlaying() {
+    fun onResume(positionMs: Long?): Boolean = false
+
+    fun retriesHidden(errorCode: Int): Boolean = ScreenOffRules.retries(errorCode, hidden++)
+
+    fun onPlaying(playing: Boolean) {
+        if (!playing) return
         failures = 0
+        hidden = 0
     }
 
     fun onUserRetry() {
         failures = 0
     }
+}
+
+internal object PauseSave {
+    fun saves(playWhenReady: Boolean, callSilenced: Boolean, resumePrompt: Boolean): Boolean = false
 }
