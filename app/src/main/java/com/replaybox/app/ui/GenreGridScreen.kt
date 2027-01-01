@@ -101,7 +101,7 @@ class GenreGridUiState(val genre: Genre) {
 fun GenreGridScreen(state: GenreGridUiState, onOpenShow: (ShowId, String) -> Unit) {
     val catalog = Providers.catalog
     val updates by catalog.updates.collectAsState()
-    // Read once per visit, like Home: Providers.all follows the M6+ account and the region.
+    // Read once per visit, like Home: Providers.all follows the M6+ and RMC+ accounts and the region.
     val providers = remember { Providers.all }
     val channelIds = remember { providers.map { it.channel.id } }
     val channelNames = remember { providers.associate { it.channel.id to it.channel.name } }
@@ -190,6 +190,7 @@ internal fun filterLabel(groupId: String?): Int = when (groupId) {
     null -> R.string.filter_all
     ProviderGroups.TF1 -> R.string.filter_tf1
     ProviderGroups.FRANCETV -> R.string.filter_francetv
+    ProviderGroups.RMC -> R.string.filter_rmc
     ProviderGroups.ARTE -> R.string.filter_arte
     else -> R.string.filter_m6
 }

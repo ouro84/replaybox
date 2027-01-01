@@ -9,15 +9,15 @@ import com.replaybox.provider.francetv.FtvRegions
 import com.replaybox.provider.m6.M6Channels
 import com.replaybox.provider.m6.M6Live
 import com.replaybox.provider.rmc.RmcLive
+import com.replaybox.provider.rmc.RmcProvider
 import com.replaybox.provider.tf1.Tf1Channels
 import com.replaybox.provider.tf1.Tf1Live
 
 /**
  * One broadcaster as Paramètres shows it. [id] is the health-check probe name
- * (SPEC §Health-check: `tf1`, `francetv`, `m6`, `arte`); [account] is null when
- * the Provider needs none. RMC+ is there for its Direct alone: no replay yet, so no [channelIds] and
- * no probe of its own. M6+ is always listed, so its account can be added;
- * its Chaînes reach Providers.all only while that account has credentials. An account that also opens
+ * (SPEC §Health-check: `tf1`, `francetv`, `m6`, `rmc`, `arte`); [account] is null when
+ * the Provider needs none. M6+ and RMC+ are always listed, so their account can be added;
+ * their Chaînes reach Providers.all only while that account has credentials. An account that also opens
  * Chaînes in Direct comes as a LiveAccount: signing in or out changes the Direct without a restart.
  */
 data class ProviderGroup(
@@ -53,7 +53,7 @@ object ProviderGroups {
         ProviderGroup(TF1, "TF1+", Tf1Channels.GROUP.map { it.id }, live(tf1, Tf1Live.ACCOUNT_IDS)),
         ProviderGroup(FRANCETV, "France TV", FTV_CHANNEL_IDS, account = null),
         ProviderGroup(M6, "M6+", M6Channels.GROUP.map { it.id }, live(m6, M6Live.ACCOUNT_IDS)),
-        ProviderGroup(RMC, "RMC+", channelIds = emptyList(), live(rmc, RmcLive.ACCOUNT_IDS)),
+        ProviderGroup(RMC, "RMC+", listOf(RmcProvider.CHANNEL_ID), live(rmc, RmcLive.ACCOUNT_IDS)),
         ProviderGroup(ARTE, "Arte", listOf(ArteProvider.CHANNEL_ID), account = null),
     )
 

@@ -5,6 +5,7 @@ import com.replaybox.core.account.AccountException
 import com.replaybox.core.account.AccountFailure
 import com.replaybox.core.account.AccountSession
 import com.replaybox.core.account.ProviderAccount
+import com.replaybox.core.account.RememberedPresence
 import com.replaybox.core.account.StoredCredentials
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -150,25 +151,5 @@ class M6Auth(
 
     companion object {
         const val TAG = "M6Auth"
-    }
-}
-
-/** [inner], remembering whether it holds an account: Providers.all asks on every access. */
-private class RememberedPresence(private val inner: StoredCredentials) : StoredCredentials by inner {
-    private var known: Boolean? = null
-
-    @Synchronized
-    fun present(): Boolean = known ?: (inner.read() != null).also { known = it }
-
-    @Synchronized
-    override fun save(email: String, password: String) {
-        inner.save(email, password)
-        known = true
-    }
-
-    @Synchronized
-    override fun clear() {
-        inner.clear()
-        known = false
     }
 }

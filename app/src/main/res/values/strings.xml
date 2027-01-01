@@ -27,6 +27,7 @@
     <string name="player_error_generic">Impossible de résoudre le Flux pour cet Épisode.</string>
     <string name="player_error_tf1_account">TF1 exige désormais un compte connecté pour ce Programme. Ouvre « Paramètres » dans le menu de gauche de l\u0027accueil pour te connecter.</string>
     <string name="player_error_tf1_account_portrait">TF1 exige désormais un compte connecté pour ce Programme. Ouvre « Paramètres », en haut à droite de l\u0027accueil, pour te connecter.</string>
+    <string name="player_error_account_content">Cet Épisode est indisponible avec ce compte, ou n\u0027est plus en ligne.</string>
     <string name="player_error_tf1_content">Ce contenu reste indisponible avec ce compte (droits TF1 ou zone).</string>
     <string name="offline_title">Pas de réseau</string>
     <string name="player_offline_not_downloaded">Cet Épisode n\'est pas téléchargé.</string>
@@ -70,6 +71,7 @@
     <string name="filter_tf1">TF1</string>
     <string name="filter_francetv">France TV</string>
     <string name="filter_m6">M6+</string>
+    <string name="filter_rmc">RMC+</string>
     <string name="filter_arte">Arte</string>
     <string name="action_resume">Reprendre</string>
     <string name="action_episodes">Épisodes</string>

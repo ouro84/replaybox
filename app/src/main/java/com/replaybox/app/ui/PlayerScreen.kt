@@ -61,7 +61,6 @@ import com.replaybox.R
 import com.replaybox.app.download.DownloadStatus
 import com.replaybox.app.ReplayboxApplication
 import com.replaybox.app.download.KeptFlux
-import com.replaybox.core.account.AccountException
 import com.replaybox.core.data.NextUpWindow
 import com.replaybox.core.data.SeasonEpisode
 import com.replaybox.core.model.Episode
@@ -69,7 +68,6 @@ import com.replaybox.core.model.EpisodeId
 import com.replaybox.core.model.ProgressContext
 import com.replaybox.core.model.Stream
 import com.replaybox.provider.api.ContentUnavailableException
-import com.replaybox.provider.arte.ArteHttpException
 import com.replaybox.provider.m6.M6Parsers
 import com.replaybox.provider.tf1.StreamResolutionException
 import kotlinx.coroutines.CoroutineScope
@@ -173,15 +171,9 @@ fun PlayerScreen(
             } catch (error: Exception) {
                 failures += 1
                 // A refusal (403, 429) is never replayed without the viewer (SPEC « Provider Arte »).
-                if (failures >= 2 || (mobile && Offline.now(context)) || (error is ArteHttpException && error.isRefusal)) {
+                if (failures >= 2 || (mobile && Offline.now(context)) || ReplayErrors.isRefusal(error)) {
                     val account = error is StreamResolutionException && error.accountOrDrmRequired
-                    // Account steps (sign-in, M6+ upfront token) explain themselves in French.
-                    val message = when (error) {
-                        is AccountException -> accountErrorText(context, if (isM6) "M6+" else "TF1+", error)
-                        is ArteHttpException -> "" // « HTTP 503 » says nothing here: the generic line does
-                        else -> error.message ?: "error"
-                    }
-                    failed(message, account)
+                    failed(ReplayErrors.text(context, episodeId.value, error), account)
                     return
                 }
             }

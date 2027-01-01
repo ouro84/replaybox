@@ -2,6 +2,7 @@ package com.replaybox.app.ui
 
 import android.os.SystemClock
 import com.replaybox.app.ReplayboxApplication
+import com.replaybox.core.account.ProviderAccount
 import com.replaybox.core.data.CatalogStore
 import com.replaybox.core.data.LiveMatcher
 import com.replaybox.core.model.Channel
@@ -28,6 +29,8 @@ import com.replaybox.provider.m6.M6Parsers
 import com.replaybox.provider.m6.M6Provider
 import com.replaybox.provider.m6.m6CatalogueIndex
 import com.replaybox.provider.rmc.RmcHttp
+import com.replaybox.provider.rmc.RmcParsers
+import com.replaybox.provider.rmc.RmcProvider
 import com.replaybox.provider.tf1.Tf1Channels
 import com.replaybox.provider.tf1.Tf1Http
 import com.replaybox.provider.tf1.Tf1Provider
@@ -44,7 +47,7 @@ import java.util.concurrent.ConcurrentHashMap
  * Each network Provider reports its Santé under its ProviderGroups id.
  *
  * The 5 M6 group Chaînes share one HTTP layer and one M6 Index, and reach [all]
- * only while an M6+ account is stored (their Flux needs it). [all] is read
+ * only while an M6+ account is stored (their Flux needs it); RMC+ does the same with its own. [all] is read
  * anew on each access, so signing in or out in Paramètres changes it without
  * a restart; Home refreshes the listings of Chaînes it has not refreshed yet
  * when it comes back (HomeScreen).
@@ -140,6 +143,17 @@ object Providers {
         )
     }
 
+    /** Local search too: RMC+'s own was not measured. */
+    private val rmc: CachedProvider = cached(
+        ProviderGroups.RMC,
+        RmcProvider(
+            rmcHttp,
+            token = { refused -> ReplayboxApplication.rmcAuth.token(refused) },
+            localSearch = { query -> ReplayboxApplication.catalog.searchShows(listOf(RmcProvider.CHANNEL_ID), query) },
+            pause = ReplayboxApplication.rmcPause,
+        ),
+    )
+
     private val arteHttp by lazy { ArteHttp(budget = ReplayboxApplication.arteBudget) }
 
     private val arte: CachedProvider by lazy {
@@ -169,7 +183,7 @@ object Providers {
 
     /**
      * Every listed Chaîne; the local ones after the national ones of France TV, for the Profile that chose
-     * them, and the M6 ones only while an M6+ account is stored. Arte comes last: the
+     * them, and the ones of M6 and RMC+ only while their account is stored. Arte comes last: the
      * listings refresh in this order, so a slow Arte delays no other Chaîne. The M6+ account
      * remembers its answer at its first read: a read during the local handoff import would keep
      * a « no account » the import is about to change. Code that can run before the startup gate
@@ -178,7 +192,7 @@ object Providers {
      */
     val all: List<Provider>
         get() = alwaysOn + chosenAntennas().map(::localProvider) +
-            (if (ReplayboxApplication.m6Auth.hasCredentials()) m6Group else emptyList()) + arte
+            withAccount(ReplayboxApplication.m6Auth to m6Group, ReplayboxApplication.rmcAuth to listOf(rmc)) + arte
 
     /** [all], once the local handoff import is over (SPEC « Transfert local ») and the current Profile's local antennas read. */
     suspend fun afterHandoff(): List<Provider> {
@@ -202,12 +216,13 @@ object Providers {
     /**
      * Routes a namespaced id back to its provider: France TV `ftv::`, M6 `m6:` (Saisons,
      * Épisodes and Flux carry the M6 service in the id, so the first M6 provider serves them),
-     * Arte `arte:`; TF1 keeps bare ids, and its Seasons, Épisodes and Flux do not depend on the
+     * RMC+ `rmc:`, Arte `arte:`; TF1 keeps bare ids, and its Seasons, Épisodes and Flux do not depend on the
      * Chaîne: the first TF1 provider serves them.
      */
     fun resolveShow(id: String): Provider = when (groupOfId(id)) {
         ProviderGroups.FRANCETV -> ftv.first()
         ProviderGroups.M6 -> m6Group.first()
+        ProviderGroups.RMC -> rmc
         ProviderGroups.ARTE -> arte
         else -> tf1Group.first()
     }
@@ -226,10 +241,22 @@ object Providers {
     }
 }
 
+/** The Chaînes of the accounts stored now: without one, or with one that cannot be read, they show nowhere. */
+internal fun <T> withAccount(vararg groups: Pair<ProviderAccount, List<T>>): List<T> =
+    groups.filter { (account, _) -> runCatching { account.hasCredentials() }.getOrDefault(false) }.flatMap { (_, channels) -> channels }
+
+/** The account behind a namespaced id, as the player names it. */
+internal fun accountNameOf(id: String): String = when (groupOfId(id)) {
+    ProviderGroups.M6 -> "M6+"
+    ProviderGroups.RMC -> "RMC+"
+    else -> "TF1+"
+}
+
 /** The ProviderGroups id behind a namespaced Programme, Saison or Épisode id ([Providers.resolveShow]). */
 internal fun groupOfId(id: String): String = when {
     id.startsWith(FtvParsers.ID_PREFIX) -> ProviderGroups.FRANCETV
     id.startsWith(M6Parsers.ID_PREFIX) -> ProviderGroups.M6
+    id.startsWith(RmcParsers.ID_PREFIX) -> ProviderGroups.RMC
     id.startsWith(ArteParsers.ID_PREFIX) -> ProviderGroups.ARTE
     else -> ProviderGroups.TF1
 }

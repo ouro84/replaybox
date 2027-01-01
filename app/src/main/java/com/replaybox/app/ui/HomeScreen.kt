@@ -100,6 +100,7 @@ import com.replaybox.core.model.UpNextItem
 import com.replaybox.core.sync.SyncProblem
 import com.replaybox.provider.arte.ArteProvider
 import com.replaybox.provider.m6.M6Channels
+import com.replaybox.provider.rmc.RmcProvider
 import com.replaybox.provider.tf1.Tf1Channels
 import com.replaybox.provider.francetv.FtvRegions
 import kotlinx.coroutines.Dispatchers
@@ -879,6 +880,7 @@ internal fun staleNotice(listingAts: Map<String, Long?>, unreachable: Set<String
         val source = when {
             Tf1Channels.isGroup(id) -> "TF1"
             M6Channels.isGroup(id) -> "M6+"
+            id == RmcProvider.CHANNEL_ID -> "RMC+"
             id == ArteProvider.CHANNEL_ID -> "Arte"
             else -> "France TV"
         }

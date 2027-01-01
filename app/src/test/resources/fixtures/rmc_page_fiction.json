@@ -1,0 +1,196 @@
+{
+ "id": "fiction",
+ "titre": "Fiction",
+ "sections": [
+  {
+   "type_tuile": "default",
+   "titre": "Séries",
+   "type": "rail",
+   "endpoint": "/composant/contenu/hybrid-carrou-home-categorie-fiction-thematique-1?source=cms&type=rail&page_id=fiction",
+   "items": [
+    {
+     "id": "1020954979642",
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1020954979642_9C860Fb/posters/9ef81a4372a5392b7d46ae8ef74da023/9ef81a4372a5392b7d46ae8ef74da023.jpg",
+      "alt": "7 à la maison"
+     },
+     "call_to_actions": [
+      {
+       "type": "regarder",
+       "authent": false,
+       "endpoint": "/page?page_type=player&page_id=1020941422336"
+      },
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip&page_id=1020954979642"
+      }
+     ],
+     "etiquette": {
+      "langages": [],
+      "disponibilite": {
+       "texte": "INTÉGRALE"
+      }
+     },
+     "infos_survol": {
+      "titre": "7 à la maison",
+      "etiquette": {
+       "boutique": {
+        "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-life_9C860Fb/posters/d28c004c67e8e24b444f097e2947f4ea/d28c004c67e8e24b444f097e2947f4ea.png",
+        "alt": "RMC LIFE"
+       },
+       "genre": "Séries",
+       "nature": "Fiction",
+       "langages": [],
+       "saisons": "11 saisons"
+      },
+      "call_to_actions": [
+       {
+        "type": "regarder",
+        "authent": false,
+        "endpoint": "/page?page_type=player&page_id=1020941422336"
+       }
+      ]
+     }
+    }
+   ],
+   "total_items": 10
+  },
+  {
+   "titre": "7 à la maison, l'intégrale ! ",
+   "type": "rail",
+   "endpoint": "/composant/contenu/hero-carroussel-rmclife-7alm?source=cms&type=herocarousel&page_id=fiction",
+   "type_tuile": "default",
+   "items": [
+    {
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1020941418742_9C860Fb/posters/fabaa0cfb6bdd3abc2157dcc44a711ee/fabaa0cfb6bdd3abc2157dcc44a711ee.jpg",
+      "alt": "7 à la maison"
+     },
+     "call_to_actions": [
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip&page_id=1020941418742"
+      }
+     ]
+    },
+    {
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1020941420033_9C860Fb/posters/5993e019f07e0744042d3f93354b60cc/5993e019f07e0744042d3f93354b60cc.jpg",
+      "alt": "7 à la maison"
+     },
+     "call_to_actions": [
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip&page_id=1020941420033"
+      }
+     ]
+    },
+    {
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1020941420103_9C860Fb/posters/d697a757f6ff33d76e66f1d419ebb7ba/d697a757f6ff33d76e66f1d419ebb7ba.jpg",
+      "alt": "7 à la maison"
+     },
+     "call_to_actions": [
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip&page_id=1020941420103"
+      }
+     ]
+    }
+   ],
+   "total_items": 11
+  },
+  {
+   "type_tuile": "categorie",
+   "titre": " ",
+   "format": "landscape",
+   "type": "rail",
+   "endpoint": "/composant/contenu/curated-carrou-home-divertissement-1?source=cms&type=rail&page_id=divertissement",
+   "items": [
+    {
+     "id": "623218986527",
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/623218986527_9C860Fb/posters/6c23da956fe03407bfe31deb4f07e652/6c23da956fe03407bfe31deb4f07e652.jpg",
+      "alt": "Australie, la ruée vers l'or "
+     },
+     "call_to_actions": [
+      {
+       "type": "regarder",
+       "authent": false,
+       "endpoint": "/page?page_type=player&page_id=1020932485904"
+      },
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip&page_id=623218986527"
+      }
+     ],
+     "infos_survol": {
+      "titre": "L´or à tout prix",
+      "etiquette": {
+       "boutique": {
+        "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-decouverte_9C860Fb/posters/824c73ba92830f45110b926ced49a250/824c73ba92830f45110b926ced49a250.png",
+        "alt": "RMC DECOUVERTE"
+       },
+       "genre": "Aventure",
+       "nature": "Divertissement",
+       "langages": [],
+       "saisons": "10 saisons"
+      },
+      "call_to_actions": [
+       {
+        "type": "regarder",
+        "authent": false,
+        "endpoint": "/page?page_type=player&page_id=1020932485904"
+       }
+      ]
+     }
+    },
+    {
+     "id": "1021175378436",
+     "background_image": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1021175378436_9C860Fb/posters/7cf89ad219f33dba7d28fc92513e729d/7cf89ad219f33dba7d28fc92513e729d.jpg",
+      "alt": "Le convoi de l'extrême"
+     },
+     "call_to_actions": [
+      {
+       "type": "regarder",
+       "authent": false,
+       "endpoint": "/page?page_type=player&page_id=1021019362183"
+      },
+      {
+       "type": "lien",
+       "authent": false,
+       "endpoint": "/page?page_type=fip&page_id=1021175378436"
+      }
+     ],
+     "infos_survol": {
+      "titre": "Routes de glace, froid extrême, camions géants : le Grand Nord ne pardonne rien",
+      "etiquette": {
+       "boutique": {
+        "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-decouverte_9C860Fb/posters/824c73ba92830f45110b926ced49a250/824c73ba92830f45110b926ced49a250.png",
+        "alt": "RMC DECOUVERTE"
+       },
+       "genre": "Aventure",
+       "nature": "Divertissement",
+       "langages": [],
+       "saisons": "2 saisons"
+      },
+      "call_to_actions": [
+       {
+        "type": "regarder",
+        "authent": false,
+        "endpoint": "/page?page_type=player&page_id=1021019362183"
+       }
+      ]
+     }
+    }
+   ],
+   "total_items": 5
+  }
+ ]
+}

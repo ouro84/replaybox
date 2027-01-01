@@ -50,6 +50,11 @@ class DownloadRulesTest {
         assertThat(DownloadSizes.estimate("ftv::ab", 0)).isNull()
     }
 
+    @Test fun `RMC+ offers no download yet`() {
+        assertThat(DownloadOffer.allows("rmc:80049")).isFalse()
+        for (id in listOf("ftv::ab", "m6:m6replay:clip_1", "arte:1", "13847129")) assertThat(DownloadOffer.allows(id)).isTrue()
+    }
+
     @Test fun `500 MB stay free`() {
         assertThat(DownloadSpace.fits(needed = 100, free = 500_000_100)).isTrue()
         assertThat(DownloadSpace.fits(needed = 101, free = 500_000_100)).isFalse()

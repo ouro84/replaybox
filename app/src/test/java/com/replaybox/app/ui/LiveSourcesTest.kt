@@ -140,7 +140,8 @@ class LiveSourcesTest {
         assertThat(listed("tf1")).containsExactly("tf1", "tmc", "tfx", "lci", "novo19", "tf1-series-films", "l-equipe")
 
         assertThat(listed("rmc")).containsExactly("bfm-tv")
-        rmcStore.pair = someone
+        rmcLogin.enqueueBody(200, """{"AuthenticationResult":{"AccessToken":"${fakeJwt("rmc", 1_800_000_000, 1_800_003_600)}"}}""")
+        runBlocking { rmcAuth.signIn(someone.first, someone.second) }
         assertThat(listed("rmc")).containsExactly("bfm-tv", "rmc-story", "rmc-decouverte", "rmc-life")
         rmcAuth.signOut()
         assertThat(listed("rmc")).containsExactly("bfm-tv")

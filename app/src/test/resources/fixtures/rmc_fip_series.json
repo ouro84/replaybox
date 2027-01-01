@@ -1,0 +1,328 @@
+{
+ "titre": "Ces crimes qui ont choqué le monde (spécial Grande-Bretagne)",
+ "sections": [
+  {
+   "type": "herobannerFIP",
+   "endpoint": "/composant/contenu/12469?source=cms&type=herobannerfip",
+   "item": {
+    "id": "12469",
+    "titre": "Ces crimes qui ont choqué le monde (spécial Grande-Bretagne)",
+    "background_image": {
+     "url": {
+      "square": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/12469_9C860Fb/posters/b9643c9c7ef32476bfa15df78b89294e/b9643c9c7ef32476bfa15df78b89294e.jpg",
+      "landscape": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/12469_9C860Fb/posters/f5df63641bb45d26c37ab3f0d9e41288/f5df63641bb45d26c37ab3f0d9e41288.jpg"
+     },
+     "alt": "Ces crimes qui ont choqué le monde (spécial Grande-Bretagne)"
+    },
+    "description": "Dans cette collection spéciale, découvrez les enquêtes criminelles qui ont choqué la Grande-Bretagne. Archives vidéo de la police, journaux, interviews d’enquêteurs, de scientifiques et de familles de victimes vous permettront de mieux comprendre la psychologie de ces criminels qui ont marqué tout un pays. ",
+    "etiquette": {
+     "langages": [],
+     "boutique": {
+      "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-story_9C860Fb/posters/7805cdeaa43a125f3eae0fc9fec79fa8/7805cdeaa43a125f3eae0fc9fec79fa8.png",
+      "alt": "RMC STORY"
+     },
+     "genre": "Crimes",
+     "nature": "Documentaires",
+     "saisons": "3 saisons"
+    },
+    "info_publication": {
+     "date": "2028-12-01T22:59:59.000+00:00",
+     "texte": "Disponible jusqu'au %DATE"
+    },
+    "call_to_actions": [
+     {
+      "type": "regarder",
+      "authent": false,
+      "endpoint": "/page?page_type=player&page_id=80049"
+     }
+    ],
+    "nombre_episodes": "18",
+    "nombre_saisons": "3",
+    "contenu": {
+     "id": "80049",
+     "titre": "Thomas Hamilton, tragédie au gymnase"
+    }
+   }
+  },
+  {
+   "type": "onglet",
+   "affichage": "tab",
+   "items": [
+    {
+     "titre": "Épisodes",
+     "sections": [
+      {
+       "titre": "Saison 2",
+       "type": "rail",
+       "endpoint": "/page?page_type=fip&page_id=15473",
+       "type_tuile": "episode",
+       "items": [
+        {
+         "id": "80049",
+         "background_image": {
+          "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/80049_9C860Fb/posters/dbdf9d9535e2d93f112b35179fba5583/dbdf9d9535e2d93f112b35179fba5583.jpg",
+          "alt": "Thomas Hamilton, tragédie au gymnase"
+         },
+         "call_to_actions": [
+          {
+           "type": "regarder",
+           "authent": false,
+           "endpoint": "/page?page_type=player&page_id=80049"
+          }
+         ],
+         "etiquette": {
+          "duree": "46m",
+          "saison_episode": "S2 E1"
+         },
+         "description": "La tuerie de Dunblane. ",
+         "info_diffusion": {
+          "date": "2028-11-29T22:59:59.000+00:00",
+          "texte": "Disponible jusqu'au %DATE"
+         },
+         "titre": "Thomas Hamilton, tragédie au gymnase"
+        },
+        {
+         "id": "80050",
+         "background_image": {
+          "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/80050_9C860Fb/posters/94e2d27256d4374a109d2701304a26c2/94e2d27256d4374a109d2701304a26c2.jpg",
+          "alt": "Le meurtre de Rhys Jones"
+         },
+         "call_to_actions": [
+          {
+           "type": "regarder",
+           "authent": false,
+           "endpoint": "/page?page_type=player&page_id=80050"
+          }
+         ],
+         "etiquette": {
+          "duree": "47m",
+          "saison_episode": "S2 E2"
+         },
+         "description": "Rhys Jones. ",
+         "info_diffusion": {
+          "date": "2028-11-29T22:59:59.000+00:00",
+          "texte": "Disponible jusqu'au %DATE"
+         },
+         "titre": "Le meurtre de Rhys Jones"
+        }
+       ],
+       "total_items": 6
+      },
+      {
+       "titre": "Saison 3",
+       "type": "rail",
+       "endpoint": "/page?page_type=fip&page_id=15475",
+       "type_tuile": "episode",
+       "items": [
+        {
+         "id": "80064",
+         "background_image": {
+          "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/80064_9C860Fb/posters/63f9d602be2ed62d243c70573b2e7e18/63f9d602be2ed62d243c70573b2e7e18.jpg",
+          "alt": "Victoria Climbie"
+         },
+         "call_to_actions": [
+          {
+           "type": "regarder",
+           "authent": false,
+           "endpoint": "/page?page_type=player&page_id=80064"
+          }
+         ],
+         "etiquette": {
+          "duree": "46m",
+          "saison_episode": "S3 E1"
+         },
+         "description": "Retour sur le cas de maltraitance Victoria Climbie",
+         "info_diffusion": {
+          "date": "2028-12-01T22:59:59.000+00:00",
+          "texte": "Disponible jusqu'au %DATE"
+         },
+         "titre": "Victoria Climbie"
+        },
+        {
+         "id": "80065",
+         "background_image": {
+          "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/80065_9C860Fb/posters/4add15aafdc69721b38f6930ab63a3a1/4add15aafdc69721b38f6930ab63a3a1.jpg",
+          "alt": "L'attentat d'Omagh"
+         },
+         "call_to_actions": [
+          {
+           "type": "regarder",
+           "authent": false,
+           "endpoint": "/page?page_type=player&page_id=80065"
+          }
+         ],
+         "etiquette": {
+          "duree": "46m",
+          "saison_episode": "S3 E2"
+         },
+         "description": "Retour sur l'attentat d'Omagh en Irlande du Nord",
+         "info_diffusion": {
+          "date": "2028-12-01T22:59:59.000+00:00",
+          "texte": "Disponible jusqu'au %DATE"
+         },
+         "titre": "L'attentat d'Omagh"
+        }
+       ],
+       "total_items": 6
+      },
+      {
+       "titre": "Saison 4",
+       "type": "rail",
+       "endpoint": "/page?page_type=fip&page_id=15476",
+       "type_tuile": "episode",
+       "items": [
+        {
+         "id": "80071",
+         "background_image": {
+          "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/80071_9C860Fb/posters/dbd2859b7d8085f66e30dcacf226af26/dbd2859b7d8085f66e30dcacf226af26.jpg",
+          "alt": "Stephen Lawrence, le meurtre qui a changé une nation"
+         },
+         "call_to_actions": [
+          {
+           "type": "regarder",
+           "authent": false,
+           "endpoint": "/page?page_type=player&page_id=80071"
+          }
+         ],
+         "etiquette": {
+          "duree": "46m",
+          "saison_episode": "S4 E1"
+         },
+         "description": "Un des plus tristement célèbres meurtres de l'histoire criminelle britannique",
+         "info_diffusion": {
+          "date": "2028-12-01T22:59:59.000+00:00",
+          "texte": "Disponible jusqu'au %DATE"
+         },
+         "titre": "Stephen Lawrence, le meurtre qui a changé une nation"
+        },
+        {
+         "id": "80072",
+         "background_image": {
+          "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/80072_9C860Fb/posters/f8a347259246e009ec71d6604fb9ec44/f8a347259246e009ec71d6604fb9ec44.jpg",
+          "alt": "Raoul Moat, la chasse à l'homme"
+         },
+         "call_to_actions": [
+          {
+           "type": "regarder",
+           "authent": false,
+           "endpoint": "/page?page_type=player&page_id=80072"
+          }
+         ],
+         "etiquette": {
+          "duree": "46m",
+          "saison_episode": "S4 E2"
+         },
+         "description": "La jalousie de Raoul Moat ",
+         "info_diffusion": {
+          "date": "2028-12-01T22:59:59.000+00:00",
+          "texte": "Disponible jusqu'au %DATE"
+         },
+         "titre": "Raoul Moat, la chasse à l'homme"
+        }
+       ],
+       "total_items": 6
+      }
+     ]
+    },
+    {
+     "titre": "Titres similaires",
+     "sections": [
+      {
+       "type": "rail",
+       "endpoint": "/composant/contenu/12469?source=cms&type=titre-similaires&page_id=accueil",
+       "type_tuile": "default",
+       "items": [
+        {
+         "id": "1020939689216",
+         "background_image": {
+          "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1020939689216_9C860Fb/posters/4e83752d9cf75d44852d493a3165ce1e/4e83752d9cf75d44852d493a3165ce1e.jpg",
+          "alt": "Homicide : décompte mortel"
+         },
+         "call_to_actions": [
+          {
+           "type": "regarder",
+           "authent": false,
+           "endpoint": "/page?page_type=player&page_id=1021138404450"
+          },
+          {
+           "type": "lien",
+           "authent": false,
+           "endpoint": "/page?page_type=fip&page_id=1020939689216"
+          }
+         ],
+         "etiquette": {
+          "langages": []
+         },
+         "infos_survol": {
+          "titre": "Homicide : décompte mortel",
+          "etiquette": {
+           "boutique": {
+            "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-story_9C860Fb/posters/7805cdeaa43a125f3eae0fc9fec79fa8/7805cdeaa43a125f3eae0fc9fec79fa8.png",
+            "alt": "RMC STORY"
+           },
+           "genre": "Crimes",
+           "nature": "Documentaires",
+           "langages": [],
+           "saisons": "2 saisons"
+          },
+          "call_to_actions": [
+           {
+            "type": "regarder",
+            "authent": false,
+            "endpoint": "/page?page_type=player&page_id=1021138404450"
+           }
+          ]
+         }
+        },
+        {
+         "id": "1021026759457",
+         "background_image": {
+          "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/assets/1021026759457_9C860Fb/posters/c21f4437ca19020b220c8b1f6e4fec05/c21f4437ca19020b220c8b1f6e4fec05.jpg?crop=3:4,offset-y0",
+          "alt": "Le tueur en série de la Green River"
+         },
+         "call_to_actions": [
+          {
+           "type": "regarder",
+           "authent": false,
+           "endpoint": "/page?page_type=player&page_id=1020926224065"
+          },
+          {
+           "type": "lien",
+           "authent": false,
+           "endpoint": "/page?page_type=fip&page_id=1021026759457"
+          }
+         ],
+         "etiquette": {
+          "langages": []
+         },
+         "infos_survol": {
+          "titre": "Le tueur en série de la Green River",
+          "etiquette": {
+           "boutique": {
+            "url": "https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/chaine_rmc-story_9C860Fb/posters/7805cdeaa43a125f3eae0fc9fec79fa8/7805cdeaa43a125f3eae0fc9fec79fa8.png",
+            "alt": "RMC STORY"
+           },
+           "genre": "Crimes",
+           "nature": "Documentaires",
+           "langages": [],
+           "saisons": "1 saison"
+          },
+          "call_to_actions": [
+           {
+            "type": "regarder",
+            "authent": false,
+            "endpoint": "/page?page_type=player&page_id=1020926224065"
+           }
+          ]
+         }
+        }
+       ],
+       "total_items": 30
+      }
+     ]
+    }
+   ],
+   "total_items": 2
+  }
+ ]
+}
