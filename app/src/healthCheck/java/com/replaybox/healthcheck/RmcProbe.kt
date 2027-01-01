@@ -20,12 +20,23 @@ class RmcProbe : ProviderProbe() {
             RmcParsers.rails(http.page(RmcHttp.HOME)).flatMap { it.tiles }.distinctBy { it.id }
                 .ifEmpty { error("no Programme on the home page") }
         }
+        var lastFailure: StepFailed? = null
         for (show in shows.take(MAX_SHOWS)) {
-            val season = steps.step("seasons") { provider.seasons(show.id).firstOrNull() } ?: continue
-            val episode = steps.step("episodes") { provider.episodes(season.id).firstOrNull() } ?: continue
-            return "${show.title} — ${episode.title}"
+            try {
+                val season = steps.step("seasons") {
+                    provider.seasons(show.id).firstOrNull() ?: error("no Saison for ${show.title}")
+                }
+                val episode = steps.step("episodes") {
+                    provider.episodes(season.id).firstOrNull() ?: error("no Épisode for ${show.title}")
+                }
+                return "${show.title} — ${episode.title}"
+            } catch (failure: StepFailed) {
+                println("[rmc] ${show.title}: ${failure.step} — ${failure.message}")
+                lastFailure = failure
+            }
         }
-        return steps.step("episodes") { error("no Épisode in the first $MAX_SHOWS Programmes") }
+        val last = lastFailure ?: StepFailed("shows", "no Programme to try")
+        throw StepFailed(last.step, "no Épisode in the first $MAX_SHOWS Programmes; last failure: ${last.message}", last)
     }
 
     private companion object {

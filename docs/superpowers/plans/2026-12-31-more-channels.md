@@ -395,7 +395,7 @@ Already known, and kept for the addenda:
 
 **Files:** create `provider/rmc/RmcProvider.kt`, `RmcPlayer.kt` (shared with `RmcLiveSource`); modify `RmcHttp.kt`; tests `RmcProviderTest`, fixtures `rmc_player_episode*.json`.
 
-**Produces:** `RmcProvider(http, token, localSearch, clock) : Provider`; `RmcHttp.page(id)`, `list(endpoint)`, `programme(id)`.
+**Produces:** `RmcProvider(http, token, localSearch, clock) : Provider`; `RmcHttp.page(id)`, `wholeList(endpoint)`, `programme(id)`.
 
 - [ ] Failing tests: the addresses asked, all anonymous; 200 titles asked once per list; the ceiling; one failure gives `complete = false`, a refusal ends the refresh; one request for a whole Programme page; the Flux and its licence; one renewal, never the same token twice; no account, no request; 404 and dates.
 

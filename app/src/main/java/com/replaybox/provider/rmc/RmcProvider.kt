@@ -77,11 +77,16 @@ class RmcProvider(
         val failures: MutableList<Exception> = Collections.synchronizedList(ArrayList())
         private val gate = Semaphore(MAX_PARALLEL)
 
+        /** The cancellation reaches the waiting requests too late: they would still go out. */
+        @Volatile
+        private var ended = false
+
         /** [ask] for each of [all], in order, without the ones RMC+ no longer has. A refusal ends the refresh. */
         suspend fun <T, R : Any> read(all: List<T>, ask: suspend (T) -> R): List<R> = coroutineScope {
             all.map { one ->
                 async {
                     gate.withPermit {
+                        if (ended) return@withPermit null
                         try {
                             ask(one)
                         } catch (error: CancellationException) {
@@ -90,7 +95,10 @@ class RmcProvider(
                             val code = (error as? RmcHttpException)?.code
                             if (code == 404) return@withPermit null
                             failures += error
-                            if (code in REFUSALS || failures.size > MAX_FAILURES) throw error
+                            if (code in REFUSALS || failures.size > MAX_FAILURES) {
+                                ended = true
+                                throw error
+                            }
                             null
                         }
                     }

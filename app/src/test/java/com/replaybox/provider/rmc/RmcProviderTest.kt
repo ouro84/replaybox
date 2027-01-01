@@ -128,7 +128,8 @@ class RmcProviderTest {
     fun `too many failures, a refusal or nothing at all fail the refresh`() {
         answer = { 503 to "" }
         assertThrows(RmcHttpException::class.java) { runBlocking { provider.listing() } }
-        assertThat(requests.size).isAtMost(10)
+        // The sixth failure ends it, with at most two more already on their way.
+        assertThat(requests.size).isAtMost(8)
 
         requests.clear()
         answer = { if (it.queryParameter("page_id") == "accueil") 403 to "" else 200 to fixture("rmc_page_accueil.json") }
