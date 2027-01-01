@@ -286,7 +286,7 @@ fun PlayerScreen(
             kept = current.kept,
             resumeAtMs = current.resumeAtMs,
             progressContext = progressContext,
-            // After a recovery, resume at once (Round 8 Q2): no second prompt.
+            // After a recovery, resume at once: no second prompt.
             autoResume = autoResume || recovery.resumeAtMs != null,
             // Without a network or the account, only one that is here: else the player closes at the end.
             next = next?.takeIf { Offline.goesOn(it.episode.id, downloadItems, System.currentTimeMillis(), reachable = !offline && !noAccount) },
@@ -299,10 +299,13 @@ fun PlayerScreen(
             season = season,
             downloads = downloads,
             listState = listState,
-            onPlaying = { recovery.onPlaying(true) },
-            onPlaybackError = { positionMs ->
+            recovery = recovery,
+            onNewFlux = { attempt += 1 },
+            onPlaybackError = { positionMs, paused, cause ->
                 if (current.kept != null) fileFailed = true
-                when (recovery.onError(positionMs, paused = false, cut = false)) {
+                // The file of a Téléchargement is not the network's.
+                val cut = current.kept == null && LiveConnection.isCut(cause, online = !Offline.now(context), lost = false)
+                when (recovery.onError(positionMs, paused, cut)) {
                     PlaybackRecovery.Action.RETRY -> attempt += 1
                     PlaybackRecovery.Action.SHOW_ERROR ->
                         failed(message = "", playback = true)
@@ -340,15 +343,18 @@ private fun PlayerSurface(
     season: SeasonList?,
     downloads: Map<String, DownloadStatus>,
     listState: LazyListState,
-    onPlaying: () -> Unit,
+    /** Held above the player: a retry builds a new one. */
+    recovery: PlaybackRecovery,
+    /** The viewer resumes a Flux that failed during the pause. */
+    onNewFlux: () -> Unit,
     /** Position to resume at, or null while the resume prompt is still pending. */
-    onPlaybackError: (positionMs: Long?) -> Unit,
+    onPlaybackError: (positionMs: Long?, paused: Boolean, cause: Throwable?) -> Unit,
 ) {
     val context = LocalContext.current
     val catalog = ReplayboxApplication.catalog
     // The Profile watching: the last playhead write, after leaving, never lands in a Profile
     // switched to meanwhile (the settings awaited in resolve() mean the Profiles are loaded).
-    val profileId = remember { ReplayboxApplication.profiles.currentProfile.value.id }
+    val profileId = remember { recovery.watcher(ReplayboxApplication.profiles.currentProfile.value.id) }
     val scope = remember { CoroutineScope(Dispatchers.Main.immediate) }
     var playerReleased by remember { mutableStateOf(false) }
     // Set when Épisode suivant takes over: the last save records this Épisode as finished.
@@ -378,6 +384,7 @@ private fun PlayerSurface(
         }
             .apply {
                 if (autoResume && resumeAtMs != null) seekTo(resumeAtMs)
+                setPlaybackSpeed(recovery.speed)
                 prepare()
                 // With a saved Progression the Reprendre / Débuter choice gates
                 // playback, unless Reprendre was already chosen; otherwise the
@@ -398,10 +405,11 @@ private fun PlayerSurface(
         )
     }
     val subtitleStyle by ReplayboxApplication.subtitleStyle.style.collectAsState()
-    var speed by remember(manifestUrl) { mutableStateOf(1f) }
+    var speed by remember(manifestUrl) { mutableStateOf(recovery.speed) }
 
     fun chooseSpeed(value: Float) {
         speed = value
+        recovery.speed = value
         player.setPlaybackSpeed(value)
     }
 
@@ -424,10 +432,13 @@ private fun PlayerSurface(
 
     // Progression (glossary): the Profile's playhead, saved every 5 s while
     // playing, at pause, when backgrounded and when leaving the Épisode.
+    // A held key moves many times a second: a move during a pause waits for the next turn.
+    var movedPaused by remember(manifestUrl) { mutableStateOf(false) }
     LaunchedEffect(player) {
         while (true) {
             delay(5_000)
-            if (player.isPlaying) saveProgress()
+            if (player.isPlaying || movedPaused) saveProgress()
+            movedPaused = false
         }
     }
     // Routes the TV remote media keys (play/pause/ffwd/rewind) to the player.
@@ -461,8 +472,9 @@ private fun PlayerSurface(
     /** « Reprendre » at the saved position, « Débuter » at 0. */
     fun choose(startMs: Long) {
         player.seekTo(startMs)
-        player.playWhenReady = true
+        // Answered before the player resumes: a Flux that failed under the prompt starts again there.
         showResumeChoice = false
+        player.playWhenReady = true
     }
 
     // Épisode suivant (NextUpWindow): over the last 10 s while the video plays on. The
@@ -545,15 +557,13 @@ private fun PlayerSurface(
     }
     // Failed with the screen off, at this position: nothing is resolved again before the return.
     var failedHidden by remember(manifestUrl) { mutableStateOf<Long?>(null) }
-    var hiddenRetries by remember(manifestUrl) { mutableStateOf(0) }
     DisposableEffect(player) {
         val playingListener = object : androidx.media3.common.Player.Listener {
             override fun onIsPlayingChanged(playing: Boolean) {
                 isPlaying = playing
+                recovery.onPlaying(playing)
                 if (!playing) return
-                onPlaying()
                 failedHidden = null
-                hiddenRetries = 0
                 // Compose may apply no effect while the app is hidden (holdsSync below).
                 if (sound.active) ReplayboxApplication.syncOrchestrator.setPlaying(true)
             }
@@ -572,16 +582,17 @@ private fun PlayerSurface(
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 val at = player.currentPosition.coerceAtLeast(0)
                 if (!sound.active) {
-                    onPlaybackError(if (showResumeChoice) null else at)
+                    onPlaybackError(if (showResumeChoice) null else at, !player.playWhenReady, error)
                     return
                 }
                 failedHidden = at
+                // Paused from the notification: resuming there asks for the Flux again, nothing before.
+                if (!player.playWhenReady) return
                 // From the Wi-Fi to the mobile network: the same Flux again. A refusal is not asked twice.
-                if (ScreenOffRules.retries(error.errorCode, hiddenRetries)) {
-                    hiddenRetries++
+                if (recovery.retriesHidden(error.errorCode)) {
                     scope.launch {
                         delay(HIDDEN_RETRY_MS)
-                        if (sound.active && player.playerError != null) player.prepare()
+                        if (sound.active && player.playWhenReady && player.playerError != null) player.prepare()
                     }
                 } else {
                     ReplayboxApplication.syncOrchestrator.setPlaying(false)
@@ -607,6 +618,13 @@ private fun PlayerSurface(
         val pauseListener = object : androidx.media3.common.Player.Listener {
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 playIntent = playWhenReady
+                // Whoever resumes: the remote, the window, the media session. Stopped, since the session
+                // prepares a failed player before it plays, and this one's Flux is not asked twice.
+                if (playWhenReady && !sound.active && recovery.onResume(if (showResumeChoice) null else player.currentPosition.coerceAtLeast(0))) {
+                    player.stop()
+                    onNewFlux()
+                }
+                if (PauseSave.saves(playWhenReady, callSilenced, showResumeChoice)) saveProgress()
                 // Compose applies no effect while the app is hidden (holdsSync below).
                 if (sound.active) ReplayboxApplication.syncOrchestrator.setPlaying(playWhenReady)
                 val reveal = PauseReveal.shows(
@@ -622,6 +640,7 @@ private fun PlayerSurface(
             // A ringing call holds playback silent without a pause: show the controls too.
             override fun onPlaybackSuppressionReasonChanged(reason: Int) {
                 callSilenced = reason == androidx.media3.common.Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS
+                if (PauseSave.saves(player.playWhenReady, callSilenced, showResumeChoice)) saveProgress()
                 val reveal = PlayerAudio.callReveals(
                     transientFocusLoss = callSilenced,
                     resumePrompt = showResumeChoice,
@@ -629,6 +648,15 @@ private fun PlayerSurface(
                     optionsOpen = optionsOpen,
                 )
                 if (reveal) showControls()
+            }
+
+            override fun onPositionDiscontinuity(
+                oldPosition: androidx.media3.common.Player.PositionInfo,
+                newPosition: androidx.media3.common.Player.PositionInfo,
+                reason: Int,
+            ) {
+                if (reason != androidx.media3.common.Player.DISCONTINUITY_REASON_SEEK) return
+                if (PauseSave.saves(player.playWhenReady, callSilenced, showResumeChoice)) movedPaused = true
             }
         }
         player.addListener(pauseListener)
@@ -679,8 +707,9 @@ private fun PlayerSurface(
                 if (mobile) session?.let { PlaybackService.lend(context, it) }
                 val failedAt = failedHidden
                 failedHidden = null
-                if (failedAt != null && player.playerError != null) {
-                    onPlaybackError(failedAt)
+                val failure = player.playerError
+                if (failedAt != null && failure != null) {
+                    onPlaybackError(failedAt, !player.playWhenReady, failure)
                 } else if (endedHidden) {
                     // The screen was off: whether the next Épisode plays depends on the network of now, known once drawn again.
                     shownScope.launch {
