@@ -65,6 +65,18 @@ class HomeRefreshTest {
             stale = null,
         )
 
+    @Test
+    fun `back on Home, what left « À suivre » and Favoris goes at once, the Genre rails stay meanwhile`() {
+        val pinned = home().copy(favorites = listOf(ChannelShow(show("p", "P"), "m6")))
+        val before = pinned.copy(genres = home(Genre.SERIES).genres)
+        assertThat(homeMeanwhile(home(), shown = before, carried = null)).isEqualTo(home(Genre.SERIES))
+
+        // The first read: nothing until there is something, else the rails of the Profil before.
+        assertThat(homeMeanwhile(home(), shown = null, carried = null)).isNull()
+        assertThat(homeMeanwhile(pinned, shown = null, carried = null)).isEqualTo(pinned)
+        assertThat(homeMeanwhile(home(), shown = null, carried = before.genres)).isEqualTo(home(Genre.SERIES))
+    }
+
     private fun run(data: HomeData, retries: Int) = homeFocusRun(data, hasBillboard = false, refocus = 0, retries, focusLocked = false)
 
     @Test

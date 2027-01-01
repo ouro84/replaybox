@@ -93,6 +93,7 @@ import com.replaybox.app.sync.SharedPrefsSyncStatusStore
 import com.replaybox.app.sync.watchSyncedTables
 import com.replaybox.app.profile.LegacySettingsImport
 import com.replaybox.app.profile.ProfileSettingsStore
+import com.replaybox.app.ui.Offline
 import com.replaybox.app.ui.Providers
 import com.replaybox.app.ui.SharedPrefsQualityCapStore
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -203,6 +204,10 @@ class ReplayboxApplication : Application(), ImageLoaderFactory {
         fun resumeDownloads() {
             if (hasDownloads()) downloads.resumeUnfinished()
         }
+
+        /** The Épisodes that play from their file at [now], whoever asked for them. Any thread. */
+        internal fun keptEpisodes(now: Long): Set<String> =
+            if (hasDownloads()) Offline.kept(downloadStore.records.value, now) else emptySet()
 
         /** What to play instead of the network, when this Épisode is here. */
         internal suspend fun keptFlux(id: EpisodeId): KeptFlux? {

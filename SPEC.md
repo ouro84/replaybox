@@ -534,6 +534,13 @@ Chaînes pas encore rafraîchies par ce process sont rafraîchies. Sans compte, 
 lève l'erreur « compte requis » (le player affiche alors le message M6+). Bannière de cache
 périmé : source « M6+ ».
 
+**Épisodes sans leur compte** (M6+ et RMC+, décision d'Arnaud, 2027-01-01) : la Synchro apporte aussi les
+Épisodes commencés sur un autre appareil. Sans le compte qu'il demande, un Épisode commencé n'est ni dans
+« À suivre » ni en haut de l'Accueil, comme les Favoris (`homeUpNext`, `accountMissing`). Sa Progression reste
+enregistrée et synchronisée : il revient dès que le compte est là. Exception : un Téléchargement terminé, dont
+la licence court encore, reste affiché, car il se lit sans le compte (`ReplayboxApplication.keptEpisodes`). À sa fin, le
+lecteur n'enchaîne que sur un Épisode lui aussi téléchargé (`Offline.goesOn`).
+
 Images : fichiers bruts de 120 à 400 Ko. Coil (`AsyncImage` sans taille explicite) décode à la
 taille de la mise en page (contraintes) avec sous-échantillonnage : la mémoire suit la taille de la
 carte ou du fond, pas celle du fichier.
@@ -1122,9 +1129,9 @@ quoi la réponse est un 400.
 **Visible seulement avec un compte RMC+ enregistré**, comme M6+ (décision d'Arnaud, 2027-01-01 : ne pas
 donner de faux espoirs). Sans compte : pas de filtre RMC+, rien dans Genres ni Recherche, aucune requête de
 listing. Se connecter ou se déconnecter dans Paramètres suffit, sans redémarrage (`Providers.all`,
-`withAccount`) ; un coffre de compte illisible vaut « pas de compte ». Après une déconnexion, comme pour M6+ : les Favoris quittent l'Accueil et reviennent avec le
-compte ; un Épisode commencé reste dans « À suivre » et répond « Aucun compte RMC+ enregistré » ; la Santé
-garde son dernier état.
+`withAccount`) ; un coffre de compte illisible vaut « pas de compte ». Après une déconnexion, comme pour M6+ : les Favoris et
+les Épisodes commencés quittent l'Accueil et reviennent avec le compte (« Épisodes sans leur compte ») ; la
+Santé garde son dernier état.
 
 Une seule Chaîne, « RMC+ » (`rmcplus`), ids `rmc:<id>`. La Chaîne d'origine (`etiquette.boutique`) n'est pas
 affichée.

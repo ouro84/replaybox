@@ -341,7 +341,7 @@ Quiet at rest, unmistakable on focus.
 
 ### « À suivre » rail
 The first rail of Home, replacing « Reprendre ».
-- **Content:** the Épisodes in progress (one per Programme, the « Reprendre » rule), plus for each pinned Programme without one its next Épisode: for a series, the Épisode after the last one watched (95 % or marked watched), only once one was watched, across Saisons; for a magazine, the newest unwatched Épisode broadcast 7 days ago or less. Expired Épisodes never appear; a dismissed Épisode stays off until its Programme offers another one.
+- **Content:** the Épisodes in progress (one per Programme, the « Reprendre » rule), plus for each pinned Programme without one its next Épisode: for a series, the Épisode after the last one watched (95 % or marked watched), only once one was watched, across Saisons; for a magazine, the newest unwatched Épisode broadcast 7 days ago or less. Expired Épisodes never appear; an Épisode in progress whose M6+ or RMC+ account is missing on this device waits for it, off the rail and the billboard, unless its Téléchargement plays; a dismissed Épisode stays off until its Programme offers another one.
 - **Order:** the most recent event first: last playback for an Épisode in progress, broadcast (else publication) for a new one. The order only changes when the data does, never by algorithm.
 - **OK:** an Épisode in progress resumes at once; a new Épisode plays from the start, both without the Reprendre / Débuter prompt.
 - **Freshness:** each time Home opens, pinned Programmes whose Épisodes are older than 12 h refetch in the background, three at a time. The rail updates in place without moving focus; a failure keeps the cache and shows nothing.

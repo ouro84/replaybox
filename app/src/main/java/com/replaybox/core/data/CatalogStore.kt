@@ -552,9 +552,14 @@ class CatalogStore(
      * Épisode missing from that cache carries no end and never expires here.
      */
     suspend fun continueWatching(channelIds: List<String>, limit: Int = RESUME_LIMIT): List<ResumeItem> =
-        continueWatching(profile(), channelIds, limit)
+        continueWatching(profile(), channelIds, limit) { true }
 
-    private suspend fun continueWatching(profile: String, channelIds: List<String>, limit: Int): List<ResumeItem> {
+    private suspend fun continueWatching(
+        profile: String,
+        channelIds: List<String>,
+        limit: Int,
+        playsHere: (EpisodeId) -> Boolean,
+    ): List<ResumeItem> {
         val rows = dao.unfinishedProgress(profile, RESUME_SCAN)
         val listed = listedByIds(rows.mapNotNull { it.showId }, channelIds)
         val ends = availabilityEnds(rows.map { it.episodeId })
@@ -563,7 +568,7 @@ class CatalogStore(
         val items = ArrayList<ResumeItem>()
         for (row in rows) {
             val showId = row.showId ?: continue
-            if (showId in seenShows) continue
+            if (showId in seenShows || !playsHere(EpisodeId(row.episodeId))) continue
             val progress = Progress(EpisodeId(row.episodeId), row.positionSeconds, row.updatedAt)
             // A finished or expired row does not claim its Programme: an older
             // unfinished Épisode still resumes (same rule as the Programme page hero).
@@ -616,10 +621,15 @@ class CatalogStore(
      * plus, for each pinned Programme listed on [channelIds] without one, the new Épisode it
      * offers (UpNextPolicy), from the cache only: [refreshPinned] keeps it current. Expired
      * and dismissed Épisodes are left out; newest event first, one card per Programme.
+     * An Épisode in progress that [playsHere] refuses is left out too, its Progression stays stored.
      */
-    suspend fun upNext(channelIds: List<String>, limit: Int = RESUME_LIMIT): List<UpNextItem> {
+    suspend fun upNext(
+        channelIds: List<String>,
+        limit: Int = RESUME_LIMIT,
+        playsHere: (EpisodeId) -> Boolean = { true },
+    ): List<UpNextItem> {
         val profile = profile()
-        val inProgress = continueWatching(profile, channelIds, limit).map { UpNextItem.InProgress(it) }
+        val inProgress = continueWatching(profile, channelIds, limit, playsHere).map { UpNextItem.InProgress(it) }
         val claimed = inProgress.mapTo(HashSet()) { it.showId }
         val now = now()
         val fresh = favoriteChannelShows(profile, channelIds).filter { it.show.id !in claimed }.mapNotNull { entry ->
