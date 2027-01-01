@@ -1,16 +1,24 @@
 package com.replaybox.app.ui
 
 import android.content.Context
+import com.replaybox.R
 import com.replaybox.core.account.AccountException
+import com.replaybox.core.account.AccountFailure
 import com.replaybox.provider.arte.ArteHttpException
+import com.replaybox.provider.rmc.RmcHttpException
 
-/** What the player says when an Épisode gives no Flux. Not used yet. */
+/** What the player says when an Épisode gives no Flux. */
 internal object ReplayErrors {
-    fun isRefusal(error: Exception): Boolean = error is ArteHttpException && error.isRefusal
+    /** Never replayed without the viewer: another request would only make it worse. */
+    fun isRefusal(error: Exception): Boolean =
+        (error is ArteHttpException && error.isRefusal) || (error is RmcHttpException && error.isRefusal)
 
-    fun text(context: Context, episodeId: String, error: Exception): String = when (error) {
-        is AccountException -> accountErrorText(context, accountNameOf(episodeId), error)
-        is ArteHttpException -> ""
+    /** Empty: the generic line of the player. « HTTP 503 » says nothing there. */
+    fun text(context: Context, episodeId: String, error: Exception): String = when {
+        error is ArteHttpException || error is RmcHttpException -> ""
+        // The account steps explain themselves in French; the sentence of the Direct speaks of a Chaîne.
+        error is AccountException && error.failure == AccountFailure.NOT_ALLOWED -> context.getString(R.string.player_error_account_content)
+        error is AccountException -> accountErrorText(context, accountNameOf(episodeId), error)
         else -> error.message ?: "error"
     }
 }

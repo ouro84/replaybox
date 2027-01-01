@@ -2,6 +2,7 @@ package com.replaybox.provider.arte
 
 import com.replaybox.provider.api.BackgroundWork
 import com.replaybox.provider.api.RefreshPausedException
+import com.replaybox.provider.api.ServerReached
 import com.replaybox.provider.api.UnreachableException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -11,14 +12,11 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
-import okhttp3.EventListener
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import java.io.IOException
-import java.net.InetSocketAddress
-import java.net.Proxy
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
@@ -155,28 +153,17 @@ class OkHttpArteTransport(
     client: OkHttpClient = defaultClient(),
     private val maxBytes: Long = MAX_BYTES,
 ) : ArteTransport {
-    private val client = client.newBuilder().eventListenerFactory { it.request().tag(Connection::class.java) ?: EventListener.NONE }.build()
-
-    /** Whether a call got as far as a server: without that, its failure is the box's network ([ArteUnreachableException]). */
-    private class Connection : EventListener() {
-        @Volatile var made = false
-
-        // Each new attempt starts from nothing: OkHttp drops a dead connection and dials again.
-        override fun dnsStart(call: Call, domainName: String) { made = false }
-        override fun connectStart(call: Call, inetSocketAddress: InetSocketAddress, proxy: Proxy) { made = false }
-        override fun secureConnectStart(call: Call) { made = true }
-        override fun connectionAcquired(call: Call, connection: okhttp3.Connection) { made = true }
-    }
+    private val client = ServerReached.watching(client)
 
     override suspend fun get(url: String): String = withContext(Dispatchers.IO) {
-        val connection = Connection()
-        val request = Request.Builder().url(url).header("User-Agent", BROWSER_UA).tag(Connection::class.java, connection).build()
+        val server = ServerReached()
+        val request = Request.Builder().url(url).header("User-Agent", BROWSER_UA).tag(ServerReached::class.java, server).build()
         suspendCancellableCoroutine { continuation ->
             val call = client.newCall(request)
             continuation.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
-                    if (continuation.isActive) continuation.resumeWithException(if (connection.made) e else ArteUnreachableException(e))
+                    if (continuation.isActive) continuation.resumeWithException(if (server.made) e else ArteUnreachableException(e))
                 }
 
                 override fun onResponse(call: Call, response: Response) {

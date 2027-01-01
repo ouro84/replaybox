@@ -19,7 +19,11 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-/** A Programme as one list of RMC+ shows it. [genres] is null when the tile says nothing of its kind. */
+/**
+ * A Programme as one list of RMC+ shows it. [genres] is null when the tile says nothing of its kind.
+ * [own] is false when the tile is another one's that opens this page: often an Épisode's, with its title.
+ * [video] is what « regarder » plays.
+ */
 data class RmcTile(
     val id: ShowId,
     val title: String,
@@ -58,7 +62,7 @@ object RmcParsers {
         val items = get(section, "items") as? JsonArray ?: return@mapNotNull null
         RmcRail(
             title = text(section, "titre").orEmpty(),
-            tiles = objects(items).mapNotNull(::tile),
+            tiles = objects(items).mapNotNull { tile(it, landscape = str(section, "format") == LANDSCAPE) },
             shown = items.size,
             total = str(section, "total_items")?.toIntOrNull() ?: items.size,
             more = str(section, "voir_plus", "endpoint")?.takeIf { it.startsWith("/page?") && LIST_PAGE in it },
@@ -69,14 +73,14 @@ object RmcParsers {
         objects(get(RmcPlayer.parse(body), "sections") as? JsonArray ?: throw RmcHttpException(200, "answer has no sections"))
 
     /** Null for what is no Programme: an extra, a Chaîne, a category. */
-    private fun tile(item: JsonObject): RmcTile? {
+    private fun tile(item: JsonObject, landscape: Boolean): RmcTile? {
         val id = programmeId(item) ?: return null
         val title = text(item, "background_image", "alt") ?: text(item, "infos_survol", "titre") ?: return null
         val label = get(item, "infos_survol", "etiquette") ?: get(item, "etiquette")
         val nature = str(label, "nature")
         if (nature == EXTRA) return null
         val genre = str(label, "genre")
-        val art = art(item)
+        val art = art(item, landscape)
         return RmcTile(
             id = ShowId(ID_PREFIX + id),
             title = title,
@@ -87,6 +91,8 @@ object RmcParsers {
             genres = if (nature == null && genre == null) null else RmcGenres.map(nature, genre),
             broadcastAt = date(item, BROADCAST),
             availableUntil = date(item, UNTIL),
+            own = str(item, "id") == id,
+            video = video(item),
         )
     }
 
@@ -105,12 +111,17 @@ object RmcParsers {
     private fun links(item: JsonElement?, type: String): List<String> =
         objects(get(item, "call_to_actions")).filter { str(it, "type") == type }.mapNotNull { str(it, "endpoint") }
 
+    private fun video(item: JsonElement): String? =
+        links(item, "regarder").firstNotNullOfOrNull { PLAYER_LINK.find(it)?.groupValues?.get(1) }
+
     private class Art(val portrait: String?, val square: String?, val landscape: String?)
 
-    /** One address, or one per shape. */
-    private fun art(item: JsonElement?): Art {
+    /** One address, or one per shape. In a [landscape] list the only address is a landscape one. */
+    private fun art(item: JsonElement?, landscape: Boolean = false): Art {
         val url = get(item, "background_image", "url")
-        return if (url is JsonObject) Art(null, str(url, "square"), str(url, "landscape")) else Art(str(item, "background_image", "url"), null, null)
+        if (url is JsonObject) return Art(null, str(url, "square"), str(url, "landscape"))
+        val only = str(item, "background_image", "url")
+        return if (landscape) Art(null, null, only) else Art(only, null, null)
     }
 
     // ---- Programme page ----
@@ -145,6 +156,10 @@ object RmcParsers {
                 add(number, objects(get(rail, "items")).map { episode(it, seasonId(id, number), number) })
             }
         }
+        // Under « Replay » as well as in its own Saison.
+        val numbered = byNumber.filterKeys { it != null }.values.flatten().mapTo(HashSet()) { it.id }
+        val rest = byNumber.remove(null).orEmpty().filterNot { it.id in numbered }
+        if (rest.isNotEmpty()) byNumber[null] = rest
         val numbers = byNumber.keys.sortedWith(compareByDescending<Int?, Int?>(nullsFirst()) { it })
         return RmcProgramme(
             show,
@@ -155,7 +170,7 @@ object RmcParsers {
 
     /** Null when nothing plays it. [number] is its Saison's. */
     private fun episode(item: JsonElement, season: SeasonId, number: Int?): Episode? {
-        val id = links(item, "regarder").firstNotNullOfOrNull { PLAYER_LINK.find(it)?.groupValues?.get(1) } ?: return null
+        val id = video(item) ?: return null
         val broadcastAt = date(item, BROADCAST)
         val art = art(item)
         return Episode(
@@ -207,6 +222,7 @@ object RmcParsers {
     private const val LIST_PAGE = "page_type=mosaique"
     private const val EDITED_LINK = "page_type=fip-edito&"
     private const val EXTRA = "Bonus"
+    private const val LANDSCAPE = "landscape"
     private const val UNTIL = "Disponible jusqu"
     private const val BROADCAST = "Diffusé le"
     private const val UNNUMBERED_SEASON = "Épisodes"

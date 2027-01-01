@@ -150,6 +150,7 @@ object Providers {
             rmcHttp,
             token = { refused -> ReplayboxApplication.rmcAuth.token(refused) },
             localSearch = { query -> ReplayboxApplication.catalog.searchShows(listOf(RmcProvider.CHANNEL_ID), query) },
+            pause = ReplayboxApplication.rmcPause,
         ),
     )
 
@@ -240,9 +241,9 @@ object Providers {
     }
 }
 
-/** The Chaînes of the accounts stored now: without one, they show nowhere. */
+/** The Chaînes of the accounts stored now: without one, or with one that cannot be read, they show nowhere. */
 internal fun <T> withAccount(vararg groups: Pair<ProviderAccount, List<T>>): List<T> =
-    groups.filter { (account, _) -> account.hasCredentials() }.flatMap { (_, channels) -> channels }
+    groups.filter { (account, _) -> runCatching { account.hasCredentials() }.getOrDefault(false) }.flatMap { (_, channels) -> channels }
 
 /** The account behind a namespaced id, as the player names it. */
 internal fun accountNameOf(id: String): String = when (groupOfId(id)) {
