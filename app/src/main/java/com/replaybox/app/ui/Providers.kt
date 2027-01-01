@@ -256,6 +256,13 @@ object Providers {
 internal fun <T> withAccount(vararg groups: Pair<ProviderAccount, List<T>>): List<T> =
     groups.filter { (account, _) -> runCatching { account.hasCredentials() }.getOrDefault(false) }.flatMap { (_, channels) -> channels }
 
+/** Whether the Chaînes of this id are away from [listed] for want of their account ([withAccount]). */
+internal fun accountMissing(id: String, listed: Collection<String>): Boolean = when (groupOfId(id)) {
+    ProviderGroups.M6 -> M6Channels.GROUP.none { it.id in listed }
+    ProviderGroups.RMC -> RmcProvider.CHANNEL_ID !in listed
+    else -> false
+}
+
 /** The account behind a namespaced id, as the player names it. */
 internal fun accountNameOf(id: String): String = when (groupOfId(id)) {
     ProviderGroups.M6 -> "M6+"

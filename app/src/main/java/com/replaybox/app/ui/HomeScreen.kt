@@ -854,9 +854,12 @@ private suspend fun loadHomeTop(catalog: CatalogStore): HomeTop {
     )
 }
 
-/** « À suivre » on a device that lists [channelIds]. */
+/**
+ * « À suivre » on a device that lists [channelIds]. An Épisode started elsewhere comes with the Synchro
+ * even where its account is missing: it waits for the account, unless it is among the [kept] ones.
+ */
 internal suspend fun homeUpNext(catalog: CatalogStore, channelIds: List<String>, kept: Set<String>): List<UpNextItem> =
-    catalog.upNext(FtvRegions.withEveryPage(channelIds))
+    catalog.upNext(FtvRegions.withEveryPage(channelIds)) { it.value in kept || !accountMissing(it.value, channelIds) }
 
 /** Issue #79: minimum time between two foreground checks of stale listings. */
 internal const val RECHECK_INTERVAL_MS: Long = 10 * 60 * 1000
