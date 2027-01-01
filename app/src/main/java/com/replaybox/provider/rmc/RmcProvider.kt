@@ -40,6 +40,7 @@ class RmcProvider(
     private val token: suspend (refused: String?) -> String?,
     /** RMC+'s own search was not measured: the stored listing answers, as for M6+. */
     private val localSearch: suspend (String) -> List<Show>,
+    private val pause: RmcPause = RmcPause(),
     private val clock: () -> Long = System::currentTimeMillis,
 ) : Provider {
 

@@ -1,0 +1,47 @@
+package com.replaybox.app.ui
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import org.robolectric.RobolectricTestRunner
+import com.google.common.truth.Truth.assertThat
+import com.replaybox.core.account.AccountException
+import com.replaybox.core.account.AccountFailure
+import com.replaybox.core.model.LiveChannelId
+import com.replaybox.provider.arte.ArteHttpException
+import com.replaybox.provider.rmc.RmcHttpException
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.IOException
+
+/** What the player says of an Épisode without a Flux. */
+@RunWith(RobolectricTestRunner::class)
+class ReplayErrorsTest {
+
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    private fun text(error: Exception, id: String = "rmc:80049") = ReplayErrors.text(context, id, error)
+
+    @Test
+    fun `an Episode the account does not open is no Chaine`() {
+        val error = AccountException(AccountFailure.NOT_ALLOWED, "RMC+ gives no Flux for 80049")
+
+        assertThat(text(error)).isEqualTo("Cet Épisode est indisponible avec ce compte, ou n'est plus en ligne.")
+        assertThat(LiveErrors.text(context, LiveChannelId("rmc-story"), error) { true })
+            .isEqualTo("Cette Chaîne reste indisponible avec ce compte (droits RMC+ ou zone).")
+    }
+
+    @Test
+    fun `the other account steps name the broadcaster`() {
+        assertThat(text(AccountException(AccountFailure.NOT_SIGNED_IN, "none"))).contains("RMC+")
+        assertThat(text(AccountException(AccountFailure.NOT_SIGNED_IN, "none"), "m6:m6replay:clip_1")).contains("M6+")
+    }
+
+    @Test
+    fun `an HTTP code is not shown, and a refusal is not asked again`() {
+        assertThat(text(RmcHttpException(503, "HTTP 503 for /composant/contenu/80049"))).isEmpty()
+        assertThat(text(ArteHttpException(503), "arte:1")).isEmpty()
+        assertThat(text(IOException("Connexion à RMC+ impossible."))).isEqualTo("Connexion à RMC+ impossible.")
+        assertThat(listOf(RmcHttpException(429, ""), RmcHttpException(503, ""), ArteHttpException(429), ArteHttpException(503), IOException()).map(ReplayErrors::isRefusal))
+            .containsExactly(true, false, true, false, false).inOrder()
+    }
+}

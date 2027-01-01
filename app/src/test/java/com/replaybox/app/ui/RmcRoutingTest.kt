@@ -3,12 +3,15 @@ package com.replaybox.app.ui
 import com.google.common.truth.Truth.assertThat
 import com.replaybox.R
 import com.replaybox.core.account.MemoryCredentials
+import com.replaybox.core.account.StoredCredentials
+import com.replaybox.core.account.fakeJwt
 import com.replaybox.core.google.FakeHttp
 import com.replaybox.provider.rmc.RmcAuth
 import com.replaybox.provider.rmc.RmcProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Test
 
@@ -19,9 +22,15 @@ class RmcRoutingTest {
     private val m6 = account()
     private val rmc = account()
 
-    private class Account(val store: MemoryCredentials, val auth: RmcAuth)
+    private class Account(val auth: RmcAuth, private val http: FakeHttp) {
+        fun signIn() {
+            http.enqueueBody(200, """{"AuthenticationResult":{"AccessToken":"${fakeJwt("a", 1_800_000_000, 1_800_003_600)}"}}""")
+            runBlocking { auth.signIn("someone@example.test", "pw-123456") }
+        }
+    }
 
-    private fun account() = MemoryCredentials().let { Account(it, RmcAuth(it, scope, FakeHttp().client, elapsed = { 0 }, wallClock = { 0 })) }
+    private fun account(store: StoredCredentials = MemoryCredentials()) =
+        FakeHttp().let { Account(RmcAuth(store, scope, it.client, elapsed = { 0 }, wallClock = { 0 }), it) }
 
     @After
     fun tearDown() = scope.cancel()
@@ -38,7 +47,7 @@ class RmcRoutingTest {
         assertThat(listed()).isEmpty()
         assertThat(chips()).containsExactly(null, "tf1", "arte").inOrder()
 
-        rmc.store.pair = "someone@example.test" to "pw-123456"
+        rmc.signIn()
         assertThat(listed()).containsExactly("rmcplus")
         assertThat(chips()).containsExactly(null, "tf1", "rmc", "arte").inOrder()
 
@@ -49,10 +58,20 @@ class RmcRoutingTest {
 
     @Test
     fun `each account opens its own Chaines alone`() {
-        m6.store.pair = "someone@example.test" to "pw-123456"
+        m6.signIn()
         assertThat(listed()).containsExactly("m6", "w9").inOrder()
-        rmc.store.pair = "someone@example.test" to "pw-123456"
+        rmc.signIn()
         assertThat(listed()).containsExactly("m6", "w9", "rmcplus").inOrder()
+    }
+
+    @Test
+    fun `an account that cannot be read is no account`() {
+        val unreadable = account(object : StoredCredentials by MemoryCredentials() {
+            override fun read(): Pair<String, String>? = error("keystore")
+        })
+        m6.signIn()
+
+        assertThat(withAccount(unreadable.auth to listOf("rmcplus"), m6.auth to listOf("m6"))).containsExactly("m6")
     }
 
     @Test

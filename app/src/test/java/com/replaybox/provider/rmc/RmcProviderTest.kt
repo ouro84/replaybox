@@ -10,9 +10,13 @@ import com.replaybox.core.model.SeasonId
 import com.replaybox.core.model.Show
 import com.replaybox.core.model.ShowId
 import com.replaybox.core.model.StreamType
+import com.replaybox.provider.api.BackgroundWork
 import com.replaybox.provider.api.ContentUnavailableException
 import com.replaybox.provider.api.ContentUnavailableException.Reason
+import com.replaybox.provider.api.RefreshPausedException
+import com.replaybox.provider.api.UnreachableException
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -22,6 +26,8 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.io.IOException
+import java.time.Duration
 import java.time.Instant
 import java.util.Collections
 
@@ -50,7 +56,12 @@ class RmcProviderTest {
     private val refusals = ArrayList<String?>()
     private var now = Instant.parse("2027-01-01T12:00:00Z")
 
-    private val provider = RmcProvider(
+    private val ledger = InMemoryRmcLedgerStore()
+
+    private val provider = provider()
+
+    /** Another one is another process: the same device, nothing in memory. */
+    private fun provider() = RmcProvider(
         RmcHttp(client),
         token = { refused ->
             refusals += refused
@@ -58,8 +69,18 @@ class RmcProviderTest {
             tokens.firstOrNull()
         },
         localSearch = { query -> listOf(Show(ShowId("rmc:1"), query, null, null, emptySet())) },
+        pause = pause(),
         clock = { now.toEpochMilli() },
     )
+
+    private fun pause() = RmcPause(ledger) { now.toEpochMilli() }
+
+    private fun listing(from: RmcProvider = provider()) = runBlocking { from.listing() }
+
+    private fun failedListing() = assertThrows(Exception::class.java) { listing() }
+
+    /** As CatalogStore reads a pin: nobody waits for it. */
+    private fun pin(id: String) = runBlocking { withContext(BackgroundWork) { provider().show(ShowId(id)) } }
 
     private fun HttpUrl.isList() = queryParameter("page_type") == "mosaique"
 
@@ -132,12 +153,129 @@ class RmcProviderTest {
         assertThat(requests.size).isAtMost(8)
 
         requests.clear()
+        ledger.save(RmcLedger())
         answer = { if (it.queryParameter("page_id") == "accueil") 403 to "" else 200 to fixture("rmc_page_accueil.json") }
-        assertThat(assertThrows(RmcHttpException::class.java) { runBlocking { provider.listing() } }.code).isEqualTo(403)
+        assertThat(assertThrows(RmcHttpException::class.java) { listing() }.code).isEqualTo(403)
         assertThat(requests.none { it.isList() }).isTrue()
 
+        ledger.save(RmcLedger())
         answer = { 200 to EMPTY }
-        assertThrows(RmcHttpException::class.java) { runBlocking { provider.listing() } }
+        assertThrows(RmcHttpException::class.java) { listing() }
+    }
+
+    /** Nine cut lists a page, more than a refresh may read. */
+    private fun manyLists(list: Pair<Int, String>) {
+        answer = { url -> if (url.isList()) list else 200 to page((1..9).map { "${url.queryParameter("page_id")}-$it" }) }
+    }
+
+    @Test
+    fun `the pages make a listing without the whole lists, and a refusal stops them`() {
+        for ((code, most) in listOf(429 to 3, 403 to 3, 503 to 8)) {
+            requests.clear()
+            ledger.save(RmcLedger())
+            manyLists(code to "")
+
+            val listing = listing()
+
+            assertThat(listing.complete).isFalse()
+            assertThat(listing.shows).hasSize(14 * 9)
+            assertThat(requests.count { it.isList() }).isAtMost(most)
+        }
+    }
+
+    @Test
+    fun `an address RMC+ does not know is a page gone, and more than two are too many`() {
+        val unknown = HashMap<String, Int>()
+        answer = { url ->
+            val code = unknown[url.queryParameter("page_id")]
+            if (code != null) code to "" else if (url.queryParameter("page_id") == "accueil") 200 to fixture("rmc_page_accueil.json") else 200 to EMPTY
+        }
+        unknown += listOf("tech-co" to 400, "hybrid-carrousel-accueil-thematique-3" to 404)
+        assertThat(listing().complete).isTrue()
+
+        unknown += "brut" to 400
+        val listing = listing()
+        assertThat(listing.complete).isFalse()
+        assertThat(listing.shows.map { it.id.value }).contains("rmc:18395")
+    }
+
+    // ---- After a failure ----
+
+    @Test
+    fun `a failed refresh waits an hour, a refused one a day, in another process too`() {
+        for ((code, hours) in listOf(503 to 1L, 401 to 24L, 403 to 24L, 429 to 24L)) {
+            ledger.save(RmcLedger())
+            answer = { code to "" }
+            assertThat(failedListing()).isInstanceOf(RmcHttpException::class.java)
+            requests.clear()
+
+            now += Duration.ofHours(hours).minusSeconds(1)
+            assertThat(failedListing()).isInstanceOf(RefreshPausedException::class.java)
+            assertThrows(RefreshPausedException::class.java) { pin("rmc:12469") }
+            assertThat(requests).isEmpty()
+
+            now += Duration.ofSeconds(1)
+            assertThat(failedListing()).isInstanceOf(RmcHttpException::class.java)
+            assertThat(requests).isNotEmpty()
+        }
+    }
+
+    @Test
+    fun `a refusal of the whole lists holds the pins back`() {
+        manyLists(403 to "")
+        listing()
+        requests.clear()
+
+        assertThrows(RefreshPausedException::class.java) { pin("rmc:12469") }
+        assertThat(requests).isEmpty()
+    }
+
+    @Test
+    fun `a pin that fails waits an hour, alone`() {
+        answer = { if (it.queryParameter("page_id") == "1") 503 to "" else 200 to fixture("rmc_fip_series.json") }
+        assertThrows(RmcHttpException::class.java) { pin("rmc:1") }
+        requests.clear()
+
+        assertThrows(RefreshPausedException::class.java) { pin("rmc:1") }
+        assertThat(requests).isEmpty()
+        assertThat(pin("rmc:12469")).isNotNull()
+        answer = { 200 to fixture("rmc_page_accueil.json") }
+        assertThat(listing().shows).isNotEmpty()
+
+        now += Duration.ofHours(1)
+        answer = { 200 to fixture("rmc_fip_series.json") }
+        assertThat(pin("rmc:1")).isNotNull()
+    }
+
+    @Test
+    fun `what the viewer asks for is never held back`() {
+        answer = { 429 to "" }
+        failedListing()
+        answer = { 200 to fixture("rmc_fip_series.json") }
+
+        assertThat(runBlocking { provider().seasons(ShowId("rmc:12469")) }).hasSize(3)
+    }
+
+    @Test
+    fun `without a network nothing was asked, so nothing waits`() {
+        answer = { throw IOException("no route") }
+        assertThat(failedListing()).isInstanceOf(UnreachableException::class.java)
+        assertThrows(UnreachableException::class.java) { pin("rmc:1") }
+        requests.clear()
+
+        assertThat(failedListing()).isInstanceOf(UnreachableException::class.java)
+        assertThat(requests).isNotEmpty()
+        assertThat(ledger.load()).isEqualTo(RmcLedger())
+    }
+
+    @Test
+    fun `a sign-in clears the wait`() {
+        answer = { 403 to "" }
+        failedListing()
+        pause().clear()
+
+        answer = { 200 to fixture("rmc_page_accueil.json") }
+        assertThat(listing().shows).isNotEmpty()
     }
 
     @Test
@@ -175,11 +313,13 @@ class RmcProviderTest {
 
     @Test
     fun `a Programme that is gone is empty, not in error`() = runBlocking<Unit> {
-        answer = { 404 to "" }
+        for (code in listOf(404, 400)) {
+            answer = { code to "" }
 
-        assertThat(provider.seasons(ShowId("rmc:1"))).isEmpty()
-        assertThat(provider.episodes(SeasonId("rmc:1:2"))).isEmpty()
-        assertThat(provider.show(ShowId("rmc:1"))).isNull()
+            assertThat(provider.seasons(ShowId("rmc:1"))).isEmpty()
+            assertThat(provider.episodes(SeasonId("rmc:1:2"))).isEmpty()
+            assertThat(provider.show(ShowId("rmc:1"))).isNull()
+        }
     }
 
     @Test

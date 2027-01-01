@@ -35,6 +35,7 @@ class RmcAuth(
     private val client: OkHttpClient = RmcHttp.defaultClient(),
     elapsed: () -> Long = SystemClock::elapsedRealtime,
     private val wallClock: () -> Long = System::currentTimeMillis,
+    private val onSignedIn: () -> Unit = {},
 ) : ProviderAccount {
 
     private val session = AccountSession(store, scope, elapsed, ::authenticate)

@@ -30,6 +30,8 @@ data class RmcTile(
     val genres: Set<Genre>?,
     val broadcastAt: Instant?,
     val availableUntil: Instant?,
+    val own: Boolean = true,
+    val video: String? = null,
 )
 
 /**

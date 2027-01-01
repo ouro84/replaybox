@@ -24,7 +24,7 @@ class RmcParsersTest {
         val rails = rails("rmc_page_accueil.json")
 
         assertThat(rails.map { Triple(it.title, it.shown, it.total) }).containsExactly(
-            Triple("", 2, 4), Triple("", 2, 4), Triple("Crimes", 3, 36), Triple("Cinéma et Fiction", 3, 150), Triple("Aventure", 3, 28),
+            Triple("", 2, 4), Triple("", 2, 4), Triple("Crimes", 5, 36), Triple("Cinéma et Fiction", 3, 150), Triple("Aventure", 3, 28),
         ).inOrder()
         assertThat(rails.map { it.more?.substringAfter("&page_id=") }).containsExactly(
             null,
@@ -42,7 +42,9 @@ class RmcParsersTest {
         assertThat(banner.tiles.map { it.id.value }).containsExactly("rmc:1021126898311", "rmc:1021154499711").inOrder()
         // « fip-edito »: the id of the tile, unless it is no number.
         assertThat(edito.tiles.map { it.id.value to it.title }).containsExactly("rmc:1020927440141" to "The Big Bang Theory")
-        assertThat(crimes.tiles.map { it.id.value }).containsExactly("rmc:18395", "rmc:1021026813965", "rmc:1021026816633").inOrder()
+        assertThat(crimes.tiles.map { it.id.value }).containsExactly(
+            "rmc:18395", "rmc:1021026813965", "rmc:1021026816633", "rmc:1021156698508", "rmc:12469",
+        ).inOrder()
         // The extra in front has no page.
         assertThat(fiction.tiles.map { it.title }).containsExactly("Enfants de nulle part", "Cold case : affaires classées").inOrder()
     }
@@ -63,6 +65,43 @@ class RmcParsersTest {
         assertThat(listed.landscape).isNull()
         assertThat(listed.synopsis).isNull()
         assertThat(listed.genres).containsExactly(Genre.DOCUMENTARY)
+    }
+
+    @Test
+    fun `the only address of a landscape list is a landscape one`() {
+        val (series, whole, wide) = rails("rmc_page_fiction.json")
+
+        assertThat(wide.tiles.map { it.portrait }.distinct()).containsExactly(null)
+        assertThat(wide.tiles[0].landscape).endsWith("/6c23da956fe03407bfe31deb4f07e652.jpg")
+        assertThat((series.tiles + whole.tiles).map { it.landscape }.distinct()).containsExactly(null)
+    }
+
+    @Test
+    fun `the eleven pages of a series are told apart`() {
+        val (series, whole) = rails("rmc_page_fiction.json")
+
+        assertThat(series.tiles.single().video).isEqualTo("1020941422336")
+        assertThat(series.tiles.single().own).isTrue()
+        assertThat(whole.tiles.map { it.video to it.own }.distinct()).containsExactly(null to false)
+        val shows = RmcCatalogue.shows(listOf(series, whole), now)
+        assertThat(shows.map { it.id.value.takeLast(5) to it.title }).containsExactly(
+            "79642" to "7 à la maison", "18742" to "7 à la maison", "20033" to "7 à la maison (2)", "20103" to "7 à la maison (3)",
+        ).inOrder()
+        assertThat(shows.map { it.genres }.distinct()).containsExactly(setOf(Genre.SERIES))
+    }
+
+    @Test
+    fun `« Replay » does not repeat what a Saison has`() {
+        fun episode(id: String) =
+            """{"id":"$id","titre":"E$id","call_to_actions":[{"type":"regarder","endpoint":"/page?page_type=player&page_id=$id"}]}"""
+        fun page(vararg replay: String) = """{"sections":[{"type":"herobannerFIP","item":{"titre":"T"}},{"type":"onglet","items":[
+            {"titre":"Replay","sections":[{"titre":"Replay","items":[${replay.joinToString(",", transform = ::episode)}]}]},
+            {"titre":"Épisodes","sections":[{"titre":"Saison 1","items":[${episode("1")},${episode("2")}]}]}]}]}"""
+        fun listed(vararg replay: String) = RmcParsers.programme(ShowId("rmc:9"), page(*replay), now)
+            .let { programme -> programme.seasons.associate { it.number to programme.episodes(it.id).map { one -> one.id.value } } }
+
+        assertThat(listed("2", "3")).containsExactly(null, listOf("rmc:3"), 1, listOf("rmc:1", "rmc:2"))
+        assertThat(listed("2", "1")).containsExactly(1, listOf("rmc:1", "rmc:2"))
     }
 
     @Test
