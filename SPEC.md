@@ -1179,7 +1179,8 @@ n'est pas toujours un extrait : « Spéciale Noël » (1 h 13), les entretiens d
   Business et Tech&Co).
 - Même titre dans une même liste, sans vidéo commune : numérotés dans l'ordre de la liste, le premier sans
   numéro. « 7 à la maison, l'intégrale ! » a 11 fiches au même titre, sans vidéo sur leurs tuiles : « 7 à la
-  maison » à « 7 à la maison (11) ». Ce que sont ces fiches (des Saisons, probablement) n'est pas mesuré.
+  maison » à « 7 à la maison (11) ». Ces fiches sont ses Saisons : leurs affiches le disent et les numéros
+  correspondent (vu le 2027-01-01). Elles restent des fiches séparées.
 - Une 12e fiche « 7 à la maison », dans d'autres listes, annonce « 11 saisons ». Elle porte le même titre que la
   première des 11 : une seule des deux s'affiche.
 

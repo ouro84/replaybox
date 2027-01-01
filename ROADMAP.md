@@ -464,16 +464,24 @@ et se juge séparément : celui qui ne remplit pas les critères du `PRD.md` sor
 La version attend les autres, replays compris. CNews, CStar et T18 sont sortis le 2026-12-31 : leur seul
 direct officiel ouvert est sur Dailymotion, qui réserve son flux.
 
-- [ ] TV5MONDE en Direct
-- [ ] France 24 en Direct
-- [ ] France 3 régions, Direct et replay : une région par Profil
-- [ ] La 1ère, Direct et replay : un territoire par Profil
-- [ ] RMC/BFM en Direct
-- [ ] Replay de RMC+
-- [ ] Replay de TV5MONDE+
+- [x] TV5MONDE en Direct
+- [x] France 24 en Direct
+- [x] France 3 régions, Direct et replay : une région par Profil
+- [x] La 1ère, Direct et replay : un territoire par Profil
+- [x] RMC/BFM en Direct
+- [x] Replay de RMC+
+- [x] Replay de TV5MONDE+
 
 **Critère** : au moins deux nouveaux diffuseurs tiennent 30 min de lecture sur la box, avec leur sonde CI
 de nuit.
+
+Vérifié le 2026-12-31 et le 2027-01-01, avec des builds de test. Sur la box (Android TV 11) : TV5MONDE, France 24 et
+RMC Story tiennent 30 min, leurs sondes CI passent ; RMC Découverte, RMC Life et le zapping ; Midi-Pyrénées,
+arrivée du Pixel par la Synchro et ouverte par 2 puis 8 ; un film de TV5MONDE+, un documentaire et « Castle » de
+RMC+. Sur le Pixel 7 : BFM TV 30 min sans compte, Midi-Pyrénées en Direct et en replay, la Nouvelle-Calédonie
+en Direct, un Épisode de RMC+, et un Épisode commencé qui disparaît d'« À suivre » sans son compte puis revient
+avec lui. Pas essayés : La 1ère lue sur la box, son replay, l'accès depuis l'outre-mer, TV5MONDE+ sur le téléphone,
+30 min d'un replay, une tablette.
 
 ## Tout le foyer (2.0.0)
 

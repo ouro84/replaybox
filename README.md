@@ -12,15 +12,16 @@
 
 # Replaybox
 
-Replaybox regroupe le replay de TF1+, France TV, M6+ et Arte dans une seule app Android, sans pub, avec 18 Chaînes en direct. La même app tourne sur une TV, un téléphone ou une tablette.
+Replaybox regroupe le replay de TF1+, France TV, M6+, RMC+, Arte et TV5MONDE+ dans une seule app Android, sans pub, avec 24 Chaînes en direct, plus celles de ta région et de ton territoire. La même app tourne sur une TV, un téléphone ou une tablette.
 
 Les diffuseurs n'intègrent pas leurs pubs dans les vidéos de replay : c'est leur lecteur qui les ajoute pendant la lecture. Replaybox lit directement les flux vidéo, donc aucune pub n'apparaît. Rien n'est bloqué ni sauté, il n'y a simplement rien à bloquer (constat fait en novembre 2026 : pas de marqueur de pub dans les flux, et des durées identiques à la diffusion TV). Le direct, lui, est la Chaîne telle qu'elle est diffusée, pubs comprises.
 
 ## Ce que fait l'app
 
-- Le replay de 16 Chaînes : TF1, TMC, TFX, TF1 Séries Films, LCI, France 2, France 3, France 4, France 5, franceinfo, M6, W9, 6ter, Gulli, les programmes originaux M6+ et Arte.
-- Le direct de 18 Chaînes, avec le programme en cours : les cinq Chaînes de France TV, Arte, LCP, LCI, TF1, TMC, TFX, TF1 Séries Films, NOVO19, L'Équipe, M6, W9, 6ter et Gulli.
-- Dans le lecteur du direct, on zappe avec Haut et Bas ou CH+ et CH−, on met en pause et on revient en arrière : jusqu'à 4 heures sur France TV, Arte, TF1, TMC, TFX et TF1 Séries Films, une ou deux minutes ailleurs. « Recommencer » reprend le programme à son début quand il est encore dans ce délai.
+- Le replay de 18 Chaînes : TF1, TMC, TFX, TF1 Séries Films, LCI, France 2, France 3, France 4, France 5, franceinfo, M6, W9, 6ter, Gulli, les programmes originaux M6+, RMC+, Arte et TV5MONDE+.
+- Le direct de 24 Chaînes, avec le programme en cours : les cinq Chaînes de France TV, Arte, LCP, TV5MONDE, France 24, LCI, TF1, TMC, TFX, TF1 Séries Films, NOVO19, L'Équipe, M6, W9, 6ter, Gulli, BFM TV, RMC Story, RMC Découverte et RMC Life.
+- Ta région de France 3 et ton territoire de La 1ère, en direct et en replay : chaque Profil choisit les siens dans Paramètres, puis Direct. Le direct d'un territoire n'apparaît que si France TV l'autorise là où tu es.
+- Dans le lecteur du direct, on zappe avec Haut et Bas ou CH+ et CH−, on met en pause et on revient en arrière : jusqu'à 4 heures sur France TV, Arte, TV5MONDE, France 24, TF1, TMC, TFX et TF1 Séries Films, une ou deux minutes ailleurs. « Recommencer » reprend le programme à son début quand il est encore dans ce délai.
 - Sur la TV, on ouvre une Chaîne en tapant son numéro TNT sur la télécommande, depuis un direct, l'Accueil ou l'écran « Direct ».
 - Depuis un direct, on ajoute le Programme en cours aux Favoris et on marque l'Épisode comme vu, quand l'app le reconnaît avec certitude dans le replay. Un réglage, éteint au départ, le marque tout seul à 80 %.
 - Un accueil par Chaîne et par Genre, avec en tête le rail « À suivre » (Épisodes en cours et nouveaux Épisodes des Programmes que tu as épinglés).
@@ -31,23 +32,25 @@ Les diffuseurs n'intègrent pas leurs pubs dans les vidéos de replay : c'est le
 - Un mode dégradé : si un diffuseur ne répond pas, l'app affiche le dernier catalogue connu, avec sa date.
 - La pause automatique quand une autre app prend le son (un appel, une vidéo lancée ailleurs).
 - Sur téléphone et tablette, la vidéo continue dans une petite fenêtre quand tu quittes l'app, et le son continue écran éteint, avec les commandes sur l'écran verrouillé.
-- Sur téléphone et tablette, tu peux télécharger un Épisode ou une Saison (menu ⋮) et les regarder sans réseau, depuis « Téléchargements ». Un Épisode téléchargé s'efface seul une fois vu ou à la fin de son replay, et au bout de 72 heures pour Arte.
+- Sur téléphone et tablette, tu peux télécharger un Épisode ou une Saison (menu ⋮) et les regarder sans réseau, depuis « Téléchargements ». Un Épisode téléchargé s'efface seul une fois vu ou à la fin de son replay, et au bout de 72 heures pour Arte. RMC+ et TV5MONDE+ ne se téléchargent pas.
 - Sur téléphone et tablette, tout se fait au doigt, en portrait comme en paysage. Un téléphone tenu droit a sa propre mise en page, avec une barre en bas. Dans le lecteur, la vidéo passe en haut, avec les Épisodes de la Saison ou les Chaînes dessous, et « Plein écran » tourne en paysage même si la rotation est verrouillée. Un tap met en pause ou relance la lecture (les contrôles s'affichent à la pause), un double-tap à gauche ou à droite recule ou avance de 10 s, et la barre de lecture se fait glisser. En direct, on change de Chaîne en balayant l'écran vers le haut ou vers le bas. La recherche passe par le clavier du téléphone, et débrancher le casque met la lecture en pause. Sur un téléphone couché, l'écran TV est mis à l'échelle pour tenir en entier ; une tablette garde la mise en page TV, sans les marges prévues pour les téléviseurs.
 
 ## Comptes
 
-- France TV et Arte : aucun compte, en replay comme en direct. Le direct de LCI s'en passe aussi.
+- France TV, Arte et TV5MONDE+ : aucun compte, en replay comme en direct. Le direct de France 24, de LCI et de BFM TV s'en passe aussi.
 - TF1+ : un compte TF1+ (gratuit). TF1 l'exige pour la plupart des Programmes depuis début 2026, quelques-uns se lisent encore sans. Il ouvre aussi le direct de TF1, TMC, TFX, TF1 Séries Films, NOVO19 et L'Équipe.
 - M6+ : un compte M6+ (gratuit), obligatoire pour lire, en replay comme en direct (M6, W9, 6ter et Gulli).
+- RMC+ : un compte RMC+ (gratuit), obligatoire pour le replay et pour le direct de RMC Story, RMC Découverte et RMC Life. Sans lui, le replay de RMC+ n'apparaît pas.
 
-Tu te connectes dans Paramètres, puis TF1+ ou M6+. Tes identifiants sont stockés chiffrés sur l'appareil (Keystore Android) et ne partent que vers le diffuseur concerné. Les contenus que le diffuseur réserve à ses offres payantes restent inaccessibles.
+Tu te connectes dans Paramètres, puis TF1+, M6+ ou RMC+. Tes identifiants sont stockés chiffrés sur l'appareil (Keystore Android) et ne partent que vers le diffuseur concerné. Les contenus que le diffuseur réserve à ses offres payantes restent inaccessibles.
 
 ## Paramètres
 
 On y accède par le menu à gauche de l'accueil.
 
 - Sous-titres : taille du texte (Normal, Grand, Très grand) et fond (Contour, Semi-opaque, Opaque), avec un aperçu en direct. Le même réglage existe dans les options du lecteur.
-- TF1+, France TV, M6+ et Arte : le compte s'il en faut un (connexion, déconnexion) et la Santé du diffuseur. La Santé croise la vérification automatique de la nuit (le badge « santé des API » en haut de cette page) et ce que ton appareil a constaté lui-même.
+- Direct : ta région, ton territoire et le marquage automatique comme « vu ».
+- TF1+, France TV, M6+, RMC+, Arte et TV5MONDE+ : le compte s'il en faut un (connexion, déconnexion) et la Santé du diffuseur. La Santé croise la vérification automatique de la nuit (le badge « santé des API » en haut de cette page) et ce que ton appareil a constaté lui-même.
 - À propos : la version installée et la recherche de mise à jour.
 
 ## Installation
