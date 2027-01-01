@@ -1,8 +1,8 @@
 package com.replaybox.core.data
 
+import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
-import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
@@ -12,6 +12,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
 import com.replaybox.core.profile.Profiles
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,6 +34,7 @@ class MigrationTest {
     )
 
     private val db = "migration-test.db"
+    private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Test
     fun `v7 to v8 moves every row to the Foyer profile`() {
@@ -118,10 +120,7 @@ class MigrationTest {
             v7.execSQL("INSERT INTO favorites (showId, addedAt) VALUES ('s1', 500)")
             v7.execSQL("INSERT INTO up_next_dismissals (showId, episodeId) VALUES ('s2', 'e9')")
         }
-        val room = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), ReplayboxDatabase::class.java, db)
-            .addMigrations(*ReplayboxDatabase.MIGRATIONS)
-            .allowMainThreadQueries()
-            .build()
+        val room = ReplayboxDatabase.open(context, db)
         try {
             val dao = RoomCatalogDao(room, room.rawDao())
             runBlocking {
@@ -137,15 +136,7 @@ class MigrationTest {
 
     @Test
     fun `every migration from v1 chains to the current schema`() {
-        // v1 was never exported: rebuild it from the v1 entities (commit fcd6e13).
-        val path = ApplicationProvider.getApplicationContext<android.content.Context>().getDatabasePath(db)
-        path.parentFile?.mkdirs()
-        SQLiteDatabase.openOrCreateDatabase(path, null).use { v1 ->
-            V1_DDL.forEach(v1::execSQL)
-            v1.execSQL("INSERT INTO progress (episodeId, positionSeconds, durationSeconds, updatedAt) VALUES ('e1', 754, 3600, 1000)")
-            v1.execSQL("INSERT INTO favorites (showId, addedAt) VALUES ('s1', 500)")
-            v1.version = 1
-        }
+        createV1()
 
         val current = helper.runMigrationsAndValidate(db, 9, true, *ReplayboxDatabase.MIGRATIONS)
 
@@ -155,6 +146,66 @@ class MigrationTest {
             .containsExactly(listOf("foyer", "s1", 500L))
         assertThat(current.rows("SELECT id FROM profiles")).containsExactly(listOf("foyer"))
         current.close()
+    }
+
+    /**
+     * The guard of every later schema: nothing is erased on a missing migration, so the app would
+     * crash at startup instead. Opened as the app does, at the version the code declares: a new
+     * version without its migration, or a migration left out of MIGRATIONS, fails here.
+     */
+    @Test
+    fun `the app opens the oldest database and keeps its rows`() {
+        createV1()
+        val room = ReplayboxDatabase.open(context, db)
+        try {
+            val dao = RoomCatalogDao(room, room.rawDao())
+            runBlocking {
+                assertThat(dao.progress(Profiles.FOYER_ID, "e1")?.positionSeconds).isEqualTo(754)
+                assertThat(dao.favoriteIds(Profiles.FOYER_ID)).containsExactly("s1")
+            }
+        } finally {
+            room.close()
+        }
+    }
+
+    @Test
+    fun `a database newer than the app is refused, never erased`() {
+        val newer = 1_000
+        helper.createDatabase(db, 9).use { v9 ->
+            v9.execSQL("INSERT INTO profiles (id, name, colorIndex, createdAt, updatedAt) VALUES ('foyer', 'Foyer', 2, 10, 20)")
+            v9.execSQL("INSERT INTO progress (profileId, episodeId, positionSeconds, updatedAt) VALUES ('foyer', 'e1', 754, 1000)")
+            v9.execSQL("INSERT INTO favorites (profileId, showId, addedAt, updatedAt) VALUES ('foyer', 's1', 500, 500)")
+            v9.version = newer
+        }
+
+        val room = ReplayboxDatabase.open(context, db)
+        try {
+            assertThrows(IllegalStateException::class.java) { room.openHelper.writableDatabase }
+        } finally {
+            room.close()
+        }
+
+        SQLiteDatabase.openDatabase(context.getDatabasePath(db).path, null, SQLiteDatabase.OPEN_READONLY).use { kept ->
+            assertThat(kept.version).isEqualTo(newer)
+            for (table in listOf("profiles", "progress", "favorites")) {
+                kept.rawQuery("SELECT COUNT(*) FROM $table", null).use { c ->
+                    c.moveToFirst()
+                    assertThat(c.getInt(0)).isEqualTo(1)
+                }
+            }
+        }
+    }
+
+    /** v1 was never exported: rebuilt from the v1 entities (commit fcd6e13). */
+    private fun createV1() {
+        val path = context.getDatabasePath(db)
+        path.parentFile?.mkdirs()
+        SQLiteDatabase.openOrCreateDatabase(path, null).use { v1 ->
+            V1_DDL.forEach(v1::execSQL)
+            v1.execSQL("INSERT INTO progress (episodeId, positionSeconds, durationSeconds, updatedAt) VALUES ('e1', 754, 3600, 1000)")
+            v1.execSQL("INSERT INTO favorites (showId, addedAt) VALUES ('s1', 500)")
+            v1.version = 1
+        }
     }
 
     private companion object {
