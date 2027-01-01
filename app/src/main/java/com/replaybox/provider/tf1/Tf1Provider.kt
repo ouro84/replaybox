@@ -99,7 +99,8 @@ class Tf1Provider(
                                 " error=${delivery.errorCode} desc=${delivery.description} geo=${delivery.geoBlocked}" +
                                 " accountOrDrm=${delivery.accountOrDrm} withToken=${token != null}",
                         )
-                        if (tokenProvider == null) throw StreamResolutionException(delivery)
+                        // A new token does not move the device to another country.
+                        if (tokenProvider == null || delivery.geoBlocked) throw StreamResolutionException(delivery)
                     }
                 }
             } catch (error: Tf1HttpException) {

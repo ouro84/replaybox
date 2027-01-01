@@ -1,6 +1,7 @@
 package com.replaybox.provider.francetv
 
 import com.replaybox.provider.api.Deadlines
+import com.replaybox.provider.api.fetch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.DeserializationStrategy
@@ -47,7 +48,7 @@ open class FtvHttp(
      */
     suspend fun program(programPath: String): JsonObject = withContext(Dispatchers.IO) {
         FtvProgramPages.collect(PROGRAM_PAGE_SIZE, MAX_PROGRAM_PAGES) { page ->
-            fetch(programUrl(programPath, page), FtvProgramPages.Page.serializer(), programPageMaxBytes)
+            fetch(programUrl(programPath, page), FtvProgramPages.Page.serializer(), programPageMaxBytes, withinMs = bigPageMs)
         }
     }
 
@@ -64,8 +65,8 @@ open class FtvHttp(
     suspend fun directs(onHeaders: (Headers) -> Unit = {}): JsonObject =
         get("$YATTA/generic/directs?platform=apps", onHeaders)
 
-    /** [withinMs]: the whole call fails after that, whatever the client allows. */
-    suspend fun k7(siId: String, withinMs: Long? = null): JsonObject = get(k7Url(siId), withinMs = withinMs)
+    /** [withinMs]: the whole call fails after that. */
+    suspend fun k7(siId: String, withinMs: Long = requestMs): JsonObject = get(k7Url(siId), withinMs = withinMs)
 
     fun k7Url(siId: String): String =
         "$K7/videos/$siId?country_code=FR&capabilities=drm&os=androidtv&offline=false"
@@ -74,21 +75,19 @@ open class FtvHttp(
     suspend fun sign(manifestUrl: String, tokenBase: String): JsonObject =
         get("$tokenBase&url=${encode(manifestUrl)}")
 
-    private suspend fun get(url: String, onHeaders: (Headers) -> Unit = {}, withinMs: Long? = null): JsonObject =
-        withContext(Dispatchers.IO) { fetch(url, JsonObject.serializer(), jsonMaxBytes, onHeaders, withinMs) }
+    private suspend fun get(url: String, onHeaders: (Headers) -> Unit = {}, withinMs: Long = requestMs): JsonObject =
+        fetch(url, JsonObject.serializer(), jsonMaxBytes, onHeaders, withinMs)
 
     @OptIn(ExperimentalSerializationApi::class)
-    private fun <T> fetch(
+    private suspend fun <T> fetch(
         url: String,
         deserializer: DeserializationStrategy<T>,
         maxBytes: Long,
         onHeaders: (Headers) -> Unit = {},
-        withinMs: Long? = null,
+        withinMs: Long,
     ): T {
         val request = Request.Builder().url(url).header("User-Agent", BROWSER_UA).build()
-        val call = client.newCall(request)
-        withinMs?.let { call.timeout().timeout(it, TimeUnit.MILLISECONDS) }
-        return call.execute().use { response ->
+        return client.fetch(request, withinMs) { response ->
             val body = response.body
             if (!response.isSuccessful || body == null) {
                 throw FtvHttpException("HTTP ${response.code} for $url", response.code, refusal(response))

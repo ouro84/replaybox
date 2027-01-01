@@ -1,9 +1,8 @@
 package com.replaybox.provider.m6
 
 import com.replaybox.provider.api.Deadlines
+import com.replaybox.provider.api.fetch
 import com.replaybox.provider.tf1.Tf1Http
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
@@ -25,13 +24,13 @@ open class M6Http(
 ) {
 
     /** GET [path] (relative to [HOST]); non-2xx → [M6HttpException] (the Index retries it). */
-    open suspend fun get(path: String): M6Response = withContext(Dispatchers.IO) {
+    open suspend fun get(path: String): M6Response {
         val request = Request.Builder()
             .url(HOST + path)
             .header("User-Agent", Tf1Http.BROWSER_UA)
             .header("x-customer-name", CUSTOMER)
             .build()
-        client.newCall(request).execute().use { response ->
+        return client.fetch(request, requestMs) { response ->
             val body = response.body?.string()
             if (!response.isSuccessful || body == null) {
                 throw M6HttpException(response.code, "HTTP ${response.code} for $path")
