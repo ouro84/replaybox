@@ -109,6 +109,8 @@ data class SearchHits(val query: String, val channels: List<ChannelHits>) {
         for (hits in kept) for (show in hits.shows.orEmpty()) origin.putIfAbsent(show.id, hits.channelId)
         return fused.map { SearchEntry(it, origin[it.id]) }
     }
+
+    suspend fun prepared(channelIds: Set<String>?, genre: Genre?): SearchHits = this
 }
 
 /**

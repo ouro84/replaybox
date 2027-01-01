@@ -88,7 +88,7 @@ object SearchFusion {
     const val DEBOUNCE_MS = 150L
 
     /** [chosen]: ids a Chaîne's server picked for the query, kept even when their title does not hold it. */
-    fun fuse(query: String, providerResults: List<List<Show>>, chosen: Set<ShowId> = emptySet()): List<Show> {
+    fun fuse(query: String, providerResults: List<List<Show>>, chosen: Set<ShowId> = emptySet(), check: () -> Unit = {}): List<Show> {
         val wanted = Titles.normalize(query)
         val byTitle = LinkedHashMap<String, Show>()
         for (shows in providerResults) {
