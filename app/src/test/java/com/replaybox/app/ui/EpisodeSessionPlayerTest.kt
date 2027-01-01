@@ -41,6 +41,8 @@ class EpisodeSessionPlayerTest {
         try {
             exo.setMediaItem(MediaItem.fromUri("asset:///none.mp4"))
             exo.prepare()
+            // A failed load would wait on Robolectric's clock before it gives up.
+            exo.createMessage { _, _ -> throw IllegalStateException("the Flux broke") }.send()
             val deadline = System.nanoTime() + 10_000_000_000
             while (exo.playerError == null && System.nanoTime() < deadline) {
                 shadowOf(Looper.getMainLooper()).idle()
