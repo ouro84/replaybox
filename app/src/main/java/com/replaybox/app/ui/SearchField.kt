@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -53,9 +54,11 @@ fun SearchField(
     // The EditText is built once; its watcher calls the latest callback.
     val currentOnQuery by rememberUpdatedState(onQuery)
     val holder = remember { arrayOfNulls<EditText>(1) }
-    // Leaving Search (a result, the rail) removes the focused field: close its keyboard too.
+    // Leaving Search (a result, the rail) removes the focused field: close its keyboard too. Through
+    // the window's token, not the field's: the field is already detached by then.
+    val rootView = LocalView.current
     DisposableEffect(Unit) {
-        onDispose { holder[0]?.let { hideKeyboard(it.context, it) } }
+        onDispose { hideKeyboard(rootView.context, rootView) }
     }
     val plate = if (portrait) Modifier.background(Rb.surfaceRaised, Rb.buttonShape).height(56.dp).padding(start = 16.dp, end = 4.dp) else Modifier
     Row(modifier.then(plate), verticalAlignment = Alignment.CenterVertically) {
@@ -94,6 +97,8 @@ fun SearchField(
                     }
                     if (openKeyboard) {
                         post {
+                            // Already left (a quick tap elsewhere): no keyboard over the next screen.
+                            if (!isAttachedToWindow) return@post
                             requestFocus()
                             context.getSystemService(InputMethodManager::class.java)
                                 ?.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
